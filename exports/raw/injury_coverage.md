@@ -21,6 +21,6 @@ Captured **12 week(s)** across seasons 2026 — 3030 player-snapshots total.
 | 2026 | 9 | 253 | 19 | 65 | 0 | 18/233/2 | 49/0/20 |
 | 2026 | 10 | 252 | 19 | 64 | 0 | 30/221/1 | 49/0/31 |
 | 2026 | 11 | 251 | 18 | 60 | 0 | 46/204/1 | 41/0/47 |
-| 2026 | 12 | 253 | 8 (not final) | 39 | 1 | 0/251/2 | – |
+| 2026 | 12 | 253 | 18 (not final) | 51 | 1 | 0/251/2 | – |
 
 _injury coverage: 12 week(s) captured, 3030 snapshots, 0 played-week gap(s)._

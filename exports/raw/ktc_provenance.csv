@@ -5960,6 +5960,7 @@ asset,target_date,quote_date_used,source,value
 19,2026-11-02,,off-rolls,0.0
 19,2026-11-02,,off-rolls,0.0
 19,2026-11-15,,off-rolls,0.0
+19,2026-11-29,2026-10-19,trailing-edge-carry,450.0
 1992,2020-09-09,2020-09-09,backfill-carry,6564.0
 1992,2020-09-09,2020-09-09,backfill-carry,6564.0
 1992,2020-09-09,2020-09-09,backfill-carry,6564.0
@@ -11048,6 +11049,7 @@ asset,target_date,quote_date_used,source,value
 4082,2026-06-29,,off-rolls,0.0
 4082,2026-08-11,,off-rolls,0.0
 4082,2026-10-16,,off-rolls,0.0
+4082,2026-11-29,2026-11-22,trailing-edge-carry,445.0
 4089,2021-08-31,2021-08-31,mirror,1514.0
 4089,2021-08-31,2021-08-31,mirror,1514.0
 4089,2021-09-22,2021-09-22,mirror,1519.0
@@ -15605,6 +15607,7 @@ asset,target_date,quote_date_used,source,value
 5257,2025-11-29,,off-rolls,0.0
 5257,2025-11-29,,off-rolls,0.0
 5257,2025-12-06,,off-rolls,0.0
+5257,2026-11-29,2023-12-15,trailing-edge-carry,9.0
 5284,2020-12-16,2020-12-16,backfill-carry,581.0
 5284,2020-12-16,2020-12-16,backfill-carry,581.0
 5284,2021-01-04,2020-12-30,backfill-carry,804.0
@@ -18884,6 +18887,7 @@ asset,target_date,quote_date_used,source,value
 6694,2025-11-29,,off-rolls,0.0
 6694,2025-12-14,,off-rolls,0.0
 6694,2026-10-26,,off-rolls,0.0
+6694,2026-11-29,2025-12-10,trailing-edge-carry,359.0
 6744,2020-10-15,2020-10-15,backfill-carry,0.0
 6744,2020-10-15,2020-10-15,backfill-carry,0.0
 6744,2020-10-17,2020-10-17,backfill-carry,0.0
@@ -26464,7 +26468,7 @@ asset,target_date,quote_date_used,source,value
 8159,2026-08-27,,off-rolls,0.0
 8159,2026-11-26,,off-rolls,0.0
 8159,2026-11-26,,off-rolls,0.0
-8159,2026-11-27,2025-11-17,trailing-edge-carry,359.0
+8159,2026-11-27,,off-rolls,0.0
 8160,2022-08-27,2022-08-27,mirror,4130.0
 8160,2022-08-27,2022-08-27,mirror,4130.0
 8160,2023-02-01,2023-02-01,mirror,4433.0
@@ -28835,6 +28839,8 @@ asset,target_date,quote_date_used,source,value
 96,2026-10-16,2026-10-16,mirror,2147.0
 96,2026-10-16,2026-10-16,mirror,2147.0
 96,2026-11-26,2026-11-26,mirror,1961.0
+96,2026-11-29,2026-11-28,trailing-edge-carry,1829.0
+96,2026-11-29,2026-11-28,trailing-edge-carry,1829.0
 9753,2023-06-12,2023-06-12,mirror,3926.0
 9753,2023-06-12,2023-06-12,mirror,3926.0
 9753,2024-02-01,2024-02-01,mirror,3399.0
