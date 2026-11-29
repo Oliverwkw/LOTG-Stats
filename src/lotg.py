@@ -12646,8 +12646,13 @@ def build_all(repo_root: Path) -> None:
                                    ["Player ID", "Year", "Week"]].itertuples(index=False, name=None):
             if pd.notna(_y) and pd.notna(_w):
                 _dnp_rows[int(_y)].add((str(_pid), int(_w)))
+        # Backup QBs who did not start (the schedule's starting QB is someone
+        # else): 0 where Sleeper has no projection [per user, 2026-11-28].
+        _proj_bqb = _proj.backup_qb(pw, pw["Player ID"].astype(str).map(_proj_bridge),
+                                    _proj_games, appeared=_appeared, snaps=_snap_shares)
         _inp = _proj.Inputs(
-            player_week=pw.assign(out=pw["_proj_out"], did_not_play=_proj_dnp), claude=_claude, games=_proj_games,
+            player_week=pw.assign(out=pw["_proj_out"], did_not_play=_proj_dnp, backup_qb=_proj_bqb),
+            claude=_claude, games=_proj_games,
             ids=_ids.astype(str), scoring=lambda y: _scoring_tables.get(int(y), {}), current_season=_cur,
             sleeper={_s: _proj.load_sleeper(ext, _s, _cur) for _s in _seasons},
             espn={_s: _proj.load_espn(ext, _s, _cur) for _s in _seasons},
@@ -12660,7 +12665,8 @@ def build_all(repo_root: Path) -> None:
         _log(debug, f"[{_now_iso()}] INFO projections: {len(_claude)} Claude projections; "
                     f"{int(_proj_res['_sources'].ge(2).sum())}/{len(pw)} rows with an outside source; "
                     f"{int(_proj_res['_sleeper_fallback'].sum())} Sleeper fallbacks; "
-                    f"{int(_proj_res['_did_not_play'].sum())} did-not-play weeks zeroed "
+                    f"{int(_proj_res['_did_not_play'].sum())} did-not-play weeks zeroed; "
+                    f"{int(_proj_res['_backup_qb_zeroed'].sum())} unprojected backup-QB weeks zeroed "
                     f"in {(datetime.now() - _t0).total_seconds():.0f}s")
     except Exception as e:
         _log_exc(debug, "projections", e)
