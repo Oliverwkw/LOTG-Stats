@@ -190,6 +190,15 @@ jobs:
           set -o pipefail
           python -m lotg 2>&1 | tee exports/raw/runner.log
 
+      - name: Record the build's inputs
+        # Same step as build.yml: the manifest must describe THIS build. Without
+        # it the committed one (the last Tuesday build) stayed on disk, and
+        # test_faab_derived recomputed the FAAB side output on that build's UTC
+        # day instead of this one's: the 2026-11-29 run (manifest 2026-11-27)
+        # failed on 79 add_drops O-Scores moved by two days of history.
+        continue-on-error: true
+        run: python scripts/reproduce_exports.py --manifest > exports/raw/inputs_manifest.json
+
       - name: Run test suite against the fresh build
         # Part 3 of the audit reads exports/raw/pytest.log, so it must reflect
         # THIS build, not the committed one. Non-blocking: a failing guard is
