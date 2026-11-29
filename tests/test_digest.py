@@ -1562,6 +1562,8 @@ def run_all() -> bool:
         check_offseason_move_joins_at_week_5,
         check_locked_at_move_columns_skip_the_wait,
         check_locked_at_move_columns_exist,
+        check_wins_added_per_season_waits_a_season,
+        check_season_wait_columns_exist,
         check_a_gate_rule_change_goes_to_the_edits_section,
         check_week_rows_season_to_date_and_new_stint_wait,
         check_a_running_total_passing_its_own_row_is_not_news,
@@ -1839,6 +1841,61 @@ def check_locked_at_move_columns_exist():
     for sheet, cols in D.LOCKED_AT_MOVE.items():
         have = set(plan.get(sheet, []))
         ok &= _ok(f"{sheet}: every locked column is on the sheet", cols <= have, sorted(cols - have))
+    return ok
+
+
+def check_wins_added_per_season_waits_a_season():
+    """`Wins added per season` waits a whole season of NFL weeks, not five: one
+    swing n weeks in reads 17/n (AceMatthew's 2026-10-20 move debuted at lowest,
+    -3.40, in week 11 of 2026). Every other average keeps the 5-week wait, and a
+    prior snapshot ranked without the rule sees the move's exit as the rule's."""
+    col = "Wins added per season"
+    tr = _trades("2026-09-16").assign(**{col: [0.5, 0.4, -0.3, 0.2, -0.6, -3.4]})
+    ok = True
+    for played, joins in ((6, False), (17, False), (18, True)):
+        fr = {"trades": tr, "team_week": _weeks(y2025=17, y2026=played)}
+        new = {(h.column, h.end) for h in D.board_highlights(tr, "trades", window=3,
+                                                             gate=D.BoardGate(fr))
+               if h.label.startswith("New's")}
+        ok &= _ok(f"week {played}: lowest {col} {'stands' if joins else 'waits'}",
+                  ((col, "low") in new) == joins, new)
+        if played == 6:
+            ok &= _ok("week 6: its 5-week average already stands",
+                      ("Avg PPG of received players on team", "high") in new, new)
+    fr = {"trades": tr, "team_week": _weeks(y2025=17, y2026=11)}
+    old_rules = {"meta": {"season": 2026,
+                          D.GATE_META_KEY: {k: v for k, v in D.gate_rules().items()
+                                            if k != "season_wait"}}}
+    before = [e for e in D.all_board_highlights(fr, window=3, gate=D.BoardGate(
+        fr, rules=D.prior_gate_rules(old_rules))) if e.column == col and e.label.startswith("New's")]
+    ch = [D.EventCrossing("trades", e.label, e.column, e.end, e.rank, e.value, key=e.key)
+          for e in before]
+    for c in ch:
+        c.fell_off = True
+    ok &= _ok("the old rules had it on the board", bool(ch), before)
+    ok &= _ok("a snapshot from before the rule: its exit is the rule's (edits section)",
+              D.mark_rule_releases(old_rules, fr, ch) == len(ch) and all(c.rule_release for c in ch))
+    # A "was passed by" line on a board no rule touched: its `rank` is the place
+    # it lost, `now_rank` where it stands — under either rules. Not flagged
+    # (week 11 of 2026 replayed: 23 such lines went to the edits section).
+    e = next(e for e in D.all_board_highlights(fr, gate=D.BoardGate(fr))
+             if e.column == "Points added" and e.end == "high" and e.rank == 2)
+    passed = D.EventCrossing("trades", e.label, e.column, e.end, 1, e.value, key=e.key,
+                             passed_by=True, now_rank=2)
+    ok &= _ok("a passed-by line the rule did not touch is not flagged",
+              D.mark_rule_releases(old_rules, fr, [passed]) == 0 and not passed.rule_release)
+    return ok
+
+
+def check_season_wait_columns_exist():
+    from lotg_support.plan import load_plan_catalog
+    plan = load_plan_catalog(_ROOT / "plan" / "LOTG Plan - Sheet1.csv")
+    ok = True
+    for sheet, cols in D.SEASON_WAIT.items():
+        ok &= _ok(f"{sheet}: every season-wait column is on the sheet",
+                  cols <= set(plan.get(sheet, [])), sorted(cols - set(plan.get(sheet, []))))
+        ok &= _ok(f"{sheet}: a season-wait column is not also locked",
+                  not cols & D.LOCKED_AT_MOVE.get(sheet, frozenset()))
     return ok
 
 

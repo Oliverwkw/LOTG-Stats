@@ -334,14 +334,16 @@ def test_per_season_rate_is_wins_times_17_over_games_since_the_move():
     assert W.games_elapsed(_move("A", f"{SEASON}-10-02"), lg) == 3   # weeks 2-4
 
 
-def test_the_rate_waits_five_weeks_on_the_email_boards():
-    # The weekly email keeps a move off a RATE board until 5 NFL weeks have
-    # been played since it (digest.BoardGate, EVENT_MIN_WEEKS) — the same hold
-    # every other rate on the move sheets gets. Wins added itself is a count.
+def test_the_rate_waits_a_season_on_the_email_boards():
+    # The weekly email keeps a move off the RATE's boards until a whole season
+    # of NFL weeks has been played since it (digest.SEASON_WAIT, user
+    # 2026-11-24): × 17 / games since the move makes one early swing read 17/n.
+    # Wins added itself is a count (its high end stands at once).
     from lotg_support import digest as D
     assert D.is_rate_stat(W.RATE_COLUMN) and not D.is_counting_stat(W.RATE_COLUMN)
     assert D.is_counting_stat(W.COLUMN)
-    assert D.EVENT_MIN_WEEKS == 5
+    for sheet in ("trades", "add_drops"):
+        assert W.RATE_COLUMN in D.SEASON_WAIT[sheet]
 
 
 # ---------------------------------------------------------------------------
