@@ -227,7 +227,11 @@ class FaabIndex:
         return self._odds or None
 
 
-DEPTH_FACTOR = 0.6       # the trades KTC columns' depth tax: best asset in full, the 2nd x0.6, the 3rd x0.36, ...
+# The trades FAAB columns sum each side straight (Oliver 2026-11-29). The KTC columns beside them keep their 0.6 depth
+# tax (best asset in full, the 2nd x0.6, ...), but FAAB values are fitted to the league's trades as straight sums
+# (faab_value.trade_err), so a tax on top counts consolidation twice: Luke's 12 assets (five firsts) for Dalvin Cook
+# on 2020-11-29 kept 44% under it and read Luke +$1,039, while straight sums read Matthew +$1,777.
+DEPTH_FACTOR = 1.0
 
 
 def depth_adjusted(vals) -> float:
@@ -276,7 +280,7 @@ def side_values(fidx: FaabIndex, target, ids, picks, faab=0.0) -> list:
 
 
 def trade_diff(fidx: FaabIndex, target, today, recv_ids, sent_ids, recv_picks, sent_picks, recv_faab=0.0, sent_faab=0.0):
-    """depth-taxed received - sent on a date (the twin of 'KTC value difference ...')"""
+    """received - sent on a date, each side a straight sum (the twin of 'KTC value difference ...', without its depth tax)"""
     if _d(target) > _d(today):
         return None
     n_r = len(recv_ids or []) + len(recv_picks or []) + (1 if (recv_faab or 0) > 0 else 0)

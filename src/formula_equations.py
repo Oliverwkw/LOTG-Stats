@@ -176,7 +176,7 @@ ENTRIES = [
     (OPS, "z_wk", "Week standardiser.", "clip((v − mean_{y,w} v) / sd_{y,w} v, ±2.5) / 2.5 within each league week.", _fn("z_wk")),
     (OPS, "z_all", "Standardiser.", "(v − mean v) / sd v over all rows.", _fn("z_all")),
     (OPS, "DT(X,d)", "Depth-taxed KTC.", "Σ_i 0.6^(i−1)·K(X_(i), d), assets sorted by K descending; a FAAB amount valued at κ·amount.", _fn("DT")),
-    (OPS, "DTF(X,d)", "Depth-taxed FAAB value.", "Σ_i 0.6^(i−1)·FV(X_(i), d), assets sorted by FV descending; a FAAB amount valued at its dollars.", _fn("DTF")),
+    (OPS, "DTF(X,d)", "Side FAAB value (no depth tax).", "Σ_i FV(X_i, d), a straight sum (unlike DT, no depth tax: FAAB values are fitted to trades as straight sums); a FAAB amount valued at its dollars.", _fn("DTF")),
     (OPS, "κ", "KTC per FAAB $.", "100 (a locked league rule).", _bare("κ")),
     (OPS, "sd", "Standard deviation.", "Sample standard deviation (n − 1).", (r"(?<![\w$])sd[({_]",)),
     (OPS, "median", "Median.", "The middle value (mean of the two middle values for an even count).", _bare("median") + (r"median_",)),

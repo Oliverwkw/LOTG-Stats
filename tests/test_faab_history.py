@@ -74,8 +74,11 @@ def test_pick_price_rules():
 def test_trade_diff_twins_the_ktc_rules():
     f = _index()
     today = date(2025, 9, 2)
-    # depth tax: the best asset in full, the 2nd x0.6; FAAB counts $1 = $1
-    assert FH.trade_diff(f, "2025-06-17", today, ["1"], ["2"], [], [], 0, 50) == round(1000 - (300 + 50 * 0.6), 1)
+    # straight sums, no depth tax (Oliver 2026-11-29: the fit scores trades that way); FAAB counts $1 = $1
+    assert FH.DEPTH_FACTOR == 1.0
+    assert FH.trade_diff(f, "2025-06-17", today, ["1"], ["2"], [], [], 0, 50) == round(1000 - (300 + 50), 1)
+    # many-for-one: every asset counts in full, the order does not matter
+    assert FH.depth_adjusted([100, 900, 400]) == 1400.0
     assert FH.trade_diff(f, "2025-06-17", today, ["1"], [], [], [], 0, 0) == 1000.0         # empty side = 0
     assert FH.trade_diff(f, "2025-06-05", today, ["2"], ["1"], [], [], 0, 0) is None        # a side with no value
     assert FH.trade_diff(f, "2025-10-01", today, ["1"], ["2"], [], [], 0, 0) is None        # future checkpoint
