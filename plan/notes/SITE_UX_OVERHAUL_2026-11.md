@@ -667,3 +667,4 @@ browser.
 605. Matchup pages: each player who sat gets a flag — Out, IR (on NFL injured reserve that week, nflverse weekly rosters), Bye or Suspension — from the player_week flags.
 606. Future picks get their own page (#/fpick/<year>/<round>/<original team>): who holds it now (live from Sleeper), whose it was, FAAB and KTC value, any swap / protection on it, and every trade it moved in.
 607. Pick dots (FAAB page, team pages) are links to that page, with the hover text kept (and spoken by screen readers); a dot with a swap or protection carries a small amber mark. Trade cards and a team's board link future picks there too.
+608. Data page: download the whole workbook (LOTG_Stats.xlsx: every sheet, formatting and hover notes) — a card on the Data page and a button on every sheet; the privacy check now scans inside the published workbook too.

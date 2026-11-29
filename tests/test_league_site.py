@@ -66,6 +66,15 @@ def _load(rel: str):
 def privacy_problems(site_dir: Path) -> list:
     problems = []
     for f in Path(site_dir).rglob("*"):
+        if f.is_file() and f.suffix == ".xlsx":      # the published workbook: scan its XML parts
+            import zipfile
+            with zipfile.ZipFile(f) as z:
+                for n in z.namelist():
+                    if n.endswith(".xml"):
+                        m = PRIVATE_MARKERS.search(z.read(n).decode("utf-8", errors="ignore"))
+                        if m:
+                            problems.append(f"{f.relative_to(site_dir)}:{n}: {m.group(0)!r}")
+            continue
         if not f.is_file() or f.suffix not in (".json", ".html", ".js", ".css", ".txt", ".md", ".csv"):
             continue
         if any(part in ("rate",) for part in f.relative_to(site_dir).parts[:1]):

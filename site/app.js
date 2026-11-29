@@ -1883,11 +1883,12 @@ SHEET_NAMES.formulas = "Column definitions (formulas)";
 SHEET_NAMES.league_all_time = "League all-time";
 SHEET_NAMES.non_rookie_picks = "Startup & vet picks";
 async function data(sheet, query) {
-  const ix = await load("sheets/index.json");
+  const [ix, DL] = await Promise.all([load("sheets/index.json"), load("downloads.json").catch(() => ({}))]);
   if (!sheet) {
     setTitle("Data");
     $app.innerHTML = `${crumbs(["Data"])}<div class="page-head"><h1>Data</h1><div class="actions">${shareBtn()}</div></div>
       <p class="lede">Every sheet of the league's stats exports, every row and every column, to browse, filter, sort or download. The workbook's sheets, as CSV. ${plural(ix.sheets.reduce((a, m) => a + m.rows, 0), "row")} in all.</p>
+      ${DL.workbook ? `<div class="card note info nocv" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>The whole spreadsheet</b><div class="small muted">LOTG_Stats.xlsx: every sheet in one Excel file, with the build's formatting, colored column groups and the asset-history hover notes. ${kb(DL.workbook.bytes)}.</div></div><a class="btn" href="${DL.workbook.path}" download>Download LOTG_Stats.xlsx ↓</a></div>` : ""}
       <div class="controls"><input class="f" id="shq" type="search" placeholder="Find a sheet or a column (e.g. boldness, KTC, snap)" aria-label="Find a sheet or column"></div><div id="shhits"></div>
       <div class="card"><h2>Find a record the boards don't keep</h2><p class="small">Pick a sheet, add a filter for each condition, then tap a column to sort. For example:</p>
         <ul class="small">
@@ -2000,7 +2001,7 @@ async function data(sheet, query) {
   setTitle(SHEET_NAMES[sheet] || sheet);
   $app.innerHTML = `${crumbs(["Data", "data"], [SHEET_NAMES[sheet] || sheet])}
     <h1>${esc(SHEET_NAMES[sheet] || sheet)}</h1>
-    <div class="page-head"><p class="muted small" style="margin:0">${sheet}.csv · ${m.rows.toLocaleString()} rows · ${m.cols.length} columns</p><div class="actions"><a class="btn sec" href="${m.csv}" download>Whole sheet CSV ↓ ${kb(m.csv_bytes)}</a><button class="b" id="dcsv" title="Only the rows these filters keep, only the columns shown">Filtered rows CSV ↓</button>${shareBtn()}</div></div>
+    <div class="page-head"><p class="muted small" style="margin:0">${sheet}.csv · ${m.rows.toLocaleString()} rows · ${m.cols.length} columns</p><div class="actions"><a class="btn sec" href="${m.csv}" download>Whole sheet CSV ↓ ${kb(m.csv_bytes)}</a>${DL.workbook ? `<a class="btn sec" href="${DL.workbook.path}" download title="Every sheet in one Excel file">Full workbook ↓ ${kb(DL.workbook.bytes)}</a>` : ""}<button class="b" id="dcsv" title="Only the rows these filters keep, only the columns shown">Filtered rows CSV ↓</button>${shareBtn()}</div></div>
     <div class="controls">
       ${m.chunks.length > 1 ? `<select id="dy">${m.chunks.map(([n, s, k]) => `<option value="${s}" ${s === chunk ? "selected" : ""}>${esc(m.season_col)} ${esc(n)} (${k.toLocaleString()} rows)</option>`).join("")}<option value="all" ${chunk === "all" ? "selected" : ""}>All (${m.rows.toLocaleString()} rows, slower)</option></select>` : ""}
       <input class="f" id="dq" type="search" placeholder="Search every cell" value="${esc(q)}">
