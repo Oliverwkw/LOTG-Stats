@@ -268,6 +268,18 @@ def test_backup_qb_rule():
     log = pd.DataFrame([("GS", 2026, 12, "LV")], columns=["gsis_id", "season", "week", "team"])
     got = P.backup_qb(pw, gsis, games, appeared=log).tolist()
     assert got == [True, False, False, False, False, False, True], got
+    # [2026-11-28] a listed starter with no snap is a bad listing: nflverse has
+    # Flacco for IND 2024 wk 11, Richardson took every snap -> nobody flagged
+    snaps = pd.DataFrame([("BP", 2026, 11, "SF", 0.89), ("MJ", 2026, 11, "SF", 0.11),
+                          ("GS", 2026, 12, "LV", 1.0)],
+                         columns=["gsis_id", "season", "week", "team", "offense_pct"])
+    assert P.backup_qb(pw, gsis, games, appeared=log, snaps=snaps).tolist() == got
+    ar = pd.DataFrame([(2024, 11, "IND", "QB")], columns=["Year", "Week", "NFL team", "Position"])
+    ind = pd.DataFrame([("2024_11_IND_NYJ", 2024, "REG", 11, "IND", "NYJ", 28.0, 27.0, "JF", "AR2")],
+                       columns=games.columns)
+    ind_snaps = pd.DataFrame([("AR", 2024, 11, "IND", 1.0)], columns=snaps.columns)
+    assert P.backup_qb(ar, pd.Series(["AR"]), ind).tolist() == [True]       # the bad listing alone
+    assert P.backup_qb(ar, pd.Series(["AR"]), ind, snaps=ind_snaps).tolist() == [False]
     # a schedule without the starter columns flags nothing
     assert not P.backup_qb(pw, gsis, games.drop(columns=["home_qb_id", "away_qb_id"])).any()
 

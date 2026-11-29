@@ -12649,7 +12649,7 @@ def build_all(repo_root: Path) -> None:
         # Backup QBs who did not start (the schedule's starting QB is someone
         # else): 0 where Sleeper has no projection [per user, 2026-11-28].
         _proj_bqb = _proj.backup_qb(pw, pw["Player ID"].astype(str).map(_proj_bridge),
-                                    _proj_games, appeared=_appeared)
+                                    _proj_games, appeared=_appeared, snaps=_snap_shares)
         _inp = _proj.Inputs(
             player_week=pw.assign(out=pw["_proj_out"], did_not_play=_proj_dnp, backup_qb=_proj_bqb),
             claude=_claude, games=_proj_games,
@@ -12665,7 +12665,7 @@ def build_all(repo_root: Path) -> None:
         _log(debug, f"[{_now_iso()}] INFO projections: {len(_claude)} Claude projections; "
                     f"{int(_proj_res['_sources'].ge(2).sum())}/{len(pw)} rows with an outside source; "
                     f"{int(_proj_res['_sleeper_fallback'].sum())} Sleeper fallbacks; "
-                    f"{int(_proj_res['_did_not_play'].sum())} did-not-play weeks zeroed "
+                    f"{int(_proj_res['_did_not_play'].sum())} did-not-play weeks zeroed; "
                     f"{int(_proj_res['_backup_qb_zeroed'].sum())} unprojected backup-QB weeks zeroed "
                     f"in {(datetime.now() - _t0).total_seconds():.0f}s")
     except Exception as e:

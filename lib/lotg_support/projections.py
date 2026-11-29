@@ -484,7 +484,8 @@ def did_not_play(pw: pd.DataFrame, gsis: pd.Series, appeared: pd.DataFrame,
 
 
 def backup_qb(pw: pd.DataFrame, gsis: pd.Series, games: pd.DataFrame,
-              appeared: Optional[pd.DataFrame] = None) -> pd.Series:
+              appeared: Optional[pd.DataFrame] = None,
+              snaps: Optional[pd.DataFrame] = None) -> pd.Series:
     """Per player_week row: True for a quarterback whose NFL team played that
     week with SOMEONE ELSE as its starting QB (the schedule's home_qb_id /
     away_qb_id) [per user, 2026-11-28: Mac Jones 2026 wks 2 and 11, Purdy's
@@ -495,7 +496,12 @@ def backup_qb(pw: pd.DataFrame, gsis: pd.Series, games: pd.DataFrame,
 
     Only games whose result is known count: the schedule's score is in, or
     (with `appeared`, `boldness.game_log`) the team's stats have landed. No
-    starter id, a bye, no gsis id, the struck 2022 BUF-CIN game: False."""
+    starter id, a bye, no gsis id, the struck 2022 BUF-CIN game: False.
+
+    The schedule's starter id is sometimes wrong: nflverse lists Joe Flacco
+    for IND 2024 wks 11-12, which Anthony Richardson started. With `snaps`
+    (`boldness.snap_shares`) a listed starter with no offensive snap for that
+    team that week is a bad listing, and nobody on that team is flagged."""
     from lotg_support.struck_games import STRUCK_GAME_IDS
     res = pd.Series(False, index=pw.index)
     if games is None or games.empty or not {"home_qb_id", "away_qb_id"} <= set(games.columns) \
@@ -520,6 +526,12 @@ def backup_qb(pw: pd.DataFrame, gsis: pd.Series, games: pd.DataFrame,
             key = (int(r.season), int(r.week), _norm_team(t))
             if pd.notna(q) and str(q).strip() and (done or key in landed):
                 starter[key] = str(q).strip()
+    if snaps is not None and not snaps.empty:
+        sn = snaps.dropna(subset=["gsis_id", "season", "week"])
+        took = {(str(g), int(y), int(w), _norm_team(t)) for g, y, w, t, p in
+                zip(sn["gsis_id"], sn["season"], sn["week"], sn["team"], sn["offense_pct"])
+                if pd.notna(p) and float(p) > 0}
+        starter = {k: q for k, q in starter.items() if (q, k[0], k[1], k[2]) in took}
     yr = pd.to_numeric(pw["Year"], errors="coerce")
     wk = pd.to_numeric(pw["Week"], errors="coerce")
     qb = pw["Position"].astype(str).str.upper().eq("QB")
