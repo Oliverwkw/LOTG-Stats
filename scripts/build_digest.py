@@ -359,6 +359,13 @@ def main(argv=None) -> int:
     # This week's rows are told once, in the single-week section: a week-board
     # move rides on its record as who it tied or passed, and a running total's
     # move becomes a line of its own. Stats against an opponent name him.
+    # A player season / week with no games since the last digest is not told
+    # moving on a relative column: only the pool around it moved.
+    _n_ev = len(event_changes)
+    event_changes = D.drop_idle_relative(event_changes, new_data)
+    if len(event_changes) < _n_ev:
+        print(f"[digest] {_n_ev - len(event_changes)} relative-column move(s) of players "
+              f"with no new games dropped")
     board_moves = event_changes
     highlights, event_changes = D.fold_week_boards(
         highlights, event_changes, frames, [(meta["season"], w) for w in covered])
