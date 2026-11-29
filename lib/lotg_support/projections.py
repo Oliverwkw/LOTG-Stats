@@ -29,6 +29,11 @@ A player KNOWN OUT that week (flagged bye / injured / suspended and scored 0)
 projects 0 under all three. That is also why no projection can stand in for an
 "expected if healthy" baseline [per user: the out-week trap].
 
+So does a backup quarterback who did not start his team's game and whom
+Sleeper did not project at all (`backup_qb`) [per user, 2026-11-28: Mac Jones
+2026 wk 11, 6 snaps, fallback-projected 12.53]. Sleeper's own projection of a
+backup is kept.
+
 So does a player who DID NOT PLAY (`did_not_play`) [per user, 2026-10-07]: his
 NFL team's game was played and its stats are in, and he has no stat line and
 no offensive snap and scored 0 — a healthy scratch or a dressed backup who
@@ -256,7 +261,8 @@ class Inputs:
     Position, NFL team, Points, Starter/Bench, a key column (`key`: Player ID in
     the build, Player in the exports), `out` (known out: flagged and 0 pts) and
     optionally `did_not_play` (`did_not_play()`; zeroes the published columns
-    only).
+    only) and `backup_qb` (`backup_qb()`; zeroes them only where Sleeper has no
+    projection).
     `claude`: Year, Week, <key>, E. `games`: the nfldata schedule. `ids`:
     DynastyProcess player ids. `scoring(season)` -> {stat: points}."""
     player_week: pd.DataFrame
@@ -477,6 +483,56 @@ def did_not_play(pw: pd.DataFrame, gsis: pd.Series, appeared: pd.DataFrame,
     return res
 
 
+def backup_qb(pw: pd.DataFrame, gsis: pd.Series, games: pd.DataFrame,
+              appeared: Optional[pd.DataFrame] = None) -> pd.Series:
+    """Per player_week row: True for a quarterback whose NFL team played that
+    week with SOMEONE ELSE as its starting QB (the schedule's home_qb_id /
+    away_qb_id) [per user, 2026-11-28: Mac Jones 2026 wks 2 and 11, Purdy's
+    backup, 6-9 snaps — over the cameo's 10% — projected 12.5-13.9 by the
+    Sleeper fallback]. `project` zeroes such a row only when Sleeper itself has
+    no projection for him: Sleeper projecting a backup is its call that he
+    might play; no projection at all is its call that he will not.
+
+    Only games whose result is known count: the schedule's score is in, or
+    (with `appeared`, `boldness.game_log`) the team's stats have landed. No
+    starter id, a bye, no gsis id, the struck 2022 BUF-CIN game: False."""
+    from lotg_support.struck_games import STRUCK_GAME_IDS
+    res = pd.Series(False, index=pw.index)
+    if games is None or games.empty or not {"home_qb_id", "away_qb_id"} <= set(games.columns) \
+            or "Position" not in pw.columns:
+        return res
+    g = games
+    if "game_type" in g.columns:
+        g = g[g["game_type"].astype(str).str.upper() == "REG"]
+    if "game_id" in g.columns:
+        g = g[~g["game_id"].astype(str).isin(STRUCK_GAME_IDS)]
+    landed = set()
+    if appeared is not None and not appeared.empty:
+        ap = appeared.dropna(subset=["season", "week"])
+        landed = {(int(s), int(w), _norm_team(t)) for s, w, t in
+                  zip(ap["season"], ap["week"], ap["team"]) if pd.notna(t)}
+    starter: Dict[Tuple[int, int, str], str] = {}
+    for r in g.itertuples(index=False):
+        if pd.isna(r.season) or pd.isna(r.week):
+            continue
+        done = pd.notna(getattr(r, "home_score", np.nan)) and pd.notna(getattr(r, "away_score", np.nan))
+        for t, q in ((r.home_team, r.home_qb_id), (r.away_team, r.away_qb_id)):
+            key = (int(r.season), int(r.week), _norm_team(t))
+            if pd.notna(q) and str(q).strip() and (done or key in landed):
+                starter[key] = str(q).strip()
+    yr = pd.to_numeric(pw["Year"], errors="coerce")
+    wk = pd.to_numeric(pw["Week"], errors="coerce")
+    qb = pw["Position"].astype(str).str.upper().eq("QB")
+    gs = _id_str(gsis.reindex(pw.index))
+    for i, y, w, t, g_ in zip(pw.index, yr, wk, pw["NFL team"], gs):
+        if not qb.at[i] or pd.isna(y) or pd.isna(w) or pd.isna(g_) or not str(t or "").strip():
+            continue
+        st = starter.get((int(y), int(w), _norm_team(t)))
+        if st is not None and st != str(g_):
+            res.at[i] = True
+    return res
+
+
 def _qb_cameo(pw, gs, yr, wk, snaps, played, known_out_rows=None) -> pd.Series:
     """The QB-cameo half of `did_not_play` (see there)."""
     out = pd.Series(False, index=pw.index)
@@ -653,7 +709,12 @@ def project(inp: Inputs) -> pd.DataFrame:
     # Only here — the fits above keep reading `out` alone.
     dnp = (pw["did_not_play"].fillna(False).astype(bool) if "did_not_play" in pw.columns
            else pd.Series(False, index=pw.index))
-    zero = src["out"] | dnp
+    # A backup QB who did not start and whom Sleeper did not project at all:
+    # 0, not the fallback model's guess [per user, 2026-11-28].
+    bqb = (pw["backup_qb"].fillna(False).astype(bool) if "backup_qb" in pw.columns
+           else pd.Series(False, index=pw.index))
+    bqb_zero = bqb & src["sleeper"].isna() & ~(src["out"] | dnp)
+    zero = src["out"] | dnp | bqb_zero
     for c in ("Sleeper Projection", "Claude Projection", "Enhanced Projection"):
         res.loc[zero, c] = 0.0
         res[c] = res[c].round(2)
@@ -663,6 +724,7 @@ def project(inp: Inputs) -> pd.DataFrame:
     res["_sources"] = src[list(SOURCES_FULL)].notna().sum(axis=1)
     res["_sleeper_fallback"] = src["sleeper"].isna() & ~zero
     res["_did_not_play"] = dnp & ~src["out"]
+    res["_backup_qb_zeroed"] = bqb_zero
     return res
 
 

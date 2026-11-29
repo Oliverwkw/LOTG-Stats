@@ -245,6 +245,51 @@ def test_qb_cameo_rule():
     assert not P.did_not_play(pw, gsis, log, games).any()
 
 
+def test_backup_qb_rule():
+    # [per user, 2026-11-28] a QB whose team started someone else is a backup;
+    # project() zeroes him only where Sleeper has no projection (Mac Jones 2026
+    # wk 11: 6 snaps behind Purdy, fallback-projected 12.53).
+    pw = pd.DataFrame([
+        (2026, 11, "SF", "QB"),    # 0 Mac Jones, Purdy started            -> True
+        (2026, 11, "SF", "QB"),    # 1 Purdy himself                       -> False
+        (2026, 11, "SF", "RB"),    # 2 not a QB                            -> False
+        (2026, 12, "SF", "QB"),    # 3 game not played yet (no score/log)  -> False
+        (2026, 11, "MIN", "QB"),   # 4 no starter id in the schedule       -> False
+        (2026, 11, "SF", "QB"),    # 5 no gsis id                          -> False
+        (2026, 12, "LV", "QB"),    # 6 no score yet but LV's stats landed  -> True
+    ], columns=["Year", "Week", "NFL team", "Position"])
+    gsis = pd.Series(["MJ", "BP", "CM", "MJ", "KC", None, "FM"])
+    games = pd.DataFrame([
+        ("2026_11_MIN_SF", 2026, "REG", 11, "MIN", "SF", 20.0, 24.0, None, "BP"),
+        ("2026_12_SF_X", 2026, "REG", 12, "X", "SF", np.nan, np.nan, "XQ", "BP"),
+        ("2026_12_LV_Y", 2026, "REG", 12, "Y", "LV", np.nan, np.nan, "YQ", "GS"),
+    ], columns=["game_id", "season", "game_type", "week", "away_team", "home_team",
+                "away_score", "home_score", "away_qb_id", "home_qb_id"])
+    log = pd.DataFrame([("GS", 2026, 12, "LV")], columns=["gsis_id", "season", "week", "team"])
+    got = P.backup_qb(pw, gsis, games, appeared=log).tolist()
+    assert got == [True, False, False, False, False, False, True], got
+    # a schedule without the starter columns flags nothing
+    assert not P.backup_qb(pw, gsis, games.drop(columns=["home_qb_id", "away_qb_id"])).any()
+
+
+def test_exports_backup_qb_projects_zero():
+    # On a build with the rule: Mac Jones 2026 wks 2 and 11 (Purdy started,
+    # Sleeper had no projection) project 0 under all three; Purdy does not.
+    if not _HAVE_EXPORTS:
+        return _skip("no exports")
+    log = _ROOT / "exports" / "raw" / "build_debug.log"
+    if not log.exists() or "unprojected backup-QB weeks zeroed" not in log.read_text(errors="ignore"):
+        return _skip("exports predate the backup-QB rule")
+    pw = _data()
+    if pw is None:
+        return _skip("exports predate the projection columns")
+    yr, wk = Q.numeric(pw, "Year"), Q.numeric(pw, "Week")
+    for x in P.NAMES:
+        v = Q.numeric(pw, P.proj_col(x))
+        assert (v[(pw["Player"] == "Mac Jones") & (yr == 2026) & wk.isin([2, 11])] == 0).all(), x
+        assert (v[(pw["Player"] == "Brock Purdy") & (yr == 2026) & (wk == 11)] > 0).all(), x
+
+
 def test_exports_did_not_play_projects_zero():
     # On a build with the rule (its log line says so): Desmond Ridder's 2022
     # weeks 1-13 (no snap behind Mariota) and Jake Browning's 2024 weeks 1-8
