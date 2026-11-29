@@ -2133,5 +2133,12 @@ def build(out_dir, forecast: bool = True, sims: int = 20000, workbook=None) -> D
     dl.mkdir(exist_ok=True)
     for sheet in export_sheets():
         shutil.copy2(EXPORTS / f"{sheet}.csv", dl / f"{sheet}.csv")
+    # the build's whole workbook (every sheet, its formatting and hover notes), for the Data
+    # page's "download everything"; only when the site build was given it (--workbook)
+    info = {}
+    if workbook and Path(workbook).exists():
+        shutil.copy2(workbook, dl / "LOTG_Stats.xlsx")
+        info["workbook"] = {"path": "downloads/LOTG_Stats.xlsx", "bytes": (dl / "LOTG_Stats.xlsx").stat().st_size}
+    _dump(out / "data" / "downloads.json", info)
     report["site_bytes"] = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     return report
