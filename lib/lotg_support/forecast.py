@@ -1110,10 +1110,21 @@ class FieldedDistribution:
     # in-season blend and any research multiplier) — what the site's
     # predictions page prices a roster move with
     rates: Dict[str, float] = field(default_factory=dict)
+    # best lineup from the players with any chance of playing: `healthy` minus
+    # the sure losses (a researched "0% a week", a locked-out spell). The gap
+    # below it is the uncertain part of the depth tax, the part that makes a
+    # week swing (health email 2026-11-25: a sure 16-point loss lifts depth
+    # cost and leaves the spread flat)
+    reachable: Dict[int, float] = field(default_factory=dict)
 
     def depth_cost(self, rid: int) -> float:
         """Points a week the roster loses to unavailability — the depth tax."""
         return self.healthy[rid] - self.mean[rid]
+
+    def uncertain_cost(self, rid: int) -> float:
+        """The depth tax less the sure losses: what is lost to players who may
+        or may not play. This, not `depth_cost`, is what widens the weekly spread."""
+        return self.reachable.get(rid, self.healthy[rid]) - self.mean[rid]
 
 
 def _injury_paths(rng: np.random.Generator, draws: int, weeks: int, p: np.ndarray,
@@ -1243,6 +1254,7 @@ def fielded_distribution(year: int, model: RateModel = RateModel(),
     sd: Dict[int, float] = {}
     samples: Dict[int, np.ndarray] = {}
     healthy: Dict[int, float] = {}
+    reachable: Dict[int, float] = {}
     week_mean: Dict[int, np.ndarray] = {}
     rookies: Dict[int, int] = {}
     sidelined: Dict[int, int] = {}
@@ -1413,6 +1425,9 @@ def fielded_distribution(year: int, model: RateModel = RateModel(),
             up = (rng.random((availability.draws, len(pid_list))) < p_arr)[:, None, :]
             for j, pid in enumerate(pid_list):
                 player_avail[pid] = np.array([p_arr[j]])
+        can = up.any(axis=(0, 1))
+        reachable[rid] = float(L.compute_optimal_lineup(
+            {pid: values[pid] for pid, ok in zip(pid_list, can) if ok}, pos_map, year))
         cache: Dict[bytes, float] = {}
         vals = np.empty(up.shape[:2], dtype=float)
         for i in range(up.shape[0]):
@@ -1495,7 +1510,7 @@ def fielded_distribution(year: int, model: RateModel = RateModel(),
             f"of the previous season and are NOT used; {sum(researched.values())} player(s) "
             f"adjusted from dated outside reporting instead ({research_path(year).name})")
     return FieldedDistribution(year=year, teams=teams, mean=mean, sd=sd, samples=samples,
-                               healthy=healthy, week_mean=week_mean,
+                               healthy=healthy, reachable=reachable, week_mean=week_mean,
                                rookies=rookies, sidelined=sidelined,
                                unsigned=unsigned_count, researched=researched,
                                unplaced=unplaced, warnings=sorted(set(warnings)),

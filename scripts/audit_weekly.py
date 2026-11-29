@@ -208,6 +208,17 @@ _PLAYER_LOG_COLUMNS = (
     "points (full season)", "(full career)", "from career", "from previous season",
     "ppg", "difference of averages", "points added", "points lost", "net points",
     "dropped avg points", "dropped total points",
+) + (
+    # USAGE (lotg_support.usage, 2020+): snaps, targets, carries, air yards,
+    # red-zone looks and xFP straight off the player's nflverse weekly rows, so
+    # a stat correction to him moves them. player_week / player_year match on
+    # the coordinate; the CAREER row (player_all_time) has only this channel,
+    # and without it the 2026-11-25 health email flagged George Kittle's career
+    # Air yards (4210 -> 4205) as a breakage while explaining the 2026 week-10
+    # row (57 -> 52) it is the sum of. Still player-scoped: a player upstream
+    # never touched keeps flagging.
+    "usage data", "snap %", "targets", "carries", "target share", "air yards",
+    "red-zone opportunities", "xfp",
 )
 
 # SHEET-WIDE RANK. These are not values at all — they are a row's PLACE among

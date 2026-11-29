@@ -74,7 +74,10 @@ def calls(v, ref=None, qbs=()):
         return x
     def gt(a, b, m=0.03): return max(0.0, np.log(g(b)) - np.log(g(a)) + m - PAIR_TOL) if not (np.isnan(g(a)) or np.isnan(g(b))) else 0.0
     def h(x, tol): return max(0.0, x - tol)          # a hinge with its dead zone
-    def rng(n, lo, hi): x = g(n); return 0.0 if np.isnan(x) else max(0.0, np.log(lo) - np.log(x) - RANGE_TOL) + max(0.0, np.log(x) - np.log(hi) - RANGE_TOL)
+    def rng(n, lo, hi):              # lo=0 is "at most hi": no floor (np.log(0) was -inf, the same 0 hinge, plus a warning)
+        x = g(n)
+        if np.isnan(x): return 0.0
+        return (max(0.0, np.log(lo) - np.log(x) - RANGE_TOL) if lo > 0 else 0.0) + max(0.0, np.log(x) - np.log(hi) - RANGE_TOL)
     t = []
     rest = B.drop([n for n in TOP3 if n in B.index]).max()
     t += [(f"{n} above everyone outside the top 3", h(np.log(rest) - np.log(g(n)) + 0.02, PAIR_TOL)) for n in TOP3]
