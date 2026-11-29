@@ -518,7 +518,16 @@ _FORWARD_MARKERS = (
     "tenure", "over same time", "difference of averages",
     "number of teams", "games played", "dropped avg", "dropped total",
     "return from", "top team", "last team",
+    # An open stint keeps counting [2026-11-28: Ja'Marr Chase's 2021 draft went
+    # 80 -> 81 starts and read as an edit]; a closed one is `closed_keys`.
+    "before next drop", "all stints", "rostered by this team", "weeks on bench",
+    "as team starter",
+    # Season-to-date through the CURRENT week: every past season's row moves
+    # with the calendar (Weekly score swing (to this point), 2020-25).
+    "to this point",
 )
+# On an EARLIER week of the current season, also what totals the season so far.
+_SEASON_FORWARD_MARKERS = ("this season", "so far", "season to date")
 # What a TRANSACTION can move. A week of games reaches every stat of the players
 # and teams in it; a trade, add or drop reaches only the stats built from
 # transactions — so an offseason trade does not make a team's all-time Weeks of
@@ -644,6 +653,13 @@ def _entities(item) -> set:
     return out
 
 
+def _row_week(cand: "_Cand") -> Optional[int]:
+    """The week a week row's label names ("X 2026 week 5" -> 5), else None."""
+    label = getattr(cand.item, "label", None) or getattr(cand.item, "mover", "") or ""
+    m = _ROW_WEEK.search(str(label))
+    return int(m.group(1)) if m else None
+
+
 def _new_data_reaches(cand: "_Cand", yr: Optional[int], season: Optional[int],
                       new_data: "NewData") -> bool:
     """Could something that arrived since the last digest have moved this row?
@@ -663,8 +679,12 @@ def _new_data_reaches(cand: "_Cand", yr: Optional[int], season: Optional[int],
     # that changed), yet read as news. So the pool reaches this season's rows and
     # all-time rows; a past week or season on a pooled stat is judged like any
     # other past row (a still-open streak aside).
-    if new_data.new_games and any(m in col for m in _POOL_MARKERS) \
-            and (yr is None or (season and yr >= season)):
+    # [per user, 2026-11-28] a past row's pooled stat moved by the new week's
+    # re-cut is new data too (2026-11-24: 14 past team-seasons' % of starters
+    # middle 50% / lower quartile moved with no past row's Points changed); an
+    # edit that also changed the pool reads with the news, like any move both
+    # could explain.
+    if new_data.new_games and any(m in col for m in _POOL_MARKERS):
         return True
     named = _entities(cand.item)
     played = set(new_data.players) | set(new_data.teams)
@@ -694,8 +714,17 @@ def _new_data_reaches(cand: "_Cand", yr: Optional[int], season: Optional[int],
     if kind == "EventCrossing" and yr is not None and season and yr < season \
             and getattr(cand.item, "key", "") in new_data.closed_keys:
         return False
-    if yr is None or (season and yr >= season):
+    if yr is None:
         return True
+    if season and yr >= season:
+        # This season's row takes in new games — unless it is an EARLIER week's
+        # row on a stat that week settled [2026-11-28: "Puka Nacua 2026 week 5
+        # passes Josh Allen 2022 week 3 for highest xFP" was nflverse revising
+        # week 5, not week 11]. A streak may still be open, so it stays news.
+        wk = _row_week(cand)
+        if wk is None or (int(yr), wk) in new_data.new_weeks or "streak" in col:
+            return True
+        return _forward(col, _FORWARD_MARKERS + _SEASON_FORWARD_MARKERS)
     if "streak" in col:
         # Streaks are terminal-encoded: a past row only changes while its run is
         # still open, and the only run that can still be open is the one that
@@ -709,7 +738,17 @@ def _new_data_reaches(cand: "_Cand", yr: Optional[int], season: Optional[int],
         m = _ROW_WEEK.search(str(label))
         last = new_data.last_weeks.get(yr)
         return m is None or last is None or int(m.group(1)) >= int(last)
-    return any(m in col for m in _FORWARD_MARKERS)
+    return _forward(col, _FORWARD_MARKERS)
+
+
+def _forward(col: str, markers) -> bool:
+    """`col` (lower-case) names a stat that keeps accruing after its row's own
+    period. "Lowest / Highest starter on team" is that week's ranking among his
+    team's starters, not production "on team" [2026-11-28: Dalton Schultz 2022
+    week 12's Total times lowest starter on team this season 5 -> 4, from #623's
+    injury rule, read as news]."""
+    col = col.replace("starter on team", "starter")
+    return any(m in col for m in markers)
 
 
 def _provenance(cand: "_Cand", season: Optional[int],
@@ -774,7 +813,9 @@ def _provenance(cand: "_Cand", season: Optional[int],
     # count/skill that aggregates them — is new data too, even before week 1.
     if _is_offseason_activity(cand, season, yr):
         return "live"
-    if in_season and season and yr and yr >= season:
+    if in_season and season and yr and yr >= season and (
+            new_data is None or _row_week(cand) is None
+            or (int(yr), _row_week(cand)) in new_data.new_weeks):
         return "live"
     # With the evidence of what arrived since the last digest, a row new data
     # could have reached is new data too — whatever else also touched it.

@@ -1013,7 +1013,13 @@ class Crossing:
 # Columns ranked relative to everyone else ("the highest floor at the position =
 # 100"): a row's value there moves when OTHER rows do. A row with no new games
 # that moved on one did not move by itself — it is lifted or dropped by the rest.
-_RELATIVE_MARKERS = ("percentile",)
+# Columns a row's value moves on WITHOUT any game of its own, because the league
+# around it moved [2026-11-28 sweep of player_all_time: of 463 players with no
+# week-11 row, these moved for 5-247 each]: a percentile; a tier share (the boom /
+# quartile / middle-50% cutoffs are re-cut every week); a share of the league's
+# points; a positional adjustment (the positions' averages move).
+_RELATIVE_MARKERS = ("percentile", "boom %", "bust %", "quartile %", "middle 50% %",
+                     "% of league points", "adjusted by position")
 
 
 def is_relative_column(column: str) -> bool:
@@ -1197,6 +1203,12 @@ def _column_crossings(section: str, column: str,
     for (end, faller), by in sorted(fell.items()):
         if (end, faller) in told:
             continue
+        # Nor is a fall on a relative column by a row with no games since last
+        # week [per user, 2026-11-28]: Russell Gage, unrostered since 2022,
+        # "drops out of the tie for highest Consistency percentile (100.00),
+        # falling to 99.60" — only the pool around him moved.
+        if idle is not None and faller in idle and is_relative_column(column):
+            continue
         place, holders, by_v = _place_holders(by)
         left_tie = (end, faller) not in overtaken
         newcomers = tuple(sorted(
@@ -1209,6 +1221,29 @@ def _column_crossings(section: str, column: str,
                             now_rank=now_ranks[end].get(curr_val[faller]),
                             left_tie=left_tie, newcomers=newcomers))
     return out
+
+
+_IDLE_ROW_SHEETS = {"player_year", "player_week"}
+
+
+def drop_idle_relative(items: Sequence, new_data: Optional[NewData]) -> list:
+    """`items` without the player season / week board moves on a relative
+    column (`is_relative_column`) whose player had no games since the last
+    digest [per user, 2026-11-28: "don't report in digest if change is an
+    unrostered player"] — the all-time boards' `idle` rule, on the event
+    boards. Only the pool around such a row moved. No `new_data` or no new
+    week: unchanged."""
+    if new_data is None or not new_data.new_weeks:
+        return list(items)
+    from .email_summary import _label_entities
+    keep = []
+    for it in items:
+        if (getattr(it, "sheet", None) in _IDLE_ROW_SHEETS
+                and is_relative_column(str(getattr(it, "column", "")))
+                and not (_label_entities(getattr(it, "label", "")) & new_data.players)):
+            continue
+        keep.append(it)
+    return keep
 
 
 def diff_snapshots(prev: dict, curr: dict,
@@ -2962,6 +2997,12 @@ _ALLTIME_WEEKS = {"teams": ("team_all_time", "team_week", "Team"),
                   "players": ("player_all_time", "player_week", "Player")}
 
 
+def _flag_num(v) -> float:
+    """A True/False week flag as 1/0 (NaN when blank or not a flag)."""
+    t = str(v).strip().lower()
+    return 1.0 if t in ("true", "1", "1.0") else 0.0 if t in ("false", "0", "0.0") else math.nan
+
+
 def alltime_week_contributions(frames: dict, new_weeks) -> Tuple[Dict[str, set], Dict[tuple, float]]:
     """({section: additive columns}, {(section, entity, column): new-week sum}).
 
@@ -2979,7 +3020,16 @@ def alltime_week_contributions(frames: dict, new_weeks) -> Tuple[Dict[str, set],
             continue
         cols = [c for c in at.columns if c in wk.columns
                 and c not in (key, "Year", "Week", "Team", "Player")]
+        # "Times as X" all-time counts the week sheet's X flag (True/False):
+        # Jonathan Taylor's Times as RB of the week went 11 -> 12 on 2026-11-24
+        # from #623's tie rule (2021 wk 5), not from his 6.7 in week 11.
+        flags = {c: c[len("Times as "):] for c in at.columns
+                 if c.startswith("Times as ") and c[len("Times as "):] in wk.columns
+                 and c not in wk.columns}
         wnum = wk[cols].apply(pd.to_numeric, errors="coerce")
+        for c, f in flags.items():
+            wnum[c] = wk[f].map(_flag_num)
+        cols = cols + list(flags)
         anum = at[cols].apply(pd.to_numeric, errors="coerce")
         wsum = wnum.groupby(wk[key].astype(str)).sum(min_count=1)
         aidx = anum.set_index(at[key].astype(str))
@@ -4595,9 +4645,10 @@ def digest_sections(
 EDIT_SECTION_TITLE = "Changes from edits, not new data"
 EDIT_SECTION_NOTE = (
     "Everything below moved only because LOTG changed how it computes or records "
-    "its history (a code or data fix), not because of anything that happened in "
-    "the league since the last digest. A move new data could also explain is "
-    "listed above instead.")
+    "its history (a code or data fix), or because a source revised a past week "
+    "(a stat correction, a re-run of nflverse's xFP), not because of anything that "
+    "happened in the league since the last digest. A move new data could also "
+    "explain is listed above instead.")
 _EDIT_HEADER_HTML = (
     '  <h2 style="font:600 18px/1.3 system-ui,sans-serif;margin:32px 0 4px;'
     'padding-top:16px;border-top:2px solid #d0d7de;color:#1a2b3c;">'
