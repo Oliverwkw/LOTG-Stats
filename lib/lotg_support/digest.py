@@ -2393,12 +2393,26 @@ LOCKED_AT_MOVE: Dict[str, frozenset] = {
     "rookie_picks": frozenset({"KTC on draft day", "FAAB Value on draft day", "Age when drafted", "Tanking"}),
     "non_rookie_picks": frozenset({"KTC on draft day", "FAAB Value on draft day", "Age when drafted", "Tanking"}),
 }
+# Columns a new move waits a whole SEASON of NFL weeks for (the longest
+# completed season, 17), not EVENT_MIN_WEEKS — a count scaled to a season by the
+# games played since the move TO TODAY. One swing n weeks in reads 17/n, so a
+# move with one loss in its first 5 weeks debuts at the bottom of the board
+# ("lowest Wins added per season (-3.40)", AceMatthew's 2026-10-20 move, week 11
+# of 2026) and then shrinks back by itself; a season in, one swing is ±1, inside
+# the board's range. Every other average on the move sheets is per game over a
+# stint, on the scale of its history, and keeps the 5-week wait (user,
+# 2026-11-24: "only join the leaderboards after a year").
+SEASON_WAIT: Dict[str, frozenset] = {
+    "trades": frozenset({"Wins added per season"}),
+    "add_drops": frozenset({"Wins added per season"}),
+}
 GATE_META_KEY = "gate_rules"
 
 
 def gate_rules() -> dict:
     """Every setting `BoardGate` reads, as stored in the snapshot meta."""
     return {"locked_at_move": {k: sorted(v) for k, v in LOCKED_AT_MOVE.items()},
+            "season_wait": {k: sorted(v) for k, v in SEASON_WAIT.items()},
             "event_min_weeks": EVENT_MIN_WEEKS,
             "rookie_oscore_week": ROOKIE_OSCORE_WEEK,
             "min_yearly_week": MIN_YEARLY_WEEK}
@@ -2409,6 +2423,7 @@ def prior_gate_rules(prior: Optional[dict]) -> dict:
     they were recorded (#468) had nothing locked and today's waits."""
     rules = gate_rules()
     rules["locked_at_move"] = {}
+    rules["season_wait"] = {}           # recorded from 2026-11-24 on
     rules.update(((prior or {}).get("meta") or {}).get(GATE_META_KEY) or {})
     return rules
 
@@ -2416,7 +2431,8 @@ def prior_gate_rules(prior: Optional[dict]) -> dict:
 def _same_rules(a: dict, b: dict) -> bool:
     def norm(r):
         r = dict(r)
-        r["locked_at_move"] = {k: sorted(v) for k, v in (r.get("locked_at_move") or {}).items() if v}
+        for name in ("locked_at_move", "season_wait"):
+            r[name] = {k: sorted(v) for k, v in (r.get(name) or {}).items() if v}
         return r
     return norm(a) == norm(b)
 
@@ -2453,8 +2469,14 @@ def mark_rule_releases(prior: Optional[dict], frames: dict, changes: Sequence,
                     c.rule_release = True
                     n += 1
                 continue
+            # A "was passed by" line's `rank` is the place it lost; where the
+            # row stands now is `now_rank` — the place to compare (week 11 of
+            # 2026 replayed: 23 passed-by lines no rule touched were flagged).
+            here = c.rank
+            if getattr(c, "passed_by", False) and getattr(c, "now_rank", None) is not None:
+                here = c.now_rank
             if (getattr(c, "key", "") and not getattr(c, "is_new", False)
-                    and old_rank.get((c.sheet, c.column, c.end, c.key)) != c.rank):
+                    and old_rank.get((c.sheet, c.column, c.end, c.key)) != here):
                 c.rule_release = True
                 n += 1
     if crossings:
@@ -2567,7 +2589,8 @@ class BoardGate:
       * the in-progress season's player/team/league season rows: until the season
         is over. "On pace" (week 5 on) reports them meanwhile.
       * trades, add/drops, pickups and draft picks: until `EVENT_MIN_WEEKS` NFL
-        weeks have been played since the move (an offseason move: week 5) —
+        weeks have been played since the move (an offseason move: week 5), or a
+        whole season of them on a `SEASON_WAIT` column (Wins added per season) —
         except on a column the move fixes the moment it is made
         (`LOCKED_AT_MOVE`: deal-time values, prices, bids, age and form before
         it), which stands on every end at once.
@@ -2587,6 +2610,7 @@ class BoardGate:
         frames = frames or {}
         rules = dict(gate_rules(), **(rules or {}))
         self.locked = {k: frozenset(v) for k, v in (rules["locked_at_move"] or {}).items()}
+        self.season_wait = {k: frozenset(v) for k, v in (rules.get("season_wait") or {}).items()}
         self.event_min_weeks = int(rules["event_min_weeks"])
         self.rookie_oscore_week = int(rules["rookie_oscore_week"])
         self.min_yearly_week = int(rules["min_yearly_week"])
@@ -2612,6 +2636,8 @@ class BoardGate:
         horizon = max((b for a, b in self.last_weeks.items()
                        if season is not None and a < season), default=None)
         self.season_open = season is not None and not (horizon and self.played >= horizon)
+        # A season of NFL weeks (`SEASON_WAIT`): the longest completed season's.
+        self.season_weeks = int(horizon) if horizon else 17
         self._memo: Dict[tuple, Optional["pd.Series"]] = {}
         self._player_week = frames.get("player_week")
 
@@ -2697,6 +2723,8 @@ class BoardGate:
         # (its O-Score, `ROOKIE_OSCORE_WEEK`), not the five weeks a trade or
         # pickup does: week 1 of 2026 put ten picks on the boards off one game.
         weeks = self.rookie_oscore_week if sheet == "rookie_picks" else self.event_min_weeks
+        if kind == "event" and column in self.season_wait.get(sheet, ()):
+            weeks = max(weeks, self.season_weeks)
         key = (id(df), kind, weeks)
         if key not in self._memo:
             if kind == "event":
