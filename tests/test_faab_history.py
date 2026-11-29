@@ -199,6 +199,8 @@ def test_history_path_values_rows_like_load_inputs():
         return
     R0 = pd.read_csv(f, dtype={"sid": str, "injury": str, "wr_mate": str}, keep_default_na=False, na_values=[""])
     R0["date"] = pd.to_datetime(R0.date)
+    R0 = R0.copy()          # one block per dtype: pandas 3 read this 166-column frame back fragmented and
+                            # warned on the assign below (PerformanceWarning, health email 2026-11-25)
     key = {(s, d): i for i, (s, d) in enumerate(zip(R0.sid, R0.date))}
     saved = P.qb_base, P.wr_mates, P.take_backup
     try:

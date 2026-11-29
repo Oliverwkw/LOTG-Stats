@@ -441,6 +441,40 @@ def check_alltime_rows_are_attributable_at_all(tmp):
     return ok
 
 
+def check_alltime_usage_columns_follow_the_players_revision(tmp):
+    """The usage columns (Air yards, Targets, xFP ...) are the player's own
+    nflverse rows summed, so a stat correction to him moves his career row too.
+    The 2026-11-25 health email flagged George Kittle's career Air yards
+    (4210 -> 4205) while explaining the week-10 row (57 -> 52) under it."""
+    cols = ["Air yards", "Targets", "Avg snap %", "xFP", "Points minus xFP",
+            "Weeks with usage data"]
+    base = pd.DataFrame({"Player": ["George Kittle", "Untouched Guy"],
+                         **{c: ["4210.0", "100.0"] for c in cols}})
+    cur = base.copy()
+    for c in cols:
+        cur[c] = ["4205.0", "90.0"]
+    pw = pd.DataFrame({"Player": ["George Kittle"], "Team": ["T"],
+                       "Year": ["2026"], "Week": ["10"]})
+    drift = N.Drift(compared=True)
+    drift.player_seasons.add(("george kittle", 2026))
+    drift.player_weeks.add(("george kittle", 2026, 10))
+
+    cur_d, base_d = tmp / "uc", tmp / "ub"
+    for d, pat in ((cur_d, cur), (base_d, base)):
+        d.mkdir(parents=True, exist_ok=True)
+        pat.to_csv(d / "player_all_time.csv", index=False)
+        pw.to_csv(d / "player_week.csv", index=False)
+    c = {n: A._read(cur_d, n) for n in A.SHEETS}
+    b = {n: A._read(base_d, n) for n in A.SHEETS}
+    rep = A.Report()
+    attributed = A.audit_diffs(c, b, 2026, rep, A.NflverseAttribution(drift, c))
+    text = rep.render()
+    ok = _ok("the revised player's career usage is withheld", "George Kittle" not in text, text)
+    ok &= _ok("an unrevised player's career usage still flags", "Untouched Guy" in text, text)
+    ok &= _ok("one row attributed", attributed == 1, f"attributed={attributed}")
+    return ok
+
+
 def check_alltime_rows_still_flag_an_unexplained_column(tmp):
     """Containment: making the all-time sheets attributable must not make them
     unflaggable.
@@ -931,6 +965,7 @@ def run_all() -> bool:
         check_career_columns_follow_an_earlier_seasons_revision,
         check_current_season_roster_churn_is_not_significant,
         check_alltime_rows_are_attributable_at_all,
+        check_alltime_usage_columns_follow_the_players_revision,
         check_alltime_rows_still_flag_an_unexplained_column,
         check_pick_year_labels_that_are_not_years_resolve,
         check_sheet_rank_columns_ride_the_pool,
