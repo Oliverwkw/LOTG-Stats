@@ -2574,9 +2574,11 @@ async function predict(_a, query, live, opt = {}) {
     const res = runSim(true);
     const T = res.tally, N = res.n;
     const ST = status();
-    // title, then playoffs; on a tie (e.g. 0 and 0 in every sim) a team that is still alive ranks above one that is out, then finals, projected wins, pts/wk
+    // title, then playoffs; any tie goes to projected record (wins), then projected PF (PF now + pts/wk x games left)
+    const gl = Object.fromEntries(teams.map((t) => [t, games.filter((g) => g.a === t || g.b === t).length]));
+    const ppf = (r) => ((base0[r.t] || {}).pf || 0) + (r.mean || 0) * gl[r.t];
     const rows = teams.map((t) => ({ t, ...T[t], mean: res.L[t].mean, base: base.tally[t], baseMean: base.L[t].mean }))
-      .sort((a, b) => b.title - a.title || b.playoffs - a.playoffs || ST.out.has(a.t) - ST.out.has(b.t) || b.final - a.final || b.wins - a.wins || b.mean - a.mean);
+      .sort((a, b) => b.title - a.title || b.playoffs - a.playoffs || b.wins - a.wins || ppf(b) - ppf(a));
     const pct = (x, t, cap) => oddsText(x, !cap && ST.sure.has(t), ST.out.has(t), false);
     document.getElementById("pres").innerHTML = table([
       { k: "t", label: "Team", left: true, html: (r) => teamLink(r.t) },
