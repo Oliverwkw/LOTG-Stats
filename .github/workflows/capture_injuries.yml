@@ -10,7 +10,7 @@ name: Capture weekly injuries
 # week's Monday Night game — which can run past 03:30 UTC, so the old 04:00 slot
 # had ~30 minutes of margin and a long game would have been captured mid-flight —
 # and still hours before the build's Tuesday 08:00 UTC "week is final" cutoff,
-# so every week reaches the Tuesday 13:47 build with its snapshot in place.
+# so every week reaches the Tuesday 08:01 build with its snapshot in place.
 #
 # The cron fires on every Tuesday in September AND January, including the ones
 # before kickoff and the ones after week 18. The script derives its week from the
@@ -25,7 +25,7 @@ name: Capture weekly injuries
 # HERE and unrecoverable THERE, and the two cases pull in opposite directions:
 #
 #   * A LATE capture is cheap. The overlay is recomputed from the CSV on every
-#     build, so a capture that lands after the 13:47 build simply lands in the
+#     build, so a capture that lands after the 08:01 build simply lands in the
 #     NEXT build instead. Nothing is lost.
 #   * A DROPPED capture is permanent. Sleeper keeps no injury history, so the
 #     week's participation picture is gone for good — missing_weeks() can only
@@ -43,8 +43,8 @@ on:
   schedule:
     - cron: "23 5 * 9-12 2"   # Tuesdays 05:23 UTC, Sep–Dec
     - cron: "23 5 * 1 2"      # Tuesdays 05:23 UTC, January (week 18 tail)
-    - cron: "23 9 * 9-12 2"   # catch-up, still ahead of the 13:47 build
-    - cron: "23 9 * 1 2"      # catch-up (January)
+    - cron: "23 7 * 9-12 2"   # catch-up, still ahead of the 08:01 build
+    - cron: "23 7 * 1 2"      # catch-up (January)
   workflow_dispatch:
     inputs:
       season:

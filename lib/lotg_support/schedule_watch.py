@@ -99,8 +99,8 @@ def fire_days(now: datetime, fires: Sequence[Tuple[int, int]], dow: str,
               back_weeks: int = 60) -> List[Tuple[datetime, datetime]]:
     """(first fire, last fire) for each scheduled DAY at or before `now`, newest first.
 
-    A day, not a fire, is the unit: a Tuesday now has a primary at 13:47 and a
-    catch-up at 17:47, and the week is healthy if EITHER did the work. Treating
+    A day, not a fire, is the unit: a Tuesday now has a primary at 08:01 and a
+    catch-up at 12:01, and the week is healthy if EITHER did the work. Treating
     each fire separately makes a perfectly good primary run look stale the moment
     a catch-up cron is added behind it, because the catch-up correctly finds
     nothing to do — which is exactly the false positive this shape avoids.
@@ -129,7 +129,7 @@ def last_expected_fire(now: datetime, fires: Sequence[Tuple[int, int]], dow: str
       * a day is only JUDGED once its LAST fire (the catch-up) has had
         `grace_hours` to complete — GitHub may not have dispatched it yet; and
       * the stamp is then compared against that day's FIRST fire, because a run
-        that completed at 14:52 on a 13:47 primary did its job, whatever the
+        that completed at 09:06 on an 08:01 primary did its job, whatever the
         catch-up behind it did.
     This is why a nine-hour delay is healthy and a skipped week is not.
     """

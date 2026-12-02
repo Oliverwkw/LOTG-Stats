@@ -3,8 +3,15 @@ name: Build LOTG Stats
 on:
   schedule:
     # Phase 14 owns the canonical weekly pipeline run. Two cadences:
-    #   * Tuesday 13:47 UTC (~9:47 ET) — the weekly build + digest EMAIL. Also
-    #     the weekly exports refresh (replaces the old 12:00 bootstrap).
+    #   * Tuesday 08:01 UTC (3:01am EST / 4:01am EDT) — the weekly build + digest
+    #     EMAIL. Also the weekly exports refresh (replaces the old 12:00 bootstrap).
+    #     One minute after src/lotg.py::_week_complete_cutoff (Tuesday 08:00 UTC),
+    #     the instant the build starts treating the week that just ended as final.
+    #     NEVER earlier: a fire before 08:00 that GitHub delivered on time would
+    #     mail a digest missing that week AND rotate the baseline past it
+    #     (tests/test_workflow_schedules.py guards this). Moved from 13:47 on
+    #     2026-12-02 after Tue 2026-12-01's 13:47 fire started 22h late: the delay
+    #     is hours whatever the hour, so firing earlier lands the email earlier.
     #   * Thursday 15:47 UTC (~11:47 ET) — a pregame refresh (fresh rosters /
     #     stats before TNF). Builds the digest preview but does NOT email and
     #     does NOT rotate the digest baseline snapshot.
@@ -25,8 +32,8 @@ on:
     # 2026-08-27 run landed 00:47 UTC Friday), and 2026-07-07 was dropped
     # outright. Minute :47 is the mitigation; the CATCH-UP crons below are the
     # backstop for the fires GitHub drops entirely.
-    - cron: "47 13 * * 2"   # Tuesday  13:47 UTC — weekly build + digest EMAIL
-    - cron: "47 17 * * 2"   # Tuesday  17:47 UTC — catch-up if the 13:47 never fired
+    - cron: "1 8 * * 2"     # Tuesday  08:01 UTC — weekly build + digest EMAIL
+    - cron: "1 12 * * 2"    # Tuesday  12:01 UTC — catch-up if the 08:01 never fired
     - cron: "47 15 * * 4"   # Thursday 15:47 UTC — pregame refresh (no email)
   workflow_dispatch:
     inputs:
@@ -39,7 +46,7 @@ on:
         type: boolean
         default: false
 
-# The Tuesday crons — the 13:47 primary and its 17:47 catch-up — are BOTH "the
+# The Tuesday crons — the 08:01 primary and its 12:01 catch-up — are BOTH "the
 # weekly send run". Defining that once here is the point: the digest email gate,
 # the snapshot rotation gate and the commit-reason branch all used to carry their
 # own copy of the literal "0 14 * * 2", so editing the cron would have left the
@@ -47,7 +54,7 @@ on:
 # rotating it. tests/test_workflow_schedules.py asserts this list is exactly the
 # Tuesday entries in `on.schedule` above.
 env:
-  TUESDAY_SEND: ${{ contains(fromJSON('["47 13 * * 2","47 17 * * 2"]'), github.event.schedule) }}
+  TUESDAY_SEND: ${{ contains(fromJSON('["1 8 * * 2","1 12 * * 2"]'), github.event.schedule) }}
 
 # Needed for the "Refresh committed exports" step to push back to main.
 permissions:
@@ -60,7 +67,7 @@ concurrency:
 
 jobs:
   # Does this fire have anything to do? Only ever answers "no" for the Tuesday
-  # CATCH-UP cron, and only when the 13:47 primary already completed the weekly
+  # CATCH-UP cron, and only when the 08:01 primary already completed the weekly
   # cycle end to end. Everything else — the primary, Thursday, every manual
   # dispatch — runs untouched.
   #
@@ -504,7 +511,7 @@ jobs:
           # read-only cold-rebuild audit diffs against — so its output must be
           # what the repo ships. The 6-day cadence rule alone did NOT guarantee
           # that: in-season the Thursday pregame run commits on any roster move,
-          # and Thu 15:47 UTC -> Tue 13:47 UTC is only 4 days, so the cadence
+          # and Thu 15:47 UTC -> Tue 08:01 UTC is under 4 days, so the cadence
           # test failed and a quiet waiver week left Tuesday's build uncommitted.
           if [ "${{ github.event.inputs.force_refresh_cache }}" = "true" ]; then
             reason="cache regeneration (full refresh)"
@@ -589,7 +596,7 @@ jobs:
         # the baseline survives for a re-run. (Audit finding F3.)
         #
         # WHY A SECOND TUESDAY CRON CANNOT DOUBLE-SEND. Both Tuesday fires reach
-        # this gate, so on paper a delayed 13:47 that lands next to the 17:47
+        # this gate, so on paper a delayed 08:01 that lands next to the 12:01
         # catch-up could mail the league twice. It cannot, by construction:
         #   * `concurrency: build-lotg-exports` (cancel-in-progress: false)
         #     serialises the two runs, so the second one CHECKS OUT after the
