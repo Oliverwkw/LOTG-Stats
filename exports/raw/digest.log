@@ -1,9 +1,10 @@
 [digest] 39 filtered stat(s) added: PF in a loss, PF in a win, Max PF in a loss, Max PF in a win, Efficiency in a loss, Efficiency in a win, Points from QBs in a loss, Points from RBs in a loss, Points from WRs in a loss, Points from TEs in a loss, Points above Sleeper Projection in a loss, Points above Sleeper Projection in a win, Points above Claude Projection in a loss, Points above Claude Projection in a win, Points above Enhanced Projection in a loss, Points above Enhanced Projection in a win, Lineup Boldness in a win, Lineup Boldness in a loss, Players under 10 pts (starters) in a win, Players over 30 pts (starters) in a loss, Number of rookies started in a win, Points as starter, Points on bench, QB points, QB points as starter, QB points on bench, RB points, RB points as starter, RB points on bench, WR points, WR points as starter, WR points on bench, TE points, TE points as starter, TE points on bench, Points by a rookie starter, Points by a starter in a loss, Points on bench in a loss, Avg points by a rookie
 [digest] 100 percent column(s) stored as 0-1 fractions
-[digest] build-inputs fingerprint: ab66e389e2ba75d6
-[digest] season=2026 weeks_completed=11
-[digest] on pace: 489 standing(s)
-[digest] new data: 0 new week(s), 0 player(s) / 0 team(s) in them, 0 player(s) / 0 team(s) in new transactions; edit landed: True -> 7 item(s) with the news, 25 under edits
-[digest] lede: Jahmyr Gibbs is on pace for the 2nd-highest Points (full season) of any season (527.04). This is mostly a recompute: 25 of the 31 other moves re-value settled history (18 on trades and 7 on players), and only 6 reflect new data. The biggest single thread is 17 FAAB moves.
-[digest] 0 single-week highlight(s), 5 crossing(s), 0 record(s), 21 board move(s), 0 milestone(s), 3 on-pace change(s) -> exports/raw/weekly_digest.html
+[digest] build-inputs fingerprint: c284600e82731481
+[digest] season=2026 weeks_completed=12
+[digest] on pace: 498 standing(s)
+[digest] 2 board move(s) let go by a gate-rule change (digest.gate_rules) -> edits section
+[digest] new data: 1 new week(s), 250 player(s) / 8 team(s) in them, 14 player(s) / 5 team(s) in new transactions; edit landed: True -> 547 item(s) with the news, 36 under edits
+[digest] lede: plehv79's Number of starter injuries this week (8) is the highest single week ever, tied with JacobRosenzweig 2021 week 15 and JacobRosenzweig 2025 week 15. It was an active week — 545 of the 581 other moves are new results (207 on teams and 107 on players); 36 re-valued history besides. Trevor Etienne's Starter bust streak this week (5) is the highest single week ever, tied with Bhayshul Tuten 2025 week 10 and Jacory Croskey-Merritt 2025 week 11. 99 of the 583 were ties rather than overtakes.
+[digest] 78 single-week highlight(s), 143 crossing(s), 1 record(s), 134 board move(s), 0 milestone(s), 178 on-pace change(s) -> exports/raw/weekly_digest.html
 [digest] snapshot saved -> data/digest/ranks_snapshot.json
