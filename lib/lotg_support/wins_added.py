@@ -98,6 +98,7 @@ from typing import Any, Callable, Dict, FrozenSet, Iterable, List, Optional, Seq
 import pandas as pd
 
 from lotg_support.struck_games import add_struck_stat_rows
+from lotg_support.late_listing import league_day
 from lotg_support import inquiry as Q
 from lotg_support.replay import is_legal
 
@@ -606,6 +607,14 @@ def _first_key(league: League, season: int) -> Optional[WeekKey]:
     return None
 
 
+def _draft_day(start_ms: float) -> str:
+    """The league (ET) day a draft started on. Sheet Dates are ET, so a draft
+    started in the evening ET — after midnight UTC — must not read as the next
+    day: 2023's started 9:10pm ET June 11 and Jayden Reed was traded at
+    10:46pm, which a UTC date put a day before his own draft."""
+    return league_day(datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc)).isoformat()
+
+
 def _draft_days() -> Dict[int, str]:
     out: Dict[int, str] = {}
     raw = Q.repo_root() / "exports" / "raw"
@@ -617,7 +626,7 @@ def _draft_days() -> Dict[int, str]:
         stamps = [d.get("start_time") for d in (blob if isinstance(blob, list) else [blob]) if d.get("start_time")]
         if stamps:
             year = int(re.search(r"(\d{4})", path.name).group(1))
-            out[year] = datetime.fromtimestamp(min(stamps) / 1000, tz=timezone.utc).date().isoformat()
+            out[year] = _draft_day(min(stamps))
     return out
 
 

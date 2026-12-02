@@ -260,6 +260,36 @@ def test_lineage_through_a_later_trade_earns_its_ktc_share():
     assert W.wins_added_for(m2, [], lg, value) == 1.0
 
 
+def test_draft_day_is_the_league_et_day():
+    # 2023's rookie draft started 01:10 UTC June 12 = 9:10pm ET June 11. Sheet
+    # Dates are ET, so the draft day must be June 11 too, or a player drafted
+    # and traded that evening reads as traded before his own draft.
+    ms = 1686532257089                                    # 2023-06-12 01:10:57 UTC
+    assert W._draft_day(ms) == "2023-06-11"
+    assert W._draft_day(1753047221984) == "2025-07-20"    # 21:33 UTC = 5:33pm ET, same day
+
+
+def test_a_pick_drafted_and_traded_the_same_evening_passes_its_lineage():
+    # A gets a pick for d; drafts x with it that evening (ET); trades x for z at
+    # 10:46pm the same ET day. The lineage must follow x into the trade: z is
+    # owed in full. (Jayden Reed, 2023: a UTC draft day lost this branch.)
+    pick = W.Asset(label="2023 4.03(X. X)", pid="x", is_pick=True, pick_key="2023 4.03(X. X)",
+                   drafted_by="A", draft_day=W._draft_day(1686532257089), start=K1)
+    m1 = W.Move(sheet="trades", index=0, team="A", stamp=f"{SEASON}-05-01 12:00:00",
+                day=f"{SEASON}-05-01", kind="trade", received=[pick], sent=[W.Asset(label="d", pid="d")])
+    m2 = _move("A", f"{SEASON}-06-11", received=["z"], sent=["x"], stamp=f"{SEASON}-06-11 22:46:00")
+    items = W.lineage(m1, [m2], None)
+    assert [(i.pid, i.share, i.ended) for i in items] == [
+        ("x", 1.0, f"{SEASON}-06-11"), ("z", 1.0, None)], items
+
+
+def test_committed_draft_days_are_et():
+    days = W._draft_days()
+    if 2023 not in days:
+        return _skip("no exports/raw/drafts_2023.json")
+    assert days[2023] == "2023-06-11"
+
+
 def test_dropping_ends_the_lineage():
     m1 = _move("A", f"{SEASON}-08-01", received=["x"], stamp=f"{SEASON}-08-01 12:00:00")
     m2 = _move("A", f"{SEASON}-08-15", received=["z"], sent=["x"], kind="add_drop",

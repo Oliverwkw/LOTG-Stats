@@ -4703,6 +4703,11 @@ def build_all(repo_root: Path) -> None:
     # moves at "day before the rookie draft" rather than the earliest draft of the
     # year (which, in 2021, is the 15-round startup).
     rookie_draft_dates_by_season: Dict[int, Set] = {}
+    # The two day sets above are LEAGUE (ET) days, like every sheet Date: 2020,
+    # 2022 and 2023 drafted in the evening ET, after midnight UTC. The terminal
+    # roster-diff arrivals anchor at UTC midnight of the rookie draft's UTC day
+    # (then step back a day); they keep that UTC day, so their dates are as before.
+    _rookie_draft_utc_days_by_season: Dict[int, Set] = {}
     # When each season's draft FINISHED (UTC), to the second. The day sets above
     # drop the time; a UTC day is the wrong one for a draft that ended in a
     # league evening (2020: 23:30 ET on 9/9 = 03:30 UTC on 9/10).
@@ -5811,17 +5816,25 @@ def build_all(repo_root: Path) -> None:
         try:
             _dd: Set = set()
             _rdd: Set = set()   # rookie/vet drafts only (<=5 rounds)
+            _rdd_utc: Set = set()
             for _dr in drafts or []:
                 _rounds = _to_int(((_dr.get("settings") or {}).get("rounds")), None)
                 _is_rookie_draft = _rounds is not None and _rounds <= 5
                 for _k in ("last_picked", "start_time"):
                     _x = _epoch_ms_to_dt(_dr.get(_k))
                     if _x is not None:
-                        _dd.add(_x.date())
+                        # League (ET) day, like every sheet Date: 2020, 2022 and
+                        # 2023 drafted in the evening ET, after midnight UTC, and
+                        # a UTC date put same-evening trades of the new picks
+                        # before the draft (Jayden Reed, 2023-06-11 10:46pm).
+                        _xd = _league_day(_x)
+                        _dd.add(_xd)
                         if _is_rookie_draft:
-                            _rdd.add(_x.date())
+                            _rdd.add(_xd)
+                            _rdd_utc.add(_x.date())
             draft_dates_by_season[int(season)] = _dd
             rookie_draft_dates_by_season[int(season)] = _rdd
+            _rookie_draft_utc_days_by_season[int(season)] = _rdd_utc
             _ends = [x for x in (_epoch_ms_to_dt(_dr.get("last_picked")) for _dr in drafts or []) if x]
             if _ends:
                 draft_end_by_season[int(season)] = max(_ends)
@@ -10168,8 +10181,10 @@ def build_all(repo_root: Path) -> None:
                         # Anchor ts passed to _synth_add (which subtracts a day):
                         # that year's rookie-draft day if known, else the first
                         # scored week's start (+1 so the add lands on week start).
-                        _rk_days = sorted(rookie_draft_dates_by_season.get(_fy, set()) or set())
+                        _rk_days = sorted(_rookie_draft_utc_days_by_season.get(_fy, set()) or set())
                         if _rk_days:
+                            # UTC day on purpose: this anchor is UTC midnight
+                            # (see _rookie_draft_utc_days_by_season).
                             _anchor_ts = pd.Timestamp(_rk_days[0], tz="UTC").isoformat()
                         else:
                             _fw_start = (_week_thursday(_fy, _fw) + timedelta(days=1))
