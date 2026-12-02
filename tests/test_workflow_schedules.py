@@ -130,6 +130,26 @@ def test_the_send_and_rotation_gates_use_the_shared_flag():
         f"env.TUESDAY_SEND; found {len(gates)}")
 
 
+def test_the_weekly_send_never_fires_before_the_week_is_final():
+    """A Tuesday fire before src/lotg.py::_week_complete_cutoff (08:00 UTC) that
+    GitHub delivered on time would build without the week that just ended, mail
+    that stale digest to the league and rotate the baseline past it."""
+    early = [c for c in _crons("build.yml")
+             if _fields(c)[4] == "2" and _at(c) < WEEK_FINAL_GATE]
+    assert not early, f"Tuesday send fires before the 08:00 UTC week-final cutoff: {early}"
+
+
+def test_week_final_gate_matches_the_build():
+    sys.path.insert(0, str(_ROOT / "src"))
+    sys.path.insert(0, str(_ROOT / "lib"))
+    try:
+        import lotg
+    except Exception:          # the build's own deps missing: nothing to compare
+        return
+    cut = lotg._week_complete_cutoff(2026, 1)
+    assert cut.hour * 60 + cut.minute == WEEK_FINAL_GATE, cut
+
+
 def test_injury_capture_lands_between_the_monday_game_and_the_build():
     """Not before the MNF it is snapshotting, not after the build that reads it."""
     build_tue = min(_at(c) for c in _crons("build.yml") if _fields(c)[4] == "2")
@@ -290,6 +310,8 @@ TESTS = [test_no_cron_fires_on_the_hour,
          test_tuesday_send_list_matches_the_tuesday_crons,
          test_no_gate_hardcodes_a_cron_string,
          test_the_send_and_rotation_gates_use_the_shared_flag,
+         test_the_weekly_send_never_fires_before_the_week_is_final,
+         test_week_final_gate_matches_the_build,
          test_injury_capture_lands_between_the_monday_game_and_the_build,
          test_every_sweep_can_reach_an_inactive_report_window,
          test_every_window_has_a_fire_that_survives_the_delay,

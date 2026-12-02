@@ -35,7 +35,7 @@ from lotg_support import schedule_watch as SW  # noqa: E402
 UTC = timezone.utc
 # 2026-09-02 is a Wednesday; 14:37 UTC is when the health email is scheduled.
 WED = datetime(2026, 9, 2, 14, 37, tzinfo=UTC)
-TUE_FIRE = datetime(2026, 9, 1, 13, 47, tzinfo=UTC)
+TUE_FIRE = datetime(2026, 9, 1, 8, 1, tzinfo=UTC)
 
 
 def _repo(digest_at=None, exports_at=None):
@@ -57,21 +57,21 @@ def _repo(digest_at=None, exports_at=None):
 
 def test_the_schedule_is_read_from_the_workflow_not_restated():
     fires = SW.cron_fires(_ROOT, "build.yml", "2")
-    assert fires == [(13, 47), (17, 47)], fires
+    assert fires == [(8, 1), (12, 1)], fires
     # Thursday has no catch-up: nothing unrecoverable rides on a pregame refresh.
     assert SW.cron_fires(_ROOT, "build.yml", "4") == [(15, 47)]
 
 
 def test_the_most_recent_fire_is_judged_once_it_has_had_time():
     fires = SW.cron_fires(_ROOT, "build.yml", "2")
-    # Judged because the 17:47 catch-up has had its grace; compared against the
-    # 13:47 PRIMARY, so a run that finished at 14:52 counts as done.
+    # Judged because the 12:01 catch-up has had its grace; compared against the
+    # 08:01 PRIMARY, so a run that finished at 09:06 counts as done.
     assert SW.last_expected_fire(WED, fires, "2") == TUE_FIRE
 
 
 def test_a_fire_still_inside_the_grace_window_is_not_judged():
     """43 minutes after the fire, GitHub may simply not have dispatched it yet."""
-    fires = [(13, 47)]
+    fires = [(8, 1)]
     soon = TUE_FIRE + timedelta(minutes=43)
     assert SW.last_expected_fire(soon, fires, "2") == TUE_FIRE - timedelta(days=7)
 
@@ -80,7 +80,7 @@ def test_a_successful_primary_is_not_flagged_by_its_own_catch_up():
     """The regression that a real-repo run caught.
 
     Anchoring on the day's LAST fire made every ordinary week look missed: the
-    primary rotates the snapshot at, say, 14:52, the 17:47 catch-up correctly
+    primary rotates the snapshot at, say, 09:06, the 12:01 catch-up correctly
     finds nothing to do and rotates nothing, and the stamp then sits before the
     instant being compared against.
     """
@@ -156,7 +156,7 @@ def test_the_email_carries_the_section_and_counts_it_in_the_subject():
 # ---------------------------------------------------------------------------
 # The catch-up guard
 # ---------------------------------------------------------------------------
-PRIMARY, CATCH_UP = "47 13 * * 2", "47 17 * * 2"
+PRIMARY, CATCH_UP = "1 8 * * 2", "1 12 * * 2"
 
 
 def test_the_catch_up_skips_once_the_primary_has_done_the_work():
@@ -179,14 +179,15 @@ def test_a_catch_up_queued_past_midnight_utc_still_skips():
     """Run 842: Tuesday's 17:47 fire started 00:08 UTC WEDNESDAY. The guard took
     "today's primary" from now's calendar day (Wed 13:47), found Tuesday's fresh
     stamp older than that, ran, and mailed the league the same digest again."""
-    root = _repo(digest_at=TUE_FIRE + timedelta(hours=8, minutes=19))   # 22:06 Tue
-    past_midnight = TUE_FIRE + timedelta(hours=10, minutes=21)           # 00:08 Wed
+    tue = TUE_FIRE.replace(hour=0, minute=0)
+    root = _repo(digest_at=tue + timedelta(hours=22, minutes=6))         # 22:06 Tue
+    past_midnight = tue + timedelta(days=1, minutes=8)                   # 00:08 Wed
     assert SW.should_skip_run(root, CATCH_UP, now=past_midnight) is True
 
 
 def test_a_catch_up_queued_past_midnight_utc_runs_when_the_primary_did_not():
     root = _repo(digest_at=TUE_FIRE - timedelta(days=7))
-    past_midnight = TUE_FIRE + timedelta(hours=10, minutes=21)
+    past_midnight = TUE_FIRE.replace(hour=0, minute=0) + timedelta(days=1, minutes=8)
     assert SW.should_skip_run(root, CATCH_UP, now=past_midnight) is False
 
 
