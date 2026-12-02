@@ -155,6 +155,63 @@ function clinchStatus(wins, left, spots) {
   }
   return { sure, out };
 }
+// The regular-season games left, from Sleeper's schedule, and the winner of each one
+// Sleeper has finished since the build ("a" / "b" / null). Home and Predictions both
+// read clinched / eliminated from this, so the two pages always agree.
+async function seasonGames(meta, P, live) {
+  const state = await fetchT("https://api.sleeper.app/v1/state/nfl", { cache: "no-store" }).then((r) => r.json()).catch(() => ({ week: meta.week + 1 }));
+  const curWk = Math.max(meta.week + 1, +state.week || 0);
+  const weeks = [];
+  for (let w = meta.week + 1; w <= P.regular_weeks; w++) weeks.push(w);
+  const mus = await Promise.all(weeks.map((w) => fetchT(`https://api.sleeper.app/v1/league/${meta.league_id}/matchups/${w}`, { cache: "no-store" }).then((r) => r.json()).catch(() => [])));
+  const games = [];   // {w, a, b, ms, live: {a: {cur, rem, sd}, b: …}}
+  weeks.forEach((w, i) => {
+    const by = {};
+    for (const m of mus[i] || []) if (m.matchup_id) (by[m.matchup_id] = by[m.matchup_id] || []).push(m);
+    for (const pair of Object.values(by)) if (pair.length === 2) games.push({ w, a: live.byRid[pair[0].roster_id], b: live.byRid[pair[1].roster_id], ms: pair });
+  });
+  const real = games.map((g) => {
+    if (g.w >= curWk || !g.ms || g.ms.length !== 2) return null;
+    const [m0, m1] = g.ms, p0 = m0.points || 0, p1 = m1.points || 0;
+    if (!p0 && !p1) return null;
+    return live.byRid[m0.roster_id] === g.a ? (p0 > p1 ? "a" : "b") : (p1 > p0 ? "a" : "b");
+  });
+  return { games, real, curWk, weeks, mus };
+}
+// Every way the open games can go (up to 20, ~1M outcomes): a team "can miss" if some outcome
+// leaves at least `spots` other teams on as many wins or more (a tie in wins is lost on points
+// for: possible, so counted); it "can make it" if some outcome leaves fewer than `spots` teams
+// with more wins. set[i] = a game's result already fixed ("a" / "b"), else null.
+function exactPlayoff(teams, wins, games, set, spots) {
+  const open = games.map((g, i) => i).filter((i) => !set[i]);
+  if (open.length > 20) return null;
+  const ti = Object.fromEntries(teams.map((t, k) => [t, k])), base = teams.map((t) => wins[t] || 0);
+  for (const [i, x] of set.entries()) if (x) base[ti[x === "a" ? games[i].a : games[i].b]]++;
+  const n = teams.length, canMiss = new Array(n).fill(false), canMake = new Array(n).fill(false), w = new Array(n);
+  // first outcome found for each team / way (used when the simulation never draws it)
+  const missWith = new Array(n).fill(null), makeWith = new Array(n).fill(null), canTop = new Array(n).fill(false), canLoseTop = new Array(n).fill(false);
+  for (let m = 0; m < 1 << open.length; m++) {
+    for (let k = 0; k < n; k++) w[k] = base[k];
+    open.forEach((i, j) => { w[ti[m & (1 << j) ? games[i].a : games[i].b]]++; });
+    for (let k = 0; k < n; k++) {
+      let ge = 0, gt = 0;
+      for (let o = 0; o < n; o++) if (o !== k) { if (w[o] >= w[k]) ge++; if (w[o] > w[k]) gt++; }
+      if (ge >= spots && !canMiss[k]) { canMiss[k] = true; missWith[k] = m; }
+      if (gt < spots && !canMake[k]) { canMake[k] = true; makeWith[k] = m; }
+      if (gt === 0) canTop[k] = true;
+      if (ge > 0) canLoseTop[k] = true;   // someone level or ahead: the top seed can slip
+    }
+  }
+  return { open, canMiss, canMake, canTop, canLoseTop, ti, missWith, makeWith };
+}
+// clinched / out / can't be 1st / locked 1st: exact when it can be, else the wins-only shortcut
+function playoffStatus(teams, wins, games, set, spots, ex) {
+  ex = ex === undefined ? exactPlayoff(teams, wins, games, set, spots) : ex;
+  if (ex) return { sure: new Set(teams.filter((t, k) => !ex.canMiss[k])), out: new Set(teams.filter((t, k) => !ex.canMake[k])), noTop: new Set(teams.filter((t, k) => !ex.canTop[k])), top: new Set(teams.filter((t, k) => !ex.canLoseTop[k])) };
+  const w = Object.fromEntries(teams.map((t) => [t, wins[t] || 0])), left = Object.fromEntries(teams.map((t) => [t, 0]));
+  games.forEach((g, i) => { const p = set[i]; if (p) w[p === "a" ? g.a : g.b]++; else { left[g.a]++; left[g.b]++; } });
+  return clinchStatus(w, left, spots);
+}
 // odds as shown: 100% only when clinched, 0% only when eliminated; otherwise at
 // most 99.9% and at least <0.1%. p is 0-1; whole percents unless `tenth`.
 function oddsText(p, sure, out, tenth) {
@@ -604,7 +661,9 @@ async function home() {
   const regW = (LWh.playoff || {}).regular_weeks || 14, spots = (LWh.playoff || {}).teams || 4;
   const wins = Object.fromEntries(h.standings.map((r) => [r.team, r.w]));
   const leftG = Object.fromEntries(h.standings.map((r) => [r.team, Math.max(0, regW - r.w - r.l)]));
-  const CL = clinchStatus(wins, leftG, spots);
+  // first paint: the wins-only shortcut (it never calls a team out too early); then the
+  // Predictions page's exact check on Sleeper's schedule replaces it, so the pages agree
+  let CL = clinchStatus(wins, leftG, spots);
   const oddsCell = (t, v, cap) => oddsText(v == null ? null : v / 100, !cap && CL.sure.has(t), CL.out.has(t), true);
   const odds = {};
   (h.forecast?.odds || []).forEach((o) => (odds[o.team] = o));
@@ -628,6 +687,15 @@ async function home() {
     { k: (r) => odds[r.team]?.champion, label: "Title", html: (r) => `<b>${oddsCell(r.team, odds[r.team]?.champion, true)}</b>` },
     { k: (r) => odds[r.team]?.wins, label: "Proj. wins", html: (r) => fmt({ d: 2 }, odds[r.team]?.wins) },
   );
+  const standTable = () => table(cols, h.standings, { sort: 0, asc: true, cut: spots, teamOf: (r) => r.team, rowLink: (r) => `team/${tslug(r.team)}`, tools: false, name: `standings_${meta.season}` });
+  if (meta.league_id && regW > meta.week) (async () => {
+    const live = await loadLive(); if (!live) return;
+    const P = LWh.playoff || { teams: spots, regular_weeks: regW };
+    const { games, real } = await seasonGames(meta, P, live);
+    if (!games.length) return;
+    CL = playoffStatus(meta.teams, wins, games, real, spots);
+    const el = document.getElementById("hstand"); if (el) el.innerHTML = standTable();
+  })().catch(() => {});
   // this week's headlines
   const res = h.results || [];
   const gLink = (g) => `#/game/${meta.season}/${meta.week}/${tslug(g.a)}`;
@@ -660,7 +728,7 @@ async function home() {
     <div class="page-head"><div><h1>${meta.season} season</h1>
       <p class="lede">Through ${esc(meta.week_name)} · rebuilt ${esc(meta.built)}${regW > meta.week ? ` · ${plural(regW - meta.week, "regular-season week")} left` : ""}</p></div>
       <div class="actions">${ME ? "" : '<a class="btn sec" href="#/mine">★ Pick your team</a>'}${shareBtn()}</div></div>
-    <div class="card nocv"><div class="chead"><h2>Standings${hasOdds ? " &amp; odds" : ""}</h2><a class="small" href="#/teams">All-time standings →</a></div>${table(cols, h.standings, { sort: 0, asc: true, cut: spots, teamOf: (r) => r.team, rowLink: (r) => `team/${tslug(r.team)}`, tools: false, name: `standings_${meta.season}` })}${fcNote}</div>
+    <div class="card nocv"><div class="chead"><h2>Standings${hasOdds ? " &amp; odds" : ""}</h2><a class="small" href="#/teams">All-time standings →</a></div><div id="hstand">${standTable()}</div>${fcNote}</div>
     <div class="card" id="watch"><h2>Record watch</h2><p class="muted small">Checking this week's games on Sleeper…</p><div class="skel ln"></div><div class="skel ln" style="width:70%"></div></div>
     <div class="card"><div class="chead"><h2>${esc(meta.week_name)} results</h2><span class="small"><a href="#/week/${meta.season}/${meta.week}">Week page</a> · <a href="#/weeks/${meta.season}">every ${meta.season} week</a></span></div><div class="games">${games}</div></div>
     ${B ? `<div class="card"><div class="chead"><h2>FAAB values</h2><a class="small" href="#/faab">Full board →</a></div><p class="muted small">Board of ${esc(B.as_of)} · stats-only values in league FAAB</p>
@@ -2249,17 +2317,7 @@ async function predict(_a, query, live, opt = {}) {
   if (!live) { $app.innerHTML = `${crumbs(["Predictions"])}<h1>Predictions</h1><div class="card empty"><div class="big">📡</div><p>Needs Sleeper's rosters and schedule, and Sleeper is unreachable right now.</p><p><button class="b pri" data-relive>Try again</button></p></div>`; return; }
   // the season's calendar (live_watch.json); the 2026 layout if an older file lacks it
   const P = LW.playoff || { teams: 4, regular_weeks: 14, semifinal_week: 15, final_weeks: [16, 17], semifinal_bonus: 5 }, teams = meta.teams;
-  const state = await fetchT("https://api.sleeper.app/v1/state/nfl", { cache: "no-store" }).then((r) => r.json()).catch(() => ({ week: meta.week + 1 }));
-  const curWk = Math.max(meta.week + 1, +state.week || 0);
-  const weeks = [];
-  for (let w = meta.week + 1; w <= P.regular_weeks; w++) weeks.push(w);
-  const mus = await Promise.all(weeks.map((w) => fetchT(`https://api.sleeper.app/v1/league/${meta.league_id}/matchups/${w}`, { cache: "no-store" }).then((r) => r.json()).catch(() => [])));
-  const games = [];   // {w, a, b, live: {a: {cur, rem, sd}, b: …}}
-  weeks.forEach((w, i) => {
-    const by = {};
-    for (const m of mus[i]) if (m.matchup_id) (by[m.matchup_id] = by[m.matchup_id] || []).push(m);
-    for (const pair of Object.values(by)) if (pair.length === 2) games.push({ w, a: live.byRid[pair[0].roster_id], b: live.byRid[pair[1].roster_id], ms: pair });
-  });
+  const { games, real, curWk, weeks, mus } = await seasonGames(meta, P, live);
   const base0 = Object.fromEntries(H.standings.map((r) => [r.team, { w: r.w, l: r.l, pf: r.pf }]));
   const out = (pid, team) => { const lr = live.rosterOf[team] || {}; const inj = (nfl[pid] || [])[4]; return (lr.ir && lr.ir.has(pid)) || ["IR", "Out", "PUP", "Sus", "NA", "DNR", "COV"].includes(inj); };
   // P(pid plays in week w), from the forecast; the old all-or-nothing rule as a fallback
@@ -2509,34 +2567,8 @@ async function predict(_a, query, live, opt = {}) {
   // on points for: possible, so counted); it "can make it" if some outcome leaves fewer than
   // `spots` teams with more wins (a tie won on points for). Up to 20 open games (~1M outcomes);
   // beyond that the wins-only shortcut (clinchStatus) stands in.
-  const real = games.map((g) => {
-    if (g.w >= curWk || !g.ms || g.ms.length !== 2) return null;
-    const [m0, m1] = g.ms, p0 = m0.points || 0, p1 = m1.points || 0;
-    if (!p0 && !p1) return null;
-    return live.byRid[m0.roster_id] === g.a ? (p0 > p1 ? "a" : "b") : (p1 > p0 ? "a" : "b");
-  });
-  function exact(fixed) {
-    const set = games.map((g, i) => fixed[i] || real[i] || null), open = games.map((g, i) => i).filter((i) => !set[i]);
-    if (open.length > 20) return null;
-    const ti = Object.fromEntries(teams.map((t, k) => [t, k])), base = teams.map((t) => (base0[t] || {}).w || 0);
-    for (const [i, x] of set.entries()) if (x) base[ti[x === "a" ? games[i].a : games[i].b]]++;
-    const n = teams.length, canMiss = new Array(n).fill(false), canMake = new Array(n).fill(false), w = new Array(n);
-    // first outcome found for each team / way (used when the simulation never draws it)
-    const missWith = new Array(n).fill(null), makeWith = new Array(n).fill(null), canTop = new Array(n).fill(false), canLoseTop = new Array(n).fill(false);
-    for (let m = 0; m < 1 << open.length; m++) {
-      for (let k = 0; k < n; k++) w[k] = base[k];
-      open.forEach((i, j) => { w[ti[m & (1 << j) ? games[i].a : games[i].b]]++; });
-      for (let k = 0; k < n; k++) {
-        let ge = 0, gt = 0;
-        for (let o = 0; o < n; o++) if (o !== k) { if (w[o] >= w[k]) ge++; if (w[o] > w[k]) gt++; }
-        if (ge >= P.teams && !canMiss[k]) { canMiss[k] = true; missWith[k] = m; }
-        if (gt < P.teams && !canMake[k]) { canMake[k] = true; makeWith[k] = m; }
-        if (gt === 0) canTop[k] = true;
-        if (ge > 0) canLoseTop[k] = true;   // someone level or ahead: the top seed can slip
-      }
-    }
-    return { open, canMiss, canMake, canTop, canLoseTop, ti, missWith, makeWith };
-  }
+  const baseW = Object.fromEntries(teams.map((t) => [t, (base0[t] || {}).w || 0]));
+  const exact = (fixed) => exactPlayoff(teams, baseW, games, games.map((g, i) => fixed[i] || real[i] || null), P.teams);
   // the most likely outcome among those that put a team in (or out): each open game's chance
   // from the simulation, every outcome scored by its summed log chance (exhaustive, as above)
   function likeliestExact(team, want, pA) {
@@ -2561,11 +2593,7 @@ async function predict(_a, query, live, opt = {}) {
   const status = () => {
     const key = JSON.stringify(picks);
     if (exactCache.key !== key) exactCache = { key, val: exact(picks) };
-    const ex = exactCache.val;
-    if (ex) return { sure: new Set(teams.filter((t, k) => !ex.canMiss[k])), out: new Set(teams.filter((t, k) => !ex.canMake[k])), noTop: new Set(teams.filter((t, k) => !ex.canTop[k])), top: new Set(teams.filter((t, k) => !ex.canLoseTop[k])) };
-    const w = Object.fromEntries(teams.map((t) => [t, (base0[t] || {}).w || 0])), left = Object.fromEntries(teams.map((t) => [t, 0]));
-    games.forEach((g, i) => { const p = picks[i] || real[i]; if (p) w[p === "a" ? g.a : g.b]++; else { left[g.a]++; left[g.b]++; } });
-    return clinchStatus(w, left, P.teams);
+    return playoffStatus(teams, baseW, games, games.map((g, i) => picks[i] || real[i] || null), P.teams, exactCache.val);
   };
   const delta = (a, b) => { const d = Math.round((a - b) * 100); return d ? `<span class="${d > 0 ? "pos" : "neg"} small">${d > 0 ? "+" : ""}${d}</span>` : ""; };
   // the same, in the column's own units (wins, points), to one decimal
