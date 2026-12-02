@@ -5817,9 +5817,14 @@ def build_all(repo_root: Path) -> None:
                 for _k in ("last_picked", "start_time"):
                     _x = _epoch_ms_to_dt(_dr.get(_k))
                     if _x is not None:
-                        _dd.add(_x.date())
+                        # League (ET) day, like every sheet Date: 2020, 2022 and
+                        # 2023 drafted in the evening ET, after midnight UTC, and
+                        # a UTC date put same-evening trades of the new picks
+                        # before the draft (Jayden Reed, 2023-06-11 10:46pm).
+                        _xd = _league_day(_x)
+                        _dd.add(_xd)
                         if _is_rookie_draft:
-                            _rdd.add(_x.date())
+                            _rdd.add(_xd)
             draft_dates_by_season[int(season)] = _dd
             rookie_draft_dates_by_season[int(season)] = _rdd
             _ends = [x for x in (_epoch_ms_to_dt(_dr.get("last_picked")) for _dr in drafts or []) if x]
