@@ -729,3 +729,33 @@ season,sleeper_id,espn_id,player,position,status,return_date,return_week,season_
 2026,3161,2573079,Carson Wentz,QB,Active,,,false,,Coach's Decision,2026-11-29T16:47,2026-12-01T04:49:40+00:00
 2026,6268,3128444,Matthew Wright,K,Active,,,false,,Coach's Decision,2026-11-29T16:37,2026-12-01T04:49:40+00:00
 2026,11597,4429148,Theo Johnson,TE,Active,,,false,,Coach's Decision,2026-11-29T16:47,2026-12-01T04:49:40+00:00
+2026,12455,4596602,Brashard Smith,RB,Injured Reserve,2026-12-13,14,false,,Hamstring,2026-10-24T18:05,2026-12-02T12:33:16+00:00
+2026,4017,3122840,Deshaun Watson,QB,Injured Reserve,2027-02-15,,true,season-ending,Knee - ACL - Surgery,2026-12-01T20:57,2026-12-02T12:33:16+00:00
+2026,5854,3924327,Drew Lock,QB,Injured Reserve,2027-01-03,17,false,,Elbow - Tendinitis,2026-12-01T22:08,2026-12-02T12:33:16+00:00
+2026,11610,4569603,Malik Washington,WR,Injured Reserve,2027-02-15,,true,season-ending,Knee - ACL - Surgery,2026-12-01T21:10,2026-12-02T12:33:16+00:00
+2026,12545,4360689,Tyler Shough,QB,Out,2027-01-03,17,false,,Shoulder - AC Joint - Sprain,2026-12-01T19:45,2026-12-02T12:33:16+00:00
+2026,12490,4882093,Bhayshul Tuten,RB,Questionable,2026-12-06,13,false,,Ankle,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,13380,4685553,Brenen Thompson,WR,Questionable,2026-12-06,13,false,,Hamstring,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,7568,4362504,Brevin Jordan,TE,Questionable,2026-12-06,13,false,,Finger,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,8183,4361741,Brock Purdy,QB,Questionable,2026-12-06,13,false,,Ankle,2026-11-30T21:19,2026-12-02T12:33:16+00:00
+2026,13272,4430841,Carson Beck,QB,Questionable,2026-12-06,13,false,,Back - Spasms,2026-11-30T22:06,2026-12-02T12:33:16+00:00
+2026,13346,4832800,Denzel Boston,WR,Questionable,2026-12-06,13,false,,Quadriceps,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,8119,4361409,Jahan Dotson,WR,Questionable,2026-12-06,13,false,,Hamstring,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,8110,4242355,Jake Ferguson,TE,Questionable,2026-12-07,13,false,,Knee,2026-11-30T19:26,2026-12-02T12:33:16+00:00
+2026,11056,4430681,Jared Wayne,WR,Questionable,2026-12-06,13,false,,Quadriceps,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,10225,4426485,Jonathan Mingo,WR,Questionable,2026-12-07,13,false,,Ankle,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,9756,4429205,Jordan Addison,WR,Questionable,2026-12-06,13,false,,Thumb - Surgery,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,12634,4431466,Jordan Watkins,WR,Questionable,2026-12-06,13,false,,Groin,2026-11-30T22:37,2026-12-02T12:33:16+00:00
+2026,5850,4047365,Josh Jacobs,RB,Questionable,2026-12-06,13,false,,Finger - Surgery,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,6797,4038941,Justin Herbert,QB,Questionable,2026-12-06,13,false,,Concussion - Concussion,2026-11-30T23:41,2026-12-02T12:33:16+00:00
+2026,7002,3929645,Juwan Johnson,TE,Questionable,2026-12-06,13,false,,Hamstring,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,9504,4429022,Kayshon Boutte,WR,Questionable,2026-12-06,13,false,,Hip,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,9511,4596334,Keaton Mitchell,RB,Questionable,2026-12-06,13,false,,Knee,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,7567,4371733,Kenny Gainwell,RB,Questionable,2026-12-06,13,false,,Shoulder,2026-12-01T04:16,2026-12-02T12:33:16+00:00
+2026,9487,4432620,Parker Washington,WR,Questionable,2026-12-06,13,false,,Shoulder,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,10235,4426386,Roschon Johnson,RB,Questionable,2026-12-06,13,false,,Ankle,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,6801,4239993,Tee Higgins,WR,Questionable,2026-12-06,13,false,,Hamstring,2026-11-30T20:13,2026-12-02T12:33:16+00:00
+2026,8135,4567156,Treylon Burks,WR,Questionable,2026-12-06,13,false,,Hip,2026-12-01T16:02,2026-12-02T12:33:16+00:00
+2026,13320,4870612,Zachariah Branch,WR,Questionable,2026-12-06,13,false,,Hamstring,2026-12-01T12:33,2026-12-02T12:33:16+00:00
+2026,13415,4428993,Haynes King,QB,Active,,,false,,Coach's Decision,2026-12-01T00:06,2026-12-02T12:33:16+00:00
+2026,6185,3120590,Easton Stick,QB,Active,,,false,,Coach's Decision,2026-12-01T00:00,2026-12-02T12:33:16+00:00
