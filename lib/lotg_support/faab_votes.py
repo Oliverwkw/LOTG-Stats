@@ -279,12 +279,16 @@ def vote_keys(df):
     return {(r.board_date, s) for r in df.itertuples() for s in (r.player_a, r.player_b) if s}
 
 
-def page_board(T, owners, as_of, info, picks=None):
-    """docs/rate/board.json: what the page shows (picks: slot -> league price, for the draft-pick comparison)"""
+def page_board(T, owners, as_of, info, picks=None, prev=None):
+    """docs/rate/board.json: what the page shows (picks: slot -> league price, for the draft-pick comparison;
+    prev: sid -> the player's FAAB value 7 days before as_of, from the FAAB history, so the page shows the week's change)"""
+    prev = prev or {}
     pl = [dict(sid=str(r.sid), name=r["name"], pos=r.pos, age=None if pd.isna(r.age) else round(float(r.age), 1),
                team=info.get(str(r.sid), {}).get("team") or "", injury=r.injury or "", owner=owners.get(str(r.sid), ""),
-               value=int(round(r.V)), rank=int(r["rank"])) for _, r in T.iterrows()]
-    return dict(as_of=str(pd.Timestamp(as_of).date()), teams=TEAMS, guest=GUEST, players=pl,
+               value=int(round(r.V)), rank=int(r["rank"]),
+               prev=None if prev.get(str(r.sid)) is None else int(round(prev[str(r.sid)]))) for _, r in T.iterrows()]
+    prev_date = str((pd.Timestamp(as_of) - pd.Timedelta(days=7)).date()) if prev else None
+    return dict(as_of=str(pd.Timestamp(as_of).date()), prev_date=prev_date, teams=TEAMS, guest=GUEST, players=pl,
                 picks=[dict(slot=k, value=int(round(v))) for k, v in (picks or {}).items()],
                 future_picks=future_pick_values(as_of))
 

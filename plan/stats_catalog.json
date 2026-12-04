@@ -128,7 +128,9 @@
     "- Activated Cuff? (Did he start while a teammate he is the handcuff for was injured?)",
     "Number of Add/Drops",
     "Number of drops",
-    "Number of trades"
+    "Number of trades",
+    "FAAB Value",
+    "FAAB Value change from previous week"
   ],
   "Player-year": [
     "Player",
@@ -644,6 +646,8 @@
     "Total transactions",
     "Amount of FAAB spent",
     "Future draft capital",
+    "Roster FAAB Value",
+    "Roster FAAB Value change from previous week",
     "Combined points",
     "Combined Max PF",
     "Combined efficiency",

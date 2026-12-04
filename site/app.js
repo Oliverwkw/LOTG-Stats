@@ -593,6 +593,8 @@ const liveNote = (live) => live ? `<span class="chip ok" title="Rosters read fro
 let boardP = null;
 const loadBoard = () => boardP || (boardP = fetch(withBuild("rate/board.json")).then((r) => (r.ok ? r.json() : null)).catch(() => null));
 const money = (v) => (typeof v === "number" ? "$" + Math.round(v).toLocaleString("en-US") : "—");
+// a signed FAAB change (+$12 / −$40 / $0); a dash when unknown
+const moneyDelta = (v) => (typeof v === "number" ? `<span class="${v > 0 ? "pos" : v < 0 ? "neg" : "muted"}">${v > 0 ? "+" : v < 0 ? "−" : ""}$${Math.abs(Math.round(v)).toLocaleString("en-US")}</span>` : '<span class="muted">—</span>');
 function ownerTeam(o, teams) {
   if (!o) return null;
   return teams.find((t) => t.toLowerCase() === String(o).toLowerCase()) || o;
@@ -1862,13 +1864,16 @@ async function faab(_, query, live) {
   let pos = params.get("pos") || "", owner = params.get("owner") || "", q = params.get("q") || "";
   const sync = () => setQuery({ pos, owner, q });
   // owners: Sleeper's rosters right now when reachable, else the board's (its date)
-  const rows = B.players.map((x) => ({ ...x, own: live ? (live.owner[x.sid] || null) : ownerTeam(x.owner, meta.teams) }));
+  // chg: board value minus the player's value 7 days earlier (board.json prev, from the FAAB history)
+  const rows = B.players.map((x) => ({ ...x, own: live ? (live.owner[x.sid] || null) : ownerTeam(x.owner, meta.teams),
+    chg: typeof x.prev === "number" ? x.value - x.prev : null }));
   const totals = meta.teams.map((t) => {
     const mine = rows.filter((r) => r.own === t);
     const by = (p) => mine.filter((r) => r.pos === p).reduce((a, r) => a + r.value, 0);
     const picks = held[t] || [];
     const pv = picks.reduce((a, p) => a + p.v, 0), players = mine.reduce((a, r) => a + r.value, 0);
-    return { t, total: players + pv, players, picks: pv, np: picks.length, firsts: picks.filter((p) => p.r === 1).length,
+    const chg = B.prev_date ? mine.reduce((a, r) => a + (r.chg || 0), 0) : null;
+    return { t, total: players + pv, players, chg, picks: pv, np: picks.length, firsts: picks.filter((p) => p.r === 1).length,
              n: mine.length, QB: by("QB"), RB: by("RB"), WR: by("WR"), TE: by("TE"), top: mine[0] };
   });
   const maxT = Math.max(...totals.map((x) => x.total), 1), maxV = Math.max(...rows.map((r) => r.value || 0), 1);
@@ -1893,6 +1898,7 @@ async function faab(_, query, live) {
       { k: "own", label: "Owner", left: true, html: (r) => (r.own ? teamLink(r.own) : '<span class="muted">Free agent</span>') },
       { k: "injury", label: "Injury", left: true, html: (r) => (r.injury ? `<span class="chip bad">${esc(r.injury)}</span>` : "") },
       { k: "value", label: "Value", html: (r) => `<span class="oddcell"><b>${money(r.value)}</b><i style="--w:${(100 * (r.value || 0) / maxV).toFixed(1)}%" aria-hidden="true"></i></span>` },
+      ...(B.prev_date ? [{ k: (r) => (r.pick ? null : r.chg), label: "Week change", html: (r) => (r.pick ? "" : moneyDelta(r.chg)) }] : []),
       { k: (r) => r.value, label: "≈ rookie picks", left: true, html: (r) => `<span class="muted small">${esc(pickText(B, r.value).replace(/^about the /, ""))}</span>` },
     ], rs.slice(0, 400), { sort: 0, asc: true, teamOf: (r) => r.own, name: `faab_board_${B.as_of}`, limit: 100 });
     const cl = $("#fclear"); if (cl) cl.onclick = () => { pos = owner = q = ""; $("#fo").value = ""; $("#fq").value = ""; sync(); draw(); };
@@ -1905,6 +1911,7 @@ async function faab(_, query, live) {
       { k: "t", label: "Team", left: true, html: (r) => `${teamLink(r.t)} <button class="b mini" data-owner="${esc(r.t)}" title="Show this team's board">board ↓</button>` },
       { k: "total", label: "Total", html: (r) => `<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><b>${money(r.total)}</b><div class="bar-h" style="width:90px"><i style="width:${(100 * r.total) / maxT}%"></i></div></div>` },
       { k: "players", label: "Players", html: (r) => money(r.players) },
+      ...(B.prev_date ? [{ k: "chg", label: "Players' week change", html: (r) => moneyDelta(r.chg) }] : []),
       { k: "picks", label: `Picks ${PK.years[0]}-${String(PK.years[PK.years.length - 1]).slice(2)}`, html: (r) => `${money(r.picks)} <span class="muted small">${r.np} · ${r.firsts} 1st${r.firsts === 1 ? "" : "s"}</span>` },
       { k: "QB", label: "QB", html: (r) => money(r.QB) }, { k: "RB", label: "RB", html: (r) => money(r.RB) },
       { k: "WR", label: "WR", html: (r) => money(r.WR) }, { k: "TE", label: "TE", html: (r) => money(r.TE) },
@@ -1912,6 +1919,7 @@ async function faab(_, query, live) {
       { k: "np", label: "# picks" },
       { k: (r) => r.top?.value, label: "Most valuable", left: true, html: (r) => (r.top ? `${playerLink(r.top.name)} ${money(r.top.value)}` : "—") },
     ], totals, { sort: 1, teamOf: (r) => r.t, tools: false, name: "roster_value" })}
+      ${B.prev_date ? `<p class="muted small">Week change = board value now minus the value on ${esc(B.prev_date)}. Players' week change = that change summed over the players each team holds now (picks not included). The team_week sheet has Roster FAAB Value and its change from the previous week, which counts trades, adds and drops.</p>` : ""}
       <p class="muted small">Total = rostered players' board values + every rookie pick held for the next ${PK.years.length} drafts (${PK.years[0]}–${PK.years[PK.years.length - 1]}, rounds 1–${PK.rounds}). Each pick is priced by the FAAB system's own rule: next year's picks by the original team's projected draft slot (roster strength blended with this season's record), so a likely top pick is worth more; later drafts at the round's average, on the system's weekly pick-price schedule. Pick ownership is the build's (trades, the commissioner's off-platform moves, Sleeper).</p></div>
     <div class="card"><h2>Picks held</h2>${table([
       { k: "t", label: "Team", left: true, html: (r) => teamLink(r.t) },

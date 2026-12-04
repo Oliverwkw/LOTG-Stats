@@ -853,6 +853,14 @@ EQUATIONS = {
         "BYE(p,w) = [pts(p,w) = 0 ∧ (nfl(p,y,w) = 'NFL' ∨ no game for nfl(p,y,w) in week w of schedules)]",
     ('% of points (if starter)', 'player_week'):
         'pts(p,w) / PF(t,w) if st(p,t,w) = 1, else blank',
+    ('FAAB Value', 'player_week'):
+        'FV(p,w) = FAAB(p, mon(y,w)),  mon(y,w) = Tuesday of week w + 6 days,  FAAB(p,d) = history value on the last grid date ≤ d',
+    ('FAAB Value change from previous week', 'player_week'):
+        'ΔFV(p,w) = FAAB(p, mon(y,w)) − FAAB(p, mon(y,w) − 7 days)',
+    ('Roster FAAB Value', 'team_week'):
+        'RFV(t,w) = Σ_{p ∈ ro(t,w)} FV(p,w)   (blank FV counts 0)',
+    ('Roster FAAB Value change from previous week', 'team_week'):
+        'ΔRFV(t,w) = RFV(t,w) − RFV(t,w−1)   (blank in week 1)',
     ('Change from previous week', 'player_week'):
         "pts(p,w) − pts(p,w⁻),  w⁻ = p's previous week with H; blank if ¬H(p,w)",
     ('Change from previous 5 weeks avg', 'player_week'):
