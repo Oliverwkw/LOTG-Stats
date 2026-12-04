@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        fix: ["none", "fade_exit", "fade_exit_floor"]
+        fix: ["none", "fade_exit", "fe_fcap25", "fe_fcap15"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -46,7 +46,7 @@ jobs:
         env:
           FAAB_FIX_PRESEASON_FADE: ${{ matrix.fix != 'none' && '1' || '' }}
           FAAB_FIX_EXIT: ${{ matrix.fix != 'none' && '1' || '' }}
-          FAAB_FLOOR_AFTER: ${{ matrix.fix == 'fade_exit_floor' && '1' || '' }}
+          FAAB_FLOOR_CAP: ${{ matrix.fix == 'fe_fcap25' && '0.25,40' || (matrix.fix == 'fe_fcap15' && '0.15,25' || '') }}
           FAAB_DIAG_SIDS: "12517,6797,7594"
           FAAB_DIAG_OUT: /tmp/out/diag.txt
         run: |

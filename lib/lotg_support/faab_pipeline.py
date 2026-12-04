@@ -65,10 +65,29 @@ def cap_vraw(R, up, down, floor):
     return R
 
 
+def cap_floor(R, up, floor_abs):
+    """study (FAAB_FLOOR_CAP="up,abs"): the production floor (e_x_floor_v) may rise at most `up` per 7 days (or `abs` $ a
+    week) from its previous capped value; falls are free. V_raw = the soft max of the no-floor value and the capped floor"""
+    if "e_x_floor_v" not in R or "e_x_vraw_nf" not in R: return R
+    R = R.sort_values(["sid", "date"]).reset_index(drop=True)
+    sid = R.sid.astype(str).values; d = pd.to_datetime(R.date).values; f = np.nan_to_num(R.e_x_floor_v.values.astype(float)).copy()
+    for i in range(1, len(R)):
+        if sid[i] != sid[i - 1]: continue
+        w = max((d[i] - d[i - 1]) / np.timedelta64(1, "D"), 1.0) / 7.0
+        f[i] = min(f[i], max(f[i - 1] * (1 + up) ** w, f[i - 1] + floor_abs * w))
+    nf = np.nan_to_num(R.e_x_vraw_nf.values.astype(float), nan=np.nan)
+    a_, b_ = np.log1p(np.maximum(np.where(np.isnan(nf), R.V_raw.values, nf), 0)), np.log1p(f)
+    t = 0.12; sm = np.fmax(a_, b_) + t * np.log1p(np.exp(-np.abs(a_ - b_) / t))
+    R["V_raw"] = np.where(np.isnan(nf), R.V_raw.values, np.expm1(sm)).astype("float32"); R["e_x_floor_v"] = f.astype("float32")
+    return R
+
+
 def add_rank(R):
     import os
     cap = os.environ.get("FAAB_VRAW_CAP", "")
     if cap: R = cap_vraw(R, *(float(x) for x in cap.split(",")))
+    fc = os.environ.get("FAAB_FLOOR_CAP", "")
+    if fc: R = cap_floor(R, *(float(x) for x in fc.split(",")))
     R = excused_fallback(R)
     R["rank_raw"] = R.groupby("date").V_raw.rank(ascending=False, method="first").astype("float32")
     R["line_n"] = line_n(R.date.values).astype("float32")
