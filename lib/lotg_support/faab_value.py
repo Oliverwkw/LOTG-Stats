@@ -975,6 +975,10 @@ def apply_rules(R, p, X=None, explain=False):
             warnings.simplefilter("ignore", RuntimeWarning)
             X = characteristics(R, p.get("youth_age", 26.0))
     raw = np.maximum(col(R, "V_raw"), 0)
+    import os
+    fla = os.environ.get("FAAB_FLOOR_AFTER", "") == "1"     # study: the production floor on the final value, not under the rules
+    if fla:
+        nf_ = col(R, "e_x_vraw_nf"); raw = np.where(np.isnan(nf_), raw, np.maximum(nf_, 0))
     xk = np.log1p([0, 40, 200, 450, 650, 1000, 1500, 2500, 3500]); yk = np.log1p([0, 40, p["y200"], p["y450"], p["y650"], 1000, 1500, 2500, 3500])
     v0 = p["lvl"] * np.where(raw >= 3500, raw, np.expm1(np.interp(np.log1p(raw), xk, yk)))
     v = v0 * (1 - (1 - p["vet"]) * X["vet_age"] * np.clip((p["vet_hi"] - v0) / (0.55 * p["vet_hi"]), 0, 1))
@@ -1615,6 +1619,9 @@ def apply_rules(R, p, X=None, explain=False):
     # player whose value is past NYG_TOP_AT (the NYG_UP band fades out at a $600 stats base)
     if NYG_TOP:
         out = out * (1 + NYG_TOP * (np.nan_to_num(col(R, "e_x_nyg")) > 0) * ge(np.log(np.maximum(out, 1)), np.log(NYG_TOP_AT), 0.2))
+    if fla:
+        fv_ = np.nan_to_num(col(R, "e_x_floor_v")); fv_ = p["lvl"] * np.where(fv_ >= 3500, fv_, np.expm1(np.interp(np.log1p(fv_), xk, yk)))
+        out = np.fmax(out, fv_)
     if explain:
         return out, dict(T_, **TF), dict(base=raw, curve=v0, vet=v1, rules=v, anchor=v2, top=v3, final=out)
     return out

@@ -209,12 +209,19 @@ class Formula:
         inj, bp, start = self.injuries_at(sd, d); d["injury"] = inj.reindex(d.index).fillna("")
         s_ko = KO[weeks_done(sd)[0]]
         if start:                       # injured: the best of now, just before the injury and preseason
+            import os
+            fade = os.environ.get("FAAB_FIX_PRESEASON_FADE", "") == "1"   # study: preseason counts fully to 4 games, none from 8
             lf = d.Lf; new = {}
             for sid, t0 in start.items():
-                hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v = lf.loc[sid]
-                for t_ in (t0, s_ko - pd.Timedelta(days=1)):
+                hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v0 = v = lf.loc[sid]
+                for k, t_ in enumerate((t0, s_ko - pd.Timedelta(days=1))):
                     j = np.searchsorted(hd, np.datetime64(t_), side="right") - 1
-                    if j >= 0: v = max(v, hl[j])
+                    if j < 0: continue
+                    if k == 1 and fade:
+                        g = float(np.nan_to_num(d.c_gp.get(sid, 0.0))); wpre = float(np.clip((8.0 - g) / 4.0, 0, 1))
+                        v = max(v, v0 + wpre * max(hl[j] - v0, 0.0))
+                    else:
+                        v = max(v, hl[j])
                 new[sid] = v
             for sid, v in new.items(): d.loc[sid, "Lf"] = v
         d["c_ppg_raw"], d["c_gp_raw"] = d.c_ppg, d.c_gp
@@ -354,6 +361,7 @@ class Formula:
         inj = d.injury.fillna("").astype(str).values; acl = d.bp.fillna("").astype(str).str.contains("ACL", regex=False).values
         mult = np.where(inj == "", 1.0, np.where(acl, 0.85, np.where(np.isin(inj, ["IR", "PUP"]), 0.95, 0.99)))
         L = np.log1p(np.expm1(L + np.log(mult)) * P["scale"]) - np.log(P["scale"]) if P["scale"] != 1.0 else L + np.log(mult)
+        self._nf = np.expm1(L) * P["scale"]; self._fl = self.cred_floor(d, date, off) * P["scale"]   # study: before the floor
         L = smax(L, np.log1p(self.cred_floor(d, date, off)))
         return np.expm1(L) * P["scale"]
 
@@ -361,6 +369,7 @@ class Formula:
         date = pd.Timestamp(date); sd = pd.Timestamp(stats_date) if stats_date is not None else date
         d = self.frame_at(date, stats_date); rob = self.rob_at(sd); off = d.c_gp.notna().mean() < 0.03 * self.C_MAX
         v = pd.Series(self.final(d, sd, off, self._recal_fn, self.slotv_at(date), rob), index=d.index)
+        nf = pd.Series(self._nf, index=d.index); fl = pd.Series(self._fl, index=d.index)
         # rookies: the draft slot's price x how they have played (3+ games); hurt before playing x0.8
         SD = self._slot_dict(); slot = d.index.map(lambda s: SD.get(str(s))); sv = pd.Series(slot, index=d.index).map(self.slotv_at(date).to_dict()) * P["scale"]
         dy = d.dyear.fillna(0).astype(int).values
@@ -381,6 +390,8 @@ class Formula:
         rv = np.nan_to_num(sv.values * f, nan=1.0)
         v = pd.Series(np.exp((1 - wr) * np.log(np.maximum(v.values, 1)) + wr * np.log(np.maximum(rv, 1))), index=v.index)
         d["V_raw"] = v.values
+        d["e_x_vraw_nf"] = np.exp((1 - wr) * np.log(np.maximum(nf.values, 1)) + wr * np.log(np.maximum(rv, 1)))
+        d["e_x_floor_v"] = (1 - wr) * fl.values
         s_, n_ = weeks_done(sd)
         off_chart = (d.d_rank.values == 9) & (np.nan_to_num(d.d_stale.values.astype(float)) >= 28) & (d.injury.values == "")
         no_games = np.where(off or n_ == 0, np.nan_to_num(d.n_gp_l0.values.astype(float)) == 0, (n_ >= 3) & (np.nan_to_num(d.c_gp_raw.values.astype(float)) == 0))
@@ -402,4 +413,8 @@ class Formula:
         d0 = self.formula_at(date, ref)
         raw0 = d0.V_raw.reindex(d.index).fillna(d.V_raw)
         d["V_raw"] = np.exp((1 - w) * np.log(np.maximum(raw0, 1)) + w * np.log(np.maximum(d.V_raw, 1)))
+        for c in ("e_x_vraw_nf", "e_x_floor_v"):
+            if c in d and c in d0:
+                x0 = d0[c].reindex(d.index).fillna(d[c])
+                d[c] = np.exp((1 - w) * np.log(np.maximum(x0, 1)) + w * np.log(np.maximum(d[c], 1)))
         return d

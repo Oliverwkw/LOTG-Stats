@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cap: [""]
+        fix: ["none", "fade", "floor", "both"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -42,9 +42,10 @@ jobs:
             data/ktc_cache
           key: faab-study-${{ github.run_id }}
           restore-keys: faab-
-      - name: Rebuild with V_raw cap "${{ matrix.cap }}"
+      - name: Rebuild with fix "${{ matrix.fix }}"
         env:
-          FAAB_VRAW_CAP: ${{ matrix.cap }}
+          FAAB_FIX_PRESEASON_FADE: ${{ (matrix.fix == 'fade' || matrix.fix == 'both') && '1' || '' }}
+          FAAB_FLOOR_AFTER: ${{ (matrix.fix == 'floor' || matrix.fix == 'both') && '1' || '' }}
           FAAB_DIAG_SIDS: "12517,6797,7594"
           FAAB_DIAG_OUT: /tmp/out/diag.txt
         run: |
