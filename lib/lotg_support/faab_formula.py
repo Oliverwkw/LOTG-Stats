@@ -219,7 +219,17 @@ class Formula:
                     if j < 0: continue
                     if k == 1 and fade:
                         g = float(np.nan_to_num(d.c_gp.get(sid, 0.0))); wpre = float(np.clip((8.0 - g) / 4.0, 0, 1))
+                        # study: a regressed offense (implied points down from last season, 4+ = full) raises the weight
+                        bst = float(os.environ.get("FAAB_PRE_REG_BOOST", "0") or 0)
+                        if bst and wpre > 0 and d.pos.get(sid) != "QB":      # QBs exempt: a QB's offense regressing is largely him
+                            ic = d.get("e_x_team_implied_cur"); il = d.get("e_x_team_implied_l0")
+                            reg = float(np.clip(np.nan_to_num((il.get(sid, np.nan) if il is not None else np.nan) - (ic.get(sid, np.nan) if ic is not None else np.nan)) / 4.0, 0, 1))
+                            wpre = min(1.0, wpre * (1.0 + bst * reg))
                         v = max(v, v0 + wpre * max(hl[j] - v0, 0.0))
+                        if sid in os.environ.get("FAAB_DIAG_SIDS", "").split(","):
+                            with open(os.environ.get("FAAB_DIAG_OUT", "/tmp/diag.txt").replace(".txt", "_pre.txt"), "a") as fh:
+                                ic = d.get("e_x_team_implied_cur"); il = d.get("e_x_team_implied_l0")
+                                fh.write(f"{sid} {date.date()} games {g:.0f} wpre {wpre:.2f} implied_cur {ic.get(sid) if ic is not None else None} implied_l0 {il.get(sid) if il is not None else None} now {np.expm1(v0):.0f} pre {np.expm1(hl[j]):.0f} -> {np.expm1(v):.0f}\n")
                     else:
                         v = max(v, hl[j])
                 new[sid] = v
