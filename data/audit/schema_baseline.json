@@ -1082,7 +1082,9 @@
     "Total weeks on bench this season",
     "Number of Add/Drops",
     "Number of drops",
-    "Number of trades"
+    "Number of trades",
+    "FAAB Value",
+    "FAAB Value change from previous week"
   ],
   "team_week": [
     "Team",
@@ -1341,6 +1343,8 @@
     "Total transactions",
     "Amount of FAAB spent",
     "Future draft capital",
+    "Roster FAAB Value",
+    "Roster FAAB Value change from previous week",
     "Combined points",
     "Combined Max PF",
     "Combined efficiency",
