@@ -377,8 +377,17 @@ def smooth_route(tl, hist, a=0.1, b=1.0, k=1.0, c=0.25):
     lam = np.where(prev.isna(), 1.0, 1 - np.exp(-(a * days / 30 + b * g)))
     Ls = np.empty(len(tl)); sid = tl.sid.to_numpy(dtype=object); L = tl.L.to_numpy()      # numpy arrays: per-element reads of an
     # arrow-backed column are ~20x slower in this loop
+    # study (FAAB_BASE_CAP="up,down,abs", off by default): each step's move in $ is capped at a weekly growth / fall
+    # rate, scaled by the days the step covers, and never held below `abs` $ a week either way (small values move freely)
+    import os
+    cap = os.environ.get("FAAB_BASE_CAP", "")
+    cu, cd, ca = (float(x) for x in cap.split(",")) if cap else (0.0, 0.0, 0.0)
     for i in range(len(tl)):
         Ls[i] = L[i] if (i == 0 or sid[i] != sid[i - 1]) else Ls[i - 1] + lam[i] * (L[i] - Ls[i - 1])
+        if cap and i and sid[i] == sid[i - 1]:
+            w = max(days[i], 1) / 7.0; v0 = np.expm1(Ls[i - 1]); v1 = np.expm1(Ls[i])
+            hi = max(v0 * (1 + cu) ** w, v0 + ca * w); lo = min(v0 * (1 - cd) ** w, v0 - ca * w)
+            Ls[i] = np.log1p(min(max(v1, max(lo, 0.0)), hi))
     tl["Ls"] = Ls
     h = hist[["sid", "date", "y"]].rename(columns={"date": "a_date", "y": "a_y"}).copy()
     h["a_date"] = h.a_date.astype("datetime64[ns]")
