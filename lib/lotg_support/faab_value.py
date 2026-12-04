@@ -1221,7 +1221,9 @@ def apply_rules(R, p, X=None, explain=False):
     T_["ypc_bad"] = T_["ypc_bad"] * (1 - YPC_ROLE * gain6)
     # (far-off #6, Mims 2020): an Out tag on a rookie who has not played an NFL game yet (a camp injury) costs him
     # less: his value is his draft slot, not this week (OUT_ROOKIE spared)
-    T_["exit_early"] = EXIT * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
+    import os
+    _ex = p.get("inj_out", EXIT) if os.environ.get("FAAB_FIX_EXIT", "") == "1" else EXIT    # study: no harsher than an Out tag
+    T_["exit_early"] = _ex * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
     # an Out tag on a player scoring like a star this season (OUT_STAR_PPG+ PPR/g over 5+ games) is a week-to-week
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))
@@ -1619,9 +1621,10 @@ def apply_rules(R, p, X=None, explain=False):
     # player whose value is past NYG_TOP_AT (the NYG_UP band fades out at a $600 stats base)
     if NYG_TOP:
         out = out * (1 + NYG_TOP * (np.nan_to_num(col(R, "e_x_nyg")) > 0) * ge(np.log(np.maximum(out, 1)), np.log(NYG_TOP_AT), 0.2))
-    if fla:
+    if fla:   # the floor keeps every negative rule (injury, age, ...) but none of the positive ones: it is the production they reward
         fv_ = np.nan_to_num(col(R, "e_x_floor_v")); fv_ = p["lvl"] * np.where(fv_ >= 3500, fv_, np.expm1(np.interp(np.log1p(fv_), xk, yk)))
-        out = np.fmax(out, fv_)
+        neg_ = sum(np.minimum(np.asarray(x, dtype=float), 0.0) for x in list(T_.values()) + list(TF.values()))
+        out = np.fmax(out, fv_ * np.exp(neg_))
     if explain:
         return out, dict(T_, **TF), dict(base=raw, curve=v0, vet=v1, rules=v, anchor=v2, top=v3, final=out)
     return out
