@@ -646,6 +646,8 @@
     "Total transactions",
     "Amount of FAAB spent",
     "Future draft capital",
+    "Roster FAAB Value",
+    "Roster FAAB Value change from previous week",
     "Combined points",
     "Combined Max PF",
     "Combined efficiency",
@@ -682,9 +684,7 @@
     "Combined Claude Projection",
     "Combined Points above Claude Projection",
     "Combined Enhanced Projection",
-    "Combined Points above Enhanced Projection",
-    "Roster FAAB Value",
-    "Roster FAAB Value change from previous week"
+    "Combined Points above Enhanced Projection"
   ],
   "team-year": [
     "Team",
