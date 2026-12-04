@@ -50,7 +50,34 @@ def excused_fallback(R):
     return R
 
 
+FLOOR_UP, FLOOR_ABS = 0.0, 0.0   # the production floor's growth cap (0 = off): see cap_floor
+
+
+def cap_floor(R, up, floor_abs):
+    """(Oliver 2026-12-04, Chuba Hubbard: the production floor stepped $251 -> $500 -> $750 -> $1,000 -> $1,125 in three
+    weeks as his PPG rank climbed, and the rules stacked on each step) the floor part of V_raw (e_x_floor_v) may rise
+    at most `up` per 7 days (or `floor_abs` $ a week) from its previous capped value; it falls freely. V_raw is then
+    the same soft max of the value without the floor (e_x_vraw_nf) and the capped floor. Causal: each row reads only
+    earlier rows."""
+    if not up or "e_x_floor_v" not in R or "e_x_vraw_nf" not in R: return R
+    R = R.sort_values(["sid", "date"]).reset_index(drop=True)
+    sid = R.sid.astype(str).values; d = pd.to_datetime(R.date).values; f = np.nan_to_num(R.e_x_floor_v.values.astype(float)).copy()
+    for i in range(1, len(R)):
+        if sid[i] != sid[i - 1]: continue
+        w = max((d[i] - d[i - 1]) / np.timedelta64(1, "D"), 1.0) / 7.0
+        f[i] = min(f[i], max(f[i - 1] * (1 + up) ** w, f[i - 1] + floor_abs * w))
+    nf = R.e_x_vraw_nf.values.astype(float); ok = ~np.isnan(nf)
+    a_, b_ = np.log1p(np.maximum(np.where(ok, nf, 0.0), 0)), np.log1p(f)
+    t = 0.12; sm = np.fmax(a_, b_) + t * np.log1p(np.exp(-np.abs(a_ - b_) / t))
+    R["V_raw"] = np.where(ok, np.expm1(sm), R.V_raw.values).astype("float32"); R["e_x_floor_v"] = f.astype("float32")
+    return R
+
+
 def add_rank(R):
+    import os
+    fc = os.environ.get("FAAB_FLOOR_CAP", "")
+    up, ab = (float(x) for x in fc.split(",")) if fc else (FLOOR_UP, FLOOR_ABS)
+    R = cap_floor(R, up, ab)
     R = excused_fallback(R)
     R["rank_raw"] = R.groupby("date").V_raw.rank(ascending=False, method="first").astype("float32")
     R["line_n"] = line_n(R.date.values).astype("float32")
