@@ -56,6 +56,8 @@ def test_exports_agree_with_their_definition():
     if FWV.VALUE not in pw.columns or FWV.ROSTER not in tw.columns:
         return                                            # exports built before the columns existed
     num = lambda s: pd.to_numeric(s, errors="coerce")
+    tw = tw[["Team", "Year", "Week", FWV.ROSTER, FWV.ROSTER_CHANGE]]   # narrow first: no fragmented-frame warning
+    pw = pw[["Team", "Year", "Week", FWV.VALUE]]
     done = tw[num(tw["Year"]) < 2026]                     # completed seasons only
     s = pw.assign(v=num(pw[FWV.VALUE])).groupby(["Team", "Year", "Week"]).v.sum(min_count=1)
     got = done.set_index(["Team", "Year", "Week"])[FWV.ROSTER].map(lambda x: num(pd.Series([x])).iloc[0])
