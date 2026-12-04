@@ -43,8 +43,7 @@ def main(out):
     for day in sorted(H0.date.unique())[-8:]:
         a = H0[H0.date == day].set_index("sid").value; c = H[H.date == day].set_index("sid").value
         top = a.sort_values(ascending=False).index[:200]; r = (c.reindex(top) / a.reindex(top).clip(lower=1) - 1).abs()
-        print(f"board {pd.Timestamp(day).date()}: top-200 median |change| {r.median():.1%}, 90th {r.quantile(.9):.1%}, max {r.max():.1%} "
-              f"({a.reindex(r.idxmax()).item() if len(r) else 0:.0f} -> {c.reindex([r.idxmax()]).iloc[0] if len(r) else 0:.0f}, sid {r.idxmax()})")
+        print(f"board {pd.Timestamp(day).date()}: top-200 median |change| {r.median():.1%}, 90th {r.quantile(.9):.1%}, max {r.max():.1%}")
     # volatility: in-season (Sept-Jan) steps of players worth $200+, 2021 on
     for tag, X in (("committed", H0), ("this run", H)):
         X = X[(X.date >= "2021-09-01")].sort_values(["sid", "date"])
@@ -76,6 +75,14 @@ def main(out):
             rr = R[(R.sid.astype(str) == s_) & (pd.to_datetime(R.date) >= "2026-11-10")].copy(); rr["date"] = pd.to_datetime(rr.date)
             t = t.join(rr.set_index("date").drop(columns="sid"), how="left")
         print(f"\n{n} ({s_})\n" + t.round(2).to_string())
+        if raw.exists():        # the rule layer on each day's grid row: stage values and the biggest rule terms
+            RR = pd.read_parquet(raw); RR = RR[(RR.sid.astype(str) == s_) & (pd.to_datetime(RR.date) >= "2026-11-15")].reset_index(drop=True)
+            if len(RR):
+                v, terms, st = F.apply_rules(RR, p, explain=True)
+                for i in range(len(RR)):
+                    top = sorted(((k, float(x[i])) for k, x in terms.items() if abs(float(x[i])) > 0.04), key=lambda z: -abs(z[1]))[:8]
+                    print(f"  {pd.Timestamp(RR.date[i]).date()} inj={RR.injury[i]!s:5s} V_raw {st['base'][i]:7.0f} rules {st['rules'][i]:8.0f} final {st['final'][i]:7.0f} | "
+                          + ", ".join(f"{k} x{np.exp(x):.2f}" for k, x in top))
 
 
 if __name__ == "__main__":

@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cap: ["", "0.35,0.25,50", "0.5,0.35,75", "0.75,0.5,100", "1.0,0.5,150"]
+        cap: [""]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
