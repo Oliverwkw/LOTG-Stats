@@ -21,6 +21,17 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+
+COLLEGE_MIN = 1000      # players with college usage below which the feature store refuses to build (normal: ~2,250)
+
+
+def id_str(x):
+    """ids as plain integer strings ("4027873", never "4027873.0"); non-numeric ids kept as text, blanks None"""
+    x = pd.Series(x)
+    num = pd.to_numeric(x, errors="coerce")
+    out = np.where(num.notna() & (num == num.round()), num.astype("Int64").astype(str), x.astype(str))
+    return [None if (v in ("nan", "None", "<NA>", "") or (isinstance(o, float) and np.isnan(o))) else v for v, o in zip(out, x)]
+
 from . import faab_data as D
 from . import faab_frame as kp
 
@@ -38,7 +49,7 @@ def build_week(X, FC, OUT, years):
     YEARS = years
     KO = {k: v for k, v in KO_ALL.items()}
     P = pd.read_parquet(f"{X}/players.parquet")
-    PFR2G = dict(zip(P.pfr_id, P.gsis_id)); ESPN2G = dict(zip(P.espn_id.astype(str), P.gsis_id))
+    PFR2G = dict(zip(P.pfr_id, P.gsis_id)); ESPN2G = dict(zip(id_str(P.espn_id), P.gsis_id))
     def key(d):
         """season / week as int, gsis as str, so every source joins"""
         d = d.copy()
@@ -242,7 +253,9 @@ def build_week(X, FC, OUT, years):
     # college usage (ESPN ids carry over from college to the NFL)
     us = pd.concat([pd.read_parquet(f) for f in glob.glob(f"{X}/cfb/usage_players_*.parquet")], ignore_index=True)
     us = us[us.player_id.notna()]                    # (a blank id matched whichever NFL player has a blank ESPN id)
-    us["gsis"] = us.player_id.astype(str).map(ESPN2G); us = us.dropna(subset=["gsis"])
+    # (2026-12-04: sportsdataverse's refreshed files carry player_id as a float, 4027873.0, which matched no ESPN id
+    # and silently dropped every college-usage row) both sides as plain integer strings
+    us["gsis"] = pd.Series(id_str(us.player_id), index=us.index).map(ESPN2G); us = us.dropna(subset=["gsis"])
     # one row per player and season: his team's row, the one with the most opportunities (an all-star game is a row
     # of its own; picking between them by sort order changed past values whenever nflverse's player table changed)
     us = (us.assign(_o=us.opportunities.astype(float).fillna(-1), _t=us.touches.astype(float).fillna(-1), _p=us.pos_team.astype(str))
@@ -259,6 +272,10 @@ def build_week(X, FC, OUT, years):
                        "c_rz_share": last.rz_touches / last.team_touches.replace(0, np.nan)})
     st = st.merge(cu, left_on="gsis", right_index=True, how="left")
     st.to_parquet(f"{OUT}/xf_static.parquet"); print("static", st.shape, "with college usage", st.c_max_share.notna().sum(), "with combine", st.forty.notna().sum())
+    # a source whose format changes must stop the rebuild, not quietly value everyone without it (2026-12-04: 2,247 -> 0)
+    if len(us) and st.c_max_share.notna().sum() < COLLEGE_MIN:
+        raise RuntimeError(f"college usage matched only {st.c_max_share.notna().sum()} players (< {COLLEGE_MIN}): check the "
+                           "sportsdataverse usage files' ids / columns")
 
 
 # ------------------------------------------------------------------ awards (Wikipedia)
