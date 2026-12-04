@@ -2192,7 +2192,8 @@ def _preserve_na(col: str) -> bool:
     # Week-over-week FAAB value (lotg_support.faab_week_value): blank = no value
     # in the FAAB history that day, or no previous week to compare.
     if str(col or "").strip().lower() in {"faab value", "faab value change from previous week",
-                                          "roster faab value", "roster faab value change from previous week"}:
+                                          "roster faab value", "roster faab value change from previous week",
+                                          "faab value of picks held", "team faab value", "team faab value change from previous week"}:
         return True
     col_l = _faab_twin_base(col)
     # A position-adjusted twin is blank exactly where its base is: it renders
@@ -3710,7 +3711,19 @@ def build_all(repo_root: Path) -> None:
                 for c in _fwv.PLAYER_COLUMNS:
                     frame[c] = vals[c]
             else:
-                vals = _fwv.team_values(frame, _safe_df(pw), _faab_week_pv["pv"])
+                # each team-week's held rookie picks (next _FCAP_HORIZON drafts) at the Monday close, priced by
+                # the FAAB system's pick rule (FaabIndex.pick: original team's slot odds / round average)
+                _pk = []
+                for _t, _y, _w in zip(frame["Team"], pd.to_numeric(frame["Year"], errors="coerce"),
+                                      pd.to_numeric(frame["Week"], errors="coerce")):
+                    if pd.isna(_y) or pd.isna(_w):
+                        _pk.append(np.nan)
+                        continue
+                    _d = close(_y, _w)
+                    _held = _future_picks_owned(str(_t), int(_y), _d, horizon=_FCAP_HORIZON, with_orig=True)
+                    _vs = [_fidx.pick(f"{_ps} {_r}({_o})", _d) for _ps, _r, _o in _held]
+                    _pk.append(float(sum(v for v in _vs if v is not None)) if _held else 0.0)
+                vals = _fwv.team_values(frame, _safe_df(pw), _faab_week_pv["pv"], pd.Series(_pk, index=frame.index))
                 for c in _fwv.TEAM_COLUMNS:
                     frame[c] = vals[c]
             _log(debug, f"[{_now_iso()}] INFO FAAB week value {fname}: "
@@ -4823,7 +4836,8 @@ def build_all(repo_root: Path) -> None:
             if int(snap_owner) not in chain_owners:
                 commissioner_pick_moves[key] = int(snap_owner)
 
-    def _future_picks_owned(team_name: str, season_now: int, at_date: date, horizon: int = 3) -> List[Tuple[int, int]]:
+    def _future_picks_owned(team_name: str, season_now: int, at_date: date, horizon: int = 3,
+                            with_orig: bool = False) -> List[Tuple]:
         """(pick_year, round) for every FUTURE pick (next `horizon` seasons)
         owned by this team at `at_date`. Single ownership source shared by
         'Team age including picks' (3-year horizon — picks too far out have
@@ -4873,7 +4887,9 @@ def build_all(repo_root: Path) -> None:
                     if key in commissioner_pick_moves and not events:
                         cur_owner = commissioner_pick_moves[key]
                     if cur_owner == int(rid):
-                        owned.append((int(ps), int(rnd_e)))
+                        # with_orig: also the original team (its finish sets the pick's slot)
+                        owned.append((int(ps), int(rnd_e), rosters_in_season.get(int(orig_rid)))
+                                     if with_orig else (int(ps), int(rnd_e)))
         return owned
 
     def _picks_held_by_team_at(team_name: str, season_now: int, at_date: date) -> List[float]:

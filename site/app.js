@@ -1873,7 +1873,9 @@ async function faab(_, query, live) {
     const picks = held[t] || [];
     const pv = picks.reduce((a, p) => a + p.v, 0), players = mine.reduce((a, r) => a + r.value, 0);
     const chg = B.prev_date ? mine.reduce((a, r) => a + (r.chg || 0), 0) : null;
-    return { t, total: players + pv, players, chg, picks: pv, np: picks.length, firsts: picks.filter((p) => p.r === 1).length,
+    // the held picks' change over the same 7 days (picks.json prev_values: the FAAB pick rule a week earlier)
+    const pchg = PK.prev_values ? picks.reduce((a, p) => { const k = `${p.y}|${p.r}|${p.o}`; return a + (typeof PK.prev_values[k] === "number" && typeof PK.values[k] === "number" ? PK.values[k] - PK.prev_values[k] : 0); }, 0) : null;
+    return { t, total: players + pv, players, chg, pchg, tchg: chg == null ? null : chg + (pchg || 0), picks: pv, np: picks.length, firsts: picks.filter((p) => p.r === 1).length,
              n: mine.length, QB: by("QB"), RB: by("RB"), WR: by("WR"), TE: by("TE"), top: mine[0] };
   });
   const maxT = Math.max(...totals.map((x) => x.total), 1), maxV = Math.max(...rows.map((r) => r.value || 0), 1);
@@ -1911,7 +1913,9 @@ async function faab(_, query, live) {
       { k: "t", label: "Team", left: true, html: (r) => `${teamLink(r.t)} <button class="b mini" data-owner="${esc(r.t)}" title="Show this team's board">board ↓</button>` },
       { k: "total", label: "Total", html: (r) => `<div style="display:flex;gap:8px;align-items:center;justify-content:flex-end"><b>${money(r.total)}</b><div class="bar-h" style="width:90px"><i style="width:${(100 * r.total) / maxT}%"></i></div></div>` },
       { k: "players", label: "Players", html: (r) => money(r.players) },
-      ...(B.prev_date ? [{ k: "chg", label: "Players' week change", html: (r) => moneyDelta(r.chg) }] : []),
+      ...(B.prev_date ? [{ k: "tchg", label: "Week change", html: (r) => moneyDelta(r.tchg) },
+        { k: "chg", label: "Players", html: (r) => moneyDelta(r.chg) },
+        ...(PK.prev_values ? [{ k: "pchg", label: "Picks", html: (r) => moneyDelta(r.pchg) }] : [])] : []),
       { k: "picks", label: `Picks ${PK.years[0]}-${String(PK.years[PK.years.length - 1]).slice(2)}`, html: (r) => `${money(r.picks)} <span class="muted small">${r.np} · ${r.firsts} 1st${r.firsts === 1 ? "" : "s"}</span>` },
       { k: "QB", label: "QB", html: (r) => money(r.QB) }, { k: "RB", label: "RB", html: (r) => money(r.RB) },
       { k: "WR", label: "WR", html: (r) => money(r.WR) }, { k: "TE", label: "TE", html: (r) => money(r.TE) },
@@ -1919,7 +1923,7 @@ async function faab(_, query, live) {
       { k: "np", label: "# picks" },
       { k: (r) => r.top?.value, label: "Most valuable", left: true, html: (r) => (r.top ? `${playerLink(r.top.name)} ${money(r.top.value)}` : "—") },
     ], totals, { sort: 1, teamOf: (r) => r.t, tools: false, name: "roster_value" })}
-      ${B.prev_date ? `<p class="muted small">Week change = board value now minus the value on ${esc(B.prev_date)}. Players' week change = that change summed over the players each team holds now (picks not included). The team_week sheet has Roster FAAB Value and its change from the previous week, which counts trades, adds and drops.</p>` : ""}
+      ${B.prev_date ? `<p class="muted small">Week change = board value now minus the value on ${esc(B.prev_date)}. Week change (by team) = that change summed over the players and rookie picks each team holds now, split into players and picks (a pick gains or loses value as the season sets the draft order). The team_week sheet has Team FAAB Value (players + picks) and its change from the previous week, which also counts trades, adds and drops.</p>` : ""}
       <p class="muted small">Total = rostered players' board values + every rookie pick held for the next ${PK.years.length} drafts (${PK.years[0]}–${PK.years[PK.years.length - 1]}, rounds 1–${PK.rounds}). Each pick is priced by the FAAB system's own rule: next year's picks by the original team's projected draft slot (roster strength blended with this season's record), so a likely top pick is worth more; later drafts at the round's average, on the system's weekly pick-price schedule. Pick ownership is the build's (trades, the commissioner's off-platform moves, Sleeper).</p></div>
     <div class="card"><h2>Picks held</h2>${table([
       { k: "t", label: "Team", left: true, html: (r) => teamLink(r.t) },
