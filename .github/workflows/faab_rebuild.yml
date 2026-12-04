@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cap: ["", "0.35,0.25,50", "0.5,0.35,75", "0.75,0.5,100", "1.0,0.5,150"]
+        cap: [""]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -45,6 +45,8 @@ jobs:
       - name: Rebuild with V_raw cap "${{ matrix.cap }}"
         env:
           FAAB_VRAW_CAP: ${{ matrix.cap }}
+          FAAB_DIAG_SIDS: "12517,6797,7594"
+          FAAB_DIAG_OUT: /tmp/out/diag.txt
         run: |
           mkdir -p /tmp/out
           python scripts/faab_rebuild.py --out /tmp/out 2>&1 | tail -20
@@ -54,4 +56,5 @@ jobs:
           name: study-${{ strategy.job-index }}
           path: |
             /tmp/out/study.txt
+            /tmp/out/diag.txt
             /tmp/out/history.csv

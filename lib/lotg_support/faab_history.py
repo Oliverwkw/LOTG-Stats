@@ -64,6 +64,18 @@ def finished_values(R: pd.DataFrame, pa: pd.DataFrame, params: dict, backup=None
             E[c] = E[c].astype("float64").round(5)
     E = V.team_now(E.reset_index(drop=True))     # the load-time column swaps load_inputs applies (TEAM_NOW)
     v = V.with_links(E, params)
+    import os
+    diag = os.environ.get("FAAB_DIAG_SIDS", "")
+    if diag:                    # study: every rule term of the named players' rows, exactly as valued here
+        keep = set(diag.split(",")); m = E.sid.astype(str).isin(keep).values & (E.date >= "2026-11-15").values
+        Ed = E[m].reset_index(drop=True); vd = np.asarray(v)[m]
+        val, terms, st = V.apply_rules(Ed, params, explain=True)
+        cols = [c for c in ("injury", "e_x_cur_games", "e_x_inj_rate_2y", "e_x_bodyparts_3y", "e_x_suspended", "e_x_offfield", "e_x_unsigned", "e_x_career_over") if c in Ed]
+        with open(os.environ.get("FAAB_DIAG_OUT", "/tmp/diag.txt"), "a") as fh:
+            for i in np.argsort(Ed.sid.astype(str).values + Ed.date.dt.strftime("%Y-%m-%d").values):
+                top = sorted(((k, float(x[i])) for k, x in terms.items() if abs(float(x[i])) > 0.03), key=lambda z: -abs(z[1]))[:10]
+                fh.write(f"{Ed.sid.iloc[i]} {Ed.date.iloc[i].date()} final {vd[i]:7.0f} rules-only {st['final'][i]:7.0f} base {st['base'][i]:7.0f} "
+                         + " ".join(f"{c}={Ed[c].iloc[i]}" for c in cols) + " | " + ", ".join(f"{k} x{np.exp(x):.2f}" for k, x in top) + "\n")
     return pd.DataFrame(dict(sid=E.sid.astype(str).values, date=E.date.dt.strftime("%Y-%m-%d").values,
                              value=np.round(np.asarray(v, dtype=float), 1)))
 
