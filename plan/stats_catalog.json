@@ -128,7 +128,9 @@
     "- Activated Cuff? (Did he start while a teammate he is the handcuff for was injured?)",
     "Number of Add/Drops",
     "Number of drops",
-    "Number of trades"
+    "Number of trades",
+    "FAAB Value",
+    "FAAB Value change from previous week"
   ],
   "Player-year": [
     "Player",
@@ -680,7 +682,9 @@
     "Combined Claude Projection",
     "Combined Points above Claude Projection",
     "Combined Enhanced Projection",
-    "Combined Points above Enhanced Projection"
+    "Combined Points above Enhanced Projection",
+    "Roster FAAB Value",
+    "Roster FAAB Value change from previous week"
   ],
   "team-year": [
     "Team",

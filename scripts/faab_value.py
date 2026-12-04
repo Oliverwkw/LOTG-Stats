@@ -129,7 +129,12 @@ def cmd_publish(a):
     info = json.load(open(snap / "sleeper_players_nfl.json"))
     PAGE.mkdir(parents=True, exist_ok=True)
     picks = FV.slot_values(ROOT / "exports", as_of)
-    (PAGE / "board.json").write_text(json.dumps(FV.page_board(T, owners, as_of, info, picks), separators=(",", ":")) + "\n")
+    # each player's value a week earlier (the FAAB history), for the board's week-over-week change
+    from lotg_support import faab_history as FH
+    idx = FH.FaabIndex.load(F.DATA)
+    d0 = (pd.Timestamp(as_of) - pd.Timedelta(days=7)).date()
+    prev = {str(s): idx.player(s, d0) for s in T.sid} if idx is not None else {}
+    (PAGE / "board.json").write_text(json.dumps(FV.page_board(T, owners, as_of, info, picks, prev), separators=(",", ":")) + "\n")
     Q = FV.questions(T, stages, as_of)
     (PAGE / "questions.json").write_text(json.dumps(dict(as_of=as_of, questions=Q), separators=(",", ":")) + "\n")
     print(f"wrote {PAGE / 'board.json'} ({len(T)} players) and questions.json ({len(Q)} questions) for {as_of}")

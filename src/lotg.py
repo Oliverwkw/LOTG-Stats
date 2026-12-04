@@ -2189,6 +2189,11 @@ def _preserve_na(col: str) -> bool:
     and should render as 'N/A' instead of being filled with 0.0. Most of
     these describe a *change* relative to a prior period — for the first
     week/season the comparison literally doesn't exist."""
+    # Week-over-week FAAB value (lotg_support.faab_week_value): blank = no value
+    # in the FAAB history that day, or no previous week to compare.
+    if str(col or "").strip().lower() in {"faab value", "faab value change from previous week",
+                                          "roster faab value", "roster faab value change from previous week"}:
+        return True
     col_l = _faab_twin_base(col)
     # A position-adjusted twin is blank exactly where its base is: it renders
     # N/A when the base does, and takes the base's 0-fill otherwise.
@@ -3686,6 +3691,37 @@ def build_all(repo_root: Path) -> None:
             pass
         return frame
 
+    _faab_week_pv: Dict[str, pd.Series] = {}
+
+    def _add_faab_week_value(fname: str, frame: pd.DataFrame) -> pd.DataFrame:
+        """player_week / team_week + the week-over-week FAAB value columns, each
+        week valued at its Monday close from the FAAB history (_fidx). Without the
+        history the columns stay blank (N/A)."""
+        from lotg_support import faab_week_value as _fwv
+        frame = frame.copy()
+        try:
+            if _fidx is None:
+                raise RuntimeError("no FAAB history")
+            close = lambda y, w: _week_tuesday(int(y), int(w)) + timedelta(days=6)
+            if "pv" not in _faab_week_pv:
+                _faab_week_pv["pv"] = _fwv.player_values(_safe_df(pw), _fidx.player, close)[_fwv.VALUE]
+            if fname == "player_week.csv":
+                vals = _fwv.player_values(frame, _fidx.player, close)
+                for c in _fwv.PLAYER_COLUMNS:
+                    frame[c] = vals[c]
+            else:
+                vals = _fwv.team_values(frame, _safe_df(pw), _faab_week_pv["pv"])
+                for c in _fwv.TEAM_COLUMNS:
+                    frame[c] = vals[c]
+            _log(debug, f"[{_now_iso()}] INFO FAAB week value {fname}: "
+                        + ", ".join(f"{c} {int(vals[c].notna().sum())}/{len(vals)}" for c in vals.columns))
+        except Exception as e:
+            _log_exc(debug, f"faab_week_value_{fname}", e)
+            for c in (_fwv.PLAYER_COLUMNS if fname == "player_week.csv" else _fwv.TEAM_COLUMNS):
+                if c not in frame.columns:
+                    frame[c] = np.nan
+        return frame
+
     def write_outputs(tables: List[Tuple[str, pd.DataFrame, str]]) -> None:
         out_dir = repo_root / "exports"
         out_dir.mkdir(exist_ok=True)
@@ -3751,6 +3787,12 @@ def build_all(repo_root: Path) -> None:
             if fname == "player_week.csv" and isinstance(frame, pd.DataFrame) \
                     and "Injury?" in frame.columns:
                 frame = _add_injury_status(frame)
+            # Week-over-week FAAB value (lotg_support.faab_week_value): player_week
+            # FAAB Value at the week's Monday close and its change from the
+            # previous Monday close; team_week the rostered players' sum and its
+            # change from the team's previous week.
+            if fname in ("player_week.csv", "team_week.csv") and isinstance(frame, pd.DataFrame):
+                frame = _add_faab_week_value(fname, frame)
             out = _ensure_plan_columns(frame, cols)
             out = _fill_empty_columns(out, cols)
             out = _fill_missing_values(out, cols)
