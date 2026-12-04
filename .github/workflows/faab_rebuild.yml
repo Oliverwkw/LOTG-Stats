@@ -1,69 +1,50 @@
 name: Rebuild FAAB values
 
-# Rebuilds the FAAB value inputs from public data (lotg_support.faab_pipeline): nflverse / ffopportunity / college
-# stats / Wikipedia awards / dynasty-daddy KTC histories -> dated features -> the walk-forward base (one model set
-# per quarterly snapshot, each fit only on data before it) -> the formula on every grid date -> the rule layer's
-# inputs (data/faab_value/inputs.csv, evidence.json), then republishes the rating page's board and questions.
-#
-# It does NOT refit the rules' strengths (params.json): that is a deliberate `scripts/faab_value.py fit` reviewed in
-# a PR. Values move here only through the stats.
-#
-# CACHE: the feature store, the grid frames and the prediction cache (faab_predict_cache: each model's prediction for
-# a row whose inputs have not changed since last week is read back, the same float) are kept in the Actions cache.
-# The weekly run applies the committed frozen base (timings: plan/notes/FAAB_VALUE_SYSTEM.md); `full: true` refits
-# (refreezes) it first.
-#
-# WHEN: Wednesdays, after Tuesday's build has refreshed exports/ (trades, cuts, rosters) and the week's stats are out.
-# GitHub's cron runs late (often hours); nothing here is time-critical.
+# STUDY BRANCH ONLY (faab-swing-study2): one rebuild per setting, scored by scripts/faab_cap_study.py.
+# Writes to /tmp, commits nothing, saves no cache. Never merge this file.
 
 on:
-  schedule:
-    - cron: "23 13 * * 3"
-  # A merged refit (params.json) re-values the dated history the build's "FAAB Value" columns read
-  # (history.csv) from the cached grid frame: no fetch, no model refit (~3 min).
-  push:
-    branches: [main]
-    paths: ["data/faab_value/params.json"]
   workflow_dispatch:
     inputs:
       full:
-        description: "Refit every quarterly snapshot (ignore the block cache)"
+        description: "unused"
         type: boolean
         default: false
       history_only:
-        description: "Only rewrite the dated values (history.csv, pick_prices.csv) from the cached grid frame"
+        description: "unused"
         type: boolean
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
-concurrency:
-  group: faab-values-write
-  cancel-in-progress: false
-
-# The same numpy / OpenBLAS vector kernels on every runner CPU (some have AVX-512, some not): the kernel choice
-# moves the last digits of some float sums, which can flip a tree split and move a value (Oliver, 2026-11-15: pin it).
+# the same numpy / OpenBLAS kernels on every runner CPU, as the real rebuild pins them
 env:
   NPY_DISABLE_CPU_FEATURES: "X86_V4 AVX512_ICL AVX512_SPR"
   OPENBLAS_CORETYPE: Haswell
 
 jobs:
-  rebuild:
+  study:
     runs-on: ubuntu-latest
-    timeout-minutes: 330
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: none, fade: "0", boost: "", fcap: ""}
+          - {name: fe, fade: "1", boost: "", fcap: ""}
+          - {name: fe_b067, fade: "1", boost: "0.67", fcap: ""}
+          - {name: fe_b100, fade: "1", boost: "1.0", fcap: ""}
+          - {name: fe_b150, fade: "1", boost: "1.5", fcap: ""}
+          - {name: fe_b100_f25, fade: "1", boost: "1.0", fcap: "0.25,40"}
+          - {name: fe_b100_f40, fade: "1", boost: "1.0", fcap: "0.40,60"}
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v7
-
-      - name: Setup Python
-        uses: actions/setup-python@v6
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.11"
-
       - name: Install deps
         run: pip install -c requirements.lock --no-cache-dir "pandas==3.0.6" "pyarrow==25.0.1" "numpy==2.4.6" "scipy==1.17.1" "scikit-learn==1.9.1" requests
-
       - name: Restore pipeline cache
         uses: actions/cache/restore@v4
         with:
@@ -71,69 +52,22 @@ jobs:
             .cache/faab
             .cache/ktc_proxy
             data/ktc_cache
-          key: faab-${{ github.run_id }}
+          key: faab-study-${{ github.run_id }}
           restore-keys: faab-
-
-      - name: Rebuild
-        id: rebuild
+      - name: Rebuild ${{ matrix.name }}
         env:
-          FULL: ${{ github.event.inputs.full }}
+          FAAB_STUDY_OLD_FORMULA: ${{ matrix.fade == '0' && '1' || '' }}
+          FAAB_PRE_REG_BOOST: ${{ matrix.boost }}
+          FAAB_FLOOR_CAP: ${{ matrix.fcap }}
+          FAAB_DIAG_SIDS: "12517,6797,7594,11635"
+          FAAB_DIAG_OUT: /tmp/out/diag.txt
         run: |
-          set -uo pipefail
-          # full: drop the cached blocks once; the run (and any resumed runs) then refit every snapshot
-          if [ "${FULL:-}" = "true" ]; then rm -f .cache/faab/pipeline/blk_*.parquet; fi
-          CMD=(python scripts/faab_rebuild.py --max-minutes 270)
-          if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.history_only }}" = "true" ]; then
-            CMD=(python scripts/faab_rebuild.py --history-only)
-          fi
-          # Actions runs bash with -e: catch the exit code instead of letting exit 3 end the step
-          rc=0; "${CMD[@]}" || rc=$?
-          if [ "$rc" = "3" ]; then
-            echo "::notice::Time budget reached: finished snapshots are cached; the next run continues."
-            echo "complete=false" >> "$GITHUB_OUTPUT"; exit 0
-          fi
-          [ "$rc" = "0" ] || exit "$rc"
-          echo "complete=true" >> "$GITHUB_OUTPUT"
-
-      # Saved even when the rebuild ran out of time or failed part-way, so a cold start (5 fold bags x 24 quarterly
-      # snapshots, ~9 h) completes across runs instead of starting over each time.
-      - name: Save pipeline cache
-        if: always()
-        uses: actions/cache/save@v4
+          mkdir -p /tmp/out
+          python scripts/faab_rebuild.py --out /tmp/out 2>&1 | tail -20
+          python scripts/faab_cap_study.py /tmp/out | tee /tmp/out/study.txt
+      - uses: actions/upload-artifact@v4
         with:
+          name: study-${{ matrix.name }}
           path: |
-            .cache/faab
-            .cache/ktc_proxy
-            data/ktc_cache
-          key: faab-${{ github.run_id }}
-
-      - name: Publish and report
-        if: steps.rebuild.outputs.complete == 'true'
-        run: |
-          set -euo pipefail
-          python scripts/faab_value.py publish
-          python scripts/faab_value.py calls | tee calls.txt
-          python scripts/faab_value.py votes --report data/votes/report.md
-
-      - name: Commit
-        if: steps.rebuild.outputs.complete == 'true'
-        run: |
-          git config user.name "lotg-faab-bot"
-          git config user.email "noreply@anthropic.com"
-          git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
-          if git diff --cached --quiet; then
-            echo "No change"
-            exit 0
-          fi
-          git commit -m "FAAB values: weekly rebuild [skip ci]"
-          push_ok=0
-          for attempt in 1 2 3 4; do
-            if git push; then push_ok=1; break; fi
-            echo "Push failed (attempt $attempt) — reconciling with origin and retrying."
-            git pull --rebase origin "${GITHUB_REF_NAME}" || true
-            sleep $((2 ** attempt))
-          done
-          if [ "$push_ok" != "1" ]; then
-            echo "::error::Could not push the rebuilt FAAB values."
-            exit 1
-          fi
+            /tmp/out/study.txt
+            /tmp/out/history.csv

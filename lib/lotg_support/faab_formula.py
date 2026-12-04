@@ -72,6 +72,9 @@ STARTUP_SEASON = 2020    # the startup draft priced veterans and rookies on one 
 # has fewer than INJ_SEASON_G games this season (a camp or early injury). 99 = always hidden (the old behaviour).
 INJ_SEASON_G = 4
 PRE_FULL, PRE_NONE = 4, 8      # an injured player's preseason value: full weight to 4 games played, none from 8
+PRE_REG_BOOST, PRE_REG_PTS = 0.0, 4.0   # ... raised for a non-QB on a regressed offense (implied points down PRE_REG_PTS+)
+import os as _os
+if _os.environ.get("FAAB_STUDY_OLD_FORMULA") == "1": PRE_FULL, PRE_NONE = 1e9 - 1, 1e9    # study control: preseason at full weight
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
@@ -214,6 +217,10 @@ class Formula:
             # $262 to his $1,112 preseason) the preseason value counts in full up to PRE_FULL games played this season
             # and fades out linearly by PRE_NONE: no step between 4 and 5 games, all current value from 8
             lf = d.Lf; new = {}
+            import os
+            pre_boost = float(os.environ.get("FAAB_PRE_REG_BOOST", PRE_REG_BOOST) or 0)
+            nan_ = pd.Series(np.nan, index=d.index)
+            imp_cur, imp_l0 = d.get("e_x_team_implied_cur", nan_), d.get("e_x_team_implied_l0", nan_)
             for sid, t0 in start.items():
                 hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v0 = v = lf.loc[sid]
                 for k, t_ in enumerate((t0, s_ko - pd.Timedelta(days=1))):
@@ -222,6 +229,12 @@ class Formula:
                     if k == 1:
                         g = float(np.nan_to_num(d.c_gp.get(sid, 0.0)))
                         wpre = float(np.clip((PRE_NONE - g) / (PRE_NONE - PRE_FULL), 0, 1))
+                        # (Oliver 2026-12-04, Ladd McConkey) a non-QB whose offense has regressed (implied points down
+                        # from last season, PRE_REG_PTS+ = full) keeps more of his preseason value: the drop is not all
+                        # his; QBs exempt (a QB's offense regressing is largely him)
+                        if pre_boost and wpre > 0 and d.pos.get(sid) != "QB":
+                            reg = float(np.clip(np.nan_to_num(imp_l0.get(sid, np.nan) - imp_cur.get(sid, np.nan)) / PRE_REG_PTS, 0, 1))
+                            wpre = min(1.0, wpre * (1.0 + pre_boost * reg))
                         v = max(v, v0 + wpre * max(hl[j] - v0, 0.0))
                     else:
                         v = max(v, hl[j])
@@ -364,6 +377,7 @@ class Formula:
         inj = d.injury.fillna("").astype(str).values; acl = d.bp.fillna("").astype(str).str.contains("ACL", regex=False).values
         mult = np.where(inj == "", 1.0, np.where(acl, 0.85, np.where(np.isin(inj, ["IR", "PUP"]), 0.95, 0.99)))
         L = np.log1p(np.expm1(L + np.log(mult)) * P["scale"]) - np.log(P["scale"]) if P["scale"] != 1.0 else L + np.log(mult)
+        self._nf = np.expm1(L) * P["scale"]; self._fl = self.cred_floor(d, date, off) * P["scale"]   # before the floor
         L = smax(L, np.log1p(self.cred_floor(d, date, off)))
         return np.expm1(L) * P["scale"]
 
@@ -371,6 +385,7 @@ class Formula:
         date = pd.Timestamp(date); sd = pd.Timestamp(stats_date) if stats_date is not None else date
         d = self.frame_at(date, stats_date); rob = self.rob_at(sd); off = d.c_gp.notna().mean() < 0.03 * self.C_MAX
         v = pd.Series(self.final(d, sd, off, self._recal_fn, self.slotv_at(date), rob), index=d.index)
+        nf = pd.Series(self._nf, index=d.index); fl = pd.Series(self._fl, index=d.index)
         # rookies: the draft slot's price x how they have played (3+ games); hurt before playing x0.8
         SD = self._slot_dict(); slot = d.index.map(lambda s: SD.get(str(s))); sv = pd.Series(slot, index=d.index).map(self.slotv_at(date).to_dict()) * P["scale"]
         dy = d.dyear.fillna(0).astype(int).values
@@ -391,6 +406,9 @@ class Formula:
         rv = np.nan_to_num(sv.values * f, nan=1.0)
         v = pd.Series(np.exp((1 - wr) * np.log(np.maximum(v.values, 1)) + wr * np.log(np.maximum(rv, 1))), index=v.index)
         d["V_raw"] = v.values
+        # V_raw's two parts, for the production floor's growth cap (faab_pipeline.cap_floor): without the floor, the floor
+        d["e_x_vraw_nf"] = np.exp((1 - wr) * np.log(np.maximum(nf.values, 1)) + wr * np.log(np.maximum(rv, 1)))
+        d["e_x_floor_v"] = (1 - wr) * fl.values
         s_, n_ = weeks_done(sd)
         off_chart = (d.d_rank.values == 9) & (np.nan_to_num(d.d_stale.values.astype(float)) >= 28) & (d.injury.values == "")
         no_games = np.where(off or n_ == 0, np.nan_to_num(d.n_gp_l0.values.astype(float)) == 0, (n_ >= 3) & (np.nan_to_num(d.c_gp_raw.values.astype(float)) == 0))
@@ -412,4 +430,8 @@ class Formula:
         d0 = self.formula_at(date, ref)
         raw0 = d0.V_raw.reindex(d.index).fillna(d.V_raw)
         d["V_raw"] = np.exp((1 - w) * np.log(np.maximum(raw0, 1)) + w * np.log(np.maximum(d.V_raw, 1)))
+        for c in ("e_x_vraw_nf", "e_x_floor_v"):
+            if c in d and c in d0:
+                x0 = d0[c].reindex(d.index).fillna(d[c])
+                d[c] = np.exp((1 - w) * np.log(np.maximum(x0, 1)) + w * np.log(np.maximum(d[c], 1)))
         return d

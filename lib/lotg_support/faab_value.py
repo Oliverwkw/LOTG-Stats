@@ -670,6 +670,8 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
 EXIT, EXIT_R = -1.5, 0.25
 EXIT_AS_OUT = True       # exit_early docked like an Out tag (Oliver 2026-12-04, Loveland); False = the fixed EXIT above
+import os as _os
+if _os.environ.get("FAAB_STUDY_OLD_FORMULA") == "1": EXIT_AS_OUT = False       # study control
 # far-off #7 / #24 (Dobbins: "run-first offense, no competition"): a young RB's missed-games dock fades (RUN_AVAIL = how
 # much) when the carries are his once healthy: a run-first team (team_run 0.25 none -> 0.30 full) whose other RBs are older (28+)
 RUN_AVAIL = 1.0
