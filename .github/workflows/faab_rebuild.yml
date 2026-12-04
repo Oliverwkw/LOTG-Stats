@@ -25,7 +25,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        cap: [""]
+        cap: ["", "0.35,0.25,50", "0.5,0.35,75", "0.75,0.5,100", "1.0,0.5,150"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -42,9 +42,9 @@ jobs:
             data/ktc_cache
           key: faab-study-${{ github.run_id }}
           restore-keys: faab-
-      - name: Rebuild with cap "${{ matrix.cap }}"
+      - name: Rebuild with V_raw cap "${{ matrix.cap }}"
         env:
-          FAAB_BASE_CAP: ${{ matrix.cap }}
+          FAAB_VRAW_CAP: ${{ matrix.cap }}
         run: |
           mkdir -p /tmp/out
           python scripts/faab_rebuild.py --out /tmp/out 2>&1 | tail -20

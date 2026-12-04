@@ -50,7 +50,25 @@ def excused_fallback(R):
     return R
 
 
+def cap_vraw(R, up, down, floor):
+    """study (FAAB_VRAW_CAP="up,down,floor"): each player's V_raw may move at most `up` / `down` per 7 days from his
+    previous (capped) grid row, scaled by the days between rows, and never held below `floor` $ a week either way;
+    causal (each row reads only earlier rows), applied before the rules, so the fit and the history see the same values"""
+    R = R.sort_values(["sid", "date"]).reset_index(drop=True)
+    sid = R.sid.astype(str).values; d = pd.to_datetime(R.date).values; v = R.V_raw.values.astype(float).copy()
+    for i in range(1, len(R)):
+        if sid[i] != sid[i - 1] or np.isnan(v[i]) or np.isnan(v[i - 1]): continue
+        w = max((d[i] - d[i - 1]) / np.timedelta64(1, "D"), 1.0) / 7.0
+        hi = max(v[i - 1] * (1 + up) ** w, v[i - 1] + floor * w); lo = min(v[i - 1] * (1 - down) ** w, v[i - 1] - floor * w)
+        v[i] = min(max(v[i], max(lo, 0.0)), hi)
+    R["V_raw"] = v.astype("float32")
+    return R
+
+
 def add_rank(R):
+    import os
+    cap = os.environ.get("FAAB_VRAW_CAP", "")
+    if cap: R = cap_vraw(R, *(float(x) for x in cap.split(",")))
     R = excused_fallback(R)
     R["rank_raw"] = R.groupby("date").V_raw.rank(ascending=False, method="first").astype("float32")
     R["line_n"] = line_n(R.date.values).astype("float32")
