@@ -31,13 +31,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: none, fade: "0", boost: "", fcap: ""}
-          - {name: fe, fade: "1", boost: "", fcap: ""}
-          - {name: fe_b067, fade: "1", boost: "0.67", fcap: ""}
-          - {name: fe_b100, fade: "1", boost: "1.0", fcap: ""}
-          - {name: fe_b150, fade: "1", boost: "1.5", fcap: ""}
-          - {name: fe_b100_f25, fade: "1", boost: "1.0", fcap: "0.25,40"}
-          - {name: fe_b100_f40, fade: "1", boost: "1.0", fcap: "0.40,60"}
+          - {name: none, fade: "0", pf: "", fcap: ""}
+          - {name: fe_pf5, fade: "1", pf: "5", fcap: ""}
+          - {name: fe_pf5_f999, fade: "1", pf: "5", fcap: "9.99,0"}
+          - {name: fe_pf5_f60, fade: "1", pf: "5", fcap: "0.60,60"}
+          - {name: fe_pf5_f100, fade: "1", pf: "5", fcap: "1.0,80"}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v6
@@ -57,7 +55,7 @@ jobs:
       - name: Rebuild ${{ matrix.name }}
         env:
           FAAB_STUDY_OLD_FORMULA: ${{ matrix.fade == '0' && '1' || '' }}
-          FAAB_PRE_REG_BOOST: ${{ matrix.boost }}
+          FAAB_PRE_FULL: ${{ matrix.pf }}
           FAAB_FLOOR_CAP: ${{ matrix.fcap }}
           FAAB_DIAG_SIDS: "12517,6797,7594,11635"
           FAAB_DIAG_OUT: /tmp/out/diag.txt

@@ -75,6 +75,7 @@ PRE_FULL, PRE_NONE = 4, 8      # an injured player's preseason value: full weigh
 PRE_REG_BOOST, PRE_REG_PTS = 0.0, 4.0   # ... raised for a non-QB on a regressed offense (implied points down PRE_REG_PTS+)
 import os as _os
 if _os.environ.get("FAAB_STUDY_OLD_FORMULA") == "1": PRE_FULL, PRE_NONE = 1e9 - 1, 1e9    # study control: preseason at full weight
+if _os.environ.get("FAAB_PRE_FULL"): PRE_FULL = float(_os.environ["FAAB_PRE_FULL"])
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
