@@ -1700,7 +1700,9 @@ class Site:
         # each pick's FAAB value today, by the FAAB system's own rule (faab_history.FaabIndex.pick): the next
         # draft's picks by the original team's projected slot odds (roster strength + this season's record,
         # faab_pick_slots), later drafts at the round average, on the fixed weekly schedule (faab_pick_schedule)
+        # (prev_values: the same picks' value 7 days earlier, for the FAAB page's week change)
         values: Dict[str, float] = {}
+        prev_values: Dict[str, float] = {}
         try:
             from . import faab_history as FH
             fidx = FH.FaabIndex.load()
@@ -1710,8 +1712,11 @@ class Site:
                     v = fidx.pick(f"{y} {r}({o})", today)
                     if v is not None:
                         values[f"{y}|{r}|{o}"] = round(float(v), 2)
+                    v0 = fidx.pick(f"{y} {r}({o})", today - pd.Timedelta(days=7))
+                    if v0 is not None:
+                        prev_values[f"{y}|{r}|{o}"] = round(float(v0), 2)
         except Exception:                               # pragma: no cover - the FAAB data may be absent
-            values = {}
+            values, prev_values = {}, {}
         # pick swaps / protections still open on these drafts (data/pick_conditions.csv): who gets the better
         # pick, valued only on the trades sheet; listed so the team pages can show them beside the picks
         conds = []
@@ -1726,6 +1731,7 @@ class Site:
         except Exception:                               # pragma: no cover - a malformed ledger fails the build tests
             conds = []
         return {"season": self.season, "years": years, "rounds": PICK_ROUNDS, "held": held, "values": values,
+                "prev_values": prev_values,
                 "conditions": conds,
                 "sleeper_at_build": snap,
                 "weights": FUTURE_PICK_WEIGHTS}

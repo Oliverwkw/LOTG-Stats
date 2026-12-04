@@ -861,6 +861,12 @@ EQUATIONS = {
         'RFV(t,w) = Σ_{p ∈ ro(t,w)} FV(p,w)   (blank FV counts 0)',
     ('Roster FAAB Value change from previous week', 'team_week'):
         'ΔRFV(t,w) = RFV(t,w) − RFV(t,w−1)   (blank in week 1)',
+    ('FAAB Value of picks held', 'team_week'):
+        'PFV(t,w) = Σ_{k ∈ picks(t, mon(y,w)), year(k) ≤ y+5} FAABPICK(k, mon(y,w))',
+    ('Team FAAB Value', 'team_week'):
+        'TFV(t,w) = RFV(t,w) + PFV(t,w)',
+    ('Team FAAB Value change from previous week', 'team_week'):
+        'ΔTFV(t,w) = TFV(t,w) − TFV(t,w−1)   (blank in week 1)',
     ('Change from previous week', 'player_week'):
         "pts(p,w) − pts(p,w⁻),  w⁻ = p's previous week with H; blank if ¬H(p,w)",
     ('Change from previous 5 weeks avg', 'player_week'):

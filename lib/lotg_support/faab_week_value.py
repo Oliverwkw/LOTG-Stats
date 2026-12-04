@@ -10,9 +10,16 @@ committed dated history (`faab_history.FaabIndex`, the same history the build's 
                Roster FAAB Value change from previous week this week's Roster FAAB Value minus the team's previous week's
                                                            (same season); trades, adds and drops count. Week 1 has no
                                                            previous week in the sheet, so it is blank.
+               FAAB Value of picks held                    the FAAB value of every rookie pick the team holds for the next
+                                                           five drafts at the Monday close (faab_history.FaabIndex.pick:
+                                                           the next draft's picks by the original team's slot odds, later
+                                                           drafts at the round average, on the weekly pick schedule)
+               Team FAAB Value                             Roster FAAB Value + FAAB Value of picks held
+               Team FAAB Value change from previous week   this week's Team FAAB Value minus the team's previous week's:
+                                                           picks traded and picks gaining or losing value count too
 
-Players only: draft picks are not on player_week, so they are not in the roster value. A player the history does not
-value that day (a kicker, a defence, a date before the history) is blank on player_week and counts 0 in the roster sum.
+The roster columns are players only. A player the history does not value that day (a kicker, a defence, a date before
+the history) is blank on player_week and counts 0 in the roster sum.
 """
 from __future__ import annotations
 
@@ -26,8 +33,11 @@ VALUE = "FAAB Value"
 CHANGE = "FAAB Value change from previous week"
 ROSTER = "Roster FAAB Value"
 ROSTER_CHANGE = "Roster FAAB Value change from previous week"
+PICKS = "FAAB Value of picks held"
+TEAM = "Team FAAB Value"
+TEAM_CHANGE = "Team FAAB Value change from previous week"
 PLAYER_COLUMNS = (VALUE, CHANGE)
-TEAM_COLUMNS = (ROSTER, ROSTER_CHANGE)
+TEAM_COLUMNS = (ROSTER, ROSTER_CHANGE, PICKS, TEAM, TEAM_CHANGE)
 
 
 def player_values(pw: pd.DataFrame, value_of: Callable[[str, date], Optional[float]],
@@ -54,10 +64,11 @@ def player_values(pw: pd.DataFrame, value_of: Callable[[str, date], Optional[flo
     return out
 
 
-def team_values(tw: pd.DataFrame, pw: pd.DataFrame, player_value: pd.Series) -> pd.DataFrame:
-    """(Roster FAAB Value, change) for each team_week row from the player_week rows' FAAB Value (player_value, aligned
-    with pw). A team-week with no valued player at all is blank; the change is blank when the previous week (same team,
-    same season) has no roster value."""
+def team_values(tw: pd.DataFrame, pw: pd.DataFrame, player_value: pd.Series,
+                pick_value: Optional[pd.Series] = None) -> pd.DataFrame:
+    """the team columns for each team_week row from the player_week rows' FAAB Value (player_value, aligned with pw)
+    and each team-week's held picks' value (pick_value, aligned with tw; blank = unknown). A team-week with no valued
+    player is blank; a change is blank when the previous week (same team, same season) has no value."""
     out = pd.DataFrame(index=tw.index, columns=list(TEAM_COLUMNS), dtype=float)
     if tw is None or tw.empty or pw is None or pw.empty or not {"Team", "Year", "Week"} <= set(tw.columns):
         return out
@@ -76,4 +87,12 @@ def team_values(tw: pd.DataFrame, pw: pd.DataFrame, player_value: pd.Series) -> 
         prev = look.get((t, float(y), float(w) - 1), np.nan)
         out.at[i, ROSTER] = np.nan if pd.isna(now) else round(float(now), 1)
         out.at[i, ROSTER_CHANGE] = np.nan if pd.isna(now) or pd.isna(prev) else round(float(now - prev), 1)
+    pk = pd.to_numeric(pick_value, errors="coerce").reindex(tw.index) if pick_value is not None else pd.Series(np.nan, index=tw.index)
+    out[PICKS] = pk.round(1)
+    team = out[ROSTER] + pk                                          # blank when either part is unknown
+    out[TEAM] = team.round(1)
+    key = pd.Series(list(zip(tw["Team"].astype(str), ty, twk)), index=tw.index)
+    tlook = dict(zip(key, team))
+    prev_team = pd.Series([tlook.get((t, y, w - 1), np.nan) for t, y, w in key], index=tw.index, dtype=float)
+    out[TEAM_CHANGE] = (team - prev_team).round(1)
     return out

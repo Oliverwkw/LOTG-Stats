@@ -46,6 +46,17 @@ def test_roster_value_sums_the_week_and_change_reads_the_teams_previous_week():
     assert np.isnan(t[FWV.ROSTER_CHANGE].iloc[3])              # U had no roster value in week 1
 
 
+def test_team_value_adds_held_picks_and_its_change_counts_them():
+    pw = _pw()
+    pv = FWV.player_values(pw, _value_of, CLOSE)[FWV.VALUE]
+    tw = pd.DataFrame({"Team": ["T", "T"], "Year": [2026, 2026], "Week": [1, 2]})
+    t = FWV.team_values(tw, pw, pv, pd.Series([300.0, 420.0], index=tw.index))
+    assert t[FWV.PICKS].tolist() == [300.0, 420.0]
+    assert t[FWV.TEAM].tolist() == [480.0, 550.0]                 # roster 180 / 130 + picks
+    assert np.isnan(t[FWV.TEAM_CHANGE].iloc[0]) and t[FWV.TEAM_CHANGE].iloc[1] == 70.0   # -50 roster, +120 picks
+    assert np.isnan(FWV.team_values(tw, pw, pv)[FWV.TEAM].iloc[0])            # picks unknown -> team blank
+
+
 def test_exports_agree_with_their_definition():
     """on the committed exports: team roster value = the sum of its players' FAAB Value; changes chain week to week"""
     ex = _ROOT / "exports"
@@ -67,6 +78,11 @@ def test_exports_agree_with_their_definition():
     prev = tw2.groupby(["Team", "Year"]).r.shift(1)
     ok = tw2.c.notna() & prev.notna()
     assert ok.sum() > 100 and ((tw2.r - prev - tw2.c)[ok].abs() <= 0.11).all()
+    full = pd.read_csv(ex / "team_week.csv", low_memory=False)
+    if FWV.TEAM in full.columns:                          # team = roster + picks, row for row
+        f = full[num(full["Year"]) < 2026]
+        d = (num(f[FWV.TEAM]) - num(f[FWV.ROSTER]) - num(f[FWV.PICKS])).dropna()
+        assert len(d) > 100 and (d.abs() <= 0.11).all()
 
 
 if __name__ == "__main__":
