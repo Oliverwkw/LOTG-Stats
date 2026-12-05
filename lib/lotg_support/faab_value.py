@@ -410,6 +410,8 @@ def characteristics(R, youth_age=26.0):
     pick_boom = top_pick * (exp_ <= 4) * gec(cur_gp, 3, 2) * np.where(~np.isnan(fp_c) & ~np.isnan(fp_0), np.clip((fp_c - fp_0) / 6, 0, 1.5), 0.0)
     # trial (votes 2026-11-10): an Out tag on a player with a clean record (no games missed over two seasons, has played)
     out_clean = ((np.nan_to_num(col(R, "e_x_inj_rate_2y")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) + np.nan_to_num(col(R, "e_x_cur_games")) > 0)).astype(float)
+    # an Out tag's weight with its clean-record sparing (what inj_out multiplies); exit_early uses the same
+    out_w = 1.0 - OUT_CLEAN * out_clean * (1.0 + OUT_LONG * np.clip(np.nan_to_num(col(R, "e_x_gp_since_inj")) / 34.0, 0, 1))
     # RBs fall off a cliff from 29, whatever their value
     # ... and it is the hurt ones who fall: scaled by injury history and being hurt now (a durable, healthy vet RB holds up)
     hurt = 0.3 + 0.7 * np.clip(np.nan_to_num(col(R, "e_x_inj_rate_2y")) / 0.15, 0, 2) + 0.7 * np.isin(inj, ["IR", "PUP", "Out", "Doubtful"])
@@ -534,7 +536,8 @@ def characteristics(R, youth_age=26.0):
                 availability=availability, efficiency=efficiency, opening=opening, team_q=np.clip(team_q, -1.5, 1.5), new_team_burst=new_team_burst, share_talent=share_talent,
                 xfp_z=xfp_z, qbq=qbq, elite=elite, track=track, recurring=recurring, steady=steady, pedigree=pedigree, spike=np.clip(spike / 0.5, 0, 1.5) * (1 - 0.4 * np.clip(boom_bust_early(R, cur_gp), 0, 1.5)) * (R.pos.values != "QB") * np.clip((29.0 + SPIKE_PROVEN * (np.nan_to_num(col(R, "e_x_s15_4y")) >= 1) - np.nan_to_num(age, nan=30)) / 3.0, 0, 1), team_up=trend, severe=severe.astype(float), usage=usage, youth_usage=youth * np.clip(usage, 0, 3) / 3, youth_role=youth * role, two_way=two_way, aw_college=np.clip(np.nan_to_num(awc), 0, 2) * early,
                 aw_nfl=np.clip(np.nan_to_num(awn), 0, 3), prone=np.nan_to_num(col(R, "e_x_inj_rate_2y")),
-                ir=np.isin(inj, ["IR", "PUP"]).astype(float), out=np.isin(inj, ["Out", "Doubtful"]).astype(float) * (1.0 - OUT_CLEAN * out_clean * (1.0 + OUT_LONG * np.clip(np.nan_to_num(col(R, "e_x_gp_since_inj")) / 34.0, 0, 1))),
+                ir=np.isin(inj, ["IR", "PUP"]).astype(float), out=np.isin(inj, ["Out", "Doubtful"]).astype(float) * out_w,
+                out_w=out_w,
                 te=(R.pos.values == "TE").astype(float), vet_age=np.clip((np.nan_to_num(age, nan=25) - R.pos.map(VET_AGE).fillna(30).values) / 2, 0, 1),
                 un=np.nan_to_num(col(R, "un_x")))
 RULE_KEYS = {"r1_wr": "r1_wr", "rookie_r1": "rookie_r1", "young_elite": "young_elite", "young_upside": "young_upside", "overtaken": "overtaken", "qb_paid": "qb_paid", "te_one_off": "te_one_off", "undrafted": "undrafted", "qb_starter": "qb_starter", "qb_pedigree": "qb_pedigree", "young_starter": "young_starter", "carry": "carry", "one_game": "one_game", "boom_bust": "boom_bust", "td_dep": "td_dep", "off_field": "off_field", "summer": "summer", "old_cliff": "old_cliff", "vet_move": "vet_move", "ypc_bad": "ypc_bad", "rookie_backup": "rookie_backup", "duds": "duds", "peak_share": "peak_share", "slump": "slump", "journeyman": "journeyman", "bust": "bust", "rb_multi": "rb_multi",
@@ -665,7 +668,8 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # far-off #5 (Brooks 2024-12-09, "bigger cut for injury severity": he left his last game after 1 touch with a re-torn ACL;
 # no injury tag yet): a skill player with no tag whose last game's touches + targets fell under EXIT_R of his recent
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
-EXIT, EXIT_R = -1.5, 0.25
+EXIT, EXIT_R = -1.25, 0.25     # was -1.5 (x0.22); -1.25 (x0.29) is free on trades, cuts, calls and far-off (2026-12-04)
+EXIT_AS_OUT = False      # True: exit_early docked like an Out tag (costs the Brooks 2024-12-09 trade)
 # far-off #7 / #24 (Dobbins: "run-first offense, no competition"): a young RB's missed-games dock fades (RUN_AVAIL = how
 # much) when the carries are his once healthy: a run-first team (team_run 0.25 none -> 0.30 full) whose other RBs are older (28+)
 RUN_AVAIL = 1.0
@@ -1217,7 +1221,11 @@ def apply_rules(R, p, X=None, explain=False):
     T_["ypc_bad"] = T_["ypc_bad"] * (1 - YPC_ROLE * gain6)
     # (far-off #6, Mims 2020): an Out tag on a rookie who has not played an NFL game yet (a camp injury) costs him
     # less: his value is his draft slot, not this week (OUT_ROOKIE spared)
-    T_["exit_early"] = EXIT * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
+    # (Oliver 2026-12-04, Colston Loveland: left the Thanksgiving game early, x0.22 for four days until his Out tag
+    # took him to x0.72) eased to x0.29 (EXIT): the gentlest dock that costs no trade. Docking it like an Out tag
+    # (EXIT_AS_OUT) moved Jonathon Brooks 2024-12-09 (sold for Burton + a 3rd the day after his ACL) far off.
+    _ex = p.get("inj_out", 0.0) * X["out_w"] if EXIT_AS_OUT else EXIT
+    T_["exit_early"] = _ex * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
     # an Out tag on a player scoring like a star this season (OUT_STAR_PPG+ PPR/g over 5+ games) is a week-to-week
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))

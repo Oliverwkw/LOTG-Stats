@@ -71,6 +71,8 @@ STARTUP_SEASON = 2020    # the startup draft priced veterans and rookies on one 
 # game does not count against him; that hides a season's evidence once he has a sample. They stay hidden only while he
 # has fewer than INJ_SEASON_G games this season (a camp or early injury). 99 = always hidden (the old behaviour).
 INJ_SEASON_G = 4
+PRE_FULL, PRE_NONE = 5, 8      # an injured player's preseason value: full weight to 5 games played, none from 8
+# (5, not 4: Terry McLaurin, hurt after 5 games, keeps Oliver's 2026-11-24 "up from $40" call; Herbert, 10 games, none)
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
@@ -209,12 +211,21 @@ class Formula:
         inj, bp, start = self.injuries_at(sd, d); d["injury"] = inj.reindex(d.index).fillna("")
         s_ko = KO[weeks_done(sd)[0]]
         if start:                       # injured: the best of now, just before the injury and preseason
+            # (Oliver 2026-12-04, Justin Herbert: a concussion after 10 games of a falling season sent his base from
+            # $262 to his $1,112 preseason) the preseason value counts in full up to PRE_FULL games played this season
+            # and fades out linearly by PRE_NONE: no step from one game to the next, all current value from 8
             lf = d.Lf; new = {}
             for sid, t0 in start.items():
-                hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v = lf.loc[sid]
-                for t_ in (t0, s_ko - pd.Timedelta(days=1)):
+                hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v0 = v = lf.loc[sid]
+                for k, t_ in enumerate((t0, s_ko - pd.Timedelta(days=1))):
                     j = np.searchsorted(hd, np.datetime64(t_), side="right") - 1
-                    if j >= 0: v = max(v, hl[j])
+                    if j < 0: continue
+                    if k == 1:
+                        g = float(np.nan_to_num(d.c_gp.get(sid, 0.0)))
+                        wpre = float(np.clip((PRE_NONE - g) / (PRE_NONE - PRE_FULL), 0, 1))
+                        v = max(v, v0 + wpre * max(hl[j] - v0, 0.0))
+                    else:
+                        v = max(v, hl[j])
                 new[sid] = v
             for sid, v in new.items(): d.loc[sid, "Lf"] = v
         d["c_ppg_raw"], d["c_gp_raw"] = d.c_ppg, d.c_gp
