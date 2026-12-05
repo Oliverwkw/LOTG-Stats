@@ -550,6 +550,27 @@ columns of the run that fit it, so a column added since was empty on every cache
 14 game-log columns (`e_x_ppg_l0`, `e_x_duds_2y`, `e_x_rostered_recent`, ...) on every pre-2026 row and its trade
 error went 0.95 -> 1.12. The rebuild now refreshes every cached block's `e_x_*` columns from today's features.
 
+## Daily swings (2026-12-04)
+
+Oliver asked why values swing so much day to day (Herbert $412 -> $1,559 while hurt, Hubbard $789 -> $1,857, Loveland
+$1,621 -> $333 -> $1,131). A daily dump of every stage found three sources, none in the smoothed base, so a cap on the
+base (or on V_raw, or on the final value via lag_cap) only fought real breakouts the league's trades price in fast.
+
+- **Injured player's preseason value** (Herbert): an injured player's base is the best of now, just before the injury
+  and preseason. After 10 games of a falling season, the preseason term took Herbert's base from $262 to $1,112. It
+  now counts fully to PRE_FULL = 5 games, fades linearly to none at PRE_NONE = 8 (5, not 4: McLaurin, hurt after 5
+  games, keeps his "up from $40" call). Free on trades, cuts, calls and far-off.
+- **exit_early** (Loveland): an untagged early exit was docked x0.22, harder than the Out tag (x0.72) that replaced it
+  four days later. Eased to x0.29 (EXIT -1.25), the gentlest free dock: an Out-sized dock moves the Jonathon Brooks
+  2024-12-09 trade (sold the day after his ACL) far off, so the league does price an early exit that hard.
+- **Production floor steps** (Hubbard): his PPG rank lifts the floor $251 -> $500 -> $750 -> $1,000 -> $1,125 in weekly
+  steps and the rules multiply each step. Still open: floor-after-rules (with or without the negative rules) and a
+  floor growth cap each cost calls or trades.
+
+The study also found sportsdataverse's college usage files switched to float ids (2026-12-04), which silently dropped
+all college usage and moved 588 of 714 past board rows on any rebuild that re-downloaded them: fixed in #675, and the
+feature store now refuses to build below COLLEGE_MIN matched players.
+
 ## No cliffs: every line is a ramp (2026-11-24)
 
 Oliver: "no arbitrary steep drops/cutoffs; everything that can fade in/out should", keeping today's order as far as
