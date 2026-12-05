@@ -668,8 +668,8 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # far-off #5 (Brooks 2024-12-09, "bigger cut for injury severity": he left his last game after 1 touch with a re-torn ACL;
 # no injury tag yet): a skill player with no tag whose last game's touches + targets fell under EXIT_R of his recent
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
-EXIT, EXIT_R = -1.5, 0.25
-EXIT_AS_OUT = True       # exit_early docked like an Out tag (Oliver 2026-12-04, Loveland); False = the fixed EXIT above
+EXIT, EXIT_R = -1.25, 0.25     # was -1.5 (x0.22); -1.25 (x0.29) is free on trades, cuts, calls and far-off (2026-12-04)
+EXIT_AS_OUT = False      # True: exit_early docked like an Out tag (costs the Brooks 2024-12-09 trade)
 # far-off #7 / #24 (Dobbins: "run-first offense, no competition"): a young RB's missed-games dock fades (RUN_AVAIL = how
 # much) when the carries are his once healthy: a run-first team (team_run 0.25 none -> 0.30 full) whose other RBs are older (28+)
 RUN_AVAIL = 1.0
@@ -1222,8 +1222,8 @@ def apply_rules(R, p, X=None, explain=False):
     # (far-off #6, Mims 2020): an Out tag on a rookie who has not played an NFL game yet (a camp injury) costs him
     # less: his value is his draft slot, not this week (OUT_ROOKIE spared)
     # (Oliver 2026-12-04, Colston Loveland: left the Thanksgiving game early, x0.22 for four days until his Out tag
-    # took him to x0.72) an early exit anticipates an Out tag, so it is docked exactly like one (inj_out with the same
-    # clean-record sparing), never harder; EXIT_AS_OUT = False restores the old fixed EXIT
+    # took him to x0.72) eased to x0.29 (EXIT): the gentlest dock that costs no trade. Docking it like an Out tag
+    # (EXIT_AS_OUT) moved Jonathon Brooks 2024-12-09 (sold for Burton + a 3rd the day after his ACL) far off.
     _ex = p.get("inj_out", 0.0) * X["out_w"] if EXIT_AS_OUT else EXIT
     T_["exit_early"] = _ex * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
     # an Out tag on a player scoring like a star this season (OUT_STAR_PPG+ PPR/g over 5+ games) is a week-to-week

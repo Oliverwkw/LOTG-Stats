@@ -71,7 +71,8 @@ STARTUP_SEASON = 2020    # the startup draft priced veterans and rookies on one 
 # game does not count against him; that hides a season's evidence once he has a sample. They stay hidden only while he
 # has fewer than INJ_SEASON_G games this season (a camp or early injury). 99 = always hidden (the old behaviour).
 INJ_SEASON_G = 4
-PRE_FULL, PRE_NONE = 4, 8      # an injured player's preseason value: full weight to 4 games played, none from 8
+PRE_FULL, PRE_NONE = 5, 8      # an injured player's preseason value: full weight to 5 games played, none from 8
+# (5, not 4: Terry McLaurin, hurt after 5 games, keeps Oliver's 2026-11-24 "up from $40" call; Herbert, 10 games, none)
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
@@ -212,7 +213,7 @@ class Formula:
         if start:                       # injured: the best of now, just before the injury and preseason
             # (Oliver 2026-12-04, Justin Herbert: a concussion after 10 games of a falling season sent his base from
             # $262 to his $1,112 preseason) the preseason value counts in full up to PRE_FULL games played this season
-            # and fades out linearly by PRE_NONE: no step between 4 and 5 games, all current value from 8
+            # and fades out linearly by PRE_NONE: no step from one game to the next, all current value from 8
             lf = d.Lf; new = {}
             for sid, t0 in start.items():
                 hd, hl = self._hist.get(sid, (np.array([], "datetime64[ns]"), None)); v0 = v = lf.loc[sid]
