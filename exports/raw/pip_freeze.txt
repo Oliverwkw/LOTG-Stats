@@ -7,7 +7,7 @@ execnet==2.1.2
 idna==3.20
 immutabledict==4.3.1
 iniconfig==2.3.1
--e git+https://github.com/Oliverwkw/LOTG-Stats@352abcd34129d3fe4418be970e12ea2d1bfda2ee#egg=lotg
+-e git+https://github.com/Oliverwkw/LOTG-Stats@68987283c32eef6689cf3f0f0a22611b42653fab#egg=lotg
 lxml==6.1.3
 numpy==2.4.6
 openpyxl==3.1.5

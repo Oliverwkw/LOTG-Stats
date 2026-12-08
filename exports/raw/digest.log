@@ -1,9 +1,10 @@
 [digest] 39 filtered stat(s) added: PF in a loss, PF in a win, Max PF in a loss, Max PF in a win, Efficiency in a loss, Efficiency in a win, Points from QBs in a loss, Points from RBs in a loss, Points from WRs in a loss, Points from TEs in a loss, Points above Sleeper Projection in a loss, Points above Sleeper Projection in a win, Points above Claude Projection in a loss, Points above Claude Projection in a win, Points above Enhanced Projection in a loss, Points above Enhanced Projection in a win, Lineup Boldness in a win, Lineup Boldness in a loss, Players under 10 pts (starters) in a win, Players over 30 pts (starters) in a loss, Number of rookies started in a win, Points as starter, Points on bench, QB points, QB points as starter, QB points on bench, RB points, RB points as starter, RB points on bench, WR points, WR points as starter, WR points on bench, TE points, TE points as starter, TE points on bench, Points by a rookie starter, Points by a starter in a loss, Points on bench in a loss, Avg points by a rookie
 [digest] 100 percent column(s) stored as 0-1 fractions
-[digest] build-inputs fingerprint: a3f0ecd726c56326
-[digest] season=2026 weeks_completed=12
-[digest] on pace: 499 standing(s)
-[digest] new data: 0 new week(s), 0 player(s) / 0 team(s) in them, 214 player(s) / 8 team(s) in new transactions; edit landed: True -> 16 item(s) with the news, 150 under edits
-[digest] lede: startup pick 9.07 (Josh Allen) joins startup pick 1.06 (Patrick Mahomes) in a tie for highest KTC 4 years after draft day (9,996.00). This is a recompute, not a results week: 150 of the 164 other moves re-value settled history (129 on player additions and 17 on startup & vet draft picks), and only 14 reflect new data. 2023 pick 1.03 (Jahmyr Gibbs) joins 2024 pick 1.07 (Brock Bowers) in a tie for 2nd-highest O-Score (98.00). The biggest threads are 35 FAAB and 26 KTC change moves; 13 of the 166 were ties rather than overtakes.
-[digest] 0 single-week highlight(s), 0 crossing(s), 0 record(s), 165 board move(s), 0 milestone(s), 1 on-pace change(s) -> exports/raw/weekly_digest.html
+[digest] build-inputs fingerprint: b9224db299fa2785
+[digest] season=2026 weeks_completed=13
+[digest] on pace: 456 standing(s) — full list resent
+[digest] new data: 1 new week(s), 250 player(s) / 8 team(s) in them, 222 player(s) / 8 team(s) in new transactions; edit landed: True -> 810 item(s) with the news, 171 under edits
+[digest] release lede: Week 13 resends the whole on-pace list, as every 4 weeks: every standing is below, not only the ones that moved.
+[digest] lede: Week 13 resends the whole on-pace list, as every 4 weeks: every standing is below, not only the ones that moved. shmuel256's Number of RB started this week (5) is the highest single week ever, tied with Oliverwkw 2024 week 9. It was an active week — 806 of the 979 other moves are new results (380 on teams and 139 on player additions); 171 re-valued history and 2 KTC/tenure drift besides. The league's Number of QB rostered this week (48) is the highest single week ever, tied with 2026 week 11, passing 2026 week 10, 2026 week 12 and 2026 week 7.
+[digest] 73 single-week highlight(s), 101 crossing(s), 1 record(s), 274 board move(s), 3 milestone(s), 456 on-pace change(s) -> exports/raw/weekly_digest.html
 [digest] snapshot saved -> data/digest/ranks_snapshot.json

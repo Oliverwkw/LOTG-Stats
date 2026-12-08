@@ -1,6 +1,6 @@
 # Injury-tracker coverage report
 
-Captured **13 week(s)** across seasons 2026 — 3282 player-snapshots total.
+Captured **13 week(s)** across seasons 2026 — 3284 player-snapshots total.
 
 ## Week gaps (played but never captured)
 
@@ -22,6 +22,6 @@ Captured **13 week(s)** across seasons 2026 — 3282 player-snapshots total.
 | 2026 | 10 | 252 | 19 | 64 | 0 | 30/221/1 | 49/0/31 |
 | 2026 | 11 | 251 | 18 | 60 | 0 | 46/204/1 | 41/0/47 |
 | 2026 | 12 | 255 | 27 | 63 | 1 | 0/254/1 | 53/2/0 |
-| 2026 | 13 | 250 | 6 (not final) | 42 | 0 | 32/218/0 | – |
+| 2026 | 13 | 252 | 16 | 61 | 0 | 32/220/0 | 46/1/32 |
 
-_injury coverage: 13 week(s) captured, 3282 snapshots, 0 played-week gap(s)._
+_injury coverage: 13 week(s) captured, 3284 snapshots, 0 played-week gap(s)._
