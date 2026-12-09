@@ -877,49 +877,48 @@ UPSET_GAP = 9.0     # UPST: a win while projected this many points (or more) beh
                     # behind won 26% at 8, 9 and 10 alike over 2020-26 — 9 is the middle]
 
 
-# Start/sit difference columns: one per (basis, side, adjusted) [per user,
+# Start/sit difference columns: one per (basis, side) [per user,
 # 2026-12-09: "Start/sit miss" was ambiguous; each is the pre-game twin of
 # player_week's "Difference from best startable bench (if starter)" /
 # "Difference from worst benchable starter (if bench)", split the same way and
 # signed the same way (him minus the reference)]. basis: "5-game avg" or a
-# projection's column ("Sleeper Projection" …).
+# projection's column ("Sleeper Projection" …). No position-adjusted twins:
+# this is expected points left on the bench, where a position's scale does
+# not matter [per user, 2026-12-09].
 STARTSIT_SIDES: Tuple[str, ...] = ("starter", "bench")
 _STARTSIT_REF = {"starter": "best startable bench (if starter)",
                  "bench": "worst benchable starter (if bench)"}
 
 
-def startsit_name(basis: str, side: str, adjusted: bool = False) -> str:
-    return f"Difference in {basis} from {_STARTSIT_REF[side]}" + (" adjusted by position" if adjusted else "")
+def startsit_name(basis: str, side: str) -> str:
+    return f"Difference in {basis} from {_STARTSIT_REF[side]}"
 
 
-def startsit_col(x: str, side: str, adjusted: bool = False) -> str:
-    return startsit_name(proj_col(x), side, adjusted)
+def startsit_col(x: str, side: str) -> str:
+    return startsit_name(proj_col(x), side)
 
 
-FIVE_GAME_STARTSIT_COLUMNS: Tuple[str, ...] = tuple(
-    startsit_name("5-game avg", sd, a) for a in (False, True) for sd in STARTSIT_SIDES)
+FIVE_GAME_STARTSIT_COLUMNS: Tuple[str, ...] = tuple(startsit_name("5-game avg", sd) for sd in STARTSIT_SIDES)
 
 
 def opp_gap_col(x: str) -> str:
     return f"Difference in {x} Projection from opponent"
 
 
-STARTSIT_COLUMNS: Tuple[str, ...] = tuple(startsit_col(x, sd, a) for x in NAMES for a in (False, True)
-                                          for sd in STARTSIT_SIDES)
+STARTSIT_COLUMNS: Tuple[str, ...] = tuple(startsit_col(x, sd) for x in NAMES for sd in STARTSIT_SIDES)
 OPP_GAP_COLUMNS: Tuple[str, ...] = tuple(opp_gap_col(x) for x in NAMES)
 COMBINED_SPECS: Tuple[Tuple[str, str, str], ...] = tuple(
     (f"Combined {c}", c, "sum") for x in NAMES for c in (proj_col(x), above_col(x)))
 
 
-def startsit_miss(pw: pd.DataFrame, pos_factor: Callable[[int, str], float]) -> pd.DataFrame:
+def startsit_miss(pw: pd.DataFrame) -> pd.DataFrame:
     """The 5-game-avg start/sit difference on each projection instead, against
     the SAME reference player (player_week "Reference player ID"): his
     projection minus his reference's — the best startable bench player's on a
     starter row ("... (if starter)" column), the worst benchable starter's on a
     bench row ("... (if bench)"); the other side's column is N/A. Read beside
     the actual-points "Difference from ..." pair: was the call reasonable on
-    what was known before kickoff? Adjusted twin: each side × its position
-    factor for the season.
+    what was known before kickoff?
 
     A BENCH player whose projection was zeroed (known out, did not play, an
     unprojected backup QB — `project`'s `_zeroed`, carried on player_week as
@@ -936,8 +935,6 @@ def startsit_miss(pw: pd.DataFrame, pos_factor: Callable[[int, str], float]) -> 
     pid = _id_str(pw["Player ID"])
     yr = pd.to_numeric(pw["Year"], errors="coerce")
     wk = pd.to_numeric(pw["Week"], errors="coerce")
-    pos = pw["Position"].astype(str) if "Position" in pw.columns else pd.Series("", index=pw.index)
-    pos_of = dict(zip(pid, pos))
     ref = _id_str(pw["Reference player ID"])
     started = pw["Starter/Bench"].astype(str).eq("Starter").to_numpy()
     for x in NAMES:
@@ -947,13 +944,9 @@ def startsit_miss(pw: pd.DataFrame, pos_factor: Callable[[int, str], float]) -> 
         mine = v.to_numpy(dtype=float)
         theirs = np.array([look.get((r, int(y), int(w)), np.nan) if pd.notna(r) and pd.notna(y) and pd.notna(w)
                            else np.nan for r, y, w in zip(ref, yr, wk)])
-        fac_me = np.array([pos_factor(int(y), p_) if pd.notna(y) else np.nan for y, p_ in zip(yr, pos)])
-        fac_ref = np.array([pos_factor(int(y), pos_of.get(r, "")) if pd.notna(y) and pd.notna(r) else np.nan
-                            for y, r in zip(yr, ref)])
-        for adj, d in ((False, mine - theirs), (True, mine * fac_me - theirs * fac_ref)):
-            d = np.round(d, 2)
-            out[startsit_col(x, "starter", adj)] = np.where(started, d, np.nan)
-            out[startsit_col(x, "bench", adj)] = np.where(started, np.nan, d)
+        d = np.round(mine - theirs, 2)
+        out[startsit_col(x, "starter")] = np.where(started, d, np.nan)
+        out[startsit_col(x, "bench")] = np.where(started, np.nan, d)
     if "_proj_zeroed" in pw.columns:
         na = pw["_proj_zeroed"].fillna(False).astype(bool).to_numpy() & ~started
         out.loc[na, list(STARTSIT_COLUMNS)] = np.nan

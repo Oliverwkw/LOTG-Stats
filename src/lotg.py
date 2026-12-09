@@ -16086,14 +16086,16 @@ def build_all(repo_root: Path) -> None:
             # "... worst benchable starter (if bench)" pair it is read beside
             # [per user, 2026-12-09; was "Start/sit miss (5-game avg)", the
             # reference minus him on a starter row]. `diffs` keeps the old sign:
-            # the Cuff adjusted columns are unchanged.
+            # the Cuff adjusted columns are unchanged. No position-adjusted
+            # twin: expected points left on the bench, where a position's
+            # scale does not matter [per user, 2026-12-09]; `diffs_adj` still
+            # feeds the Cuff adjusted difference's twin.
             from lotg_support import projections as _proj
             _st = (pw["Starter/Bench"] == "Starter").to_numpy()
-            for _adj, _d in ((False, diffs), (True, diffs_adj)):
-                _mine = np.array([np.nan if v is None else (-v if s_ else v)
-                                  for v, s_ in zip(_d, _st)], dtype=float)
-                pw[_proj.startsit_name("5-game avg", "starter", _adj)] = np.where(_st, _mine, np.nan)
-                pw[_proj.startsit_name("5-game avg", "bench", _adj)] = np.where(_st, np.nan, _mine)
+            _mine = np.array([np.nan if v is None else (-v if s_ else v)
+                              for v, s_ in zip(diffs, _st)], dtype=float)
+            pw[_proj.startsit_name("5-game avg", "starter")] = np.where(_st, _mine, np.nan)
+            pw[_proj.startsit_name("5-game avg", "bench")] = np.where(_st, np.nan, _mine)
             pw["Cuff adjusted difference"] = cuff_adj
             pw["Cuff adjusted difference adjusted by position"] = cuff_adj_adj
         except Exception as e:
@@ -16103,7 +16105,7 @@ def build_all(repo_root: Path) -> None:
         try:
             from lotg_support import projections as _proj
             if _proj.proj_col("Enhanced") in pw.columns:
-                _ss = _proj.startsit_miss(pw, lambda _y, _p: _pos_factor(_y, _p))
+                _ss = _proj.startsit_miss(pw)
                 for _c in _proj.STARTSIT_COLUMNS:
                     pw[_c] = _ss[_c].to_numpy()
         except Exception as e:

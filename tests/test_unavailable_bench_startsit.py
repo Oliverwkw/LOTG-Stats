@@ -33,7 +33,6 @@ _EXPORTS = _ROOT / "exports"
 _FLAGS = ("Bye?", "Injury?", "Suspension?")
 _COLS = ("Reference player name", "Difference from worst benchable starter (if bench)",
          "Difference in 5-game avg from worst benchable starter (if bench)",
-         "Difference in 5-game avg from worst benchable starter (if bench) adjusted by position",
          "Cuff adjusted difference", "Cuff adjusted difference adjusted by position",
          "Difference in Sleeper Projection from worst benchable starter (if bench)",
          "Difference in Claude Projection from worst benchable starter (if bench)",

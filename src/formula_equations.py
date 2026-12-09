@@ -1088,7 +1088,7 @@ EQUATIONS = {
     ('Times as / Times Overachiever / Underachiever (X Projection)', 'player_year / player_all_time / team_year / team_all_time'):
         "Σ_w award(·,w)",
     ('Difference in X Projection from best startable bench (if starter) / worst benchable starter (if bench)', 'player_week'):
-        "XP(p,w) − XP(ref,w), ref = Reference player ID; (if starter) on st(p,t,w) rows, (if bench) on ¬st rows, N/A on a ¬st row whose XP was zeroed (OUT / did not play / unprojected backup QB); adjusted: each side × F(y, pos(·))",
+        "XP(p,w) − XP(ref,w), ref = Reference player ID; (if starter) on st(p,t,w) rows, (if bench) on ¬st rows, N/A on a ¬st row whose XP was zeroed (OUT / did not play / unprojected backup QB)",
     ('Difference in X Projection from opponent', 'team_week'):
         "XP(t,w) − XP(o(t,w),w)",
     ('Combined X Projection and Combined Points above it', 'team_week'):
@@ -1653,10 +1653,6 @@ EQUATIONS = {
         "Σ_{w ∈ U : st} pts(p,w)·F(y_w,pos p) / Σ_{w ∈ U} st,  U = every week p was on t, all stints (on t's latest stint row)",
     ('PPG as team starter adjusted by position this season', 'player_week'):
         'Σ_{w ∈ U ∩ y : st} pts(p,w)·F(y,pos p) / Σ_{w ∈ U ∩ y} st',
-    ('Difference in 5-game avg from best startable bench (if starter) adjusted by position', 'player_week'):
-        'if st(p,t,w): avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)',
-    ('Difference in 5-game avg from worst benchable starter (if bench) adjusted by position', 'player_week'):
-        'if ¬st(p,t,w): avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)',
     ('Cuff adjusted difference adjusted by position', 'player_week'):
         '(avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)) · (½ if ⟨Activated Cuff?⟩ else 1)',
     ('Average PPG on team adjusted by position', 'add_drops'):

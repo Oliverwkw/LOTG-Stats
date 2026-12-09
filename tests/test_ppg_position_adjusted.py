@@ -67,8 +67,6 @@ _NEW = {
     # The lifetime "PPG as team starter" pair moved to player_additions as
     # "... (all stints)" (2026-10-13; tests/test_multi_stint_ppg.py).
     "player_week": ["PPG as team starter adjusted by position this season",
-                    "Difference in 5-game avg from best startable bench (if starter)" + _A,
-                    "Difference in 5-game avg from worst benchable starter (if bench)" + _A,
                     "Cuff adjusted difference" + _A],
 }
 
@@ -437,35 +435,27 @@ def test_player_week_twins():
     assert (base.isna() == adj.isna()).all(), "tenure PPG twin blank where its base is not"
     bad = base.notna() & ((adj - base * f).abs() > 0.006 + 0.005 * f)
     assert not bad.any(), f"PPG as team starter this season: {int(bad.sum())} twins are not base x factor"
-    # The 5-game start/sit difference: same-position calls scale by the factor.
-    # One series per twin, in the Cuff adjusted difference's sign (the reference
-    # minus him on a starter row; split and re-signed 2026-12-09 [per user]).
+    # The 5-game start/sit difference has no position-adjusted twin since
+    # 2026-12-09 [per user]; the Cuff adjusted difference keeps one. One series
+    # in the cuff column's sign (the reference minus him on a starter row).
     _st, _be = ("Difference in 5-game avg from best startable bench (if starter)",
                 "Difference in 5-game avg from worst benchable starter (if bench)")
-    d = _num(pw[_be]).fillna(-_num(pw[_st]))
-    da = _num(pw[_be + _A]).fillna(-_num(pw[_st + _A]))
     assert not (_num(pw[_st]).notna() & _num(pw[_be]).notna()).any(), "a row in both start/sit columns"
+    d = _num(pw[_be]).fillna(-_num(pw[_st]))
     c, ca = _num(pw["Cuff adjusted difference"]), _num(pw["Cuff adjusted difference" + _A])
-    assert (d.isna() == da.isna()).all() and (c.isna() == ca.isna()).all(), "5-game twins blank where base is not"
+    assert (d.isna() == c.isna()).all() and (c.isna() == ca.isna()).all(), "cuff columns blank where the difference is not"
+    # The cuff column is the difference, or half of it on an activated cuff.
+    assert ((c - d).abs().le(0.006) | (c - d * 0.5).abs().le(0.006) | d.isna()).all(), \
+        "Cuff adjusted difference is neither the 5-game difference nor half of it"
+    # Same-position calls: the twin is the base x the factor.
     pos_by_name = w.groupby("Player")["Position"].first()
-    same = pw["Reference player name"].map(pos_by_name).eq(w["Position"]) & d.notna()
+    same = pw["Reference player name"].map(pos_by_name).eq(w["Position"]) & c.notna()
     assert same.sum() > 1000, f"only {int(same.sum())} same-position start/sit rows"
-    bad = same & ((da - d * f).abs() > 0.006 + 0.005 * f)
-    assert not bad.any(), f"5-game difference{_A}: {int(bad.sum())} same-position rows are not base x factor"
-    # The cuff halving applies to the twin exactly as to the base: halved rows
-    # halve it, every other row carries it unchanged.
-    half = d.notna() & (c - d * 0.5).abs().le(0.006) & (d.abs() > 0.02)
-    bad = half & ((ca - da * 0.5).abs() > 0.006)
-    assert not bad.any(), f"Cuff adjusted difference{_A}: {int(bad.sum())} rows not halved like the base"
-    whole = d.notna() & (c == d) & ~half
-    bad = whole & (ca != da)
-    assert not bad.any(), f"Cuff adjusted difference{_A}: {int(bad.sum())} unhalved rows differ from the difference"
-    # Cross-position rows: the twin moves with the factor ratio — a start/sit
-    # call between two players at one position cannot flip sign, and a twin
-    # never exceeds the larger factor x (|base| + both 5-game averages' scale).
+    bad = same & ((ca - c * f).abs() > 0.006 + 0.005 * f)
+    assert not bad.any(), f"Cuff adjusted difference{_A}: {int(bad.sum())} same-position rows are not base x factor"
     fmax = max(fac.values())
-    bad = d.notna() & (da.abs() > fmax * 100)
-    assert not bad.any(), "5-game difference twin out of any plausible range"
+    bad = c.notna() & (ca.abs() > fmax * 100)
+    assert not bad.any(), "Cuff adjusted difference twin out of any plausible range"
 
 
 if __name__ == "__main__":
