@@ -3,12 +3,12 @@
  "exitstatus": 1,
  "results": [
   {
-   "test": "tests/test_2020_starter_slots.py::test_slot_order_is_stable_within_a_repeated_slot",
+   "test": "tests/test_faab_frozen.py::test_freeze_is_stable",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_faab_frozen.py::test_freeze_is_stable",
+   "test": "tests/test_2020_starter_slots.py::test_slot_order_is_stable_within_a_repeated_slot",
    "outcome": "passed",
    "reason": ""
   },
@@ -58,6 +58,21 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_history.py::test_drafted_pick_becomes_the_player",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_history.py::test_twin_names_and_column_rules",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_history.py::test_every_ktc_unit_column_has_its_twin_beside_it",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_2020_starter_slots.py::test_every_emitted_lineup_follows_the_roster_position_template",
    "outcome": "passed",
    "reason": ""
@@ -74,21 +89,6 @@
   },
   {
    "test": "tests/test_2020_starter_slots.py::test_the_ordering_actually_moves_2020",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_history.py::test_drafted_pick_becomes_the_player",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_history.py::test_twin_names_and_column_rules",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_history.py::test_every_ktc_unit_column_has_its_twin_beside_it",
    "outcome": "passed",
    "reason": ""
   },
@@ -163,6 +163,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_projections.py::test_exports_did_not_play_projects_zero",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_acquisition.py::test_better_price_never_expects_less",
    "outcome": "passed",
    "reason": ""
@@ -174,11 +179,6 @@
   },
   {
    "test": "tests/test_acquisition.py::test_expectation_counts_peers_after_they_left",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_projections.py::test_exports_did_not_play_projects_zero",
    "outcome": "passed",
    "reason": ""
   },
@@ -248,11 +248,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_acquisition.py::test_export_prices_follow_the_channel_rules",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_faab_history.py::test_committed_pick_table_matches_faab_inputs",
    "outcome": "passed",
    "reason": ""
@@ -263,7 +258,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_replay.py::test_every_real_lineup_is_legal",
+   "test": "tests/test_acquisition.py::test_export_prices_follow_the_channel_rules",
    "outcome": "passed",
    "reason": ""
   },
@@ -274,6 +269,11 @@
   },
   {
    "test": "tests/test_acquisition.py::test_ktc_per_faab_is_the_locked_rate",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_replay.py::test_every_real_lineup_is_legal",
    "outcome": "passed",
    "reason": ""
   },
@@ -338,17 +338,27 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_starter_points_reconcile_with_the_built_pf",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_faab_history.py::test_committed_history_matches_the_inputs",
    "outcome": "passed",
    "reason": ""
   },
   {
+   "test": "tests/test_analysis.py::test_starter_points_reconcile_with_the_built_pf",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_analysis.py::test_stack_counts_match_the_build",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_analysis.py::test_every_named_player_gets_a_position",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_analysis.py::test_positions_are_per_season_from_the_build",
    "outcome": "passed",
    "reason": ""
   },
@@ -378,16 +388,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_every_named_player_gets_a_position",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_analysis.py::test_positions_are_per_season_from_the_build",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_analysis.py::test_position_group_measures_depth_not_just_total",
    "outcome": "passed",
    "reason": ""
@@ -403,6 +403,16 @@
    "reason": ""
   },
   {
+   "test": "tests/test_analysis.py::test_replacement_level_comes_from_what_the_league_starts",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_analysis.py::test_value_curve_ranks_within_position",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_replay.py::test_no_move_replay_reproduces_every_season",
    "outcome": "passed",
    "reason": ""
@@ -413,7 +423,27 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_history.py::test_history_path_values_rows_like_load_inputs",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_replay.py::test_bracket_applies_the_home_field_bonus_to_the_higher_seed_only",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_same_point_of_cycle_same_price_every_year",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_anchor_is_todays_slot_price_at_league_draft_week",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_further_out_never_dearer_before_the_nfl_draft",
    "outcome": "passed",
    "reason": ""
   },
@@ -423,7 +453,72 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_replacement_level_comes_from_what_the_league_starts",
+   "test": "tests/test_faab_pick_schedule.py::test_every_later_pick_worth_less_at_every_week",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_strict_board_spreads_ties",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_runtime_reads_no_ktc",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_schedule.py::test_nfl_draft_rule_matches_known_drafts",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_state_by_date",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_label_original_team",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_price_fades_from_roster_to_record",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_post_season_brackets",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_switch_off_keeps_old_rule",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_committed_picks_never_read_the_landed_slot",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pick_slots.py::test_mid_season_is_not_post_season",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pipeline.py::test_replacement_line_by_season",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pipeline.py::test_excused_fallback_lifts_to_preseason_only",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pipeline.py::test_votes_map_to_their_own_board_date",
    "outcome": "passed",
    "reason": ""
   },
@@ -433,7 +528,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_value_curve_ranks_within_position",
+   "test": "tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_analysis.py::test_fdr_q_values_control_the_family",
    "outcome": "passed",
    "reason": ""
   },
@@ -503,32 +603,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_analysis.py::test_fdr_q_values_control_the_family",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_history.py::test_history_path_values_rows_like_load_inputs",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_same_point_of_cycle_same_price_every_year",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_anchor_is_todays_slot_price_at_league_draft_week",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_further_out_never_dearer_before_the_nfl_draft",
+   "test": "tests/test_analysis.py::test_compare_all_tests_every_column_and_reports_the_family",
    "outcome": "passed",
    "reason": ""
   },
@@ -538,42 +613,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_pick_schedule.py::test_every_later_pick_worth_less_at_every_week",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_strict_board_spreads_ties",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_runtime_reads_no_ktc",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_schedule.py::test_nfl_draft_rule_matches_known_drafts",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_state_by_date",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_label_original_team",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_replay_compose.py::test_three_way_trades_route_each_player_to_his_sender",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_price_fades_from_roster_to_record",
    "outcome": "passed",
    "reason": ""
   },
@@ -583,42 +623,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_pick_slots.py::test_post_season_brackets",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_replay_compose.py::test_the_teardown_composes_to_every_players_real_move",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_switch_off_keeps_old_rule",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_committed_picks_never_read_the_landed_slot",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pick_slots.py::test_mid_season_is_not_post_season",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_replacement_line_by_season",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_excused_fallback_lifts_to_preseason_only",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_votes_map_to_their_own_board_date",
    "outcome": "passed",
    "reason": ""
   },
@@ -683,6 +688,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_pipeline.py::test_trades_parse_into_two_sides",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_rules.py::test_best_lineup_is_exact_against_brute_force",
    "outcome": "passed",
    "reason": ""
@@ -703,32 +713,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_analysis.py::test_compare_all_tests_every_column_and_reports_the_family",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_rules.py::test_empty_spec_reproduces_every_completed_season",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_rules.py::test_real_formats_match_the_league_calendar",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_analysis.py::test_correlate_all_ranks_by_strength_and_is_symmetric",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_analysis.py::test_best_stretch_finds_contiguous_runs",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_status.py::test_ir_is_exactly_the_reserve_weeks",
    "outcome": "passed",
    "reason": ""
   },
@@ -753,27 +743,37 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_pipeline.py::test_trades_parse_into_two_sides",
+   "test": "tests/test_injury_status.py::test_ir_is_exactly_the_reserve_weeks",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_rules.py::test_scoring_delta_equals_the_build_scorer",
+   "test": "tests/test_faab_pipeline.py::test_pick_prices_fall_with_distance_and_slot",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_rules.py::test_a_no_op_scoring_change_moves_nothing",
+   "test": "tests/test_faab_pipeline.py::test_unsigned_only_off_the_week1_roster_offseason_for_everyone",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_rules.py::test_an_added_flex_keeps_every_real_starter_and_lineups_stay_legal",
+   "test": "tests/test_faab_pipeline.py::test_rostered_players_have_a_team",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_rules.py::test_dropping_the_superflex_benches_one_starter_a_week",
+   "test": "tests/test_faab_pipeline.py::test_lag_rows_find_the_row_four_weeks_earlier",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pipeline.py::test_game_form_counts_full_role_duds_and_crosses_seasons",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_pipeline.py::test_coach_follow_needs_a_move_and_the_same_head_coach",
    "outcome": "passed",
    "reason": ""
   },
@@ -783,7 +783,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_rules.py::test_empty_spec_reproduces_every_completed_season",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_injury_tracker.py::test_synthetic_week_flags",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_real_formats_match_the_league_calendar",
    "outcome": "passed",
    "reason": ""
   },
@@ -794,11 +804,6 @@
   },
   {
    "test": "tests/test_injury_tracker.py::test_rams_are_not_on_a_bye_every_week",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_rules.py::test_six_team_playoffs_on_a_real_season",
    "outcome": "passed",
    "reason": ""
   },
@@ -858,6 +863,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_pipeline.py::test_rookie_backup_spend_counts_same_team_same_position_rookies",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_injury_tracker.py::test_the_tracker_is_forward_only",
    "outcome": "passed",
    "reason": ""
@@ -888,91 +898,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_injury_tracker.py::test_a_placeholder_id_is_not_recorded_as_a_gsis",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_every_id_in_the_committed_tracker_is_gsis_shaped",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_committed_bridge_closes_the_gap_sleeper_leaves",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_capture_pins_a_relabelled_position",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_committed_tracker_agrees_with_the_pin",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_analysis.py::test_projection_streaks_reconcile_with_the_builds_points_above",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_na_population_is_still_small_and_mostly_teamless",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_committed_tracker_carries_few_na_weeks",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_the_build_bridges_reject_placeholder_ids_too",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_pick_prices_fall_with_distance_and_slot",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_unsigned_only_off_the_week1_roster_offseason_for_everyone",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_rostered_players_have_a_team",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_lag_rows_find_the_row_four_weeks_earlier",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_game_form_counts_full_role_duds_and_crosses_seasons",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_coach_follow_needs_a_move_and_the_same_head_coach",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_injury_tracker.py::test_every_sleeper_status_pair_is_classified",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_pipeline.py::test_rookie_backup_spend_counts_same_team_same_position_rookies",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_faab_pipeline.py::test_nfl_draft_comp_counts_early_round_rookies_from_draft_day",
    "outcome": "passed",
    "reason": ""
@@ -998,6 +923,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_injury_tracker.py::test_a_placeholder_id_is_not_recorded_as_a_gsis",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_faab_pipeline.py::test_league_undrafted_credits_top_week1_adds",
    "outcome": "passed",
    "reason": ""
@@ -1009,6 +939,11 @@
   },
   {
    "test": "tests/test_faab_pipeline.py::test_ypc_with_current_adds_this_seasons_known_games",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_every_id_in_the_committed_tracker_is_gsis_shaped",
    "outcome": "passed",
    "reason": ""
   },
@@ -1053,6 +988,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_injury_tracker.py::test_the_committed_bridge_closes_the_gap_sleeper_leaves",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_faab_pipeline.py::test_rb_room_ranks_last_season_and_counts_added_competition",
    "outcome": "passed",
    "reason": ""
@@ -1088,7 +1028,67 @@
    "reason": ""
   },
   {
+   "test": "tests/test_injury_tracker.py::test_the_capture_pins_a_relabelled_position",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_faab_speed.py::test_pd_mean_matches_pandas",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_the_committed_tracker_agrees_with_the_pin",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_scoring_delta_equals_the_build_scorer",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_analysis.py::test_projection_streaks_reconcile_with_the_builds_points_above",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_a_no_op_scoring_change_moves_nothing",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_an_added_flex_keeps_every_real_starter_and_lineups_stay_legal",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_the_na_population_is_still_small_and_mostly_teamless",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_the_committed_tracker_carries_few_na_weeks",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_the_build_bridges_reject_placeholder_ids_too",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_dropping_the_superflex_benches_one_starter_a_week",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_six_team_playoffs_on_a_real_season",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_injury_tracker.py::test_every_sleeper_status_pair_is_classified",
    "outcome": "passed",
    "reason": ""
   },
@@ -1378,11 +1378,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_bench_health_columns.py::test_all_time_sums_the_seasons",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_faab_speed.py::test_fit_holds_unbounded_parameters",
    "outcome": "passed",
    "reason": ""
@@ -1394,6 +1389,11 @@
   },
   {
    "test": "tests/test_faab_speed.py::test_run_jobs_parallel_equals_serial",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_bench_health_columns.py::test_all_time_sums_the_seasons",
    "outcome": "passed",
    "reason": ""
   },
@@ -1443,17 +1443,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_speed.py::test_game_form_memo_equals_row_alone",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_bench_points.py::test_team_week_matches_player_week_recount",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_bench_points.py::test_most_bench_points_flags_the_weeks_max",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_speed.py::test_game_form_memo_equals_row_alone",
    "outcome": "passed",
    "reason": ""
   },
@@ -1533,17 +1533,17 @@
    "reason": ""
   },
   {
-   "test": "tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_boldness.py::test_lineup_boldness_covers_every_single_start",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_boldness.py::test_filled_slots_drops_empty_markers_and_an_unlisted_tail",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing",
    "outcome": "passed",
    "reason": ""
   },
@@ -1583,12 +1583,27 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_value.py::test_every_call_names_a_board_player",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_boldness.py::test_team_boldness_is_never_negative_and_the_lineup_search_matches_max_pf",
    "outcome": "passed",
    "reason": ""
   },
   {
+   "test": "tests/test_faab_value.py::test_evidence_resolves_to_inputs",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_boldness.py::test_boldness_is_the_positive_part_of_edge",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap",
    "outcome": "passed",
    "reason": ""
   },
@@ -1599,21 +1614,6 @@
   },
   {
    "test": "tests/test_boldness.py::test_rookie_slot_prior_learns_only_from_earlier_drafts",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_value.py::test_every_call_names_a_board_player",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_value.py::test_evidence_resolves_to_inputs",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap",
    "outcome": "passed",
    "reason": ""
   },
@@ -1683,6 +1683,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_value.py::test_qb_rules_reach_only_their_players",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_schedule_watch.py::test_a_missing_or_corrupt_stamp_is_reported_not_crashed_on",
    "outcome": "passed",
    "reason": ""
@@ -1709,11 +1714,6 @@
   },
   {
    "test": "tests/test_schedule_watch.py::test_a_catch_up_queued_past_midnight_utc_still_skips",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_value.py::test_qb_rules_reach_only_their_players",
    "outcome": "passed",
    "reason": ""
   },
@@ -1823,6 +1823,16 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_value.py::test_trade_note_rules_reach_only_their_players",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_ir_status.py::test_a_live_forecast_reports_who_it_holds_out",
    "outcome": "passed",
    "reason": ""
@@ -1923,6 +1933,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_scoring_events.py::test_the_scan_finds_only_lineups_that_really_scored_nothing",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_ktc_pick_labels.py::test_no_stray_aug28_draft_anchors",
    "outcome": "passed",
    "reason": ""
@@ -1948,22 +1963,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_value.py::test_trade_note_rules_reach_only_their_players",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_ktc_prefetch.py::test_prefetch_runs_concurrently",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_ktc_prefetch.py::test_failed_fetch_keeps_cached_copy",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_scoring_events.py::test_the_scan_finds_only_lineups_that_really_scored_nothing",
    "outcome": "passed",
    "reason": ""
   },
@@ -2008,7 +2013,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload",
+   "test": "tests/test_scoring_events.py::test_every_2020_starter_name_reaches_a_gsis_id",
    "outcome": "passed",
    "reason": ""
   },
@@ -2054,11 +2059,6 @@
   },
   {
    "test": "tests/test_league_site.py::test_shell_does_not_shadow_the_rating_page",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_scoring_events.py::test_every_2020_starter_name_reaches_a_gsis_id",
    "outcome": "passed",
    "reason": ""
   },
@@ -2143,6 +2143,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_faab_value.py::test_page_files_in_sync_with_inputs_and_params",
    "outcome": "passed",
    "reason": ""
@@ -2159,16 +2164,6 @@
   },
   {
    "test": "tests/test_faab_value.py::test_match_names_finds_near_misses",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total",
    "outcome": "passed",
    "reason": ""
   },
@@ -2198,12 +2193,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_scoring_events.py::test_lowest_careers_is_sorted_and_keeps_ties_at_the_cutoff",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_scoring_events.py::test_lowest_careers_reports_the_earliest_of_equal_starts",
+   "test": "tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total",
    "outcome": "passed",
    "reason": ""
   },
@@ -2279,6 +2269,16 @@
   },
   {
    "test": "tests/test_faab_value.py::test_final_stage_is_in_the_explain_breakdown",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_scoring_events.py::test_lowest_careers_is_sorted_and_keeps_ties_at_the_cutoff",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_scoring_events.py::test_lowest_careers_reports_the_earliest_of_equal_starts",
    "outcome": "passed",
    "reason": ""
   },
@@ -2508,6 +2508,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_startup_draft_order.py::test_startup_remaining_credits_the_drafter_not_the_slot_owner",
    "outcome": "passed",
    "reason": ""
@@ -2614,11 +2619,6 @@
   },
   {
    "test": "tests/test_team_variance.py::test_pair_rho_still_fits_the_league",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move",
    "outcome": "passed",
    "reason": ""
   },
@@ -2848,6 +2848,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_usage.py::test_cached_ffopportunity_reconciles_with_its_own_totals",
    "outcome": "passed",
    "reason": ""
@@ -2914,11 +2919,6 @@
   },
   {
    "test": "tests/test_weekly_awards.py::test_digest_snapshot_moves_old_benchwarmer_boards_to_dud",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record",
    "outcome": "passed",
    "reason": ""
   },
@@ -3083,11 +3083,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_wins_added.py::test_counterfactual_lineups_keep_the_rules_on_real_moves",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_faab_value.py::test_vote_calls_name_board_players_and_read_their_own_day",
    "outcome": "passed",
    "reason": ""
@@ -3143,6 +3138,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_wins_added.py::test_counterfactual_lineups_keep_the_rules_on_real_moves",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_fast.py::test_live_build_reproduces_the_export_week",
    "outcome": "passed",
    "reason": ""
@@ -3173,6 +3173,91 @@
    "reason": ""
   },
   {
+   "test": "tests/test_fast.py::test_typed_sheet_keeps_every_value",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_q_runs_statements_and_sees_frames_inside_lambdas",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_t_pvalue_and_corr_match_reference_values",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_acquisition_columns_cover_every_finished_row",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_live_rows_get_the_same_acquisition_columns",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_waiver_share_reconciles_with_the_waiver_inquiry",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_fast.py::test_q_has_corr_share_and_team_seasons",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_added_as_filtered_copies_of_the_base_column",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_missing_sheet_or_base_is_skipped",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_boards_rank_one_end_only",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_single_week_highlights_rank_one_end_only",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_dropoff_lookup_has_no_board_at_the_unranked_end",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_every_pair_ranks_its_own_end",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_printed_like_the_column_they_filter",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_percent_only_where_the_workbook_shows_one",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_on_pace_projects_one_end_only",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_filtered_stats.py::test_player_week_stats_by_role_position_and_result",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_wins_added.py::test_sample_recomputes_to_the_exported_column",
    "outcome": "passed",
    "reason": ""
@@ -3189,11 +3274,6 @@
   },
   {
    "test": "tests/test_workflow_schedules.py::test_no_cron_fires_on_the_hour",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_typed_sheet_keeps_every_value",
    "outcome": "passed",
    "reason": ""
   },
@@ -3223,7 +3303,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_filtered_stats.py::test_player_week_win_matches_team_week",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_workflow_schedules.py::test_injury_capture_lands_between_the_monday_game_and_the_build",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_flex_shares.py::test_slot_kind",
    "outcome": "passed",
    "reason": ""
   },
@@ -3243,7 +3333,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_flex_shares.py::test_team_year_shares_pool_both_flex_slots",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_workflow_schedules.py::test_the_sweep_is_redundant_and_has_delay_headroom",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_flex_shares.py::test_bench_and_fixed_slots_are_ignored",
    "outcome": "passed",
    "reason": ""
   },
@@ -3253,7 +3353,22 @@
    "reason": ""
   },
   {
+   "test": "tests/test_flex_shares.py::test_league_pooled_and_all_time",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_workflow_schedules.py::test_recoverable_work_does_not_get_one",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_flex_shares.py::test_only_one_kind_leaves_the_other_none",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_flex_shares.py::test_empty_input",
    "outcome": "passed",
    "reason": ""
   },
@@ -3354,121 +3469,6 @@
   },
   {
    "test": "tests/test_digest_missed_week.py::test_the_section_title_names_the_span_it_covers",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_q_runs_statements_and_sees_frames_inside_lambdas",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_t_pvalue_and_corr_match_reference_values",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_acquisition_columns_cover_every_finished_row",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_live_rows_get_the_same_acquisition_columns",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_waiver_share_reconciles_with_the_waiver_inquiry",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_fast.py::test_q_has_corr_share_and_team_seasons",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_added_as_filtered_copies_of_the_base_column",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_missing_sheet_or_base_is_skipped",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_boards_rank_one_end_only",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_single_week_highlights_rank_one_end_only",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_dropoff_lookup_has_no_board_at_the_unranked_end",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_every_pair_ranks_its_own_end",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_printed_like_the_column_they_filter",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_percent_only_where_the_workbook_shows_one",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_on_pace_projects_one_end_only",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_player_week_stats_by_role_position_and_result",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_filtered_stats.py::test_player_week_win_matches_team_week",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_slot_kind",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_team_year_shares_pool_both_flex_slots",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_bench_and_fixed_slots_are_ignored",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_league_pooled_and_all_time",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_only_one_kind_leaves_the_other_none",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_flex_shares.py::test_empty_input",
    "outcome": "passed",
    "reason": ""
   },
@@ -3968,12 +3968,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent",
+   "test": "tests/test_multi_stint_tenure.py::test_the_per_stint_shares_add_up_and_recompute",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_multi_stint_tenure.py::test_the_per_stint_shares_add_up_and_recompute",
+   "test": "tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent",
    "outcome": "passed",
    "reason": ""
   },
@@ -3984,6 +3984,21 @@
   },
   {
    "test": "tests/test_nfl_team_week.py::test_no_bye_week_shows_the_player_on_the_field",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_nflverse_drift.py::test_nflverse_drift",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large",
    "outcome": "passed",
    "reason": ""
   },
@@ -4028,17 +4043,27 @@
    "reason": ""
   },
   {
-   "test": "tests/test_nflverse_drift.py::test_nflverse_drift",
+   "test": "tests/test_forecast.py::test_injuries_cost_points_and_depth_decides_how_many",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed",
+   "test": "tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed",
+   "outcome": "skipped",
+   "reason": "no un-started live season to check"
+  },
+  {
+   "test": "tests/test_forecast.py::test_the_backtest_may_not_see_the_present",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large",
+   "test": "tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_forecast.py::test_research_moves_the_players_it_names",
    "outcome": "passed",
    "reason": ""
   },
@@ -4083,37 +4108,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_faab_derived.py::test_side_output_reproduces_the_build",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_injuries_cost_points_and_depth_decides_how_many",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed",
-   "outcome": "skipped",
-   "reason": "no un-started live season to check"
-  },
-  {
-   "test": "tests/test_forecast.py::test_the_backtest_may_not_see_the_present",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_research_moves_the_players_it_names",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_forecast.py::test_an_unsigned_player_cannot_score",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_derived.py::test_side_output_reproduces_the_build",
    "outcome": "passed",
    "reason": ""
   },
@@ -4178,11 +4178,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_ownership.py::test_the_documented_duplicate_is_the_only_one",
    "outcome": "passed",
    "reason": ""
@@ -4193,12 +4188,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform",
+   "test": "tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_boldness.py::test_the_column_wise_scorer_is_the_row_scorer",
+   "test": "tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform",
    "outcome": "passed",
    "reason": ""
   },
@@ -4223,7 +4218,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_boldness.py::test_the_column_wise_scorer_is_the_row_scorer",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_ownership.py::test_ledger_is_one_row_per_acquisition_in_order",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_ownership.py::test_summary_separates_spells_from_teams",
    "outcome": "passed",
    "reason": ""
   },
@@ -4238,32 +4243,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_ownership.py::test_summary_separates_spells_from_teams",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_ownership.py::test_summary_totals_agree_with_the_ledger",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_frozen.py::test_feature_audit",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_frozen.py::test_identical_player_same_value_five_years_later",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_faab_frozen.py::test_ktc_removed_changes_nothing",
    "outcome": "passed",
    "reason": ""
   },
@@ -4339,11 +4319,6 @@
   },
   {
    "test": "tests/test_pace.py::test_the_rookie_class_addition_rows_wait_for_week_8",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_known_monday_comeback",
    "outcome": "passed",
    "reason": ""
   },
@@ -4428,6 +4403,26 @@
    "reason": ""
   },
   {
+   "test": "tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_frozen.py::test_feature_audit",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_frozen.py::test_identical_player_same_value_five_years_later",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_faab_frozen.py::test_ktc_removed_changes_nothing",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_forecast.py::test_probabilities_close",
    "outcome": "passed",
    "reason": ""
@@ -4439,6 +4434,11 @@
   },
   {
    "test": "tests/test_player_history_continuity.py::test_no_player_history_continuity_breaks",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_known_monday_comeback",
    "outcome": "passed",
    "reason": ""
   },
@@ -4513,11 +4513,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_gametime.py::test_exports_match_the_recompute",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_podium_columns.py::test_podium_flag_is_top_three_by_pf",
    "outcome": "passed",
    "reason": ""
@@ -4568,11 +4563,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_gametime.py::test_win_chance_is_calibrated",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_forecast.py::test_simulated_weekly_spread_matches_history",
    "outcome": "passed",
    "reason": ""
@@ -4608,6 +4598,11 @@
    "reason": ""
   },
   {
+   "test": "tests/test_gametime.py::test_exports_match_the_recompute",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_ppg_position_adjusted.py::test_player_additions_grid",
    "outcome": "passed",
    "reason": ""
@@ -4623,17 +4618,12 @@
    "reason": ""
   },
   {
+   "test": "tests/test_gametime.py::test_win_chance_is_calibrated",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_ppg_position_adjusted.py::test_playoff_split_recomputes_from_player_week",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_comeback_size_bounds",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_grade.py::test_value_rules_match_advise",
    "outcome": "passed",
    "reason": ""
   },
@@ -4713,7 +4703,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_projections.py::test_startsit_miss_uses_the_same_reference",
+   "test": "tests/test_projections.py::test_startsit_difference_uses_the_same_reference",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_projections.py::test_startsit_difference_is_na_for_a_zeroed_bench_player",
    "outcome": "passed",
    "reason": ""
   },
@@ -4738,12 +4733,22 @@
    "reason": ""
   },
   {
-   "test": "tests/test_grade.py::test_known_reads_only_earlier_weeks",
+   "test": "tests/test_gametime.py::test_comeback_size_bounds",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_grade.py::test_value_rules_match_advise",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_contracts.py::test_the_contracts_file_is_the_maintained_one",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_grade.py::test_known_reads_only_earlier_weeks",
    "outcome": "passed",
    "reason": ""
   },
@@ -4779,6 +4784,36 @@
   },
   {
    "test": "tests/test_cuff_activation.py::test_a_teammate_two_offseasons_out_backs_nobody_up",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_cuff_consistency.py::test_cuff_consistency",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_db.py::test_normalize_types_frames_for_sql",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_db.py::test_sql_typing_follows_typed_sheet_rules",
    "outcome": "passed",
    "reason": ""
   },
@@ -4868,11 +4903,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_health_signal.py::test_failures_are_named",
    "outcome": "passed",
    "reason": ""
@@ -4948,11 +4978,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_in_season_freshness.py::test_completed_seasons_always_complete",
    "outcome": "passed",
    "reason": ""
@@ -4963,7 +4988,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_cuff_consistency.py::test_cuff_consistency",
+   "test": "tests/test_forecast.py::test_an_unknown_strength_model_is_refused",
    "outcome": "passed",
    "reason": ""
   },
@@ -4994,131 +5019,6 @@
   },
   {
    "test": "tests/test_injury_gap_fill.py::test_the_snap_loader_points_at_the_appearance_release",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_game_day_status.py::test_the_file_is_well_formed",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_game_day_status.py::test_validate_catches_what_it_should",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_game_day_status.py::test_only_active_rows_veto_and_never_in_a_tracker_season",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_game_day_status.py::test_the_build_wires_it",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_game_day_status.py::test_the_exports_honour_every_row",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_game_slots",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_stage_starts",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_struck_bills_bengals_game_is_monday_night",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_column_names",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_db.py::test_normalize_types_frames_for_sql",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_margins_and_comebacks",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_win_z_and_comeback_size",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_a_hold_counts_but_small",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_overlapping_games_are_one_window",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_projection_band_for_a_team_behind_on_the_scoreboard",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_db.py::test_sql_typing_follows_typed_sheet_rules",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_each_projection_has_its_own_model",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_comebacks_from_behind_chokes_from_ahead",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_known_outs_expect_nothing",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_expected_points_use_only_earlier_weeks",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_last_game_needs_sunday_night_or_later",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_every_scoring_starter_has_a_game",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_an_unknown_strength_model_is_refused",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_gametime.py::test_points_going_in_are_ordered",
    "outcome": "passed",
    "reason": ""
   },
@@ -5213,12 +5113,17 @@
    "reason": ""
   },
   {
+   "test": "tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_db.py::test_every_sheet_holds_typed_sheets_values",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap",
+   "test": "tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap",
    "outcome": "passed",
    "reason": ""
   },
@@ -5238,17 +5143,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap",
+   "test": "tests/test_contracts.py::test_the_cost_guards_pass_on_real_data",
    "outcome": "passed",
    "reason": ""
   },
   {
    "test": "tests/test_forecast.py::test_a_rewound_forecast_runs_whole_injury_paths",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_contracts.py::test_the_cost_guards_pass_on_real_data",
    "outcome": "passed",
    "reason": ""
   },
@@ -5268,12 +5168,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_db.py::test_footer_prints_the_caveats_a_query_touches",
+   "test": "tests/test_contracts.py::test_big_signings_join_to_real_seasons",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_build_digest.py::test_year_round_build",
+   "test": "tests/test_db.py::test_footer_prints_the_caveats_a_query_touches",
    "outcome": "passed",
    "reason": ""
   },
@@ -5283,7 +5183,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_contracts.py::test_big_signings_join_to_real_seasons",
+   "test": "tests/test_build_digest.py::test_year_round_build",
    "outcome": "passed",
    "reason": ""
   },
@@ -5343,6 +5243,56 @@
    "reason": ""
   },
   {
+   "test": "tests/test_digest.py::test_numbers_print_to_the_spreadsheets_decimal_places",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_digest_engine",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_redated_rows_carry_their_snapshot_across",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_a_faller_on_an_event_board_was_passed_by_the_row_that_stood_still",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_add_drop_rows_name_the_dropped_player",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_a_player_sleeper_respelled_is_the_same_row",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest.py::test_digest_wording_2026_11_17",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest_attribution.py::test_digest_attribution",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest_attribution_1128.py::test_open_stint_counts_are_news",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_digest_attribution_1128.py::test_to_this_point_and_past_pool_are_news",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
    "test": "tests/test_combined_matchup.py::test_league_per_started_is_a_rate_in_the_digest",
    "outcome": "passed",
    "reason": ""
@@ -5393,12 +5343,82 @@
    "reason": ""
   },
   {
-   "test": "tests/test_formula_equations.py::test_glossary_cross_references_resolve",
+   "test": "tests/test_contracts.py::test_matched_cohorts_start_level",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_formula_equations.py::test_glossary_rows_are_the_5_use_symbols",
+   "test": "tests/test_game_day_status.py::test_the_exports_honour_every_row",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_game_slots",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_stage_starts",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_struck_bills_bengals_game_is_monday_night",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_column_names",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_margins_and_comebacks",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_win_z_and_comeback_size",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_a_hold_counts_but_small",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_overlapping_games_are_one_window",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_projection_band_for_a_team_behind_on_the_scoreboard",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_each_projection_has_its_own_model",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_comebacks_from_behind_chokes_from_ahead",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_known_outs_expect_nothing",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_expected_points_use_only_earlier_weeks",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_gametime.py::test_last_game_needs_sunday_night_or_later",
    "outcome": "passed",
    "reason": ""
   },
@@ -5408,12 +5428,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_contracts.py::test_matched_cohorts_start_level",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest.py::test_numbers_print_to_the_spreadsheets_decimal_places",
+   "test": "tests/test_gametime.py::test_every_scoring_starter_has_a_game",
    "outcome": "passed",
    "reason": ""
   },
@@ -5438,12 +5453,42 @@
    "reason": ""
   },
   {
-   "test": "tests/test_cache_completeness.py::test_committed_nflverse_cache_files_nonempty",
+   "test": "tests/test_game_day_status.py::test_the_file_is_well_formed",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_combined_matchup.py::test_value_in_winner_row_and_winner_text_in_loser_row",
+   "test": "tests/test_game_day_status.py::test_validate_catches_what_it_should",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_game_day_status.py::test_only_active_rows_veto_and_never_in_a_tracker_season",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_game_day_status.py::test_the_build_wires_it",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_formula_equations.py::test_every_stat_has_one_equation",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_formula_equations.py::test_cross_references_resolve",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_formula_equations.py::test_glossary_cross_references_resolve",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_formula_equations.py::test_glossary_rows_are_the_5_use_symbols",
    "outcome": "passed",
    "reason": ""
   },
@@ -5463,41 +5508,6 @@
    "reason": ""
   },
   {
-   "test": "tests/test_digest.py::test_digest_wording_2026_11_17",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest_attribution.py::test_digest_attribution",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest_attribution_1128.py::test_open_stint_counts_are_news",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest_attribution_1128.py::test_to_this_point_and_past_pool_are_news",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_forecast.py::test_the_build_does_not_import_the_forecast",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_formula_equations.py::test_every_stat_has_one_equation",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_formula_equations.py::test_cross_references_resolve",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
    "test": "tests/test_build_scope.py::test_no_helper_name_is_defined_twice_in_build_all",
    "outcome": "passed",
    "reason": ""
@@ -5508,27 +5518,17 @@
    "reason": ""
   },
   {
-   "test": "tests/test_digest.py::test_add_drop_rows_name_the_dropped_player",
+   "test": "tests/test_gametime.py::test_points_going_in_are_ordered",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_digest.py::test_a_player_sleeper_respelled_is_the_same_row",
+   "test": "tests/test_cache_completeness.py::test_committed_nflverse_cache_files_nonempty",
    "outcome": "passed",
    "reason": ""
   },
   {
-   "test": "tests/test_digest.py::test_digest_engine",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest.py::test_redated_rows_carry_their_snapshot_across",
-   "outcome": "passed",
-   "reason": ""
-  },
-  {
-   "test": "tests/test_digest.py::test_a_faller_on_an_event_board_was_passed_by_the_row_that_stood_still",
+   "test": "tests/test_combined_matchup.py::test_value_in_winner_row_and_winner_text_in_loser_row",
    "outcome": "passed",
    "reason": ""
   },
@@ -5538,7 +5538,12 @@
    "reason": ""
   },
   {
-   "test": "tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be",
+   "test": "tests/test_forecast.py::test_reads_are_pure",
+   "outcome": "passed",
+   "reason": ""
+  },
+  {
+   "test": "tests/test_forecast.py::test_the_build_does_not_import_the_forecast",
    "outcome": "passed",
    "reason": ""
   },
@@ -5548,7 +5553,7 @@
    "reason": ""
   },
   {
-   "test": "tests/test_forecast.py::test_reads_are_pure",
+   "test": "tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be",
    "outcome": "passed",
    "reason": ""
   },
