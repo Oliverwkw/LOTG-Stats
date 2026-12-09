@@ -47,10 +47,10 @@ projection [per user].
 Sources are fetched by the build and cached as slim per-season CSVs under
 `.cache/projections/` with `external`'s freshness rules: a completed season is
 fetched once, the current one again when its copy is over a week old, and a
-failed download keeps the copy on disk (never a 0). Sleeper's copy of a week
-is overlaid with the gameday sweeps' pre-kickoff captures
-(`lotg_support.projection_capture`): Sleeper keeps revising a projection after
-the game, and the league saw the pre-kickoff one [per user, 2026-12-09].
+failed download keeps the copy on disk (never a 0). Sleeper keeps revising a
+week's projection after the games, so a finished week carries Sleeper's
+retroactive value, not the pre-kickoff one. That is deliberate: it is what
+Sleeper itself grades over/underperformers on [per user, 2026-12-09].
 """
 from __future__ import annotations
 
@@ -138,12 +138,10 @@ def _write(df: pd.DataFrame, path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Sleeper
 # ---------------------------------------------------------------------------
-def fetch_sleeper_week(season: int, week: int, timeout: int = 60,
-                       keep_team: bool = False) -> pd.DataFrame:
+def fetch_sleeper_week(season: int, week: int, timeout: int = 60) -> pd.DataFrame:
     """One week of Sleeper projections, every skill position: player_id + the
     projected stats the league scores. A row with no projected points (adp only
-    — Tom Brady's 2021) is NOT kept: it is no projection, never a 0.
-    `keep_team` adds the player's NFL team (the pre-kickoff capture reads it)."""
+    — Tom Brady's 2021) is NOT kept: it is no projection, never a 0."""
     rows = []
     for pos in POSITIONS:
         for r in _get_json(SLEEPER_URL.format(season=season, week=week, pos=pos), timeout) or []:
@@ -154,8 +152,6 @@ def fetch_sleeper_week(season: int, week: int, timeout: int = 60,
                    and (k in SLEEPER_KEEP or k.startswith("bonus_"))}
             rec.update(season=int(season), week=int(week), sleeper_id=str(r.get("player_id")),
                        has_projection=True)
-            if keep_team:
-                rec["team"] = r.get("team")
             rows.append(rec)
     return pd.DataFrame(rows)
 
@@ -172,12 +168,7 @@ def load_sleeper(cfg: X.ExternalConfig, season: int, current_season: int,
         except Exception:
             if not (path.exists() and path.stat().st_size > 0):
                 return pd.DataFrame()
-    api = X.read_cached_csv(path, dtype={"sleeper_id": str}) if path.exists() else pd.DataFrame()
-    # Sleeper revises a week's projection after the games; the gameday sweeps
-    # froze the last pre-kickoff copy of each player-week, which wins where it
-    # exists (lotg_support.projection_capture) [per user, 2026-12-09].
-    from lotg_support import projection_capture as _cap
-    return _cap.apply(api, _cap.load(Path(__file__).resolve().parents[2]), int(season))
+    return X.read_cached_csv(path, dtype={"sleeper_id": str}) if path.exists() else pd.DataFrame()
 
 
 # ---------------------------------------------------------------------------
