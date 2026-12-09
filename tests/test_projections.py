@@ -124,6 +124,23 @@ def test_startsit_miss_uses_the_same_reference():
     assert m[P.startsit_col("Claude", True)].tolist() == [3.0, 3.0]
 
 
+def test_startsit_miss_is_na_for_a_zeroed_bench_player():
+    # Daniel Jones 2026 wk 13: benched, no snap -> projection zeroed after the games.
+    # "0 minus the worst starter" is no lineup call [per user, 2026-12-09].
+    pw = pd.DataFrame({"Player ID": ["s", "b", "s2"], "Year": 2026, "Week": 13,
+                       "Position": ["WR", "QB", "WR"],
+                       "Starter/Bench": ["Starter", "Bench", "Starter"],
+                       "Reference player ID": ["b", "s", "b"],
+                       "_proj_zeroed": [False, True, True],
+                       **{P.proj_col(x): [26.37, 0.0, 0.0] for x in P.NAMES}})
+    m = P.startsit_miss(pw, lambda y, p: 1.0)
+    for c in P.STARTSIT_COLUMNS:
+        assert np.isnan(m.loc[1, c]), c                  # the zeroed bench row: N/A
+    # a starter keeps his miss, zeroed or not: starting a man who did not play is a call
+    assert m.loc[0, P.startsit_col("Sleeper")] == -26.37
+    assert m.loc[2, P.startsit_col("Sleeper")] == 0.0
+
+
 # --------------------------------------------------------------------------- #
 def _data():
     pw = Q.load_sheet("player_week")

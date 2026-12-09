@@ -116,7 +116,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install minimal deps
-        run: pip install -c requirements.lock --no-cache-dir pyyaml requests
+        run: pip install -c requirements.lock --no-cache-dir pyyaml requests pandas
 
       - name: Sweep
         env:
@@ -127,13 +127,28 @@ jobs:
           if [ -n "${IN_WEEK:-}" ]; then CMD+=(--week "$IN_WEEK"); fi
           "${CMD[@]}"
 
+      - name: Capture pre-kickoff Sleeper projections
+        # Sleeper revises a week's projections after the games, and the Tuesday
+        # build used to publish those revisions as "Sleeper Projection". This
+        # freezes each player's last copy before his kickoff; the build prefers
+        # it (lotg_support.projection_capture). Never fails the sweep.
+        continue-on-error: true
+        env:
+          IN_WEEK: ${{ github.event.inputs.week }}
+        run: |
+          set -euo pipefail
+          CMD=(python scripts/capture_projections.py)
+          if [ -n "${IN_WEEK:-}" ]; then CMD+=(--week "$IN_WEEK"); fi
+          "${CMD[@]}"
+
       - name: Commit sweep
         run: |
           git config user.name "lotg-injury-bot"
           git config user.email "noreply@anthropic.com"
           git add data/injury_tracker.csv
+          if [ -f data/sleeper_projection_captures.csv ]; then git add data/sleeper_projection_captures.csv; fi
           if git diff --cached --quiet; then
-            echo "No game today, or no change to injury_tracker.csv"
+            echo "No game today, or no change to injury_tracker.csv / sleeper_projection_captures.csv"
             exit 0
           fi
           git commit -m "Gameday Sleeper injury sweep [skip ci]"

@@ -12732,6 +12732,7 @@ def build_all(repo_root: Path) -> None:
             fantasypros=_proj.load_fantasypros(ext), key="Player ID")
         _proj_res = _proj.project(_inp)
         pw["_claude_raw"] = _proj_res["_claude_raw"]
+        pw["_proj_zeroed"] = _proj_res["_zeroed"]   # start/sit: a zeroed bench row is N/A
         for _x in _proj.NAMES:
             pw[_proj.proj_col(_x)] = _proj_res[_proj.proj_col(_x)]
             pw[_proj.above_col(_x)] = (pd.to_numeric(pw["Points"], errors="coerce") - pw[_proj.proj_col(_x)]).round(2)

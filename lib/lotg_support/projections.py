@@ -47,7 +47,10 @@ projection [per user].
 Sources are fetched by the build and cached as slim per-season CSVs under
 `.cache/projections/` with `external`'s freshness rules: a completed season is
 fetched once, the current one again when its copy is over a week old, and a
-failed download keeps the copy on disk (never a 0).
+failed download keeps the copy on disk (never a 0). Sleeper's copy of a week
+is overlaid with the gameday sweeps' pre-kickoff captures
+(`lotg_support.projection_capture`): Sleeper keeps revising a projection after
+the game, and the league saw the pre-kickoff one [per user, 2026-12-09].
 """
 from __future__ import annotations
 
@@ -135,10 +138,12 @@ def _write(df: pd.DataFrame, path: Path) -> None:
 # ---------------------------------------------------------------------------
 # Sleeper
 # ---------------------------------------------------------------------------
-def fetch_sleeper_week(season: int, week: int, timeout: int = 60) -> pd.DataFrame:
+def fetch_sleeper_week(season: int, week: int, timeout: int = 60,
+                       keep_team: bool = False) -> pd.DataFrame:
     """One week of Sleeper projections, every skill position: player_id + the
     projected stats the league scores. A row with no projected points (adp only
-    — Tom Brady's 2021) is NOT kept: it is no projection, never a 0."""
+    — Tom Brady's 2021) is NOT kept: it is no projection, never a 0.
+    `keep_team` adds the player's NFL team (the pre-kickoff capture reads it)."""
     rows = []
     for pos in POSITIONS:
         for r in _get_json(SLEEPER_URL.format(season=season, week=week, pos=pos), timeout) or []:
@@ -149,6 +154,8 @@ def fetch_sleeper_week(season: int, week: int, timeout: int = 60) -> pd.DataFram
                    and (k in SLEEPER_KEEP or k.startswith("bonus_"))}
             rec.update(season=int(season), week=int(week), sleeper_id=str(r.get("player_id")),
                        has_projection=True)
+            if keep_team:
+                rec["team"] = r.get("team")
             rows.append(rec)
     return pd.DataFrame(rows)
 
@@ -165,7 +172,12 @@ def load_sleeper(cfg: X.ExternalConfig, season: int, current_season: int,
         except Exception:
             if not (path.exists() and path.stat().st_size > 0):
                 return pd.DataFrame()
-    return X.read_cached_csv(path, dtype={"sleeper_id": str}) if path.exists() else pd.DataFrame()
+    api = X.read_cached_csv(path, dtype={"sleeper_id": str}) if path.exists() else pd.DataFrame()
+    # Sleeper revises a week's projection after the games; the gameday sweeps
+    # froze the last pre-kickoff copy of each player-week, which wins where it
+    # exists (lotg_support.projection_capture) [per user, 2026-12-09].
+    from lotg_support import projection_capture as _cap
+    return _cap.apply(api, _cap.load(Path(__file__).resolve().parents[2]), int(season))
 
 
 # ---------------------------------------------------------------------------
@@ -737,6 +749,7 @@ def project(inp: Inputs) -> pd.DataFrame:
     res["_sleeper_fallback"] = src["sleeper"].isna() & ~zero
     res["_did_not_play"] = dnp & ~src["out"]
     res["_backup_qb_zeroed"] = bqb_zero
+    res["_zeroed"] = zero          # read by startsit_miss (as player_week "_proj_zeroed")
     return res
 
 
@@ -893,7 +906,17 @@ def startsit_miss(pw: pd.DataFrame, pos_factor: Callable[[int, str], float]) -> 
     (player_week "Reference player ID"): a starter's reference (the best
     startable bench player) minus him, a bench player minus his reference (the
     worst benchable starter). Positive = the lineup call went against the
-    projection. Adjusted twin: each side × its position factor for the season."""
+    projection. Adjusted twin: each side × its position factor for the season.
+
+    A BENCH player whose projection was zeroed (known out, did not play, an
+    unprojected backup QB — `project`'s `_zeroed`, carried on player_week as
+    `_proj_zeroed`) is N/A: the 0 is set after the games, so "0 minus the
+    worst starter" read as the best bench call ever. Daniel Jones 2026 week 13
+    (no snap; projection zeroed) went to lowest-ever Start/sit miss (Sleeper Projection)
+    at -26.37 against Jaxon Smith-Njigba [per user, 2026-12-09: "should be 0"].
+    Same rule as the build's `_startsit_reference_pid` for a bench player who
+    could not have played. A STARTER with a zeroed projection keeps his miss:
+    starting a man who did not play is still a call."""
     out = pd.DataFrame(np.nan, index=pw.index, columns=list(STARTSIT_COLUMNS))
     if "Reference player ID" not in pw.columns:
         return out
@@ -917,6 +940,9 @@ def startsit_miss(pw: pd.DataFrame, pos_factor: Callable[[int, str], float]) -> 
                             for y, r in zip(yr, ref)])
         a_me, a_ref = mine * fac_me, theirs * fac_ref
         out[startsit_col(x, True)] = np.round(np.where(started, a_ref - a_me, a_me - a_ref), 2)
+    if "_proj_zeroed" in pw.columns:
+        na = pw["_proj_zeroed"].fillna(False).astype(bool).to_numpy() & ~started
+        out.loc[na, list(STARTSIT_COLUMNS)] = np.nan
     return out
 
 
