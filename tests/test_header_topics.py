@@ -54,7 +54,8 @@ def test_unknown_names_take_their_blocks_topic():
 
 def test_topic_rules_the_grouping_leans_on():
     t = lotg._col_topic
-    assert {t(f"Start/sit miss ({x} Projection)") for x in ("Sleeper", "Claude", "Enhanced")} == {"Lineup"}
+    from lotg_support import projections as P
+    assert {t(c) for c in P.STARTSIT_COLUMNS + P.FIVE_GAME_STARTSIT_COLUMNS} == {"Lineup"}
     assert t("Reference player name") == "Lineup"
     assert {t(c) for c in ("Sleeper Projection", "Points above Claude Projection",
                            "Overachiever (Enhanced Projection) streak",

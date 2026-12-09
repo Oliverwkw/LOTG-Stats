@@ -59,7 +59,8 @@ bye. 8 teams: per-manager rows are ~92 weeks each — read the ±se.
   plehv79's gap is clearly beyond noise.
 - Weeks 1-3 the projection is no better than the managers (−0.2 ± 0.8); from
   week 4 on it is +1.7 ± 0.5. Playoffs +3.0 ± 2.0 (80 team-weeks).
-- Reference: the build's `Start/sit miss (Sleeper Projection)` is > 0 for some
+- Reference: the build's `Start/sit miss (Sleeper Projection)` (since 2026-12-09
+  `Difference in Sleeper Projection from best startable bench (if starter)` < 0) is > 0 for some
   starter in 62% of these team-weeks; the replay's projection lineup differs
   from the set one in 75% (mean 1.2 players) — the replay also counts
   re-shuffles the build's per-player reference misses, and holes Sleeper left

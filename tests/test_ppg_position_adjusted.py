@@ -67,7 +67,8 @@ _NEW = {
     # The lifetime "PPG as team starter" pair moved to player_additions as
     # "... (all stints)" (2026-10-13; tests/test_multi_stint_ppg.py).
     "player_week": ["PPG as team starter adjusted by position this season",
-                    "Start/sit miss (5-game avg)" + _A,
+                    "Difference in 5-game avg from best startable bench (if starter)" + _A,
+                    "Difference in 5-game avg from worst benchable starter (if bench)" + _A,
                     "Cuff adjusted difference" + _A],
 }
 
@@ -437,8 +438,13 @@ def test_player_week_twins():
     bad = base.notna() & ((adj - base * f).abs() > 0.006 + 0.005 * f)
     assert not bad.any(), f"PPG as team starter this season: {int(bad.sum())} twins are not base x factor"
     # The 5-game start/sit difference: same-position calls scale by the factor.
-    d, da = (_num(pw["Start/sit miss (5-game avg)"]),
-             _num(pw["Start/sit miss (5-game avg)" + _A]))
+    # One series per twin, in the Cuff adjusted difference's sign (the reference
+    # minus him on a starter row; split and re-signed 2026-12-09 [per user]).
+    _st, _be = ("Difference in 5-game avg from best startable bench (if starter)",
+                "Difference in 5-game avg from worst benchable starter (if bench)")
+    d = _num(pw[_be]).fillna(-_num(pw[_st]))
+    da = _num(pw[_be + _A]).fillna(-_num(pw[_st + _A]))
+    assert not (_num(pw[_st]).notna() & _num(pw[_be]).notna()).any(), "a row in both start/sit columns"
     c, ca = _num(pw["Cuff adjusted difference"]), _num(pw["Cuff adjusted difference" + _A])
     assert (d.isna() == da.isna()).all() and (c.isna() == ca.isna()).all(), "5-game twins blank where base is not"
     pos_by_name = w.groupby("Player")["Position"].first()

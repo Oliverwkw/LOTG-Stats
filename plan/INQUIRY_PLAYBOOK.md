@@ -479,8 +479,8 @@ whether one-year deals count — is a parameter, and
 `plan/notes/CONTRACT_VALUE_BY_POSITION.md` runs the sensitivity table.
 
 **Boldness — a start/sit call judged on what was knowable.** The same
-comparison as `player_week`'s "Difference in averages of best/worst startables
-over previous 5 games" — each starter against the best startable bench player
+comparison as `player_week`'s "Difference in 5-game avg from best startable
+bench (if starter)" — each starter against the best startable bench player
 — built out to measure boldness instead of hindsight: that column picks its
 reference by what he ACTUALLY scored that week (and does not enforce that he
 could legally have started); `lotg_support.boldness` picks the bench player

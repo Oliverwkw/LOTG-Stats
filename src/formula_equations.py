@@ -905,8 +905,8 @@ EQUATIONS = {
         'if ¬st(p,t,w): pts(p,w) − min{pts(s,w) : s ∈ S(t,w), p eligible for slot(s)} (empty slot = 0)',
     ('Reference player name', 'player_week'):
         "the argmax b (starter row) / argmin s (bench row) of the two equations above; 'Empty slot' if S(t,w) has a '0'",
-    ('Start/sit miss (5-game avg)', 'player_week'):
-        "avg5(p) − avg5(ref),  avg5(q) = mean of npts(q,·,·) over q's last 5 regular-season NFL games before week w (stat line or snap; snap-only = 0); ref = the best startable bench / worst benchable starter; N/A on a bench row with ⟨Bye?⟩ ∨ ⟨Injury?⟩ ∨ ⟨Suspension?⟩",
+    ('Difference in 5-game avg from best startable bench (if starter) / worst benchable starter (if bench)', 'player_week'):
+        "avg5(p) − avg5(ref), (if starter) on st(p,t,w) rows, (if bench) on ¬st rows;  avg5(q) = mean of npts(q,·,·) over q's last 5 regular-season NFL games before week w (stat line or snap; snap-only = 0); ref = ⟨Reference player ID⟩(p,w); N/A on a ¬st row with ⟨Bye?⟩ ∨ ⟨Injury?⟩ ∨ ⟨Suspension?⟩",
     ('Cuff adjusted difference', 'player_week'):
         '(pts(p,w) − pts(ref,w)) · (½ if ⟨Activated Cuff?⟩(p,w) else 1)',
     ('- Activated Cuff? (Did he start while a teammate he is the handcuff for was injured?)', 'player_week'):
@@ -1087,8 +1087,8 @@ EQUATIONS = {
         "run length of consecutive award weeks, all-time, terminal-encoded; player runs skip ¬H weeks",
     ('Times as / Times Overachiever / Underachiever (X Projection)', 'player_year / player_all_time / team_year / team_all_time'):
         "Σ_w award(·,w)",
-    ('Start/sit miss (X Projection)', 'player_week'):
-        "starter: XP(ref,w) − XP(p,w); bench: XP(p,w) − XP(ref,w), ref = Reference player ID; adjusted: each side × F(y, pos(·))",
+    ('Difference in X Projection from best startable bench (if starter) / worst benchable starter (if bench)', 'player_week'):
+        "XP(p,w) − XP(ref,w), ref = Reference player ID; (if starter) on st(p,t,w) rows, (if bench) on ¬st rows, N/A on a ¬st row whose XP was zeroed (OUT / did not play / unprojected backup QB); adjusted: each side × F(y, pos(·))",
     ('Difference in X Projection from opponent', 'team_week'):
         "XP(t,w) − XP(o(t,w),w)",
     ('Combined X Projection and Combined Points above it', 'team_week'):
@@ -1653,8 +1653,10 @@ EQUATIONS = {
         "Σ_{w ∈ U : st} pts(p,w)·F(y_w,pos p) / Σ_{w ∈ U} st,  U = every week p was on t, all stints (on t's latest stint row)",
     ('PPG as team starter adjusted by position this season', 'player_week'):
         'Σ_{w ∈ U ∩ y : st} pts(p,w)·F(y,pos p) / Σ_{w ∈ U ∩ y} st',
-    ('Start/sit miss (5-game avg) adjusted by position', 'player_week'):
-        'avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)',
+    ('Difference in 5-game avg from best startable bench (if starter) adjusted by position', 'player_week'):
+        'if st(p,t,w): avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)',
+    ('Difference in 5-game avg from worst benchable starter (if bench) adjusted by position', 'player_week'):
+        'if ¬st(p,t,w): avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)',
     ('Cuff adjusted difference adjusted by position', 'player_week'):
         '(avg5(p)·F(y,pos p) − avg5(ref)·F(y,pos ref)) · (½ if ⟨Activated Cuff?⟩ else 1)',
     ('Average PPG on team adjusted by position', 'add_drops'):

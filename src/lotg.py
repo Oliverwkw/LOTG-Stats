@@ -1336,7 +1336,7 @@ def _col_topic(col: str, default: Optional[str] = "Identity") -> Optional[str]:
         return "Value"
     if any(k in n for k in ("injur", "suspensi", "bye", "hardship", "luck", "weeks missed", "weeks of ")):
         return "Hardship & Luck"
-    if any(k in n for k in ("startable bench", "benchable starter", "startables", "start/sit miss (5-game avg)",
+    if any(k in n for k in ("startable bench", "benchable starter", "startables",
                             "cuff adjusted",
                             "% of points", "ppg", "par", "volatility", "scoring floor", "scoring ceiling",
                             "boom", "bust", "addition value", "points added", "net points", "points lost",
@@ -2303,7 +2303,8 @@ def _preserve_na(col: str) -> bool:
     # Start/sit difference on 5-game averages: N/A until both players have five
     # played games behind them. Filled, the 3,455 rows with no window read 0.00 —
     # "the call was a wash" — every player's week 1 among them.
-    if col_l in {"start/sit miss (5-game avg)",
+    if col_l in {"difference in 5-game avg from best startable bench (if starter)",
+                 "difference in 5-game avg from worst benchable starter (if bench)",
                  "cuff adjusted difference"}:
         return True
     # UPST: N/A before week 4, when there is no pregame average to call an
@@ -3056,7 +3057,7 @@ def _previous_nfl_avgs(pw: pd.DataFrame, games_by_sid: Dict[str, Dict[Tuple[int,
 
     Read off player_week it only ever saw ROSTERED weeks, and reset each season,
     so week 2 of 2026 compared one-game "averages" and filled the all-time
-    bottom 5 of Start/sit miss (5-game avg). Fewer than `window` games
+    bottom 5 of Start/sit miss (5-game avg) (now split by side). Fewer than `window` games
     behind him is None, except on a ROOKIE's row (`rookie_mask`), which averages
     the games he has. `pw` needs Player ID, Year, Week.
 
@@ -7629,7 +7630,6 @@ def build_all(repo_root: Path) -> None:
                             # Internal (dropped by _ensure_plan_columns): the
                             # reference's id, so the window below joins on it.
                             "Reference player ID": ref_pid,
-                            "Start/sit miss (5-game avg)": None,
                             "Cuff adjusted difference": None,
                             "Rookie?": 1 if rookie else 0,
                             "Age": age,
@@ -16081,9 +16081,20 @@ def build_all(repo_root: Path) -> None:
                 diffs_adj.append(round(float(diff_adj),2))
                 cuff_adj_adj.append(round(float(diff_adj) * (0.5 if cuff else 1.0), 2))
             pw = pw.copy()  # defragment first (pandas PerformanceWarning); same data
-            pw["Start/sit miss (5-game avg)"] = diffs
+            # Split by side and signed HIM minus the reference, like the
+            # actual-points "Difference from best startable bench (if starter)" /
+            # "... worst benchable starter (if bench)" pair it is read beside
+            # [per user, 2026-12-09; was "Start/sit miss (5-game avg)", the
+            # reference minus him on a starter row]. `diffs` keeps the old sign:
+            # the Cuff adjusted columns are unchanged.
+            from lotg_support import projections as _proj
+            _st = (pw["Starter/Bench"] == "Starter").to_numpy()
+            for _adj, _d in ((False, diffs), (True, diffs_adj)):
+                _mine = np.array([np.nan if v is None else (-v if s_ else v)
+                                  for v, s_ in zip(_d, _st)], dtype=float)
+                pw[_proj.startsit_name("5-game avg", "starter", _adj)] = np.where(_st, _mine, np.nan)
+                pw[_proj.startsit_name("5-game avg", "bench", _adj)] = np.where(_st, np.nan, _mine)
             pw["Cuff adjusted difference"] = cuff_adj
-            pw["Start/sit miss (5-game avg) adjusted by position"] = diffs_adj
             pw["Cuff adjusted difference adjusted by position"] = cuff_adj_adj
         except Exception as e:
             _log_exc(debug, "player_week_rolling_diffs", e)
