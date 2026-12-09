@@ -609,10 +609,6 @@ EQUATIONS = {
         "slot(ko(nfl(p,y,w),y,w)) by ET weekday and hour, relative to the week's Sunday: before Sunday → weekday; Sunday <13 morning, <16 early, <19 late, else SNF; after Sunday → MNF (Monday) / weekday; no game → Bye; nfl = 'NFL' → N/A",
     ('Activated Cuff?', 'player_week'):
         'st(p,t,w) ∧ ∃ q ∈ R(t,w_kick): nfl(q)=nfl(p), pos(q)=pos(p), TEST(q,p,w) ∧ INJ(q,w)',
-    ('Difference from best startable bench', 'player_week'):
-        'pts(p,w) − max{ pts(b,w) : b ∈ R(t,w)∖S(t,w) }  (any position; slot eligibility not checked)',
-    ('Difference from worst benchable starter', 'player_week'):
-        'pts(p,w) − min{ pts(s,w) : s ∈ S(t,w) }  (empty slot = 0; any slot, eligibility not checked)',
     ('Tanking', 'team_week / team_year / team_all_time'):
         "(1/6)(1 − (P̄F_t − ⅔L̄)/(L̄/3)) + (1/6)(1 − (M̄ax_t − L̄)/(L̄max − L̄)) + (1/6)(1 − (Āge_t − 21)/(L̄age − 21)) + (1/6)·Σ_{pk : by(pk) = t, draft of y} 1/(pick_no(pk) + 1) + (1/9)·Σ_{picks held, seasons y+1 … y+5} ω(round); P̄F_t, M̄ax_t, Āge_t = t's season-to-date means of PF, MaxPF and team age incl. picks, L̄ = league means; team_year = the final week's value, team_all_time = mean of seasons",
     ("Luck (team_all_time: 'Avg yearly luck')", 'team_week / team_year (Luck); team_all_time (Avg yearly luck)'):
