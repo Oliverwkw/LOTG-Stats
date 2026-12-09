@@ -32,10 +32,11 @@ _spec.loader.exec_module(lotg)
 _EXPORTS = _ROOT / "exports"
 _FLAGS = ("Bye?", "Injury?", "Suspension?")
 _COLS = ("Reference player name", "Difference from worst benchable starter (if bench)",
-         "Start/sit miss (5-game avg)", "Start/sit miss (5-game avg) adjusted by position",
+         "Difference in 5-game avg from worst benchable starter (if bench)",
          "Cuff adjusted difference", "Cuff adjusted difference adjusted by position",
-         "Start/sit miss (Sleeper Projection)", "Start/sit miss (Claude Projection)",
-         "Start/sit miss (Enhanced Projection)")
+         "Difference in Sleeper Projection from worst benchable starter (if bench)",
+         "Difference in Claude Projection from worst benchable starter (if bench)",
+         "Difference in Enhanced Projection from worst benchable starter (if bench)")
 
 
 def _ok(name, cond, detail=""):

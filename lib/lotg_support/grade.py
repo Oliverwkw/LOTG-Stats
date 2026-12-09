@@ -366,22 +366,26 @@ def replay_startsit(years: Optional[Sequence[int]] = None,
 
 def reference_startsit(df: pd.DataFrame) -> str:
     """The build's own start/sit columns next to the replay, as a cross-check:
-    the share of team-weeks with a starter the build's `Start/sit miss (Sleeper
-    Projection)` calls against the projection (> 0), and the replay's share of
+    the share of team-weeks with a starter the build's `Difference in Sleeper
+    Projection from best startable bench (if starter)` calls against the
+    projection (< 0: a bench option projected higher; the column was `Start/sit
+    miss (Sleeper Projection)`, sign flipped, before 2026-12-09), and the replay's share of
     team-weeks where the projection lineup differs from the set one. They
     measure the same thing two ways (the build's projection column is zeroed
     for players who did not play, and fills Sleeper's holes)."""
     from . import fast
-    col = "Start/sit miss (Sleeper Projection)"
+    col = "Difference in Sleeper Projection from best startable bench (if starter)"
+    old = "Start/sit miss (Sleeper Projection)"      # exports built before the split
     pw = fast.typed_sheet("player_week")
-    if col not in pw.columns:
+    if col not in pw.columns and old not in pw.columns:
         return ""
     pw = pw[(pw["Starter/Bench"] == "Starter") & pw["Year"].isin(df["Year"].unique())]
-    miss = pd.to_numeric(pw[col], errors="coerce")
+    miss = (-pd.to_numeric(pw[col], errors="coerce") if col in pw.columns
+            else pd.to_numeric(pw[old], errors="coerce"))
     tw_any = (miss > 0.005).groupby([pw["Team"], pw["Year"], pw["Week"]]).any()
     keys = pd.MultiIndex.from_frame(df[["Team", "Year", "Week"]])
     built = tw_any.reindex(keys).dropna()
-    return (f"build's Start/sit miss (Sleeper Projection) > 0 for some starter in {100 * built.mean():.0f}% of "
+    return (f"build's Sleeper-projection start/sit difference < 0 for some starter in {100 * built.mean():.0f}% of "
             f"{len(built)} team-weeks; the replay's projection lineup differs from the set one in "
             f"{100 * (df['proj_changes'] > 0).mean():.0f}% (mean {df['proj_changes'].mean():.1f} players)")
 

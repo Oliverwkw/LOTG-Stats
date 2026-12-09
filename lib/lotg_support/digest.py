@@ -351,11 +351,8 @@ _PHRASING = {
         "position-adjusted avg net points per week",
     ("trades", "Asset difference in average age"): "Age change (received − sent assets)",
     ("add_drops", "Difference of averages"): "PPG difference (added − dropped player)",
-    # [per user, 2026-10-07: "rename this so it's clearer what it is in the digest"]
-    ("player_week", "Start/sit miss (5-game avg)"):
-        "Start/sit miss by previous 5-game averages",
-    ("player_week", "Start/sit miss (5-game avg) adjusted by position"):
-        "position-adjusted start/sit miss by previous 5-game averages",
+    # The 5-game start/sit columns carry their own clear names since 2026-12-09
+    # ("Difference in 5-game avg from …", split by side) [per user].
     ("add_drops", "Difference of averages adjusted by position"):
         "position-adjusted PPG difference (added − dropped player)",
     ("add_drops", "Points Added"): "Points added by the added player's starts",
@@ -4938,16 +4935,17 @@ _COUNT_RENAME_SHEETS = frozenset(("team_week", "team_year", "team_all_time",
                                   "league_week", "league_year", "league_all_time"))
 
 
-# Other renamed columns, by (sheet, old name) [per user, 2026-10-12: the 5-game
-# start/sit column took its projection siblings' "Start/sit miss" name]. Only
-# event boards carry them; migrated on read like the count columns above.
-_LEGACY_SHEET_COLUMNS = {
-    ("player_week", "Difference in averages of best/worst startables over previous 5 games"):
-        "Start/sit miss (5-game avg)",
-    ("player_week", "Difference in averages of best/worst startables over previous 5 games "
-                    "adjusted by position"):
-        "Start/sit miss (5-game avg) adjusted by position",
-}
+# Other renamed columns, by (sheet, old name). Only event boards carry them;
+# migrated on read like the count columns above. Empty since 2026-12-09: the
+# 5-game start/sit column renamed 2026-10-12 ("Difference in averages of
+# best/worst startables over previous 5 games" -> "Start/sit miss (5-game avg)")
+# and its projection siblings were each SPLIT into a starter and a bench column
+# with the starter rows' sign flipped ("Difference in 5-game avg / X Projection
+# from best startable bench (if starter)" / "… worst benchable starter (if
+# bench)") [per user]. One board cannot become two, so the old boards are left
+# behind and the new columns start with no history: their first digest
+# re-baselines in silence, as a new column's does.
+_LEGACY_SHEET_COLUMNS: Dict[Tuple[str, str], str] = {}
 
 
 def migrate_count_column(column: str) -> str:

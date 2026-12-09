@@ -114,14 +114,39 @@ def test_upset_and_opponent_gap():
     assert g["UPST"].tolist() == [1.0, 0.0, 0.0, 0.0]
 
 
-def test_startsit_miss_uses_the_same_reference():
+def test_startsit_difference_uses_the_same_reference():
     pw = pd.DataFrame({"Player ID": ["s", "b"], "Year": 2025, "Week": 3, "Position": ["WR", "WR"],
                        "Starter/Bench": ["Starter", "Bench"], "Reference player ID": ["b", "s"],
                        **{P.proj_col(x): [12.0, 15.0] for x in P.NAMES}})
-    m = P.startsit_miss(pw, lambda y, p: 1.0)
-    # the starter's best bench option was projected 3 more; the bench player 3 more than his starter
-    assert m[P.startsit_col("Enhanced")].tolist() == [3.0, 3.0]
-    assert m[P.startsit_col("Claude", True)].tolist() == [3.0, 3.0]
+    m = P.startsit_miss(pw)
+    # him minus his reference, like the actual-points pair: the starter was projected
+    # 3 under his best bench option, the bench player 3 over the worst starter
+    st, be = P.startsit_col("Enhanced", "starter"), P.startsit_col("Enhanced", "bench")
+    assert m.loc[0, st] == -3.0 and np.isnan(m.loc[0, be])
+    assert m.loc[1, be] == 3.0 and np.isnan(m.loc[1, st])
+    assert P.startsit_col("Sleeper", "bench") == \
+        "Difference in Sleeper Projection from worst benchable starter (if bench)"
+    assert P.startsit_name("5-game avg", "starter") == \
+        "Difference in 5-game avg from best startable bench (if starter)"
+    # no position-adjusted twins [per user, 2026-12-09]
+    assert len(P.STARTSIT_COLUMNS) == 6 and len(P.FIVE_GAME_STARTSIT_COLUMNS) == 2
+
+
+def test_startsit_difference_is_na_for_a_zeroed_bench_player():
+    # Daniel Jones 2026 wk 13: benched, no snap -> projection zeroed after the games.
+    # "0 minus the worst starter" is no lineup call [per user, 2026-12-09].
+    pw = pd.DataFrame({"Player ID": ["s", "b", "s2"], "Year": 2026, "Week": 13,
+                       "Position": ["WR", "QB", "WR"],
+                       "Starter/Bench": ["Starter", "Bench", "Starter"],
+                       "Reference player ID": ["b", "s", "b"],
+                       "_proj_zeroed": [False, True, True],
+                       **{P.proj_col(x): [26.37, 0.0, 0.0] for x in P.NAMES}})
+    m = P.startsit_miss(pw)
+    for c in P.STARTSIT_COLUMNS:
+        assert np.isnan(m.loc[1, c]), c                  # the zeroed bench row: N/A
+    # a starter keeps his, zeroed or not: starting a man who did not play is a call
+    assert m.loc[0, P.startsit_col("Sleeper", "starter")] == 26.37
+    assert m.loc[2, P.startsit_col("Sleeper", "starter")] == 0.0
 
 
 # --------------------------------------------------------------------------- #

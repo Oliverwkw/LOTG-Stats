@@ -5,7 +5,7 @@
   went straight to the top of the all-time board. It is now blank before week
   `_PREGAME_MIN_WEEK` (4). (UPST, once built on it and N/A there too, runs on
   the Enhanced projection since 2026-10-07 and is called from week 1.)
-* player_week "Start/sit miss (5-game avg)" (then "Difference in averages of
+* player_week "Difference in 5-game avg from …" (then "Start/sit miss (5-game avg)", before that "Difference in averages of
   best/worst startables over previous 5 games") reset its window every season, so week 2 averaged one game: Kaleb
   Johnson, Kyle Pitts, Jaylen Waddle, Ja'Kobi Lane and Jake Ferguson filled the
   all-time bottom 5 in one week. The window is now the player's last 5
@@ -32,7 +32,9 @@ sys.modules["lotg"] = lotg          # dataclasses resolve types via sys.modules
 _spec.loader.exec_module(lotg)
 
 _EXPORTS = _ROOT / "exports"
-_STARTABLES = "Start/sit miss (5-game avg)"
+# Split by side 2026-12-09 [per user]; was one "Start/sit miss (5-game avg)".
+_STARTABLES = ("Difference in 5-game avg from best startable bench (if starter)",
+               "Difference in 5-game avg from worst benchable starter (if bench)")
 _PREGAME = "Difference in pregame avg max PF from opponent"
 
 
@@ -134,7 +136,8 @@ def check_exports_hold_both_windows():
               pd.to_numeric(tw.loc[~early, _PREGAME], errors="coerce").notna().any())
 
     pw = _completed(pd.read_csv(pw_p, low_memory=False))
-    val = pd.to_numeric(pw[_STARTABLES], errors="coerce")
+    val = pd.to_numeric(pw[_STARTABLES[1]], errors="coerce").fillna(
+        pd.to_numeric(pw[_STARTABLES[0]], errors="coerce"))
     no_ref = pw["Reference player name"].isna() | (pw["Reference player name"].astype(str).str.strip() == "")
     ok &= _ok("a row with no reference player has no startables value (N/A, not a filled 0)",
               not (no_ref & val.notna()).any(), f"{int((no_ref & val.notna()).sum())} rows")
