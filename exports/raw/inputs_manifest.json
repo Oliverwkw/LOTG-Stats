@@ -1,7 +1,7 @@
 {
  "version": 1,
- "written_at": "2026-12-08T20:21:21+00:00",
- "commit": "68987283c32eef6689cf3f0f0a22611b42653fab",
+ "written_at": "2026-12-09T22:09:05+00:00",
+ "commit": "a5f58b5b90f0888e10a6d4ca1547c59f94c2cc4e",
  "python": "3.11.18",
  "packages": {
   "absl-py": "2.5.1",
@@ -44,7 +44,7 @@
   "ffopportunity_ep_weekly_2024.csv.gz": "2026-11-02T20:34:51.491127+00:00",
   "ffopportunity_ep_weekly_2025.csv": "2026-12-02T12:07:25.167109+00:00",
   "ffopportunity_ep_weekly_2025.csv.gz": "2026-11-02T20:34:53.740052+00:00",
-  "ffopportunity_ep_weekly_2026.csv": "2026-12-08T20:19:33.286058+00:00",
+  "ffopportunity_ep_weekly_2026.csv": "2026-12-09T22:07:11.165459+00:00",
   "ffopportunity_ep_weekly_2026.csv.gz": "2026-11-03T21:54:12.866642+00:00",
   "nfldata_games.csv": "2026-12-08T20:13:18.444665+00:00",
   "nflverse_injuries_2020.csv": "2026-12-08T20:13:25.864379+00:00",
@@ -53,7 +53,7 @@
   "nflverse_injuries_2023.csv": "2026-12-08T20:13:09.401918+00:00",
   "nflverse_injuries_2024.csv": "2026-12-08T20:13:09.624791+00:00",
   "nflverse_injuries_2025.csv": "2026-12-08T20:13:09.864153+00:00",
-  "nflverse_injuries_2026.csv": "2026-12-08T20:13:59.941637+00:00",
+  "nflverse_injuries_2026.csv": "2026-12-09T22:01:54.749757+00:00",
   "nflverse_player_ids.csv": "2026-12-08T20:13:18.154783+00:00",
   "nflverse_red_zone_2020.csv": "2026-12-02T12:07:18.294015+00:00",
   "nflverse_red_zone_2021.csv": "2026-12-02T12:07:19.736045+00:00",
@@ -61,7 +61,7 @@
   "nflverse_red_zone_2023.csv": "2026-12-02T12:07:22.776640+00:00",
   "nflverse_red_zone_2024.csv": "2026-12-02T12:07:24.163163+00:00",
   "nflverse_red_zone_2025.csv": "2026-12-02T12:07:25.699678+00:00",
-  "nflverse_red_zone_2026.csv": "2026-12-08T20:19:33.655745+00:00",
+  "nflverse_red_zone_2026.csv": "2026-12-09T22:07:11.474902+00:00",
   "nflverse_snap_counts_2018.csv": "2026-12-08T20:15:00.988368+00:00",
   "nflverse_snap_counts_2019.csv": "2026-12-08T20:15:02.088626+00:00",
   "nflverse_snap_counts_2020.csv": "2026-12-08T20:13:25.517133+00:00",
@@ -70,7 +70,7 @@
   "nflverse_snap_counts_2023.csv": "2026-12-08T20:13:42.986864+00:00",
   "nflverse_snap_counts_2024.csv": "2026-12-08T20:13:48.648608+00:00",
   "nflverse_snap_counts_2025.csv": "2026-12-08T20:13:54.615310+00:00",
-  "nflverse_snap_counts_2026.csv": "2026-12-08T20:19:32.796266+00:00",
+  "nflverse_snap_counts_2026.csv": "2026-12-09T22:07:10.598754+00:00",
   "nflverse_stats_player_week_2010.csv": "2026-11-18T00:20:37.826330+00:00",
   "nflverse_stats_player_week_2011.csv": "2026-11-18T00:20:17.988131+00:00",
   "nflverse_stats_player_week_2012.csv": "2026-11-18T00:20:18.497015+00:00",
@@ -87,7 +87,7 @@
   "nflverse_stats_player_week_2023.csv": "2026-12-08T20:13:39.919640+00:00",
   "nflverse_stats_player_week_2024.csv": "2026-12-08T20:13:45.553554+00:00",
   "nflverse_stats_player_week_2025.csv": "2026-12-08T20:13:51.548123+00:00",
-  "nflverse_stats_player_week_2026.csv": "2026-12-08T20:19:32.492166+00:00",
+  "nflverse_stats_player_week_2026.csv": "2026-12-09T22:07:10.252810+00:00",
   "nflverse_weekly_rosters_2018.csv": "2026-12-08T20:15:01.335891+00:00",
   "nflverse_weekly_rosters_2019.csv": "2026-12-08T20:15:02.599139+00:00",
   "nflverse_weekly_rosters_2020.csv": "2026-12-08T20:13:23.933322+00:00",
@@ -96,11 +96,11 @@
   "nflverse_weekly_rosters_2023.csv": "2026-12-08T20:13:41.335125+00:00",
   "nflverse_weekly_rosters_2024.csv": "2026-12-08T20:13:46.998335+00:00",
   "nflverse_weekly_rosters_2025.csv": "2026-12-08T20:13:52.979645+00:00",
-  "nflverse_weekly_rosters_2026.csv": "2026-12-08T20:19:32.961449+00:00"
+  "nflverse_weekly_rosters_2026.csv": "2026-12-09T22:07:10.783790+00:00"
  },
  "files": {
   ".cache/_fetch_log.json": {
-   "sha256": "8582c5b42fcd1cdc6c1b067176ca5454cc5c593eefd83d3f981a9b9c43fbf076",
+   "sha256": "70f358063c6c5186c6207fb398268a527bcc1886673869bc52f4034a1aa79a1a",
    "bytes": 4753
   },
   ".cache/dynastyprocess_playerids.csv": {
@@ -164,8 +164,8 @@
    "bytes": 696006
   },
   ".cache/nflverse_injuries_2026.csv": {
-   "sha256": "68f3db338d50ca754c9b0e0634dba04c1d15c97e4581ec71e13798ff8c9490a1",
-   "bytes": 479063
+   "sha256": "9a5a69143b9cb2099714a8437670ce006854b91a1c688df0fc363745ee3aaa80",
+   "bytes": 481245
   },
   ".cache/nflverse_player_ids.csv": {
    "sha256": "7ecdc370372e316b53a177fcff303c0da78a9823c3654698e2edcbd94beb1563",
@@ -304,8 +304,8 @@
    "bytes": 15385661
   },
   ".cache/nflverse_weekly_rosters_2026.csv": {
-   "sha256": "2af11106aee17c0277c74bef6788d1d7449a378ea9e5b8e77e877cb526ac0010",
-   "bytes": 10345322
+   "sha256": "1aa7ebfa47829497ef12bb79401dec878e4315b01a10c568db4da128ad5a291f",
+   "bytes": 11140235
   },
   ".cache/projections/_fetch_log.json": {
    "sha256": "f7bd1598a98264929cb39e09b75515ac9b769f5c94893ff31e04cf21d813e7b4",
@@ -376,15 +376,15 @@
    "files": 276
   },
   "data/ktc_cache/directory.json": {
-   "sha256": "2dc8ec5780be9f54252316c2b0eda913c7beeee7e052f34f850899517d15ae00",
-   "bytes": 1011551
+   "sha256": "1ed8dbb62f42c6ee6d2c03d871e8a3559ed3cd17dff77974ab311ec66c6ec8a0",
+   "bytes": 1011707
   },
   "data/ktc_cache/players/": {
-   "sha256": "9cc8d7202404227034af7085b00fee0deae95959464e61709a3e02d08eca382d",
-   "files": 885
+   "sha256": "89f3f094d3f5f3227770bc6500692a606d48e50d08addce662a638cb2cb86253",
+   "files": 886
   },
   "exports/snapshot/_snapshot_meta.json": {
-   "sha256": "8f6cc0e8b84b5b92d2db546f071ba9a372081e9faf307b3d6e263889f03f4817",
+   "sha256": "91cab858f6eec3546472e6e6aa9642c884f995f9e4fa5fc87199984ed11fed94",
    "bytes": 160
   },
   "exports/snapshot/dynastyprocess_playerids.csv": {
@@ -392,8 +392,8 @@
    "bytes": 2689220
   },
   "exports/snapshot/league_chain.json": {
-   "sha256": "5836ffc21f08c8c88548ecfb28dba030702df244aa732b0d13e90127a427884b",
-   "bytes": 24053
+   "sha256": "e75fca2876ef550fee4102d2608f340e5c74428fa9d926080a2ec5ef832f1788",
+   "bytes": 24054
   },
   "exports/snapshot/season_2021/league.json": {
    "sha256": "600e0abd7706a140948deef3be1f31332053c995cbcb62abeeb9575846da1e5a",
@@ -1560,16 +1560,16 @@
    "bytes": 1400
   },
   "exports/snapshot/season_2026/league.json": {
-   "sha256": "c61e7a831e2fce9dcecd29d141550fb0b3e7b071a6eb59ddb637fb4ae9d4a143",
-   "bytes": 3643
+   "sha256": "e01c834a9b88aab845de58cc96d7304667cf6851461c8f683b5e5eb0e8e404bb",
+   "bytes": 3644
   },
   "exports/snapshot/season_2026/nflverse_injuries.csv": {
-   "sha256": "b29d3221a3d268dc8fce50e5a126a8eb2a9e02bfb4b8d7f470f56fb341b06b47",
-   "bytes": 473682
+   "sha256": "68f3db338d50ca754c9b0e0634dba04c1d15c97e4581ec71e13798ff8c9490a1",
+   "bytes": 479063
   },
   "exports/snapshot/season_2026/rosters.json": {
-   "sha256": "95b2a033f91137f7144f308830f3b1248e2f3a6e7e0d8c9df3e303429ec1bc88",
-   "bytes": 38628
+   "sha256": "88912c2125bf0c19ca3b00b43deb1b020f8643c6a6e978864fc75130eacb09b8",
+   "bytes": 38702
   },
   "exports/snapshot/season_2026/traded_picks.json": {
    "sha256": "75fe999eeade2a3d38024ee97b147361e40335fac5672e8bb57d5f67a7ca7174",
@@ -1732,24 +1732,24 @@
    "bytes": 2
   },
   "exports/snapshot/season_2026/weeks/week_13/transactions.json": {
-   "sha256": "f0f16535de3954495481a60068980abe98ae1ad3a6d96227524d190cf6480125",
-   "bytes": 5078
+   "sha256": "b7f66686e91de7f6fd7c08b21920ff6ed3b2fc810a39e95817a3bf2a0baa9de5",
+   "bytes": 6192
   },
   "exports/snapshot/season_2026/weeks/week_14/matchups.json": {
-   "sha256": "7b6c19ff5614917c95039aac36d53a25907e43de4b877df9828c167258a50f0a",
-   "bytes": 12174
+   "sha256": "c5ff648b70fd54d4c339b8453327027a843e208b2306d272e2d05ddf96d94b85",
+   "bytes": 12245
   },
   "exports/snapshot/season_2026/weeks/week_14/stats_nfl.json": {
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
    "bytes": 2
   },
   "exports/snapshot/season_2026/weeks/week_14/transactions.json": {
-   "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-   "bytes": 2
+   "sha256": "4f3c39554487dbae04928dea4007750e49c4368c1bde4d38dbaf3dd29ae2dbe5",
+   "bytes": 3348
   },
   "exports/snapshot/season_2026/weeks/week_15/matchups.json": {
-   "sha256": "bae8d2322dbd6f4ad536df04b26b0dbf12bda61e7c3b673c3d1eefc1fb053aef",
-   "bytes": 12174
+   "sha256": "afb4c4c5a34ad41df58c85917b905cc6f785dac94d142c90ec2737e6e0f4194e",
+   "bytes": 12246
   },
   "exports/snapshot/season_2026/weeks/week_15/stats_nfl.json": {
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -1760,8 +1760,8 @@
    "bytes": 2
   },
   "exports/snapshot/season_2026/weeks/week_16/matchups.json": {
-   "sha256": "ef3b1895fddef3e8ca09d30fb448468bb7c32bbec3702611142811ca0242841b",
-   "bytes": 12175
+   "sha256": "d28730a321a60a11641f7fb48e6353b179add81ece23b32f9d46441cc99ada80",
+   "bytes": 12246
   },
   "exports/snapshot/season_2026/weeks/week_16/stats_nfl.json": {
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -1772,8 +1772,8 @@
    "bytes": 2
   },
   "exports/snapshot/season_2026/weeks/week_17/matchups.json": {
-   "sha256": "02e375fedf473a01cc21f4379dcc001c3731d313067ddd4dff50a266646974c9",
-   "bytes": 12175
+   "sha256": "85db6edc68acf95e1feab364c1108c545f162df78e649adc3f0c7ecd69a5f09f",
+   "bytes": 12246
   },
   "exports/snapshot/season_2026/weeks/week_17/stats_nfl.json": {
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -1784,8 +1784,8 @@
    "bytes": 2
   },
   "exports/snapshot/season_2026/weeks/week_18/matchups.json": {
-   "sha256": "731eaa61c94f47414a2458220feee0067be7e3d3118dac41bbd9e3cf782fc4a4",
-   "bytes": 12175
+   "sha256": "5d6a58c1add56058d189afeed60eb6d4ec98b54a26a28639f0f9a9f0918538c1",
+   "bytes": 12246
   },
   "exports/snapshot/season_2026/weeks/week_18/stats_nfl.json": {
    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
@@ -1796,8 +1796,8 @@
    "bytes": 2
   },
   "exports/snapshot/sleeper_players_nfl.json": {
-   "sha256": "cb900a4e6f6d67a5a306d7f4e7f06ff522f774c4fe5e3d36b3e98d60ca13eedd",
-   "bytes": 18981882
+   "sha256": "a61467935f9e65da2fbce983ff924f3350a290089dde2417f1c2818736a2013b",
+   "bytes": 18981064
   }
  }
 }
