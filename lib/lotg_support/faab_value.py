@@ -990,6 +990,13 @@ def _attach(R, T_, pos, raw):
         T_["at_won_job"] = AT_WON_JOB * m   # (rb_inj spared in final_terms)
 
 
+def _group_rows(df, keys):
+    """positions (0-based, into df) of each group's rows, in df's order within a group: the per-(date, team) rules loop
+    over these arrays instead of a sub-frame per group and a filtered frame per row (2026-12-10: those loops made the
+    history rewrite ~7x slower; same comparisons, same values)"""
+    return list(df.reset_index(drop=True).groupby(keys, sort=False).indices.values()) if len(df) else []
+
+
 def apply_rules(R, p, X=None, explain=False):
     """base value -> curve/level -> aging-vet discount -> sum of rule terms (log multipliers) -> usage anchor -> top compression.
     explain=True also returns each rule's log multiplier and the stage values (what the board breakdown prints)."""
@@ -1065,17 +1072,21 @@ def apply_rules(R, p, X=None, explain=False):
         df_ = pd.DataFrame({"d": dt_, "t": tm_, "p": pos, "ppg": np.where(rk_, np.nan_to_num(col(R, "e_x_ppg_cur")), -1.0),
                             "xfp": np.where(rk_, np.nan_to_num(col(R, "e_x_cur_xfp_pg")), -1.0)})
         out_ = np.zeros(len(R))
-        for _, g in df_[rk_].groupby(["d", "t", "p"]):
-            if len(g) < 2: continue
-            for i in g.index: out_[i] = float(((g.ppg > g.ppg[i]) & (g.xfp > g.xfp[i]) & (g.index != i)).any())
+        dr_ = df_[rk_]; ri_ = dr_.index.values; pp_, xp_ = dr_.ppg.values, dr_.xfp.values
+        for ix in _group_rows(dr_, ["d", "t", "p"]):      # each (date, team, position): plain arrays, no frame per row
+            if len(ix) < 2: continue
+            gi, gp, gx = ri_[ix], pp_[ix], xp_[ix]
+            for k in range(len(ix)): out_[gi[k]] = float(((gp > gp[k]) & (gx > gx[k]) & (gi != gi[k])).any())
         tg_ = np.nan_to_num(col(R, "e_x_team_games_cur"))
         # (Oliver 2026-11-23, Denzel Boston over KC Concepcion) the other side: a rookie who outplays (same test) a same-team,
         # same-position rookie drafted ahead of him in the NFL draft has won the room: raised by ROOKIE_UP
         pk_ = np.nan_to_num(col(R, "e_x_draft_pick"), nan=300); up_ = np.zeros(len(R))
         df_["pk"] = pk_
-        for _, g in df_[rk_].groupby(["d", "t", "p"]):
-            if len(g) < 2: continue
-            for i in g.index: up_[i] = float(((g.ppg < g.ppg[i]) & (g.xfp < g.xfp[i]) & (g.pk < g.pk[i])).any())
+        dr_ = df_[rk_]; ri_ = dr_.index.values; pp_, xp_, kk_ = dr_.ppg.values, dr_.xfp.values, dr_.pk.values
+        for ix in _group_rows(dr_, ["d", "t", "p"]):
+            if len(ix) < 2: continue
+            gi, gp, gx, gk = ri_[ix], pp_[ix], xp_[ix], kk_[ix]
+            for k in range(len(ix)): up_[gi[k]] = float(((gp < gp[k]) & (gx < gx[k]) & (gk < gk[k])).any())
         ramp6 = np.clip((tg_ - SHOWN_T0) / max(SHOWN_T1 - SHOWN_T0, 1e-9), 0, 1)
         T_["rookie_out"] = -ROOKIE_OUT * out_ * ramp6
         T_["rookie_up"] = ROOKIE_UP * up_ * ramp6
@@ -1383,11 +1394,13 @@ def apply_rules(R, p, X=None, explain=False):
         G_ = pd.DataFrame(dict(d=dt_.values, t=tm_.values, ag=np.nan_to_num(col(R, "age"), nan=99), pp=ppc_, xf=np.nan_to_num(col(R, "e_x_cur_xfp_pg")), i=np.arange(len(R))))
         G_["gw"] = gec(gpc_, 6, 2); G_ = G_[(pos == "WR") & (tm_.values >= 0) & (G_.gw.values > 0)]
         lap_ = np.zeros(len(R))
-        for _, g in G_.groupby(["d", "t"]):
-            if len(g) < 2: continue
-            for r in g.itertuples():
-                y = g[(g.ag < r.ag) & (g.xf > r.xf)]
-                if len(y): lap_[r.i] = float((ge(y.pp.values / max(r.pp, 1e-9), 1.3, 0.2) * y.gw.values).max()) * r.gw   # outscored by 10-30%+ ramps in
+        ga_, gx_, gp_, gw_, gi_ = G_.ag.values, G_.xf.values, G_.pp.values, G_.gw.values, G_.i.values
+        for ix in _group_rows(G_, ["d", "t"]):          # each (date, team): plain arrays, no frame per row
+            if len(ix) < 2: continue
+            a_, x_, p_, w_, i_ = ga_[ix], gx_[ix], gp_[ix], gw_[ix], gi_[ix]
+            for k in range(len(ix)):
+                m = (a_ < a_[k]) & (x_ > x_[k])
+                if m.any(): lap_[i_[k]] = float((ge(p_[m] / max(p_[k], 1e-9), 1.3, 0.2) * w_[m]).max()) * w_[k]   # outscored by 10-30%+ ramps in
         T_["spike"] = np.where(T_["spike"] > 0, T_["spike"] * (1 - WR_LAPPED * lap_), T_["spike"])
     if AW_SNAP and "aw_college" in T_:   # (Travis Hunter "just not playing on offense") the college-award bonus fades when he plays under
         # 30% of the offensive snaps (3+ games): the award was for a role he is not being given
@@ -1634,11 +1647,13 @@ def apply_rules(R, p, X=None, explain=False):
         ced_ = np.zeros(len(R))
         # per (date, team): for each RB, the largest share held by a younger RB on the team
         G_["i"] = np.arange(len(R)); G_ = G_[rb_ & (tm_.values >= 0)]
-        for (_, _), g in G_.groupby(["d", "t"]):
-            if len(g) < 2: continue
-            for r in g.itertuples():
-                y = g[(g.age < r.age)].sh
-                if len(y) and r.sh > 0: ced_[r.i] = y.max() / r.sh
+        ga_, gs_, gi_ = G_.age.values, G_.sh.values, G_.i.values
+        for ix in _group_rows(G_, ["d", "t"]):          # each (date, team): plain arrays, no frame per row
+            if len(ix) < 2: continue
+            a_, s_, i_ = ga_[ix], gs_[ix], gi_[ix]
+            for k in range(len(ix)):
+                m = a_ < a_[k]
+                if m.any() and s_[k] > 0: ced_[i_[k]] = s_[m].max() / s_[k]
         out = out * np.exp(-RB_CEDE * rb_ * ge(np.log(np.maximum(out, 1)), np.log(RB_CEDE_AT), 0.2) * np.clip((ced_ - RB_CEDE_SH) / 0.2, 0, 1))
     # (Oliver 2026-11-24, Malik Nabers too low: "increase giants premium for players over X") the Giants premium for a
     # player whose value is past NYG_TOP_AT (the NYG_UP band fades out at a $600 stats base)
