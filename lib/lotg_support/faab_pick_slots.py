@@ -16,6 +16,17 @@ system's own inputs:
     the semifinals over 5-6 / 7-8;
   - after the season's last week: the exact slot (the label's number).
 
+How sure the slot is drives the fade-in (Oliver, 2026-12-10: "peter at this point is like 99% locked in 1.01 ...
+why isn't his FRP valued as the 1.01"). The odds while the deciding season is next up or under way come from
+simulating its remaining regular-season weeks (`simulate_odds`, SIM = True) on the real schedule, from each team's
+record, points and Max PF so far: a team that cannot be caught is ~100% its slot with one week left, a close race
+stays split. Before 2026-12-10 the odds put every team at its projected RANK and spread it by a width set by the week
+alone (`acquisition.project_slot_odds`, SLOT_SIGMA 1.00 in week 13), so a pick 240 Max PF clear with a week to go was
+57% 1.01 / 35% 1.02 and a 2nd-worst team kept a 26% share of 1.01. Each team's weekly scoring in the simulation is its
+average so far shrunk toward a roster-strength prior (`SIM_K0` weeks of prior), the prior's pull ramping with how much
+the roster says in the offseason (SIM_PRIOR_*). Calibrated on the 2020-25 seasons (log loss of each team's own
+1st-round slot, every week 0 to the last regular-season week): 1.504 old vs 1.40 simulated; week 13 1.15 -> 1.08.
+
 The price is the odds-weighted mean of the slot prices (the fixed weekly schedule, `faab_pick_schedule`). Nothing reads the slot the
 pick eventually landed in before its order is set; the label's number is used only once it is.
 
@@ -39,6 +50,19 @@ EXPORTS = ROOT / "exports"
 LABEL = re.compile(r"^\s*(\d{4}) (\d)(?:\.(\d\d))?\s*(?:\(([^)]*)\))?")
 ROSTER_TOP = A.ROSTER_TOP
 WEEK_END_DAYS = 4          # a fantasy week is played by the Monday after its Thursday (kickoff + 7 (w - 1) + 4)
+
+# Slot odds by simulating the rest of the regular season (2026-12-10); False = the rank-and-width projection before it.
+SIM = True
+SIM_N = 4000              # simulated seasons per (draft, date); common random numbers per (draft, weeks played), so a
+                          # pick's odds move smoothly day to day and every build gives the same values
+SIM_K0 = 16.0             # weeks of roster-strength prior behind each team's scoring average (fitted 2020-25: 12-32 flat)
+SIM_CV = 0.17             # a team's weekly points spread, as a share of the league's weekly average
+SIM_RHO = 0.85            # weekly points vs Max PF correlation
+SIM_MAX_RATIO = 1.25      # league Max PF / points when no week is played yet
+# the roster prior's pull (z of top-15 roster strength x SIM_CV x this) ramps with the calendar's information, never
+# steps: 0 on Jan 1 of the deciding season (the round average the day before), 0.2 from Feb 1 (winter rosters still
+# change: fitted 0.2 Jan-Jun), up to 0.5 at kickoff (fitted 0.4-0.5 Aug-Sept and in season)
+SIM_PRIOR_WINTER, SIM_PRIOR_SEASON = 0.2, 0.5
 
 # Off switch: False prices every pick as before 2026-11-10 (exact slot from January of its draft year, else the
 # round's average) — for comparisons only.
@@ -73,7 +97,7 @@ class SlotOdds:
                  rp: Optional[pd.DataFrame] = None, pa: Optional[pd.DataFrame] = None):
         exports = Path(exports)
         tw = tw if tw is not None else pd.read_csv(exports / "team_week.csv", low_memory=False,
-                                                   usecols=["Team", "Year", "Week", "Week Name", "Win?", "PF", "Max PF"])
+                                                   usecols=lambda c: c in ("Team", "Year", "Week", "Week Name", "Win?", "PF", "Max PF", "Opponent"))
         tw = tw.copy()
         tw["Year"] = pd.to_numeric(tw.Year, errors="coerce"); tw["Week"] = pd.to_numeric(tw.Week, errors="coerce")
         tw = tw.dropna(subset=["Year", "Week"]); tw["Year"] = tw.Year.astype(int); tw["Week"] = tw.Week.astype(int)
@@ -115,6 +139,8 @@ class SlotOdds:
             for tm, s, e, sid in zip(p.Team.astype(str), st, en, p.sid.astype(str).str.replace(r"\.0$", "", regex=True)):
                 if pd.notna(s): self.tenures.setdefault(tm, []).append((s, e, sid))
         self._cache: Dict[tuple, dict] = {}
+        self.exports = exports
+        self._sched: Dict[int, dict] = {}
 
     # ---------------------------------------------------------------- the pick
     def original_team(self, label, pid=None) -> Optional[str]:
@@ -180,6 +206,8 @@ class SlotOdds:
                 g = self.tw[(self.tw.Year == det) & (self.tw.Week == s["semi"]) & (self.tw["Week Name"] == "Semifinal")]
                 sw = [str(t) for t, w in zip(g.Team, g.win) if w]
             out = A.post_season_slot_odds(rec, mpf, int(draft_year), rule, semifinal_winners=sw)
+        elif st in ("pre", "season") and SIM:
+            out = self.simulate_odds(int(draft_year), d, k, rule)
         elif st in ("pre", "season"):
             rs = self.roster_strength(d)
             have = len([v for v in rs.values() if v > 0]) >= 2
@@ -191,6 +219,137 @@ class SlotOdds:
                 out = A.project_slot_odds({t: 0.0 for t in rec}, k, rec, mpf, rule)
         self._cache[key] = out
         return out
+
+    # ---------------------------------------------------------------- simulated odds (2026-12-10)
+    def schedule(self, det: int) -> Dict[int, List[Tuple[str, str]]]:
+        """{week: [(team, opponent)]} of a season's regular season: played weeks from team_week's Opponent, weeks not
+        yet played from the Sleeper snapshot's matchups (rosters -> users, names matched case-blind); {} for a week
+        neither has (the simulation pairs that week at random)"""
+        if det in self._sched: return self._sched[det]
+        import json
+        out: Dict[int, List[Tuple[str, str]]] = {}
+        if "Opponent" in self.tw:
+            g = self.tw[self.tw.Year == det]
+            for w, x in g.groupby("Week"):
+                seen, pr = set(), []
+                for a, b in zip(x.Team.astype(str), x.Opponent.astype(str)):
+                    if a not in seen and b not in seen and a != b and b in self.teams: pr.append((a, b)); seen |= {a, b}
+                out[int(w)] = pr
+        snap = Path(self.exports) / "snapshot" / f"season_{det}"
+        try:
+            low = {t.lower(): t for t in self.teams}
+            users = {u["user_id"]: str(u.get("display_name") or "") for u in json.load(open(snap / "users.json"))}
+            team = {r["roster_id"]: low.get(users.get(r.get("owner_id"), "").lower()) for r in json.load(open(snap / "rosters.json"))}
+            for f in sorted(snap.glob("weeks/week_*/matchups.json")):
+                w = int(f.parent.name.split("_")[1])
+                if out.get(w): continue
+                by: Dict[int, list] = {}
+                for m in json.load(open(f)):
+                    t = team.get(m.get("roster_id"))
+                    if t is not None and m.get("matchup_id") is not None: by.setdefault(m["matchup_id"], []).append(t)
+                out[w] = [(x[0], x[1]) for x in by.values() if len(x) == 2]
+        except Exception:      # noqa: BLE001 - no snapshot: random pairs
+            pass
+        self._sched[det] = out
+        return out
+
+    @staticmethod
+    def _ramp(d, a, b) -> float:
+        a, b = pd.Timestamp(a), pd.Timestamp(b)
+        return float(min(max((pd.Timestamp(d) - a) / (b - a), 0.0), 1.0)) if b > a else 1.0
+
+    def prior_pull(self, det: int, d) -> float:
+        """the roster prior's strength on d (SIM_PRIOR_*): a ramp, 0 -> winter Jan -> Feb, winter -> season Jun 1 ->
+        kickoff, the season value from kickoff on"""
+        ko = kp.KO.get(int(det), f"{det}-09-07")
+        return (SIM_PRIOR_WINTER * self._ramp(d, f"{det}-01-01", f"{det}-02-01")
+                + (SIM_PRIOR_SEASON - SIM_PRIOR_WINTER) * self._ramp(d, f"{det}-06-01", ko))
+
+    def simulate_odds(self, draft_year: int, d, k: int, rule: str) -> Dict[str, List[float]]:
+        """{team: [P(slot)]} from SIM_N simulated finishes of the deciding season's regular season (weeks k+1 .. last),
+        each finish placed by the draft's rule (acquisition.post_season_slot_odds: the bottom four by record or, 2027
+        draft on, Max PF; the playoff four spread over 5-8, the 2024-and-earlier toilet bowl spread included)"""
+        det = int(draft_year) - 1
+        s = self.seasons.get(det)
+        L = (s or {}).get("last_reg") or _scheduled_last_reg(self.exports, det) or \
+            next((self.seasons[y]["last_reg"] for y in sorted(self.seasons, reverse=True) if self.seasons[y]["last_reg"]), 14)
+        T = sorted(set(self.teams) | (set(s["reg"].Team.astype(str)) if s else set()))
+        n_t, n = len(T), SIM_N
+        if n_t < 2: return {}
+        ix = {t: i for i, t in enumerate(T)}
+        g = s["reg"][s["reg"].Week <= k] if (s and k > 0) else None
+        if g is not None and len(g):
+            pf_w = g.groupby("Team").PF.agg(["sum", "count"]); mx_w = g.groupby("Team")["Max PF"].sum()
+            wins = g.groupby("Team").win.sum()
+            cnt = np.array([float(pf_w["count"].get(t, 0)) for t in T])
+            pf0 = np.array([float(pf_w["sum"].get(t, 0.0)) for t in T]); mx0 = np.array([float(mx_w.get(t, 0.0)) for t in T])
+            w0 = np.array([float(wins.get(t, 0.0)) for t in T])
+            kk = np.maximum(cnt, 1.0)
+            m = float(np.mean(pf0 / kk)); mr = float(np.sum(mx0) / max(np.sum(pf0), 1e-9))
+            avg, ratio0 = pf0 / kk, mx0 / np.maximum(pf0, 1e-9)
+        else:
+            cnt = np.zeros(n_t); pf0 = np.zeros(n_t); mx0 = np.zeros(n_t); w0 = np.zeros(n_t)
+            m, mr = 1.0, SIM_MAX_RATIO
+            avg, ratio0 = np.full(n_t, m), np.full(n_t, mr)
+        b = self.prior_pull(det, d)
+        z = np.zeros(n_t)
+        if b > 0 and self.value is not None:
+            rs = self.roster_strength(d)
+            r = np.array([rs.get(t, 0.0) for t in T], dtype=float)
+            if (r > 0).sum() >= 2 and r.std() > 0: z = (r - r.mean()) / r.std()
+        prior = m * (1.0 + b * SIM_CV * z)
+        mu = (cnt * avg + SIM_K0 * prior) / (cnt + SIM_K0)
+        ratio = (cnt * ratio0 + SIM_K0 * mr) / (cnt + SIM_K0)
+        sd = SIM_CV * m
+        rng = np.random.default_rng(int(draft_year) * 100 + int(k))
+        W = np.tile(w0, (n, 1)); P = np.tile(pf0, (n, 1)); M = np.tile(mx0, (n, 1))
+        sched = self.schedule(det)
+        for w in range(int(k) + 1, int(L) + 1):
+            z1 = rng.standard_normal((n, n_t)); z2 = rng.standard_normal((n, n_t))
+            p = mu + sd * z1
+            mx = np.maximum(mu * ratio + sd * ratio * (SIM_RHO * z1 + np.sqrt(1 - SIM_RHO ** 2) * z2), p)
+            P += p; M += mx
+            pairs = [(ix[a], ix[c]) for a, c in sched.get(w, []) if a in ix and c in ix]
+            if len(pairs) * 2 == n_t:
+                a_, c_ = np.array([x[0] for x in pairs]), np.array([x[1] for x in pairs])
+            else:                                       # no schedule: random pairs, the same draws every run
+                perm = rng.permuted(np.tile(np.arange(n_t), (n, 1)), axis=1)
+                a_, c_ = perm[:, 0::2], perm[:, 1::2]
+            if a_.ndim == 1:
+                W[:, a_] += p[:, a_] > p[:, c_]; W[:, c_] += p[:, c_] > p[:, a_]
+            else:
+                rows = np.arange(n)[:, None]
+                pa_, pc_ = p[rows, a_], p[rows, c_]
+                np.add.at(W, (np.repeat(rows, a_.shape[1], 1), a_), pa_ > pc_)
+                np.add.at(W, (np.repeat(rows, c_.shape[1], 1), c_), pc_ > pa_)
+        return self._place(T, W + P / 1e5, M, int(draft_year), rule)
+
+    @staticmethod
+    def _place(T, rec, M, draft_year: int, rule: str, playoff_teams: int = 4) -> Dict[str, List[float]]:
+        """average of acquisition.post_season_slot_odds over simulated finishes (vectorised: rec / M are n x teams)"""
+        n, n_t = rec.shape
+        nb = max(n_t - playoff_teams, 0)
+        rank = np.argsort(np.argsort(rec, axis=1, kind="stable"), axis=1, kind="stable")     # 0 = worst record
+        bottom = rank < nb
+        if rule == "max_pf":
+            key = np.where(bottom, M, np.inf)
+            pos = np.argsort(np.argsort(key, axis=1, kind="stable"), axis=1, kind="stable")
+            sig = 0.0
+        else:
+            pos = rank
+            sig = A.TOILET_BOWL_SIGMA if draft_year <= A.PLACEMENT_COUNTS_TOILET_BOWL_THROUGH else 0.0
+        out = np.zeros((n_t, n_t))
+        if sig > 0:
+            ker = np.array([A._normal_odds(i + 1, n_t, sig, range(1, nb + 1)) for i in range(nb)])
+        else:
+            ker = np.eye(n_t)[:nb]
+        for j in range(n_t):
+            bj = bottom[:, j]
+            cnt = np.bincount(pos[bj, j], minlength=nb)[:nb]
+            out[j] += cnt @ ker
+            out[j, nb:] += (~bj).sum() / max(n_t - nb, 1)
+        out /= n
+        return {T[j]: list(out[j]) for j in range(n_t)}
 
     def price(self, label, d, slot_price: Dict[str, float], round_avg: Dict[int, float], pid=None) -> Optional[float]:
         """the odds-weighted slot price of a rounds 1-4 pick on d (before any future-draft discount), or None when the

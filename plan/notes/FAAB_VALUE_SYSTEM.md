@@ -712,6 +712,26 @@ pick sides move, trade error 0.842 -> 0.832, far-off trades 52 -> 52 at +$25 (tw
 `scripts/faab_rebuild.py --reprice-picks` re-derives evidence.json's pick values on the committed inputs (the full
 rebuild does it anyway). `faab_pick_slots.FADE_IN = False` restores the old rule for comparisons.
 
+**Slot certainty drives the fade-in** (2026-12-10, Oliver: "peter at this point is like 99% locked in 1.01 and has
+been for a bit, why isn't his FRP valued as the 1.01. Same with Luke and 1.02"). The odds above put each team at its
+projected RANK and spread it by a width set by the week alone (1.00 slot in week 13), whatever the gaps: with one week
+left Peter (1-12, Max PF 240 under Luke's) was 57% 1.01 / 35% 1.02 and Luke 26% 1.01, so Peter's 2027 1st read $1,562
+against the 1.01's $1,783 and Luke's $1,391 against the 1.02's $1,277. Now (`faab_pick_slots.SIM`, both the fit's
+evidence and `FaabIndex.pick`) the next-up / in-progress season's odds come from 4,000 simulated finishes of its
+remaining regular-season weeks on the real schedule (team_week's Opponent, the snapshot's matchups for weeks not yet
+played): each team's weekly points = its average so far shrunk toward a roster-strength prior (16 weeks of prior, weekly
+spread 17% of the league average, Max PF correlated 0.85), each finish placed by the draft's rule
+(`post_season_slot_odds`). A slot nobody can take from a team is ~100% its own; a close race stays split. The roster
+prior's pull ramps 0 on Jan 1 -> 0.2 by Feb 1 -> 0.5 from Jun 1 to kickoff (winter rosters still change; fitted by
+date). Calibration on 2020-25 (log loss of each team's own 1st-round slot, weeks 0 to the last regular-season week):
+1.504 -> 1.399; week 13 1.147 -> 1.086; offseason dates 1.90-2.04 -> 1.82-2.02. Worse only for the 2020 and 2024
+seasons (1.566 -> 1.629, 1.515 -> 1.529). Peter's 2027 1st now $1,783 (1.01), Luke's $1,277 (1.02). Evidence (no
+refit): 85 of 233 trades' pick sides move (36 closer to even, 30 further), trade error 0.7000 -> 0.7004, far-off
+22 -> 23 at +$25 (Metcalf for the 2023 1.06 and Mac Jones/Ferguson off; Ekeler/Reed for the 2026 2.07, Najee Harris
+for three picks and Rachaad White for three picks on, each by under 0.21), 5 -> 4 at +$100; calls unchanged.
+`SIM = False` restores the rank-and-width projection. The KTC Price paid (`acquisition.project_slot_odds`) keeps the
+old projection.
+
 **FAAB versions of the KTC-derived columns, off the build** (2026-11-09, Oliver: keep them out of the sheets): the
 build writes `exports/raw/faab_derived/` (artifact only, `.gitignore`): O-Score on trades / add_drops / picks (pure
 drops, both pick pools, the non-rookie de-trend), Trade impact score, the three manager skills, Wins added with the
