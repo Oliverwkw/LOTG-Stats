@@ -117,3 +117,71 @@ def test_mid_season_is_not_post_season():
         return
     st, k = o.state(2027, pd.Timestamp("2026-11-14"))
     assert (st, k) == ("season", 9), (st, k)
+
+
+def test_locked_slot_prices_as_that_slot():
+    """certainty, not the week, drives the fade-in (Oliver 2026-12-10, Peter's 2027 1st 'like 99% locked in 1.01'):
+    a team that cannot be caught with one week left is ~100% its slot and prices as it; under the old rank-and-width
+    projection the same pick was ~57% 1.01"""
+    S = _league()
+    d = "2025-12-09"                                                  # week 14 of 15 done
+    if S.state(2026, d) != ("season", 14):
+        return                                                        # no league settings for 2025 in this checkout
+    o = S.odds(2026, d)
+    assert o["T1"][0] > 0.99 and o["T2"][1] > 0.99, (o["T1"][:3], o["T2"][:3])
+    assert abs(S.price("2026 1.01(X)", d, SLOTS, RAVG) - SLOTS["1.01"]) < 5
+    PS.SIM = False
+    try:
+        S._cache.clear()
+        assert S.odds(2026, d)["T1"][0] < 0.7                          # the old projection, for the record
+    finally:
+        PS.SIM = True
+        S._cache.clear()
+
+
+def test_close_race_stays_split():
+    """two bottom teams level on Max PF with weeks to play: neither is priced as the 1.01"""
+    rows = []
+    for w in range(1, 8):
+        for i, t in enumerate(TEAMS):
+            rows.append((t, 2025, w, f"Week {w}", i >= 2, 100.0 + (10 * i if i >= 2 else 0), 120.0 + (10 * i if i >= 2 else 0)))
+    tw = pd.DataFrame(rows, columns=["Team", "Year", "Week", "Week Name", "Win?", "PF", "Max PF"])
+    rp = pd.DataFrame([(2026, f"1.{i + 1:02d}", t) for i, t in enumerate(TEAMS)], columns=["Year", "Number", "Original Team"])
+    S = PS.SlotOdds(tw=tw, rp=rp)
+    o = S.odds(2026, "2025-10-21")                                    # week 7 done
+    assert S.state(2026, "2025-10-21")[0] == "season"
+    assert 0.3 < o["T1"][0] < 0.7 and 0.3 < o["T2"][0] < 0.7, (o["T1"][:2], o["T2"][:2])
+    assert abs(sum(o["T1"]) - 1) < 1e-9
+
+
+def test_roster_prior_ramps_not_steps():
+    """the roster prior's pull is 0 on Jan 1 of the deciding season (the round average the day before) and ramps to its
+    winter, then season value; no day-to-day step"""
+    S = _league()
+    pulls = [S.prior_pull(2025, d) for d in pd.date_range("2025-01-01", "2025-09-04")]
+    assert pulls[0] == 0.0 and abs(pulls[-1] - PS.SIM_PRIOR_SEASON) < 1e-9
+    assert all(b >= a for a, b in zip(pulls, pulls[1:]))
+    assert max(b - a for a, b in zip(pulls, pulls[1:])) < 0.01
+
+
+def test_toilet_bowl_counts_through_the_2024_draft():
+    """drafts 2021-24: the bottom four go by the full season's record, toilet-bowl games included (Oliver 2026-12-10);
+    the old 0.75-slot spread around the regular-season rank gave the real 2022 order (Jacob 1.01 after 6-9, shmuel
+    1.04 after 5-10 and a toilet-bowl title) 0%. Every bottom-four team's real slot must now have a chance at the end
+    of the regular season, and the playoff block splits semifinal losers 5-6 / winners 7-8."""
+    if not (_ROOT / "exports" / "team_week.csv").exists():
+        print("skip: no exports")
+        return
+    assert PS.SlotOdds._toilet_counts(2024, "placement") and not PS.SlotOdds._toilet_counts(2025, "placement")
+    S = PS.SlotOdds(value=None)
+    rp = pd.read_csv(_ROOT / "exports" / "rookie_picks.csv")
+    for dy in range(2021, 2025):
+        det = dy - 1; s = S.seasons[det]
+        act = {t: int(str(n)[2:]) for n, t in zip(rp[rp.Year == dy].Number.astype(str), rp[rp.Year == dy]["Original Team"])
+               if str(n).startswith("1.0")}
+        o = S.odds(dy, PS._week_end(det, s["last_reg"]) + pd.Timedelta(days=1))
+        for t, sl in act.items():
+            assert o[t][sl - 1] > 0.005, (dy, t, sl, o[t])
+        o = S.odds(dy, PS._week_end(det, s["semi"]) + pd.Timedelta(days=1))
+        for t, sl in act.items():
+            if sl >= 5: assert abs(o[t][sl - 1] - 0.5) < 1e-9, (dy, t, sl, o[t])
