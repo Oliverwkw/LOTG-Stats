@@ -162,3 +162,26 @@ def test_roster_prior_ramps_not_steps():
     assert pulls[0] == 0.0 and abs(pulls[-1] - PS.SIM_PRIOR_SEASON) < 1e-9
     assert all(b >= a for a, b in zip(pulls, pulls[1:]))
     assert max(b - a for a, b in zip(pulls, pulls[1:])) < 0.01
+
+
+def test_toilet_bowl_counts_through_the_2024_draft():
+    """drafts 2021-24: the bottom four go by the full season's record, toilet-bowl games included (Oliver 2026-12-10);
+    the old 0.75-slot spread around the regular-season rank gave the real 2022 order (Jacob 1.01 after 6-9, shmuel
+    1.04 after 5-10 and a toilet-bowl title) 0%. Every bottom-four team's real slot must now have a chance at the end
+    of the regular season, and the playoff block splits semifinal losers 5-6 / winners 7-8."""
+    if not (_ROOT / "exports" / "team_week.csv").exists():
+        print("skip: no exports")
+        return
+    assert PS.SlotOdds._toilet_counts(2024, "placement") and not PS.SlotOdds._toilet_counts(2025, "placement")
+    S = PS.SlotOdds(value=None)
+    rp = pd.read_csv(_ROOT / "exports" / "rookie_picks.csv")
+    for dy in range(2021, 2025):
+        det = dy - 1; s = S.seasons[det]
+        act = {t: int(str(n)[2:]) for n, t in zip(rp[rp.Year == dy].Number.astype(str), rp[rp.Year == dy]["Original Team"])
+               if str(n).startswith("1.0")}
+        o = S.odds(dy, PS._week_end(det, s["last_reg"]) + pd.Timedelta(days=1))
+        for t, sl in act.items():
+            assert o[t][sl - 1] > 0.005, (dy, t, sl, o[t])
+        o = S.odds(dy, PS._week_end(det, s["semi"]) + pd.Timedelta(days=1))
+        for t, sl in act.items():
+            if sl >= 5: assert abs(o[t][sl - 1] - 0.5) < 1e-9, (dy, t, sl, o[t])

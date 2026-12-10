@@ -731,6 +731,16 @@ refit): 85 of 233 trades' pick sides move (36 closer to even, 30 further), trade
 for three picks and Rachaad White for three picks on, each by under 0.21), 5 -> 4 at +$100; calls unchanged.
 `SIM = False` restores the rank-and-width projection. The KTC Price paid (`acquisition.project_slot_odds`) keeps the
 old projection.
+Draft-order rules by year (Oliver 2026-12-10, checked on rookie_picks): drafts 2021-24 put the bottom four in order of the
+FULL season's record, toilet-bowl games included, ties on points (16 games in 2020, 17 after); this reproduces every one
+of those drafts, while the regular season alone misses 2022-24. The simulation now plays the toilet bowl (1 v 4, 2 v 3 by
+regular-season record, then winners and losers meet; weeks already played are read from team_week) instead of the old
+0.75-slot spread around the regular-season rank, which gave the real 2022 order 0%. The 2025 draft fits both full-season
+and regular-season record (kept: regular season); 2026 on is Max PF. The playoff block is 3rd, 4th, runner-up, champion
+(1.05-1.08) from the 2023 draft and 4th, 3rd, 2nd, 1st in 2021-22; the model only needs semifinal losers 5-6 / winners
+7-8, since the 3rd-place game and the final are played in the same week the order is set. With the toilet bowl:
+calibration 1.504 -> 1.413 (the 2023 draft gets worse, 1.598 -> 1.690, because the old spread happened to bet on
+record order and the toilet bowl went that way); trades 0.7000 -> 0.7004, far-off 22 -> 22 at +$25, 5 -> 4 at +$100.
 
 **FAAB versions of the KTC-derived columns, off the build** (2026-11-09, Oliver: keep them out of the sheets): the
 build writes `exports/raw/faab_derived/` (artifact only, `.gitignore`): O-Score on trades / add_drops / picks (pure

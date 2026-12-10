@@ -205,7 +205,10 @@ class SlotOdds:
             if s["semi"] is not None and (_week_end(det, s["semi"]) or pd.Timestamp(d) + pd.Timedelta(days=1)) <= pd.Timestamp(d):
                 g = self.tw[(self.tw.Year == det) & (self.tw.Week == s["semi"]) & (self.tw["Week Name"] == "Semifinal")]
                 sw = [str(t) for t, w in zip(g.Team, g.win) if w]
-            out = A.post_season_slot_odds(rec, mpf, int(draft_year), rule, semifinal_winners=sw)
+            if SIM and self._toilet_counts(int(draft_year), rule):
+                out = self.simulate_odds(int(draft_year), d, k, rule, semifinal_winners=sw)
+            else:
+                out = A.post_season_slot_odds(rec, mpf, int(draft_year), rule, semifinal_winners=sw)
         elif st in ("pre", "season") and SIM:
             out = self.simulate_odds(int(draft_year), d, k, rule)
         elif st in ("pre", "season"):
@@ -265,7 +268,15 @@ class SlotOdds:
         return (SIM_PRIOR_WINTER * self._ramp(d, f"{det}-01-01", f"{det}-02-01")
                 + (SIM_PRIOR_SEASON - SIM_PRIOR_WINTER) * self._ramp(d, f"{det}-06-01", ko))
 
-    def simulate_odds(self, draft_year: int, d, k: int, rule: str) -> Dict[str, List[float]]:
+    @staticmethod
+    def _toilet_counts(draft_year: int, rule: str) -> bool:
+        """drafts through 2024 (seasons 2020-23): the bottom four go by the FULL season's record, toilet-bowl games
+        included, ties on points (Oliver 2026-12-10, "record through all 17 games (16 in 2020)"; it reproduces the
+        2021-24 drafts' bottom four exactly, the regular season alone misses 2022-24). The 2025 draft fits either
+        reading (record through the regular season is kept); the 2026 draft on is Max PF."""
+        return rule != "max_pf" and int(draft_year) <= A.PLACEMENT_COUNTS_TOILET_BOWL_THROUGH
+
+    def simulate_odds(self, draft_year: int, d, k: int, rule: str, semifinal_winners=None) -> Dict[str, List[float]]:
         """{team: [P(slot)]} from SIM_N simulated finishes of the deciding season's regular season (weeks k+1 .. last),
         each finish placed by the draft's rule (acquisition.post_season_slot_odds: the bottom four by record or, 2027
         draft on, Max PF; the playoff four spread over 5-8, the 2024-and-earlier toilet bowl spread included)"""
@@ -322,17 +333,59 @@ class SlotOdds:
                 pa_, pc_ = p[rows, a_], p[rows, c_]
                 np.add.at(W, (np.repeat(rows, a_.shape[1], 1), a_), pa_ > pc_)
                 np.add.at(W, (np.repeat(rows, c_.shape[1], 1), c_), pc_ > pa_)
-        return self._place(T, W + P / 1e5, M, int(draft_year), rule)
+        full = None
+        if self._toilet_counts(int(draft_year), rule):
+            full = self._toilet(det, int(L), d, T, W, P, mu, sd, rng)
+        return self._place(T, W + P / 1e5, M, int(draft_year), rule, full=full, semifinal_winners=semifinal_winners)
+
+    def _toilet(self, det: int, L: int, d, T, W, P, mu, sd, rng, nb: int = 4):
+        """the bottom four's full-season record (n x teams: wins + points / 1e5) after the two toilet-bowl weeks: seeds
+        by regular-season record, 1 v 4 and 2 v 3, then the winners and the losers meet; a week already played on d
+        counts as played (team_week's Toilet rows)"""
+        n, n_t = W.shape
+        W, P = W.copy(), P.copy()
+        seeds = np.argsort(W + P / 1e5, axis=1, kind="stable")[:, :nb]              # worst first
+        rows = np.arange(n)[:, None]
+        tw = self.tw[(self.tw.Year == det) & self.tw["Week Name"].astype(str).str.contains("Toilet")]
+        ix = {t: i for i, t in enumerate(T)}
+        pairs = np.stack([seeds[:, [0, 3]], seeds[:, [1, 2]]], axis=1)              # n x 2 games x 2 teams
+        for r in (1, 2):
+            wk = L + r
+            done = tw[tw.Week == wk]
+            we = _week_end(det, wk)
+            if len(done) and we is not None and we <= pd.Timestamp(d):
+                won = np.zeros(n_t, bool); pts = np.zeros(n_t)
+                for t, w, pf in zip(done.Team.astype(str), done.win, done.PF):
+                    if t in ix: won[ix[t]] = bool(w); pts[ix[t]] = float(pf)
+                W += won[None, :]; P += pts[None, :]
+                win_of = won[pairs]
+            else:
+                z = rng.standard_normal((n, n_t)); p = mu + sd * z
+                P[rows, pairs.reshape(n, -1)] += p[rows, pairs.reshape(n, -1)]
+                pp = p[rows[:, :, None], pairs]
+                win_of = np.stack([pp[:, :, 0] > pp[:, :, 1], pp[:, :, 1] > pp[:, :, 0]], axis=2)
+                np.add.at(W, (np.repeat(rows, 4, 1), pairs.reshape(n, -1)), win_of.reshape(n, -1))
+            if r == 1:
+                winners = np.where(win_of[:, :, 0], pairs[:, :, 0], pairs[:, :, 1])
+                losers = np.where(win_of[:, :, 0], pairs[:, :, 1], pairs[:, :, 0])
+                pairs = np.stack([winners, losers], axis=1)
+        return W + P / 1e5
 
     @staticmethod
-    def _place(T, rec, M, draft_year: int, rule: str, playoff_teams: int = 4) -> Dict[str, List[float]]:
-        """average of acquisition.post_season_slot_odds over simulated finishes (vectorised: rec / M are n x teams)"""
+    def _place(T, rec, M, draft_year: int, rule: str, playoff_teams: int = 4, full=None,
+               semifinal_winners=None) -> Dict[str, List[float]]:
+        """average of acquisition.post_season_slot_odds over simulated finishes (vectorised: rec / M are n x teams;
+        full = the bottom four's full-season record where the toilet bowl counts)"""
         n, n_t = rec.shape
         nb = max(n_t - playoff_teams, 0)
         rank = np.argsort(np.argsort(rec, axis=1, kind="stable"), axis=1, kind="stable")     # 0 = worst record
         bottom = rank < nb
         if rule == "max_pf":
             key = np.where(bottom, M, np.inf)
+            pos = np.argsort(np.argsort(key, axis=1, kind="stable"), axis=1, kind="stable")
+            sig = 0.0
+        elif full is not None:
+            key = np.where(bottom, full, np.inf)
             pos = np.argsort(np.argsort(key, axis=1, kind="stable"), axis=1, kind="stable")
             sig = 0.0
         else:
@@ -347,7 +400,12 @@ class SlotOdds:
             bj = bottom[:, j]
             cnt = np.bincount(pos[bj, j], minlength=nb)[:nb]
             out[j] += cnt @ ker
-            out[j, nb:] += (~bj).sum() / max(n_t - nb, 1)
+            if semifinal_winners:
+                sw = set(semifinal_winners)
+                grp = range(n_t - 2, n_t) if T[j] in sw else range(nb, nb + 2)
+                for g_ in grp: out[j, g_] += (~bj).sum() / 2.0
+            else:
+                out[j, nb:] += (~bj).sum() / max(n_t - nb, 1)
         out /= n
         return {T[j]: list(out[j]) for j in range(n_t)}
 
