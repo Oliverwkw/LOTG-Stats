@@ -212,7 +212,7 @@ ENTRIES = [
     (CTX, "kick(y)", "Season kickoff.", "min over teams of gd(team, y, 1).", _fn("kick")),
     (CTX, "w_kick", "Week's first kickoff.", "The roster as of week w's first game.", _bare("w_kick")),
     (CTX, "asof", "As-of clock.", "The latest week whose games are final, or the latest roster move if later.", _bare("asof")),
-    (CTX, "ref", "Start/sit reference player.", "For a starter, the best startable bench player by pts; for a bench player, the worst benchable starter.", _bare("ref")),
+    (CTX, "ref", "Start/sit reference player.", "For a starter, the highest-scoring player in R(t,w)∖S(t,w) by pts; for a bench player, the lowest-scoring member of S(t,w) (any position or slot; eligibility not checked).", _bare("ref")),
     (CTX, "avg5(q)", "5-game regular-season average.", "Mean npts(q) over q's last 5 regular-season NFL games before week w (APP; a snap with no stat line = 0).", _fn("avg5")),
     (CTX, "U", "Player-team tenure weeks.", "p's weeks with ro(p,t,w) = 1 in this stint run.", _bare("U")),
     (CTX, "τ", "A tier.", "τ ∈ {Boom, Upper, Middle, Lower, Bust}.", _bare("τ")),
@@ -609,10 +609,6 @@ EQUATIONS = {
         "slot(ko(nfl(p,y,w),y,w)) by ET weekday and hour, relative to the week's Sunday: before Sunday → weekday; Sunday <13 morning, <16 early, <19 late, else SNF; after Sunday → MNF (Monday) / weekday; no game → Bye; nfl = 'NFL' → N/A",
     ('Activated Cuff?', 'player_week'):
         'st(p,t,w) ∧ ∃ q ∈ R(t,w_kick): nfl(q)=nfl(p), pos(q)=pos(p), TEST(q,p,w) ∧ INJ(q,w)',
-    ('Difference from best startable bench', 'player_week'):
-        'pts(p,w) − max{ pts(b,w) : b ∈ R(t,w)∖S(t,w), b eligible for some slot p could vacate }',
-    ('Difference from worst benchable starter', 'player_week'):
-        'pts(p,w) − min{ pts(s,w) : s ∈ S(t,w), p eligible for slot(s) }  (empty slot = 0)',
     ('Tanking', 'team_week / team_year / team_all_time'):
         "(1/6)(1 − (P̄F_t − ⅔L̄)/(L̄/3)) + (1/6)(1 − (M̄ax_t − L̄)/(L̄max − L̄)) + (1/6)(1 − (Āge_t − 21)/(L̄age − 21)) + (1/6)·Σ_{pk : by(pk) = t, draft of y} 1/(pick_no(pk) + 1) + (1/9)·Σ_{picks held, seasons y+1 … y+5} ω(round); P̄F_t, M̄ax_t, Āge_t = t's season-to-date means of PF, MaxPF and team age incl. picks, L̄ = league means; team_year = the final week's value, team_all_time = mean of seasons",
     ("Luck (team_all_time: 'Avg yearly luck')", 'team_week / team_year (Luck); team_all_time (Avg yearly luck)'):
@@ -900,9 +896,9 @@ EQUATIONS = {
     ('Number of consecutive weeks on bench before start excluding injury/bye (if starter)', 'player_week'):
         "if st(p,t,w): |{maximal run of w' < w with ro ∧ ¬st, weeks with ¬H skipped}|",
     ('Difference from best startable bench (if starter)', 'player_week'):
-        'if st(p,t,w): pts(p,w) − max{pts(b,w) : b ∈ R(t,w)∖S(t,w), b slot-eligible}',
+        'if st(p,t,w): pts(p,w) − max{pts(b,w) : b ∈ R(t,w)∖S(t,w)}  (any position; slot eligibility not checked)',
     ('Difference from worst benchable starter (if bench)', 'player_week'):
-        'if ¬st(p,t,w): pts(p,w) − min{pts(s,w) : s ∈ S(t,w), p eligible for slot(s)} (empty slot = 0)',
+        'if ¬st(p,t,w) ∧ H(p,w): pts(p,w) − min{pts(s,w) : s ∈ S(t,w)} (empty slot = 0; any slot, eligibility not checked); N/A if ¬H(p,w)',
     ('Reference player name', 'player_week'):
         "the argmax b (starter row) / argmin s (bench row) of the two equations above; 'Empty slot' if S(t,w) has a '0'",
     ('Difference in 5-game avg from best startable bench (if starter) / worst benchable starter (if bench)', 'player_week'):
