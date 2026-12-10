@@ -1652,6 +1652,39 @@ def on_team(rows, roster, team="NYG"):
     return np.array([np.nan if (x is None or pd.isna(x)) else float(TEAM_FIX.get(x, x) == team) for x in t])
 
 
+def ended_ir(rows, cache=None):
+    """per row: (ended_ir, pup_open). ended_ir = 1 if his team had him on reserve (IR / PUP / NFI, roster status RES or
+    PUP) at its last regular-season game of the season before the row's season (the season starts March 1; known from
+    that game on); pup_open = 1 if he is on reserve/PUP (R04) in his team's week-1 roster of the row's season, from two
+    weeks before kickoff (cutdown, when PUP placements are made) to a week after it. Oliver 2026-12-10: T.J. Hockenson
+    summer 2024, not back from the ACL that ended his 2023, valued like a healthy TE1. rows: gsis, date. Both 0
+    without data."""
+    import glob
+    cache = Path(cache or D.CACHE); N = len(rows); a = np.zeros(N); b = np.zeros(N)
+    fs = sorted(glob.glob(str(cache / "roster_weekly_*.parquet")))
+    if not fs: return a, b
+    R = []
+    for f in fs:
+        r = pd.read_parquet(f)
+        if "game_type" in r: r = r[r.game_type == "REG"]
+        c = [x for x in ("gsis_id", "season", "week", "status", "status_description_abbr", "team") if x in r]
+        R.append(r[c])
+    R = pd.concat(R, ignore_index=True).dropna(subset=["gsis_id"])
+    R["gsis_id"] = R.gsis_id.astype(str); R["season"] = R.season.astype(int); R["week"] = R.week.astype(int)
+    lw = R.groupby(["team", "season"]).week.transform("max")
+    end = R[(R.week == lw) & R.status.isin(["RES", "PUP"])]
+    E_ = set(zip(end.gsis_id, end.season))
+    pup = R[(R.week == 1) & (R.status_description_abbr == "R04")] if "status_description_abbr" in R else R.iloc[:0]
+    P_ = set(zip(pup.gsis_id, pup.season))
+    d = pd.to_datetime(rows.date); s = np.where(d.dt.month >= 3, d.dt.year, d.dt.year - 1)
+    ko = pd.to_datetime([str(KO_ALL.get(int(y), f"{int(y)}-09-08")) for y in s])
+    g = rows.gsis.astype(str).values
+    a = np.array([(g[i], int(s[i]) - 1) in E_ for i in range(N)], dtype=float)
+    win = (d.values >= (ko - pd.Timedelta(days=14)).values) & (d.values < (ko + pd.Timedelta(days=7)).values)
+    b = np.array([(g[i], int(s[i])) in P_ for i in range(N)], dtype=float) * win
+    return a, b
+
+
 def suspended_last(rows, susp):
     """per row: the share of last season's 17-18 weeks he was suspended (data/suspensions.csv; the season starts
     March 1), 0 if none. A suspension is not an injury: the availability dock reads those games as missed.
