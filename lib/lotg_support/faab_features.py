@@ -907,9 +907,10 @@ def game_form(gl, gsis, date_v, l0_s, n=10):
       max_2y: his best single game (PPR) known by the date in the last two complete seasons and this one;
       g15_3y: games at 15+ PPR in the last three complete seasons;
       form_last / form_prev: mean PPR of his last `n` games played by the date and of the `n` before (NaN when he has
-        fewer than n / 2n games); they cross seasons, so a rookie who faded late carries that into year two."""
+        fewer than n / 2n games); they cross seasons, so a rookie who faded late carries that into year two;
+      last_ppr / last_days: his latest game this season (PPR) and the days from when it was known to the date."""
     gsis = np.asarray(gsis).astype(str); date_v = np.asarray(date_v, dtype="datetime64[ns]"); l0_s = np.asarray(l0_s, dtype=int)
-    N = len(gsis); out = {k: np.full(N, np.nan) for k in ("duds_2y", "full_2y", "form_last", "form_prev", "s15_4y", "s16_4y", "ppg_l0", "ppg_l1", "ppg_cur", "gp_cur", "ypc_2y", "max_2y", "g15_3y")}
+    N = len(gsis); out = {k: np.full(N, np.nan) for k in ("duds_2y", "full_2y", "form_last", "form_prev", "s15_4y", "s16_4y", "ppg_l0", "ppg_l1", "ppg_cur", "gp_cur", "ypc_2y", "max_2y", "g15_3y", "last_ppr", "last_days")}
     if gl is None or not len(gl): return out
     g = gl.dropna(subset=["ppr"]).copy(); g["gsis"] = g.gsis.astype(str)
     full = g.off_pct.fillna(0).values >= FULL_SNAPS
@@ -948,8 +949,11 @@ def game_form(gl, gsis, date_v, l0_s, n=10):
             gc = cur.sum(); pc = t[1][:k][cur].mean() if cur.any() else None
             rec = t[2][:k] >= l0_s[i] - 1                                # the last two complete seasons and this one
             mx = t[1][:k][rec].max() if rec.any() else None
-            r = memo[key] = (fl, fp, gc, pc, mx)
-        fl, fp, gc, pc, mx = r
+            lg = (t[1][k - 1], t[0][k - 1]) if k and t[2][k - 1] == l0_s[i] + 1 else None
+            r = memo[key] = (fl, fp, gc, pc, mx, lg)
+        fl, fp, gc, pc, mx, lg = r
+        if lg is not None:
+            out["last_ppr"][i] = lg[0]; out["last_days"][i] = (date_v[i] - lg[1]) / np.timedelta64(1, "D")
         if fl is not None: out["form_last"][i] = fl
         if fp is not None: out["form_prev"][i] = fp
         out["gp_cur"][i] = gc

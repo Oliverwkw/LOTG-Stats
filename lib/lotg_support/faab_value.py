@@ -1653,6 +1653,12 @@ def team_now(R):
 
 
 LAG_DAYS, LAG_SLACK = 28, 7       # "his value four weeks earlier": the latest row at least 28 days back, at most 35
+# (Oliver 2026-12-09, Chuba Hubbard: one 44-point game took him $955 -> $1,653 -> $1,857 in three days) for a week after a
+# big game (GAME_PTS, faded in over GAME_RAMP points below it), a player whose value the day before that game was known
+# sits in GAME_BAND rises at most GAME_UP over it; the cap fades out from GAME_DAYS to GAME_DAYS + 2 days (temporary,
+# by Oliver's choice: later boards can still climb). GAME_UP = 0 is off.
+GAME_PTS, GAME_RAMP, GAME_DAYS, GAME_UP = 40.0, 5.0, 7.0, 0.0
+GAME_BAND = (300.0, 500.0, 1600.0, 2200.0)    # full between $500 and $1,600, fading to none at $300 / $2,200
 PAIR_MIN = 1750.0                 # two WRs on one team both worth this much: the lesser one is docked (wr_pair)
 
 
@@ -1670,7 +1676,21 @@ def links(R):
     return mate, lag
 
 
-def post_rules(V, R, p, mate, lag, X=None):
+def pregame_link(R):
+    """position in R of each row's own row the day before his latest game was known (e_x_last_days), or -1: the value
+    the big-game cap compares with"""
+    sid = R.sid.astype(str).values; d = pd.to_datetime(R.date)
+    ld = col(R, "e_x_last_days"); ok = ~np.isnan(ld) & (ld <= GAME_DAYS + 2)
+    out = np.full(len(R), -1, dtype=int)
+    if not ok.any(): return out
+    T = pd.DataFrame(dict(sid=sid[ok], t=(d[ok] - pd.to_timedelta(ld[ok] + 1, unit="D")).values, j=np.flatnonzero(ok)))
+    G = pd.DataFrame(dict(sid=sid, t=d.values, i=np.arange(len(R))))
+    m = pd.merge_asof(T.sort_values("t"), G.sort_values("t"), on="t", by="sid", direction="backward", tolerance=pd.Timedelta(days=8))
+    out[m.j.values] = m.i.fillna(-1).astype(int).values
+    return out
+
+
+def post_rules(V, R, p, mate, lag, X=None, pre=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share)
              (Oliver 2026-11-08: Waddle under Hill, Higgins under Chase, Godwin under Evans);
@@ -1685,6 +1705,15 @@ def post_rules(V, R, p, mate, lag, X=None):
         vm = np.where(has, V[m], 0.0)
         w = has * (V <= vm) * np.interp(np.minimum(V, vm), [PAIR_MIN - 250, PAIR_MIN], [0, 1])
         out = out * np.exp(k * w * np.where(has, sh[m], 0.0))
+    if GAME_UP and pre is not None and (pre >= 0).any():
+        has = pre >= 0; ref = np.where(has, V[np.maximum(pre, 0)], np.nan)
+        big = np.clip((np.nan_to_num(col(R, "e_x_last_ppr")) - (GAME_PTS - GAME_RAMP)) / GAME_RAMP, 0, 1)
+        win = np.clip((GAME_DAYS + 2 - np.nan_to_num(col(R, "e_x_last_days"), nan=99)) / 2, 0, 1)
+        lo0, lo1, hi1, hi0 = GAME_BAND; r_ = np.nan_to_num(ref)
+        band = np.clip((r_ - lo0) / (lo1 - lo0), 0, 1) * np.clip((hi0 - r_) / (hi0 - hi1), 0, 1)
+        w_ = has * big * win * band
+        lim = np.where(has, r_ * (1 + GAME_UP), np.inf)
+        out = np.where(w_ > 0, out - w_ * np.maximum(out - lim, 0), out)
     c = p.get("lag_cap", 99.0)
     if c < 50 and (lag >= 0).any():
         has = lag >= 0
@@ -1718,7 +1747,7 @@ class Evidence:
         R = R.reset_index(drop=True); self.R = R
         self.pTs = {gd: R[R.date == gd].drop_duplicates("name").index.values for gd in set(self.call_boards.values())}
         self.Ts = {gd: R.iloc[i].reset_index(drop=True) for gd, i in self.pTs.items()}
-        self.mate, self.lag = links(R)
+        self.mate, self.lag = links(R); self.pre = pregame_link(R)
         rows = sorted({key[tuple(k)] for k in ev["cuts"]} | {key[tuple(k)] for t in ev["trades"] for s in t["sides"] for k in s["players"]})
         pos = {i: j for j, i in enumerate(rows)}
         self.pE = np.array(rows, dtype=int); self.E = R.iloc[rows].reset_index(drop=True)
@@ -1731,7 +1760,7 @@ class Evidence:
 
     def values(self, p, X=None):
         """every inputs row's value, the rules on other rows' values (post_rules) included"""
-        return post_rules(apply_rules(self.R, p, X), self.R, p, self.mate, self.lag, X)
+        return post_rules(apply_rules(self.R, p, X), self.R, p, self.mate, self.lag, X, self.pre)
 
     def vote_values(self, v):
         """values of the vote rows (aligned with VR) as {(board date, sid): value}"""
@@ -1784,8 +1813,8 @@ def board(R, p, as_of=None):
 
 def with_links(R, p):
     """every row's value with the rules on other rows' values (post_rules)"""
-    mate, lag = links(R.reset_index(drop=True))
-    return post_rules(apply_rules(R, p), R, p, mate, lag)
+    R = R.reset_index(drop=True); mate, lag = links(R)
+    return post_rules(apply_rules(R, p), R, p, mate, lag, pre=pregame_link(R))
 
 
 def call_values(ev, p):

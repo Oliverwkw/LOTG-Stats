@@ -376,6 +376,8 @@ def export(R, tr, cut, out=V.DATA, responses=None, pa=None, backup=None):
     mates = wr_mates(R, idx)                                          # each WR's top teammate WR that day (and his row)
     idx = np.unique(np.r_[idx, list(mates.values())].astype(int))
     idx = np.unique(np.r_[idx, lag_rows(R, idx)].astype(int))          # and each one's row four weeks earlier
+    pg = V.pregame_link(R.reset_index(drop=True))                      # and the day before a recent game was known
+    idx = np.unique(np.r_[idx, pg[idx][pg[idx] >= 0]].astype(int))
     need = [c for c in rule_columns() if c in R]
     E = R.iloc[idx][need].copy()
     E["wr_mate"] = [str(R.sid.values[mates[i]]) if i in mates else "" for i in idx]
