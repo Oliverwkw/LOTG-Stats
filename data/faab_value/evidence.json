@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-05",
+"as_of": "2026-12-10",
 "calls_date": "2026-10-24",
 "call_dates": {
 "2026-10-24": "2026-10-24",
@@ -63,7 +63,7 @@
 "date": "2020-10-29",
 "sides": [
 {
-"other_value": 21.777,
+"other_value": 23.316,
 "players": [
 [
 "3423",
@@ -76,7 +76,7 @@
 ]
 },
 {
-"other_value": 109.571,
+"other_value": 113.397,
 "players": [
 [
 "1992",
@@ -90,7 +90,7 @@
 "date": "2020-11-29",
 "sides": [
 {
-"other_value": 4848.078,
+"other_value": 4769.202,
 "players": [
 [
 "333",
@@ -170,7 +170,7 @@
 "date": "2021-12-04",
 "sides": [
 {
-"other_value": 451.201,
+"other_value": 457.194,
 "players": [
 [
 "4983",
@@ -224,7 +224,7 @@
 ]
 },
 {
-"other_value": 183.172,
+"other_value": 197.01,
 "players": []
 }
 ]
@@ -242,7 +242,7 @@
 ]
 },
 {
-"other_value": 451.111,
+"other_value": 489.249,
 "players": [
 [
 "5045",
@@ -256,7 +256,7 @@
 "date": "2022-10-19",
 "sides": [
 {
-"other_value": 766.035,
+"other_value": 849.169,
 "players": []
 },
 {
@@ -274,7 +274,7 @@
 "date": "2022-11-11",
 "sides": [
 {
-"other_value": 110.824,
+"other_value": 109.493,
 "players": [
 [
 "8131",
@@ -283,7 +283,7 @@
 ]
 },
 {
-"other_value": 183.506,
+"other_value": 189.572,
 "players": []
 }
 ]
@@ -292,7 +292,7 @@
 "date": "2022-11-30",
 "sides": [
 {
-"other_value": 1071.569,
+"other_value": 1066.542,
 "players": [
 [
 "7670",
@@ -305,7 +305,7 @@
 ]
 },
 {
-"other_value": 392.43,
+"other_value": 396.366,
 "players": [
 [
 "5001",
@@ -319,7 +319,7 @@
 "date": "2023-08-04",
 "sides": [
 {
-"other_value": 182.396,
+"other_value": 185.382,
 "players": [
 [
 "4985",
@@ -413,7 +413,7 @@
 ]
 },
 {
-"other_value": 49.8,
+"other_value": 50.201,
 "players": []
 }
 ]
@@ -431,7 +431,7 @@
 ]
 },
 {
-"other_value": 1858.467,
+"other_value": 1722.474,
 "players": [
 [
 "8112",
@@ -470,7 +470,7 @@
 ]
 },
 {
-"other_value": 2301.532,
+"other_value": 2300.132,
 "players": [
 [
 "7523",
@@ -492,7 +492,7 @@
 "date": "2024-06-29",
 "sides": [
 {
-"other_value": 1094.118,
+"other_value": 1094.069,
 "players": []
 },
 {
@@ -510,7 +510,7 @@
 "date": "2024-06-29",
 "sides": [
 {
-"other_value": 95.541,
+"other_value": 92.625,
 "players": []
 },
 {
@@ -604,7 +604,7 @@
 ]
 },
 {
-"other_value": 3457.189,
+"other_value": 3441.534,
 "players": [
 [
 "4137",
@@ -618,7 +618,7 @@
 "date": "2025-07-17",
 "sides": [
 {
-"other_value": 136.923,
+"other_value": 132.423,
 "players": []
 },
 {
@@ -855,7 +855,7 @@
 "date": "2021-11-13",
 "sides": [
 {
-"other_value": 21.437,
+"other_value": 23.305,
 "players": [
 [
 "2320",
@@ -941,7 +941,7 @@
 ]
 },
 {
-"other_value": 745.197,
+"other_value": 844.476,
 "players": []
 }
 ]
@@ -1043,7 +1043,7 @@
 "date": "2023-11-03",
 "sides": [
 {
-"other_value": 25.584,
+"other_value": 23.432,
 "players": [
 [
 "2216",
@@ -1193,7 +1193,7 @@
 ]
 },
 {
-"other_value": 253.301,
+"other_value": 265.644,
 "players": []
 }
 ]
@@ -1202,7 +1202,7 @@
 "date": "2024-05-13",
 "sides": [
 {
-"other_value": 114.307,
+"other_value": 117.948,
 "players": [
 [
 "1426",
@@ -1219,7 +1219,7 @@
 ]
 },
 {
-"other_value": 1492.92,
+"other_value": 1482.733,
 "players": [
 [
 "10232",
@@ -1242,7 +1242,7 @@
 ]
 },
 {
-"other_value": 133.419,
+"other_value": 129.858,
 "players": []
 }
 ]
@@ -1482,7 +1482,7 @@
 ]
 },
 {
-"other_value": 93.843,
+"other_value": 94.935,
 "players": []
 }
 ]
@@ -1540,7 +1540,7 @@
 ]
 },
 {
-"other_value": 1334.73,
+"other_value": 1513.126,
 "players": []
 }
 ]
@@ -1598,7 +1598,7 @@
 "date": "2025-08-22",
 "sides": [
 {
-"other_value": 108.732,
+"other_value": 103.712,
 "players": [
 [
 "8126",
@@ -1671,7 +1671,7 @@
 ]
 },
 {
-"other_value": 117.934,
+"other_value": 108.596,
 "players": []
 }
 ]
@@ -1725,7 +1725,7 @@
 "date": "2026-01-13",
 "sides": [
 {
-"other_value": 325.538,
+"other_value": 331.508,
 "players": []
 },
 {
@@ -1784,7 +1784,7 @@
 "date": "2026-07-07",
 "sides": [
 {
-"other_value": 210.347,
+"other_value": 220.556,
 "players": [
 [
 "8144",
@@ -1793,7 +1793,7 @@
 ]
 },
 {
-"other_value": 1238.192,
+"other_value": 1128.992,
 "players": [
 [
 "11624",
@@ -1880,7 +1880,7 @@
 ]
 },
 {
-"other_value": 28.331,
+"other_value": 26.42,
 "players": []
 }
 ]
@@ -2046,7 +2046,7 @@
 "date": "2022-12-04",
 "sides": [
 {
-"other_value": 304.806,
+"other_value": 304.381,
 "players": []
 },
 {
@@ -2105,7 +2105,7 @@
 "date": "2023-08-24",
 "sides": [
 {
-"other_value": 1867.55,
+"other_value": 1867.233,
 "players": []
 },
 {
@@ -2123,7 +2123,7 @@
 "date": "2023-10-11",
 "sides": [
 {
-"other_value": 172.797,
+"other_value": 174.328,
 "players": [
 [
 "7565",
@@ -2236,7 +2236,7 @@
 ]
 },
 {
-"other_value": 257.029,
+"other_value": 255.878,
 "players": [
 [
 "6790",
@@ -2259,7 +2259,7 @@
 ]
 },
 {
-"other_value": 28.331,
+"other_value": 26.508,
 "players": [
 [
 "4033",
@@ -2328,7 +2328,7 @@
 ]
 },
 {
-"other_value": 723.7,
+"other_value": 706.341,
 "players": [
 [
 "5947",
@@ -2360,7 +2360,7 @@
 "date": "2025-09-12",
 "sides": [
 {
-"other_value": 245.815,
+"other_value": 219.539,
 "players": []
 },
 {
@@ -2423,7 +2423,7 @@
 ]
 },
 {
-"other_value": 99.388,
+"other_value": 83.227,
 "players": []
 }
 ]
@@ -2432,7 +2432,7 @@
 "date": "2020-12-16",
 "sides": [
 {
-"other_value": 512.527,
+"other_value": 531.571,
 "players": [
 [
 "3242",
@@ -2459,7 +2459,7 @@
 "date": "2021-10-24",
 "sides": [
 {
-"other_value": 23.262,
+"other_value": 23.856,
 "players": [
 [
 "1049",
@@ -2498,7 +2498,7 @@
 "date": "2021-11-13",
 "sides": [
 {
-"other_value": 25.288,
+"other_value": 24.919,
 "players": []
 },
 {
@@ -2525,7 +2525,7 @@
 ]
 },
 {
-"other_value": 104.656,
+"other_value": 103.96,
 "players": [
 [
 "5248",
@@ -2574,7 +2574,7 @@
 ]
 },
 {
-"other_value": 93.149,
+"other_value": 96.298,
 "players": [
 [
 "5110",
@@ -2749,7 +2749,7 @@
 ]
 },
 {
-"other_value": 41.817,
+"other_value": 41.614,
 "players": [
 [
 "8136",
@@ -2835,7 +2835,7 @@
 "date": "2024-05-13",
 "sides": [
 {
-"other_value": 1335.956,
+"other_value": 1338.258,
 "players": []
 },
 {
@@ -2884,7 +2884,7 @@
 ]
 },
 {
-"other_value": 125.489,
+"other_value": 120.304,
 "players": [
 [
 "1373",
@@ -2964,7 +2964,7 @@
 "date": "2024-09-28",
 "sides": [
 {
-"other_value": 1589.362,
+"other_value": 1606.955,
 "players": [
 [
 "8110",
@@ -2973,7 +2973,7 @@
 ]
 },
 {
-"other_value": 97.135,
+"other_value": 98.466,
 "players": [
 [
 "11651",
@@ -3018,7 +3018,7 @@
 ]
 },
 {
-"other_value": 171.772,
+"other_value": 164.622,
 "players": []
 }
 ]
@@ -3036,7 +3036,7 @@
 ]
 },
 {
-"other_value": 66.438,
+"other_value": 69.873,
 "players": []
 }
 ]
@@ -3063,7 +3063,7 @@
 "date": "2025-08-11",
 "sides": [
 {
-"other_value": 529.214,
+"other_value": 533.463,
 "players": [
 [
 "12505",
@@ -3131,11 +3131,11 @@
 "date": "2026-05-03",
 "sides": [
 {
-"other_value": 2318.837,
+"other_value": 2303.756,
 "players": []
 },
 {
-"other_value": 1975.258,
+"other_value": 1977.781,
 "players": [
 [
 "10213",
@@ -3153,7 +3153,7 @@
 "date": "2026-05-06",
 "sides": [
 {
-"other_value": 65.006,
+"other_value": 68.554,
 "players": []
 },
 {
@@ -3171,7 +3171,7 @@
 "date": "2026-08-27",
 "sides": [
 {
-"other_value": 104.757,
+"other_value": 129.897,
 "players": [
 [
 "7527",
@@ -3180,7 +3180,7 @@
 ]
 },
 {
-"other_value": 31.47,
+"other_value": 29.513,
 "players": [
 [
 "8110",
@@ -3320,7 +3320,7 @@
 "date": "2021-10-08",
 "sides": [
 {
-"other_value": 61.744,
+"other_value": 66.449,
 "players": [
 [
 "6845",
@@ -3356,7 +3356,7 @@
 ]
 },
 {
-"other_value": 524.145,
+"other_value": 522.8,
 "players": []
 }
 ]
@@ -3365,7 +3365,7 @@
 "date": "2022-07-25",
 "sides": [
 {
-"other_value": 1207.152,
+"other_value": 1202.591,
 "players": [
 [
 "4663",
@@ -3374,7 +3374,7 @@
 ]
 },
 {
-"other_value": 2041.128,
+"other_value": 2039.122,
 "players": [
 [
 "4137",
@@ -3406,7 +3406,7 @@
 "date": "2022-10-08",
 "sides": [
 {
-"other_value": 22.013,
+"other_value": 23.462,
 "players": [
 [
 "4950",
@@ -3419,7 +3419,7 @@
 ]
 },
 {
-"other_value": 908.894,
+"other_value": 934.243,
 "players": []
 }
 ]
@@ -3446,7 +3446,7 @@
 "date": "2023-01-21",
 "sides": [
 {
-"other_value": 68.25,
+"other_value": 70.798,
 "players": []
 },
 {
@@ -3532,7 +3532,7 @@
 ]
 },
 {
-"other_value": 37.387,
+"other_value": 34.487,
 "players": []
 }
 ]
@@ -3541,7 +3541,7 @@
 "date": "2023-10-31",
 "sides": [
 {
-"other_value": 266.354,
+"other_value": 259.428,
 "players": []
 },
 {
@@ -3590,7 +3590,7 @@
 ]
 },
 {
-"other_value": 309.638,
+"other_value": 307.486,
 "players": [
 [
 "3214",
@@ -3613,7 +3613,7 @@
 ]
 },
 {
-"other_value": 267.052,
+"other_value": 266.957,
 "players": [
 [
 "4217",
@@ -3627,7 +3627,7 @@
 "date": "2024-05-07",
 "sides": [
 {
-"other_value": 3537.222,
+"other_value": 3572.76,
 "players": []
 },
 {
@@ -3688,7 +3688,7 @@
 ]
 },
 {
-"other_value": 76.715,
+"other_value": 82.989,
 "players": []
 }
 ]
@@ -3706,7 +3706,7 @@
 ]
 },
 {
-"other_value": 328.135,
+"other_value": 346.49,
 "players": []
 }
 ]
@@ -3756,7 +3756,7 @@
 "date": "2024-12-07",
 "sides": [
 {
-"other_value": 172.174,
+"other_value": 174.614,
 "players": []
 },
 {
@@ -3815,7 +3815,7 @@
 "date": "2025-03-16",
 "sides": [
 {
-"other_value": 23.862,
+"other_value": 24.191,
 "players": [
 [
 "7021",
@@ -3892,7 +3892,7 @@
 ]
 },
 {
-"other_value": 32.992,
+"other_value": 46.953,
 "players": [
 [
 "12541",
@@ -3906,7 +3906,7 @@
 "date": "2025-10-12",
 "sides": [
 {
-"other_value": 174.171,
+"other_value": 184.21,
 "players": []
 },
 {
@@ -4136,7 +4136,7 @@
 ]
 },
 {
-"other_value": 1034.093,
+"other_value": 850.139,
 "players": [
 [
 "5052",
@@ -4225,7 +4225,7 @@
 ]
 },
 {
-"other_value": 969.752,
+"other_value": 968.532,
 "players": [
 [
 "5955",
@@ -4239,7 +4239,7 @@
 "date": "2022-09-03",
 "sides": [
 {
-"other_value": 335.87,
+"other_value": 290.864,
 "players": []
 },
 {
@@ -4257,7 +4257,7 @@
 "date": "2022-10-23",
 "sides": [
 {
-"other_value": 1543.57,
+"other_value": 1506.438,
 "players": [
 [
 "7588",
@@ -4266,7 +4266,7 @@
 ]
 },
 {
-"other_value": 230.6,
+"other_value": 226.68,
 "players": [
 [
 "6813",
@@ -4280,7 +4280,7 @@
 "date": "2022-10-29",
 "sides": [
 {
-"other_value": 64.407,
+"other_value": 64.698,
 "players": []
 },
 {
@@ -4397,7 +4397,7 @@
 ]
 },
 {
-"other_value": 882.021,
+"other_value": 881.077,
 "players": []
 }
 ]
@@ -4491,7 +4491,7 @@
 ]
 },
 {
-"other_value": 277.803,
+"other_value": 267.673,
 "players": []
 }
 ]
@@ -4522,7 +4522,7 @@
 "date": "2025-08-06",
 "sides": [
 {
-"other_value": 2214.791,
+"other_value": 2161.291,
 "players": [
 [
 "12509",
@@ -4570,7 +4570,7 @@
 ]
 },
 {
-"other_value": 76.737,
+"other_value": 69.306,
 "players": []
 }
 ]
@@ -4651,7 +4651,7 @@
 ]
 },
 {
-"other_value": 117.934,
+"other_value": 129.099,
 "players": [
 [
 "13424",
@@ -4692,7 +4692,7 @@
 "date": "2021-08-29",
 "sides": [
 {
-"other_value": 35.432,
+"other_value": 31.538,
 "players": []
 },
 {
@@ -4710,7 +4710,7 @@
 "date": "2021-10-29",
 "sides": [
 {
-"other_value": 3170.001,
+"other_value": 3247.918,
 "players": [
 [
 "6814",
@@ -4727,7 +4727,7 @@
 ]
 },
 {
-"other_value": 45.649,
+"other_value": 50.003,
 "players": [
 [
 "1535",
@@ -4762,7 +4762,7 @@
 ]
 },
 {
-"other_value": 1365.521,
+"other_value": 1363.44,
 "players": [
 [
 "4131",
@@ -4847,11 +4847,11 @@
 "date": "2023-08-24",
 "sides": [
 {
-"other_value": 1955.227,
+"other_value": 1938.486,
 "players": []
 },
 {
-"other_value": 1266.955,
+"other_value": 1253.698,
 "players": [
 [
 "9497",
@@ -4901,7 +4901,7 @@
 "date": "2023-12-12",
 "sides": [
 {
-"other_value": 51.246,
+"other_value": 49.842,
 "players": [
 [
 "4981",
@@ -4910,7 +4910,7 @@
 ]
 },
 {
-"other_value": 165.418,
+"other_value": 183.91,
 "players": []
 }
 ]
@@ -4973,7 +4973,7 @@
 "date": "2025-03-17",
 "sides": [
 {
-"other_value": 287.93,
+"other_value": 289.279,
 "players": []
 },
 {
@@ -5000,7 +5000,7 @@
 ]
 },
 {
-"other_value": 55.261,
+"other_value": 57.925,
 "players": []
 }
 ]
@@ -5009,7 +5009,7 @@
 "date": "2025-08-17",
 "sides": [
 {
-"other_value": 164.003,
+"other_value": 158.683,
 "players": [
 [
 "11651",
@@ -5018,7 +5018,7 @@
 ]
 },
 {
-"other_value": 283.778,
+"other_value": 234.46,
 "players": [
 [
 "1166",
@@ -5781,6 +5781,14 @@
 "2026-11-26"
 ],
 [
+"9501",
+"2026-12-02"
+],
+[
+"4017",
+"2026-12-03"
+],
+[
 "6804",
 "2020-10-12"
 ],
@@ -6361,6 +6369,10 @@
 "2026-11-24"
 ],
 [
+"6806",
+"2026-12-02"
+],
+[
 "4455",
 "2020-11-11"
 ],
@@ -6495,6 +6507,10 @@
 [
 "289",
 "2024-12-29"
+],
+[
+"7601",
+"2025-03-04"
 ],
 [
 "8160",
@@ -8553,6 +8569,18 @@
 "2026-12-01"
 ],
 [
+"2505",
+"2026-12-02"
+],
+[
+"12540",
+"2026-12-06"
+],
+[
+"13282",
+"2026-12-08"
+],
+[
 "5889",
 "2020-09-18"
 ],
@@ -10323,6 +10351,10 @@
 [
 "11557",
 "2026-11-24"
+],
+[
+"5045",
+"2026-12-01"
 ]
 ],
 "vote_dates": {
