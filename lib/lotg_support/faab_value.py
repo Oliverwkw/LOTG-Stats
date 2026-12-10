@@ -937,11 +937,14 @@ AT_LEAD_CHEAP = 0.5  # Jakobi Meyers 2021: his team's target leader (24%+ share 
 # (Oliver 2026-12-10) LeQuint Allen Jr.: a 2nd-year RB (exp 1) 3rd or lower on his team's depth chart, base under ~$150: his
 # rookie year did not earn him a role, and two backs are ahead of him
 AT_SOPH_DEEP = 0.5
-# (Oliver 2026-12-10) Chase Brown: an RB (4+ games) scoring well under the expected points of his touches (this season's
+# (Oliver 2026-12-10) Chase Brown: an RB scoring well under the expected points of his touches (this season's
 # points over expected per game, -1.5 starts, -3 full) on a good offense (implied points 23+, full at 25): the volume is
 # there and he is not turning it into points; base $300-$1,200 (his range: a cheap back has no price to lose, a top back
 # has a record that carries him)
-AT_RB_EMPTY = 0.2
+AT_RB_EMPTY = 0.7
+# (Oliver 2026-12-10, "keeps falling as the low production continues, esp late in the season") the cut grows with every game
+# of it: 0 at 3 games, full at RB_EMPTY_FULL (Chase Brown: about $1,000 by 11-24 at 10 games, $850-900 by 12-10 at 12)
+RB_EMPTY_FULL, RB_EMPTY_POW = 14.0, 1.5   # POW > 1: the later games weigh more (the season is running out)
 AT_WON_JOB = 1.8   # Malcolm Brown 2020: a veteran RB behind a league-priced rookie who led the backfield once games began (20%+ xFP share)
 
 
@@ -979,7 +982,7 @@ def _attach(R, T_, pos, raw):
     if AT_SOPH_DEEP:
         T_["at_soph_deep"] = -AT_SOPH_DEEP * ((pos == "RB") & (c_("exp", 9) == 1)) * ge(c_("e_x_dc_rank", 0), 3, 1) * under(150)
     if AT_RB_EMPTY:
-        T_["at_rb_empty"] = -AT_RB_EMPTY * ((pos == "RB") & (c_("exp") >= 1)) * gec(c_("e_x_gp_cur"), 4, 2) * le(c_("e_x_cur_fpoe_pg"), -1.5, 1.5, at=0.0) \
+        T_["at_rb_empty"] = -AT_RB_EMPTY * ((pos == "RB") & (c_("exp") >= 1)) * np.clip((c_("e_x_gp_cur") - 3) / (RB_EMPTY_FULL - 3), 0, 1) ** RB_EMPTY_POW * le(c_("e_x_cur_fpoe_pg"), -1.5, 1.5, at=0.0) \
             * ge(c_("e_x_team_implied_cur"), 23, 2, at=0.0) * ge(lr_, np.log(300), 0.3, at=0.0) * under(1200)
     if AT_WON_JOB:
         m = (pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2) & (raw < 100)

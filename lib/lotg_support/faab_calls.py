@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 CALLS_DATE = "2026-10-24"                                  # the reviewed board (reviewed_board_<date>.csv)
-CALL_DATES = ("2026-10-24", "2026-10-25", "2026-10-26", "2026-11-03", "2026-11-18", "2026-11-20", "2026-11-22", "2026-11-23", "2026-11-24")
+CALL_DATES = ("2026-10-24", "2026-10-25", "2026-10-26", "2026-11-03", "2026-11-18", "2026-11-20", "2026-11-22", "2026-11-23", "2026-11-24", "2026-12-10")
 # first review, second review, league chat consensus (10-26), chat (TLaw/Lamar, 11-03), votes (11-18), chat (top WRs / Ladd, 11-20)
 # Oliver 2026-11-09: McConkey cut to a low first / top-2 second, Coker to at least a mid second (his breakout call folded
 # in), Henderson's low-first call dropped (it was Oliver's, not the league's); prices are the 2026 pick board's slots.
@@ -217,8 +217,13 @@ def calls(v, ref=None, qbs=()):
           ("LeQuint Allen Jr. down (< $40)", rng("LeQuint Allen Jr.", 1, 40)), ("J.J. McCarthy about a low 3rd ($55-$110)", rng("J.J. McCarthy", 55, 110)),
           ("Josh Downs a mid 3rd ($75-$130)", rng("Josh Downs", 75, 130)), ("Kyle Pitts back up to about $550 ($480-$650)", rng("Kyle Pitts Sr.", 480, 650))]
     t += [(f"{n} a low 4th at best (< $40)", rng(n, 1, 40)) for n in ("Mike Gesicki", "Evan Engram", "Brenton Strange")]
+    # Oliver 2026-12-10: Chase Brown keeps falling while he under-produces his touches: about $1,000 at best on the 11-24 board
+    t += [("Chase Brown about $1,000 at best (< $1,050; Oliver 2026-12-10, judged 11-24)", rng("Chase Brown", 1, 1050))]
     # Oliver 2026-11-24: Fernando Mendoza too high for two career games; about the 1.01 now (drafted 1.02), no more
     t += [("Fernando Mendoza about the 1.01, no more ($1,500-$1,850)", rng("Fernando Mendoza", 1500, 1850))]
+    # Oliver 2026-12-10 (on the 12-10 board): Chase Brown "closer to 850/900 at best" after 12 games under his expected points
+    B = on(CALL_DATES[9])
+    t += [("Chase Brown $900 at best (Oliver 2026-12-10)", rng("Chase Brown", 1, 900))]
     # rating-page votes that count as calls (Oliver 2026-11-10: unanimous with 3+ teams agreeing), on the board they were shown
     for d, kind, a, b in VOTE_CALLS:
         B = on(d)
