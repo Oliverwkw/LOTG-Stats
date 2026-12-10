@@ -537,7 +537,7 @@ def write_history(R, pa, picks, out=V.DATA, log=print, backup=None):
     from . import faab_history as FH
     t1 = time.time()
     try:
-        H = FH.finished_values(R, pa, V.load_params(), backup=backup)
+        H = FH.finished_values(R, pa, V.load_params(), backup=backup, keep=WORK / "rule_rows.parquet")
         n = FH.write(H, FH.pick_price_table(picks), out)
         log(f"history: {n} player-date values, {H.date.nunique()} dates, {H.sid.nunique()} players ({time.time() - t1:.0f}s)")
         return n

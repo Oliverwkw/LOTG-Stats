@@ -109,6 +109,18 @@ jobs:
             data/ktc_cache
           key: faab-${{ github.run_id }}
 
+      # Every rule row the history was valued from (faab_history.rule_rows): a refit re-values the whole history
+      # with other params from it in ~30 s, so each candidate is scored on the readiness scoreboard
+      # (scripts/faab_scoreboard.py --rule-rows) without the grid frame.
+      - name: Upload rule rows
+        if: steps.rebuild.outputs.complete == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: faab_rule_rows
+          path: .cache/faab/pipeline/rule_rows.parquet
+          retention-days: 14
+          if-no-files-found: warn
+
       - name: Publish and report
         if: steps.rebuild.outputs.complete == 'true'
         run: |
