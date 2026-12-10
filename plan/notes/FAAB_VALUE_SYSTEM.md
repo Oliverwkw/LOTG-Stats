@@ -832,3 +832,14 @@ by every "why" note. Those are the leads for a missing characteristic. Uneven pa
 
 `.github/workflows/faab_votes.yml` runs daily (and on demand). It pulls the sheet into
 `data/votes/responses.csv` and writes `data/votes/report.md`. It never refits.
+
+**Three targeted call fixes** (Oliver 2026-12-10; after the #683 rebuild the 11-24 board missed three 11-24 calls):
+- `AT_SOPH_DEEP` 0.5 (LeQuint Allen Jr. "< $40"): a 2nd-year RB (exp 1) 3rd or lower on his depth chart, base under ~$150.
+  Also hits Jaydon Blue, Trevor Etienne, Brashard Smith, Jordan James, Tahj Brooks, DJ Giddens (all under $20).
+- `AT_RB_EMPTY` 0.7 (Chase Brown "< $1,120"; then "keeps falling as the low production continues, esp late": about $1,000 by
+  11-24, $850-900 by 12-10, new calls on both boards; 2026-12-10 added to CALL_DATES). The weight grows with games
+  ((games - 3) / 11) ^ 1.5, full at 14: Brown $1,345 -> $943 on 11-24, $1,360 -> $872 today: an RB (4+ games) under his touches' expected points (this season, -1.5/g
+  starts, -3/g full) on a good offense (implied 23+, full at 25), base $300-$1,200. Also Josh Jacobs/D'Andre Swift by ~1%.
+- `SCRATCH_MORE` 0.4 (Nicholas Singleton "< $140"): more healthy-scratch dock, ramping in from 3 to 8 scratches this season.
+  Also Elijah Sarratt ($128 -> $85 today) and eight players under $20.
+- Result: calls 204 -> 209/209 (2 new Brown calls), far-off 22 / 4 unchanged, trades +0.0002 (1 slightly worse), cuts -0.0006, votes -0.0005.
