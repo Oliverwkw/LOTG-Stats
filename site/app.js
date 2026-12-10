@@ -2387,8 +2387,9 @@ async function predict(_a, query, live, opt = {}) {
   };
   const teamWeeks = (pids, t) => {
     const wk = Object.fromEntries(simWeeks.map((w) => [w, lineupAt(pids, t, w)]));
-    const reg = weeks.filter((w) => w !== curWk);
-    const mean = (reg.length ? reg : simWeeks).reduce((a, w) => a + wk[w].mean, 0) / (reg.length || simWeeks.length);
+    // every week still to play, regular season and playoffs, the week in progress
+    // included (as the full forecast does)
+    const mean = simWeeks.reduce((a, w) => a + wk[w].mean, 0) / simWeeks.length;
     return { wk, mean };
   };
   let COLLECT = null;   // {team, want: "in" | "out", aWins: per game, n: seasons counted}
@@ -2518,8 +2519,13 @@ async function predict(_a, query, live, opt = {}) {
     }
     const anyLive = Object.keys(liveWk).length > 0;
     const PK = pickAt(withChanges), obs = SIM.obs || {}, pairs = SIM.pairs || {};
-    const tally = Object.fromEntries(teams.map((t) => [t, { playoffs: 0, final: 0, title: 0, wins: 0, seed1: 0, pts: 0 }]));
-    const regLeft = SW.filter((w) => w <= SIM.regular_weeks && w !== curWk);
+    const tally = Object.fromEntries(teams.map((t) => [t, { playoffs: 0, final: 0, title: 0, wins: 0, seed1: 0 }]));
+    // Pts/wk: every simulated week still to play, regular season and playoffs (the
+    // week in progress included, its live points plus what is left; each team's
+    // simulated playoff weeks count whether or not it makes the playoffs); weeks
+    // Sleeper has finished since the build are not "expected" points
+    const regLeft = SW.filter((w) => w >= curWk && !doneWk[w]);
+    const ptsCol = regLeft.map((w) => wCol[w]), PT = new Float64Array(nT);
     const cur = new Array(nW);
     for (let s = 0; s < NS; s++) {
       const off = s * nW * nT;
@@ -2528,6 +2534,9 @@ async function predict(_a, query, live, opt = {}) {
         if (doneWk[w]) for (let k = 0; k < nT; k++) row[k] = doneWk[w][k];
         else for (let k = 0; k < nT; k++) row[k] = S16[off + j * nT + k] * 10 + shift[k][j];
         if (w === curWk && anyLive) for (const k in liveWk) row[k] = Math.round(liveWk[k].mean + gauss() * liveWk[k].sd);
+        // counted before picks: a pick swaps the two scores so the picked side wins,
+        // which says who won, not how many points either team is expected to score
+        if (ptsCol.includes(j)) for (let k = 0; k < nT; k++) PT[k] += row[k];
         for (const [a, b, p] of PK[w] || []) {
           if (a == null || b == null) continue;
           if ((p === "a" && row[a] < row[b]) || (p === "b" && row[b] < row[a]) || row[a] === row[b]) {
@@ -2547,7 +2556,7 @@ async function predict(_a, query, live, opt = {}) {
         }
       }
       const table = TN.map((_, k) => k).sort((a, b) => half[b] - half[a] || pf[b] - pf[a] || nameRank[a] - nameRank[b]);
-      for (let k = 0; k < nT; k++) { tally[TN[k]].wins += half[k] / 2; for (const w of regLeft) tally[TN[k]].pts += pts(w, k); }
+      for (let k = 0; k < nT; k++) tally[TN[k]].wins += half[k] / 2;
       for (const k of table.slice(0, SIM.playoff_teams)) tally[TN[k]].playoffs++;
       if (COLLECT && table.slice(0, SIM.playoff_teams).includes(tIdx[COLLECT.team]) === (COLLECT.want === "in")) {
         COLLECT.n++;
@@ -2564,7 +2573,7 @@ async function predict(_a, query, live, opt = {}) {
       const [a, b] = win, tot = (k) => fw.reduce((z, w) => z + pts(w, k), 0);
       tally[TN[tot(a) >= tot(b) ? a : b]].title++;
     }
-    const L = Object.fromEntries(teams.map((t) => [t, { mean: regLeft.length ? tally[t].pts / NS / regLeft.length / 100 : NaN }]));
+    const L = Object.fromEntries(teams.map((t) => [t, { mean: regLeft.length && tIdx[t] != null ? PT[tIdx[t]] / NS / regLeft.length / 100 : NaN }]));
     return { tally, L, n: NS };
   }
   const runSim = (withChanges) => (FULL ? simulateFull(withChanges) : { ...simulate(withChanges), n: N });
@@ -2640,7 +2649,7 @@ async function predict(_a, query, live, opt = {}) {
   $app.innerHTML = `${crumbs(["Predictions"])}<div class="page-head"><h1>Predictions</h1><div class="actions">${shareBtn()}</div></div>
     <p class="muted">Pick winners and make roster moves; the rest of ${meta.season} is replayed ${(FULL ? NS : N).toLocaleString()} times in your browser through the league's playoff rules. ${liveNote(live)}</p>
     <div class="card"><h2>Season odds</h2><p class="small muted" id="pstate"></p><div id="pres"><p class="muted">Simulating…</p></div>
-      <p class="muted small">${FULL ? `These are the home page's forecast seasons: the same ${NS.toLocaleString()} simulations (lotg_support.forecast, built ${esc((meta.built || "").slice(0, 16))}), replayed here through the league's rules, so with no changes the odds are the home page's exactly. Each simulated season draws every team's true level (its roster projection, calibrated on past seasons and updated with this season's scores), a league-wide swing each week, each team's own weekly spread, and who is available each week from the forecast's injury model: players listed Out come back on the league's return curve, players on IR not before the NFL's 4-game minimum, Questionable players play 85% of the time this week, a sourced "out for the season" note keeps a player out, and ESPN's injury list (captured daily) sets return weeks. A pick puts the picked team's score on top in that game. A roster move moves each of the team's simulated weeks by the change in its best fielded lineup (the forecast's player rates and availability) times the forecast's calibration slope (${SIM.slope}). A week Sleeper has finished since the build uses its real scores; once the week in progress has started, it uses live points plus what each starter has left. Pts/wk is the expected points a week over the remaining regular season.` : `Each team's week = its best lineup from its current roster's projections (the forecast's rate blended with this season's PPG), with who can play each week from the forecast's injury model. The forecast's own simulations are not in this build, so these odds come from a simpler model than the home page's and differ from it.`} Standings: wins, then PF; top ${P.teams} make the playoffs; semifinal +${P.semifinal_bonus} to the higher seed; the final is ${P.final_weeks.length} week${P.final_weeks.length > 1 ? "s" : ""}.</p></div>
+      <p class="muted small">${FULL ? `These are the home page's forecast seasons: the same ${NS.toLocaleString()} simulations (lotg_support.forecast, built ${esc((meta.built || "").slice(0, 16))}), replayed here through the league's rules, so with no changes the odds are the home page's exactly. Each simulated season draws every team's true level (its roster projection, calibrated on past seasons and updated with this season's scores), a league-wide swing each week, each team's own weekly spread, and who is available each week from the forecast's injury model: players listed Out come back on the league's return curve, players on IR not before the NFL's 4-game minimum, Questionable players play 85% of the time this week, a sourced "out for the season" note keeps a player out, and ESPN's injury list (captured daily) sets return weeks. A pick puts the picked team's score on top in that game. A roster move moves each of the team's simulated weeks by the change in its best fielded lineup (the forecast's player rates and availability) times the forecast's calibration slope (${SIM.slope}). A week Sleeper has finished since the build uses its real scores; once the week in progress has started, it uses live points plus what each starter has left. Pts/wk is the expected points a week over every week still to play, regular season and playoffs (the week in progress included; a team's playoff weeks count whether or not it gets there), before any picks.` : `Each team's week = its best lineup from its current roster's projections (the forecast's rate blended with this season's PPG), with who can play each week from the forecast's injury model. The forecast's own simulations are not in this build, so these odds come from a simpler model than the home page's and differ from it.`} Standings: wins, then PF; top ${P.teams} make the playoffs; semifinal +${P.semifinal_bonus} to the higher seed; the final is ${P.final_weeks.length} week${P.final_weeks.length > 1 ? "s" : ""}.</p></div>
     ${espnCard(H.forecast, nfl, live)}
     <div class="card"><h2>Roster moves</h2>
       <div class="controls"><select id="mp"><option value="">Player…</option>${allPlayers.map(([pid, t]) => `<option value="${pid}">${esc((nfl[pid] || [])[0])} (${esc((nfl[pid] || [])[1])}, ${esc(t)})</option>`).join("")}</select>
