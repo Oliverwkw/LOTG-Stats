@@ -715,6 +715,9 @@ OLD_CAP, OLD_CAP_AGE = 90.0, 36.0          # a non-QB this old is worth at most 
 QB_PAID_FLOOR = 300.0                      # a starting QB (1st on the chart) with 2+ contract years left, under 34: at least this ($)
 QB_YOUNG_FLOOR = 75.0                     # a young (under 26) first-round QB, 1st on the chart, 12+ games over 2 seasons: at least this ($)
 SCRATCH, SCRATCH_N = 0.4, 3.0              # healthy-scratch dock (log), full at this many scratches this season
+# (Oliver 2026-12-10, Nicholas Singleton "increase the healthy scratch cut") a player his team keeps leaving out week after
+# week: SCRATCH_MORE more (log), ramping in from SCRATCH_N to SCRATCH_MORE_N scratches this season
+SCRATCH_MORE, SCRATCH_MORE_N = 0.4, 8.0
 WR_ROLE_XFP = 11.0                         # ... with 11+ expected PPR/g (his targets' worth; Tucker 2025 had 9.6, Jalen Coker 12.6)
 WR_ROLE_FLOOR = 140.0                      # a WR under 26 with a starter's role (70%+ snaps, 18%+ targets, 10+ PPR/g over 8+ games): at least this ($)
 TE_R1_BOOM, TE_R1_PICK, TE_R1_PTS = 0.15, 10, 35.0   # top-10 pick TE with a 35+ PPR game in the last 2 seasons + this one: raise (log)
@@ -931,6 +934,14 @@ AT_EFF_LEAD = 0.0  # Damien Harris 2021: an RB at 4.8+ yards a carry (2 seasons)
 AT_MOVE_PAID = 1.0 # Curtis Samuel 2024: a WR who signed with a new team (new deal) into a 15%+ vacated role: no waiver body
 AT_FADE = -0.3      # Tre Tucker 2025: 8+ games in, his opportunity fell under 45% of his earlier level, on a team winning under 25%
 AT_LEAD_CHEAP = 0.5  # Jakobi Meyers 2021: his team's target leader (24%+ share last season) priced under $100 base: no waiver body
+# (Oliver 2026-12-10) LeQuint Allen Jr.: a 2nd-year RB (exp 1) 3rd or lower on his team's depth chart, base under ~$150: his
+# rookie year did not earn him a role, and two backs are ahead of him
+AT_SOPH_DEEP = 0.5
+# (Oliver 2026-12-10) Chase Brown: an RB (4+ games) scoring well under the expected points of his touches (this season's
+# points over expected per game, -1.5 starts, -3 full) on a good offense (implied points 23+, full at 25): the volume is
+# there and he is not turning it into points; base $300-$1,200 (his range: a cheap back has no price to lose, a top back
+# has a record that carries him)
+AT_RB_EMPTY = 0.2
 AT_WON_JOB = 1.8   # Malcolm Brown 2020: a veteran RB behind a league-priced rookie who led the backfield once games began (20%+ xFP share)
 
 
@@ -965,6 +976,11 @@ def _attach(R, T_, pos, raw):
     if AT_EX_ELITE:
         T_["at_ex_elite"] = AT_EX_ELITE * (np.isin(pos, ["RB", "WR"]) & (c_("e_x_dc_rank", 9) == 1)) * ge(c_("age"), 28, 1.0, at=0.0) * lec(c_("e_x_best_rank_4y", 99), 3, 2) * under(400) \
             * np.select([np.isin(R.injury.fillna("").values, ["IR", "PUP"]), np.isin(R.injury.fillna("").values, ["Out", "Doubtful"])], [AT_EX_ELITE_IR, AT_EX_ELITE_OUT], 1.0)   # (Oliver) IR/PUP: a share of the raise
+    if AT_SOPH_DEEP:
+        T_["at_soph_deep"] = -AT_SOPH_DEEP * ((pos == "RB") & (c_("exp", 9) == 1)) * ge(c_("e_x_dc_rank", 0), 3, 1) * under(150)
+    if AT_RB_EMPTY:
+        T_["at_rb_empty"] = -AT_RB_EMPTY * ((pos == "RB") & (c_("exp") >= 1)) * gec(c_("e_x_gp_cur"), 4, 2) * le(c_("e_x_cur_fpoe_pg"), -1.5, 1.5, at=0.0) \
+            * ge(c_("e_x_team_implied_cur"), 23, 2, at=0.0) * ge(lr_, np.log(300), 0.3, at=0.0) * under(1200)
     if AT_WON_JOB:
         m = (pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2) & (raw < 100)
         for k in ("rookie_backup", "share_talent", "replacement line"): spare(k, m, 1.0)
@@ -1329,7 +1345,9 @@ def apply_rules(R, p, X=None, explain=False):
             if k in T_: T_[k] = np.where(T_[k] < 0, T_[k] * (1 - e_), T_[k])
     if SCRATCH:   # (Oliver 2026-11-24, Eli Stowers "a cut for healthy scratches") a healthy player his team chose not to dress
         # has no role yet: docked SCRATCH (log) at SCRATCH_N+ healthy scratches this season, a share of it for fewer
-        T_["scratched"] = -SCRATCH * np.clip(np.nan_to_num(col(R, "e_x_scratch_cur")) / SCRATCH_N, 0, 1) * np.isin(pos, ["RB", "WR", "TE"])
+        sc_ = np.nan_to_num(col(R, "e_x_scratch_cur"))
+        T_["scratched"] = -(SCRATCH * np.clip(sc_ / SCRATCH_N, 0, 1)
+                            + SCRATCH_MORE * np.clip((sc_ - SCRATCH_N) / max(SCRATCH_MORE_N - SCRATCH_N, 1e-9), 0, 1)) * np.isin(pos, ["RB", "WR", "TE"])
     if QB_PRE_BAD:   # (Oliver 2026-11-24, Jalen Hurts "bad before injury") a QB on IR whose season before the injury
         # (3+ games) ran under QB_PRE_R of last season's PPR/g: the decline started before the injury; full dock QB_PRE_SPAN under it
         qb_ = (pos == "QB") * (R.injury.fillna("").values == "IR") * gec(col(R, "e_x_gp_cur"), 3, 2)   # IR: a lost season, not a week; a sample of 2-3 games phases in
