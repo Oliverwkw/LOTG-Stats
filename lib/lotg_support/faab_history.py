@@ -43,9 +43,32 @@ PICK = re.compile(r"^(\d{4}) (\d)(?:\.(\d\d))?")
 
 # --------------------------------------------------------------------------------------------- writing (rebuild)
 
-def finished_values(R: pd.DataFrame, pa: pd.DataFrame, params: dict, backup=None) -> pd.DataFrame:
+def finished_values(R: pd.DataFrame, pa: pd.DataFrame, params: dict, backup=None, keep=None) -> pd.DataFrame:
     """every (sid, date) row of the rebuild's grid frame R valued exactly as the board values it: the rule columns,
-    each WR's top teammate (wr_mate), the league-spend / NFL-draft columns, then every rule incl. post_rules"""
+    each WR's top teammate (wr_mate), the league-spend / NFL-draft columns, then every rule incl. post_rules.
+    keep: a path to also write those rule rows to (parquet), so a refit can re-value the whole history with other
+    params without the grid frame (faab_scoreboard; the rebuild uploads it as the faab_rule_rows artifact)"""
+    from . import faab_value as V
+    E = rule_rows(R, pa, backup)
+    if keep is not None:
+        try:
+            E.to_parquet(keep, compression="zstd")
+        except Exception:       # noqa: BLE001 - a refit input only; the history is still written
+            pass
+    return values_of(E, params)
+
+
+def values_of(E: pd.DataFrame, params: dict) -> pd.DataFrame:
+    """history rows (sid, date, value) for rule rows E (rule_rows) under params"""
+    from . import faab_value as V
+    v = V.with_links(E, params)
+    return pd.DataFrame(dict(sid=E.sid.astype(str).values, date=pd.to_datetime(E.date).dt.strftime("%Y-%m-%d").values,
+                             value=np.round(np.asarray(v, dtype=float), 1)))
+
+
+def rule_rows(R: pd.DataFrame, pa: pd.DataFrame, backup=None) -> pd.DataFrame:
+    """the frame finished_values values: one row per (sid, date) of R with the rule columns, wr_mate, the backup
+    columns, rounded like the committed inputs and with team_now applied"""
     from . import faab_pipeline as P
     from . import faab_value as V
     R = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
@@ -62,10 +85,7 @@ def finished_values(R: pd.DataFrame, pa: pd.DataFrame, params: dict, backup=None
     for c in E.columns:          # the same rounding the committed inputs get, so a row values the same either way
         if E[c].dtype.kind == "f":
             E[c] = E[c].astype("float64").round(5)
-    E = V.team_now(E.reset_index(drop=True))     # the load-time column swaps load_inputs applies (TEAM_NOW)
-    v = V.with_links(E, params)
-    return pd.DataFrame(dict(sid=E.sid.astype(str).values, date=E.date.dt.strftime("%Y-%m-%d").values,
-                             value=np.round(np.asarray(v, dtype=float), 1)))
+    return V.team_now(E.reset_index(drop=True))     # the load-time column swaps load_inputs applies (TEAM_NOW)
 
 
 def pick_price_table(picks) -> pd.DataFrame:

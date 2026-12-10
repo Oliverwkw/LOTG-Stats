@@ -629,6 +629,11 @@ VET_RB_PEAK = 0.15
 # finished top-16 at his position in the last 4 seasons, is on a contender now (65%+ wins, 6+ team games), is in his
 # team's top 3 at the position, scores 5+ PPR/g and is healthy: a proven starter on a winning offense is worth at least
 # PEAK_WIN_FLOOR (a 4th)
+# (Oliver 2026-12-10, Josh Downs $37 in May 2026 "too low") a young WR with a proven starter season in the last two
+# (YP_PPG+ PPR/g over 8+ games), a full healthy last season (YP_G+ games), on his team's depth chart top 3 (or no chart
+# out) and healthy: one down year does not make him a waiver body; the league trades for that two-year line. Floor
+# YP_FLOOR dollars at YP_PPG, YP_STEP more per PPR/g, YP_CAP at most; this season's form (4+ games) under YP_CUR fades it
+YP_FLOOR, YP_AGE, YP_PPG, YP_G, YP_STEP, YP_CAP, YP_CUR = 60.0, 26.0, 12.0, 12, 30.0, 180.0, 7.0
 PEAK_WIN_FLOOR, PEAK_WIN_RANK, PEAK_WIN_WIN, PEAK_WIN_AGE, PEAK_WIN_PPG = 32.0, 16, 0.65, 34.0, 5.0
 # (Oliver 2026-11-23, Seth McGowan "won the RB2 role ... a boost to guys who have claimed the number two position behind an
 # aging back against competition (he beat out Giddens)") a rookie / 2nd-year RB under 27 who is second on his team's depth
@@ -692,6 +697,10 @@ AVAIL_UP_XFP, AVAIL_UP_POS, AVAIL_UP_V = (10.0, 13.0), ("WR", "TE"), 100.0
 VAC_SPARE = 0.0
 SUSP_EASE = 1.0
 NOT_BACK, NOT_BACK_G = -0.3, 14
+NOT_BACK_IR = 1.0     # (Oliver 2026-12-10, T.J. Hockenson summer 2024 "insane") a player whose team had him on IR / PUP at its last
+                      # regular-season game (or on PUP at cutdown) is not back either, however many games he played before it
+NOT_BACK_NOUP = 1.0   # ... and a clean-record raise (avail_up) does not apply while he is not back
+NOT_BACK_PUP = -0.3   # on PUP at cutdown (2 weeks before kickoff to week 1): he misses at least the first four games
 NOT_BACK_SKIP = ("Out", "Doubtful", "Questionable")
 CONTRACT_SUSP, CONTRACT_SUSP_G = 0.3, 3.0    # final-year RB/WR/TE suspended this season (log dock), full at this many games
 CONTRACT_SIT, CONTRACT_SIT_MID, CONTRACT_SIT_AGE, CONTRACT_SIT_BAND = 0.0, 22.5, 30.0, (-2.0, -1.0, 400.0, 800.0)
@@ -1112,10 +1121,15 @@ def apply_rules(R, p, X=None, explain=False):
             else: bad_ = 0.0
             T_["cuff_act"] = T_["cuff_act"] * (1 - CUFF_SHORT * (1 - long_) * (1 - bad_))
     if NOT_BACK:   # (#20 Godwin 2022 "off injury") in the offseason, not yet back from the injury that ended last season
-        nb = (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2) \
+        nb = (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * np.maximum(lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2),
+                                                                             NOT_BACK_IR * np.nan_to_num(col(R, "e_x_ended_ir"))) \
             * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) * (np.nan_to_num(col(R, "e_x_susp_last")) == 0) \
             * ~np.isin(R.injury.fillna("").values, NOT_BACK_SKIP)    # a game-week tag (Out) is this season's injury, priced by inj_out
         T_["not_back"] = NOT_BACK * nb * np.isin(pos, ["RB", "WR", "TE", "QB"])
+        if NOT_BACK_PUP:
+            T_["not_back"] = T_["not_back"] + NOT_BACK_PUP * np.nan_to_num(col(R, "e_x_pup_open")) * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) * np.isin(pos, ["RB", "WR", "TE", "QB"])
+        if NOT_BACK_NOUP:
+            T_["availability"] = np.where(T_["availability"] > 0, T_["availability"] * (1 - NOT_BACK_NOUP * nb), T_["availability"])
     if SUSP_EASE:   # (#18 Ridley 2023) games lost to last season's suspension are no injury record
         sl = np.clip(np.nan_to_num(col(R, "e_x_susp_last")) / 0.5, 0, 1) * lec(np.nan_to_num(col(R, "e_x_gp_cur")), 3, 2)
         T_["availability"] = np.where(T_["availability"] < 0, T_["availability"] * (1 - SUSP_EASE * sl), T_["availability"])
@@ -1605,6 +1619,13 @@ def apply_rules(R, p, X=None, explain=False):
             * gef(col(R, "e_x_cur_off_pct"), TGT_ROLE_SNAP, 0.1) * (R.injury.fillna("").values == "") \
             * gec(np.nan_to_num(col(R, "e_x_team_games_cur")) - np.nan_to_num(col(R, "e_x_gp_cur")), TGT_ROLE_MISS, 2)
         out = flo(out, TGT_FLOOR, tr_)
+    if YP_FLOOR:
+        g0_, g1_ = np.nan_to_num(col(R, "e_x_l0_games")), np.nan_to_num(col(R, "e_x_l1_games"))
+        best_ = np.fmax(np.where(g0_ >= 8, np.nan_to_num(col(R, "e_x_ppg_l0")), 0), np.where(g1_ >= 8, np.nan_to_num(col(R, "e_x_ppg_l1")), 0))
+        cur_ok_ = 1 - gec(col(R, "e_x_gp_cur"), 4, 2) * lef(col(R, "e_x_ppg_cur"), YP_CUR, 1.5)
+        yp_ = (R.pos.values == "WR") * lef(col(R, "age"), YP_AGE, 1.0) * gef(best_, YP_PPG, 1.5) * gec(g0_, YP_G, 2) \
+            * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) <= 3) * (R.injury.fillna("").values == "") * cur_ok_
+        out = flo(out, np.minimum(YP_FLOOR + YP_STEP * np.maximum(best_ - YP_PPG, 0), YP_CAP), yp_)
     if PEAK_WIN_FLOOR:
         pw_ = np.isin(R.pos.values, ["WR", "TE"]) * lef(col(R, "e_x_best_rank_4y"), PEAK_WIN_RANK, 6) * lef(col(R, "age"), PEAK_WIN_AGE, 1.0) \
             * gef(col(R, "e_x_team_win_cur"), PEAK_WIN_WIN, 0.1) * gec(col(R, "e_x_team_games_cur"), 6, 2) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 3) \
