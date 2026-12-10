@@ -1624,7 +1624,8 @@ class Site:
         for n, g in enumerate(out):
             g["id"] = len(out) - n
             self._trade_ids[keys[id(g)]] = g["id"]
-            del g["time"]
+            # "time" (the sheet's full Date) stays: a team can make two deals on one day, so the
+            # site matches a trades-sheet row to its deal by time + team, not date + team
             # the deal's grade: the winning side by trade impact, KTC trend for each side
             g["sides"].sort(key=lambda s: -(s.get("Trade impact score") or 0))
         return out

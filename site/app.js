@@ -1618,7 +1618,7 @@ async function fullList(sheet, r, col, end, scope, lab) {
   const ci = m.cols.indexOf(col), wn = m.cols.indexOf("Week Name");
   rows = rows.filter((x) => typeof x[ci] === "number" && (scope === "all" || wn < 0 || (scope === "final" ? x[wn] === "Final" : WEEK_KIND(x[wn]) === scope)));
   const tradeIds = sheet === "trades" ? tradeIndex(await load("trades.json")) : null;
-  if (sheet === "trades") { const seen = new Set(); rows = rows.sort((a, b) => end === "hi" ? b[ci] - a[ci] : a[ci] - b[ci]).filter((x) => { const k = rowLink(sheet, m.cols, x, tradeIds); if (seen.has(k)) return false; seen.add(k); return true; }); }
+  if (sheet === "trades") { const seen = new Set(); rows = rows.sort((a, b) => end === "hi" ? b[ci] - a[ci] : a[ci] - b[ci]).filter((x) => { const k = rowLink(sheet, m.cols, x, tradeIds) ?? `row${x._i}`; if (seen.has(k)) return false; seen.add(k); return true; }); }
   rows.sort((a, b) => end === "hi" ? b[ci] - a[ci] : a[ci] - b[ci]);
   const labIdx = r.labels.map((l) => m.cols.indexOf(l));
   let shown = 100, fq = "";
@@ -2139,13 +2139,14 @@ async function data(sheet, query) {
 const weekNo = (name) => { const m = /^Week (\d+)$/.exec(String(name)); return m ? m[1] : name; };
 function tradeIndex(tr) {
   const out = {};
-  for (const t of tr.trades) for (const s of t.sides) out[`${t.date}|${s.team}`] = t.id;
+  // keyed by the full Date (time included): a team can make two deals on one day
+  for (const t of tr.trades) for (const s of t.sides) out[`${t.time || t.date}|${s.team}`] = t.id;
   return out;
 }
 // the route that shows a Data-page row in full (mirrors Site.row_link)
 function rowLink(sheet, cols, r, tradeIds) {
   const v = (c) => { const i = cols.indexOf(c); return i < 0 ? null : r[i]; };
-  if (sheet === "trades" && tradeIds) { const id = tradeIds[`${String(v("Date") || "").slice(0, 10)}|${v("Team")}`]; return id ? `trades/${id}` : null; }
+  if (sheet === "trades" && tradeIds) { const d = String(v("Date") || ""), id = tradeIds[`${d}|${v("Team")}`] ?? tradeIds[`${d.slice(0, 10)}|${v("Team")}`]; return id ? `trades/${id}` : null; }
   if (sheet === "team_week" && v("Year") != null && v("Week") != null) return `game/${v("Year")}/${v("Week")}/${tslug(v("Team"))}`;
   if (sheet === "league_week" && v("Year") != null && v("Week") != null) return `week/${v("Year")}/${v("Week")}`;
   if (sheet === "rookie_picks" || sheet === "non_rookie_picks") return `pick/${sheet}/${r._i}`;
