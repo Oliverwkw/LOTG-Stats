@@ -611,9 +611,9 @@ are musts after every refit or edit:
 
 - **42: every league call passes.**
 - **42b: the O-Score must.** Top the trade board by O-Score with FAAB values in place of KTC. Its top X must include
-  three trades: Sam's (shmuel256) Justin Jefferson trade on 2020-09-15, Steve's (stevenb123) Trey McBride trade on
+  the trades: Sam's (shmuel256) Justin Jefferson trade on 2020-09-15, Steve's (stevenb123) Trey McBride trade on
   2023-03-14, and Luke's (LWebs53) Tyreek Hill trade on 2022-07-15. X is the worst rank any of the three holds on the
-  current KTC O-Score board, and never less than 5 (Oliver, 2026-12-10).
+  current KTC O-Score board, and never less than 6. Matthew's (AceMatthew) 2020-11-29 Dalvin Cook trade (Cook to Luke for five firsts and more) was added to the group the same day (Oliver, 2026-12-10).
 
 ```bash
 python scripts/faab_scoreboard.py                                   # committed history.csv vs every target (~20 s)

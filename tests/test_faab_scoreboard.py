@@ -33,7 +33,7 @@ def test_targets_well_formed():
         assert isinstance(m["target"], (int, float)), m
     musts = {m["id"] for m in T["metrics"] if m["dir"] == "eq_all"}
     assert musts == {"42_all", "42b"}, musts
-    assert len(T["oscore_must"]["trades"]) == 3 and T["oscore_must"]["min_x"] == 5
+    assert len(T["oscore_must"]["trades"]) == 4 and T["oscore_must"]["min_x"] == 6
     for c in T["columns"]:
         assert c["kind"] in ("spearman", "share_pos", "share_over100", "spread", "sd"), c
         if c["kind"] == "spearman" and not c.get("skip"):

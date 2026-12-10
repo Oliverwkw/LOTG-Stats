@@ -382,7 +382,7 @@
   {
    "group": "calls",
    "id": "42b",
-   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53) trades in the FAAB O-Score top X (MUST)",
+   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6 (MUST)",
    "target": 1,
    "dir": "eq_all",
    "study": null,
@@ -2689,8 +2689,14 @@
     "team": "LWebs53",
     "date": "2022-07-15",
     "player": "Tyreek Hill"
+   },
+   {
+    "label": "Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29",
+    "team": "AceMatthew",
+    "date": "2020-11-29",
+    "player": "2021 1.06"
    }
   ],
-  "min_x": 5
+  "min_x": 6
  }
 }

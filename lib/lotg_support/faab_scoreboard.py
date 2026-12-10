@@ -772,7 +772,7 @@ def oscore_must(ctx: Context, fidx: FH.FaabIndex, side_dir: Path, must: dict) ->
         i = hit.index[0]
         rows.append(dict(m, ktc_rank=int(rk_k[i]), faab_rank=int(rk_f[i])))
     worst = max([r_["ktc_rank"] for r_ in rows if r_["ktc_rank"]] or [0])
-    X = max(worst, must.get("min_x", 5)) if worst else 0      # Oliver 2026-12-10: "if X is 4 or less, set it at 5"
+    X = max(worst, must.get("min_x", 6)) if worst else 0      # Oliver 2026-12-10: X never below 6
     ok = all(r_["faab_rank"] is not None and r_["faab_rank"] <= X for r_ in rows) and X > 0
     return {"42b": ok, "42b_X": X, "42b_rows": rows}
 
