@@ -668,7 +668,6 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # far-off #5 (Brooks 2024-12-09, "bigger cut for injury severity": he left his last game after 1 touch with a re-torn ACL;
 # no injury tag yet): a skill player with no tag whose last game's touches + targets fell under EXIT_R of his recent
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
-FLOOR_DAMP = 0.0        # positive rules damped on the floor-lifted share of V_raw (Hubbard, 2026-12-04); 0 = off
 EXIT, EXIT_R = -1.25, 0.25     # was -1.5 (x0.22); -1.25 (x0.29) is free on trades, cuts, calls and far-off (2026-12-04)
 EXIT_AS_OUT = False      # True: exit_early docked like an Out tag (costs the Brooks 2024-12-09 trade)
 # far-off #7 / #24 (Dobbins: "run-first offense, no competition"): a young RB's missed-games dock fades (RUN_AVAIL = how
@@ -1442,15 +1441,6 @@ def apply_rules(R, p, X=None, explain=False):
         neg = sum(np.minimum(T_[k], 0) for k in ks)
         sc = np.where(neg < DOCK_CAP, DOCK_CAP / np.minimum(neg, -1e-9), 1.0) * np.isin(pos, DOCK_POS) + (1 - np.isin(pos, DOCK_POS))
         for k in ks: T_[k] = np.where(T_[k] < 0, T_[k] * sc, T_[k])
-    # (Oliver 2026-12-04, Chuba Hubbard: the production floor lifted his base $251 -> $1,125 in weekly steps as his PPG
-    # rank climbed, and share / usage / availability multiplied each step) the positive rules are damped by the share
-    # of V_raw the production floor added (e_x_vraw_nf = V_raw without it; a doubling = full): the floor already prices
-    # the production those rules reward. Negative rules (injury, age, ...) apply in full. 0 = off.
-    if FLOOR_DAMP:
-        nf_ = col(R, "e_x_vraw_nf")
-        lift_ = np.where(np.isnan(nf_), 0.0, np.clip(np.log(np.maximum(raw, 1) / np.maximum(nf_, 1)) / np.log(2.0), 0, 1))
-        for k_ in list(T_):
-            T_[k_] = np.where(np.asarray(T_[k_], dtype=float) > 0, np.asarray(T_[k_], dtype=float) * (1 - FLOOR_DAMP * lift_), T_[k_])
     v = v * np.exp(sum(T_.values()))
     # usage anchor: pull part of the way toward the value the current role implies (history-built values drift to what a player does now)
     w = p.get("anchor_w", 0.0) + p.get("anchor_old", 0.0) * X["near_wall"]       # older players: priced on what they do now

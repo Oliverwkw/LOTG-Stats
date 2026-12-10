@@ -365,7 +365,6 @@ class Formula:
         inj = d.injury.fillna("").astype(str).values; acl = d.bp.fillna("").astype(str).str.contains("ACL", regex=False).values
         mult = np.where(inj == "", 1.0, np.where(acl, 0.85, np.where(np.isin(inj, ["IR", "PUP"]), 0.95, 0.99)))
         L = np.log1p(np.expm1(L + np.log(mult)) * P["scale"]) - np.log(P["scale"]) if P["scale"] != 1.0 else L + np.log(mult)
-        self._nf = np.expm1(L) * P["scale"]          # V_raw without the production floor (e_x_vraw_nf)
         L = smax(L, np.log1p(self.cred_floor(d, date, off)))
         return np.expm1(L) * P["scale"]
 
@@ -373,7 +372,6 @@ class Formula:
         date = pd.Timestamp(date); sd = pd.Timestamp(stats_date) if stats_date is not None else date
         d = self.frame_at(date, stats_date); rob = self.rob_at(sd); off = d.c_gp.notna().mean() < 0.03 * self.C_MAX
         v = pd.Series(self.final(d, sd, off, self._recal_fn, self.slotv_at(date), rob), index=d.index)
-        nf = pd.Series(self._nf, index=d.index)
         # rookies: the draft slot's price x how they have played (3+ games); hurt before playing x0.8
         SD = self._slot_dict(); slot = d.index.map(lambda s: SD.get(str(s))); sv = pd.Series(slot, index=d.index).map(self.slotv_at(date).to_dict()) * P["scale"]
         dy = d.dyear.fillna(0).astype(int).values
@@ -394,9 +392,6 @@ class Formula:
         rv = np.nan_to_num(sv.values * f, nan=1.0)
         v = pd.Series(np.exp((1 - wr) * np.log(np.maximum(v.values, 1)) + wr * np.log(np.maximum(rv, 1))), index=v.index)
         d["V_raw"] = v.values
-        # the same value without the production floor (cred_floor), blended the same way: faab_value.FLOOR_DAMP reads
-        # how much of V_raw the floor lifted
-        d["e_x_vraw_nf"] = np.exp((1 - wr) * np.log(np.maximum(nf.values, 1)) + wr * np.log(np.maximum(rv, 1)))
         s_, n_ = weeks_done(sd)
         off_chart = (d.d_rank.values == 9) & (np.nan_to_num(d.d_stale.values.astype(float)) >= 28) & (d.injury.values == "")
         no_games = np.where(off or n_ == 0, np.nan_to_num(d.n_gp_l0.values.astype(float)) == 0, (n_ >= 3) & (np.nan_to_num(d.c_gp_raw.values.astype(float)) == 0))
@@ -418,7 +413,4 @@ class Formula:
         d0 = self.formula_at(date, ref)
         raw0 = d0.V_raw.reindex(d.index).fillna(d.V_raw)
         d["V_raw"] = np.exp((1 - w) * np.log(np.maximum(raw0, 1)) + w * np.log(np.maximum(d.V_raw, 1)))
-        if "e_x_vraw_nf" in d and "e_x_vraw_nf" in d0:
-            x0 = d0.e_x_vraw_nf.reindex(d.index).fillna(d.e_x_vraw_nf)
-            d["e_x_vraw_nf"] = np.exp((1 - w) * np.log(np.maximum(x0, 1)) + w * np.log(np.maximum(d.e_x_vraw_nf, 1)))
         return d
