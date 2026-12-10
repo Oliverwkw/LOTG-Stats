@@ -231,6 +231,12 @@ league's trades, cuts and calls; no names, no pins) and how each rule moved a pl
 (`docs/rate/`) are a capped signal for the fit, never a per-player edit. See
 `plan/notes/FAAB_VALUE_SYSTEM.md`.
 
+**Readiness scoreboard** (Oliver 2026-12-10): `python scripts/faab_scoreboard.py [--side DIR]` scores the values
+against every target in `data/faab_value/scoreboard_targets.json` (~20 s). Review every FAAB rule change and refit
+against it on top of the existing tests. Two musts hold after every change: all calls pass, and the O-Score must.
+A candidate's full history is re-valued from the rebuild's `faab_rule_rows` artifact with `--rule-rows F --params P`.
+See "Readiness scoreboard" in `plan/notes/FAAB_VALUE_SYSTEM.md`.
+
 ## What this is
 
 A cloud-only pipeline that pulls the league's history from Sleeper (plus an ESPN

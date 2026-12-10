@@ -1,0 +1,80 @@
+"""FAAB readiness scoreboard checks (lotg_support.faab_scoreboard).
+
+- The targets file is well formed: every row has an id, a target and a known direction; the musts (42, 42b) exist.
+- met() follows each direction (ge / le / abs_le / eq_all).
+- The rule rows re-value exactly like the committed inputs (faab_history.values_of on inputs rows = the board's
+  own rule pass), so a refit scored from the faab_rule_rows artifact sees the same values the rebuild would write.
+- On the committed data, every core metric is computed (no metric silently missing) and every call passes.
+
+Run: python tests/test_faab_scoreboard.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+_ROOT = Path(__file__).resolve().parent.parent
+sys.path[:0] = [str(_ROOT / "lib"), str(_ROOT / "src")]
+
+import numpy as np  # noqa: E402
+
+from lotg_support import faab_scoreboard as S  # noqa: E402
+
+_HAVE = (_ROOT / "exports" / "trades.csv").exists() and (_ROOT / "data" / "faab_value" / "history.csv").exists()
+
+
+def test_targets_well_formed():
+    T = S.load_targets()
+    ids = [m["id"] for m in T["metrics"]] + [c["id"] for c in T["columns"]]
+    assert len(ids) == len(set(ids)), "duplicate ids"
+    for m in T["metrics"] + T["columns"]:
+        assert m["dir"] in ("ge", "le", "abs_le", "eq_all"), m
+        assert isinstance(m["target"], (int, float)), m
+    musts = {m["id"] for m in T["metrics"] if m["dir"] == "eq_all"}
+    assert musts == {"42_all", "42b"}, musts
+    assert len(T["oscore_must"]["trades"]) == 3 and T["oscore_must"]["min_x"] == 5
+    for c in T["columns"]:
+        assert c["kind"] in ("spearman", "share_pos", "share_over100", "spread", "sd"), c
+        if c["kind"] == "spearman" and not c.get("skip"):
+            assert c["target"] <= 1.0, c          # an unreachable Spearman target must be skipped, not kept
+
+
+def test_met_directions():
+    assert S.met(0.3, 0.25, "ge") and not S.met(0.2, 0.25, "ge")
+    assert S.met(0.2, 0.25, "le") and not S.met(0.3, 0.25, "le")
+    assert S.met(-0.04, 0.05, "abs_le") and not S.met(-0.06, 0.05, "abs_le")
+    assert S.met(True, 1, "eq_all") and not S.met(False, 1, "eq_all")
+    assert S.met(float("nan"), 1, "ge") is None
+
+
+def test_rule_rows_value_like_the_inputs():
+    if not _HAVE:
+        print("  SKIP - no committed data"); return
+    from lotg_support import faab_history as FH, faab_value as V
+    R = V.load_inputs(); p = V.load_params()
+    sub = R.head(3000).reset_index(drop=True)
+    a = FH.values_of(sub, p).value.values
+    b = np.round(V.with_links(sub, p), 1)
+    assert np.allclose(a, b, equal_nan=True)
+
+
+def test_scoreboard_on_committed_data():
+    if not _HAVE:
+        print("  SKIP - no committed data"); return
+    from lotg_support import faab_history as FH, faab_value as V
+    ctx = S.Context.load()
+    p = V.load_params()
+    Sb = S.scoreboard(ctx, FH.FaabIndex.load(), p, columns=False)
+    core = Sb[(Sb.group != "columns") & (Sb.id != "42b")]
+    missing = core[core.value.isna()].id.tolist()
+    assert not missing, f"metrics not computed: {missing}"
+    calls = Sb[Sb.id == "42_all"].met.iloc[0]
+    assert calls, f"failing calls: {Sb.attrs['details'].get('42_fails')}"
+
+
+if __name__ == "__main__":
+    for name, fn in list(globals().items()):
+        if name.startswith("test_") and callable(fn):
+            print(name); fn()
+    print("ok")

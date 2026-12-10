@@ -602,6 +602,46 @@ Choices, with their evidence:
     cut to a quarter or a half; the 12 left are the narrow ramps above.
   - One more game played can still move a value, because a game is a whole number.
 
+## Readiness scoreboard (Oliver 2026-12-10)
+
+Oliver set a target for every metric of the 2026-12-10 FAAB-vs-KTC study. **Review every rule change and refit
+against them, in addition to the existing tests** (calls, try-rule bar). Missing a few targets does not by itself
+block a change, but meeting all of them is the end goal: FAAB is "ready to go" when every target is met. Two checks
+are musts after every refit or edit:
+
+- **42: every league call passes.**
+- **42b: the O-Score must.** Top the trade board by O-Score with FAAB values in place of KTC. Its top X must include
+  three trades: Sam's (shmuel256) Justin Jefferson trade on 2020-09-15, Steve's (stevenb123) Trey McBride trade on
+  2023-03-14, and Luke's (LWebs53) Tyreek Hill trade on 2022-07-15. X is the worst rank any of the three holds on the
+  current KTC O-Score board, and never less than 5 (Oliver, 2026-12-10).
+
+```bash
+python scripts/faab_scoreboard.py                                   # committed history.csv vs every target (~20 s)
+python scripts/faab_scoreboard.py --side DIR                        # + 42b and the derived columns (DIR = exports/raw/faab_derived
+                                                                    #   of a LOTG_outputs artifact)
+python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.json --base-params data/faab_value/params.json
+                                                                    # a candidate's whole history re-valued (~15 s) and scored, beside the base
+```
+
+- **Targets and directions.** They are in `data/faab_value/scoreboard_targets.json`. `ge` means higher is better,
+  `le` means lower is better, `abs_le` means within that distance of 0, and `eq_all` marks a must. Each row also
+  carries the study's FAAB value and this scoreboard's 12-10 baseline.
+- **The 118 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
+  target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
+  vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.
+- **Waiver dollars.** They are not one scale through the year or across seasons. So bid metrics 17-22 and 25 are
+  computed within each (season, phase) stratum and pooled by count. The phases are Aug-Sep, Oct-Nov, Dec-Jan and
+  Feb-Jul. The pooled-over-all-time number is printed beside each.
+- **Votes.** Each voter counts as 1 unit per board, and a board only one team voted on counts x0.5 again (34, 36,
+  39-41). 35 is unweighted and team-equal; "without Ben" was dropped. 36 is flipped: FAAB must be right on 75%+ of
+  the pairs where FAAB and KTC disagree.
+- **KTC.** It is read for two fixed references only, never for a value: which side holds KTC's best asset (14) and
+  KTC's order of a vote pair (36). Both are in `scoreboard_ktc.csv`, refreshed by `faab_scoreboard.py ktc-refs`.
+- **The weekly rebuild.** It runs the scoreboard after publishing and commits `scoreboard.md` / `scoreboard.json`.
+  It also uploads `faab_rule_rows`: every rule row the history was valued from, as a 21 MB parquet kept 14 days. With
+  it, `faab_history.values_of(E, params)` reproduces history.csv exactly (checked 2026-12-10: all 700,973 values) in
+  ~14 s. So a refit candidate is scored on its real full history without the grid frame.
+
 ## Commands
 
 ```bash

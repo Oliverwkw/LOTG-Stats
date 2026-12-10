@@ -39,6 +39,7 @@ on:
 
 permissions:
   contents: write
+  actions: read         # the readiness scoreboard reads the latest build's side output (LOTG_outputs artifact)
 
 concurrency:
   group: faab-values-write
@@ -64,7 +65,7 @@ jobs:
           python-version: "3.11"
 
       - name: Install deps
-        run: pip install -c requirements.lock --no-cache-dir "pandas==3.0.6" "pyarrow==25.0.1" "numpy==2.4.6" "scipy==1.17.1" "scikit-learn==1.9.1" requests
+        run: pip install -c requirements.lock --no-cache-dir "pandas==3.0.6" "pyarrow==25.0.1" "numpy==2.4.6" "scipy==1.17.1" "scikit-learn==1.9.1" requests pyyaml python-dateutil
 
       - name: Restore pipeline cache
         uses: actions/cache/restore@v4
@@ -129,12 +130,34 @@ jobs:
           python scripts/faab_value.py calls | tee calls.txt
           python scripts/faab_value.py votes --report data/votes/report.md
 
+      # Oliver's readiness targets (lotg_support.faab_scoreboard, ~30 s): every metric, the 118 column targets, the
+      # calls and the O-Score must, on the history just written. The O-Score must and the derived columns read the
+      # latest main build's side output (exports/raw/faab_derived in its LOTG_outputs artifact). Never blocks the
+      # commit: a failure here leaves the previous scoreboard committed.
+      - name: Readiness scoreboard
+        if: steps.rebuild.outputs.complete == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -uo pipefail
+          SIDE=""
+          id=$(gh api "repos/${{ github.repository }}/actions/artifacts?name=LOTG_outputs&per_page=20" \
+                 --jq '[.artifacts[] | select(.expired == false and .workflow_run.head_branch == "main")][0].id' || true)
+          if [ -n "${id:-}" ] && [ "$id" != "null" ]; then
+            mkdir -p /tmp/lotg_art && gh api "repos/${{ github.repository }}/actions/artifacts/$id/zip" > /tmp/lotg_art/a.zip \
+              && (cd /tmp/lotg_art && unzip -q -o a.zip) && SIDE=$(dirname "$(find /tmp/lotg_art -path '*raw/faab_derived/trades.csv' | head -1)")
+          fi
+          python scripts/faab_scoreboard.py ktc-refs || true
+          python scripts/faab_scoreboard.py ${SIDE:+--side "$SIDE"} --md data/faab_value/scoreboard.md --json data/faab_value/scoreboard.json | tee scoreboard.txt
+
       - name: Commit
         if: steps.rebuild.outputs.complete == 'true'
         run: |
           git config user.name "lotg-faab-bot"
           git config user.email "noreply@anthropic.com"
           git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
+          git add data/faab_value/scoreboard.md data/faab_value/scoreboard.json data/faab_value/scoreboard_ktc.csv 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "No change"
             exit 0
