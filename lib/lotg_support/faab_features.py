@@ -1529,9 +1529,19 @@ def vacated_role(rows, cache=None):
     starts = {k: v for k, v in FTd.groupby(["team", "season", "pos"])}
     d = pd.to_datetime(rows.date); up = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
     gs = rows.gsis.astype(str).values; pv = rows.pos.astype(str).values; dv = d.values.astype("datetime64[ns]")
-    for i in range(N):
-        y = int(up[i]); ko = np.datetime64(KO.get(y, pd.Timestamp(f"{y}-09-08")))
-        if not (np.datetime64(f"{y}-03-15") <= dv[i] < ko): continue
+    # the window (March 15 to kickoff) per upcoming season, as arrays; inside it a row's value is a function of
+    # (player, upcoming season, position) only: each computed once (2026-12-10: row by row it took ~8 min a rebuild)
+    up = up.astype(int); uy = np.unique(up)
+    lo_y = {y: np.datetime64(f"{y}-03-15").astype("datetime64[ns]") for y in uy}
+    ko_y = {y: np.datetime64(KO.get(y, pd.Timestamp(f"{y}-09-08"))).astype("datetime64[ns]") for y in uy}
+    lo_r = np.array([lo_y[y] for y in uy])[np.searchsorted(uy, up)]; ko_r = np.array([ko_y[y] for y in uy])[np.searchsorted(uy, up)]
+    memo = {}
+    for i in np.where((lo_r <= dv) & (dv < ko_r))[0]:
+        y = int(up[i]); mk = (gs[i], y, pv[i])
+        if mk in memo:
+            if memo[mk] is not None: out[i] = memo[mk]
+            continue
+        memo[mk] = None
         tm = FT.get((gs[i], y))
         if tm is None or pd.isna(tm): continue
         stay = first.get((tm, y), set()); e = ends.get((tm, y - 1, pv[i])); s_ = starts.get((tm, y, pv[i]))
@@ -1544,7 +1554,7 @@ def vacated_role(rows, cache=None):
             if len(new):
                 ot = LT.reindex(pd.MultiIndex.from_arrays([new.gsis_id, [y - 1] * len(new)])).values
                 v -= np.nansum(sh.reindex(pd.MultiIndex.from_arrays([new.gsis_id.values, ot, [y - 1] * len(new)])).values) + new.rk_share.sum()
-        out[i] = round(float(v), 5)
+        out[i] = memo[mk] = round(float(v), 5)
     return out
 
 
@@ -1747,13 +1757,16 @@ def finish_ranks(rows, seasons=None, back=4):
     by = {g: v for g, v in S.groupby("player_id")}
     dd = pd.to_datetime(pd.Series(rows["date"]).values); l0 = np.where(dd.month >= 3, dd.year, dd.year - 1) - 1
     gs = pd.Series(rows["gsis"]).astype(str).values
+    memo = {}            # a function of (player, last season) only: each once (2026-12-10: row by row took minutes)
     for i in range(N):
-        v = by.get(gs[i])
-        if v is None: continue
-        w = v[(v.season <= l0[i]) & (v.season > l0[i] - back)]
-        if len(w): best[i] = w.rk.min()
-        x = v[v.season == l0[i]]
-        if len(x): trk[i] = x.trk.min()
+        mk = (gs[i], int(l0[i])); r = memo.get(mk)
+        if r is None:
+            r = memo[mk] = (np.nan, np.nan); v = by.get(gs[i])
+            if v is not None:
+                w = v[(v.season <= l0[i]) & (v.season > l0[i] - back)]
+                x = v[v.season == l0[i]]
+                r = memo[mk] = (w.rk.min() if len(w) else np.nan, x.trk.min() if len(x) else np.nan)
+        best[i], trk[i] = r
     return best, trk
 
 
@@ -1789,22 +1802,31 @@ def depth_mates(rows, seasons=None, stale=21):
     dts = pd.to_datetime(pd.Series(rows["date"]).values).values.astype("datetime64[D]")
     gs = pd.Series(rows["gsis"]).values
     memo = {}
+    tarr = {}
+    arr = {}             # each player's charts as plain arrays, built once (2026-12-10: a frame row read per grid row took minutes)
     for i in range(N):
-        v = byp.get(gs[i])
-        if v is None: continue
-        av = v.avail.values.astype("datetime64[D]"); j = np.searchsorted(av, dts[i], side="right") - 1
+        a = arr.get(gs[i])
+        if a is None:
+            v = byp.get(gs[i])
+            a = arr[gs[i]] = False if v is None else (v.avail.values.astype("datetime64[D]"), v.team.values, v.pos.values, v.season.values, v["rank"].values)
+        if a is False: continue
+        av = a[0]; j = np.searchsorted(av, dts[i], side="right") - 1
         if j < 0 or (dts[i] - av[j]).astype(int) > stale: continue
-        r = v.iloc[j]; tm[i] = float(int.from_bytes(str(r.team).encode(), "big")); key = (r.team, r.pos, r.season, av[j], gs[i])
-        if r["rank"] != 2: w2[i] = 0.0; continue
+        r_team, r_pos, r_season, r_rank = a[1][j], a[2][j], a[3][j], a[4][j]
+        tm[i] = float(int.from_bytes(str(r_team).encode(), "big")); key = (r_team, r_pos, r_season, av[j], gs[i])
+        if r_rank != 2: w2[i] = 0.0; continue
         if key in memo: w2[i] = memo[key]; continue
-        T = byt[(r.team, r.pos, r.season)]; T = T[T.avail.values.astype("datetime64[D]") <= av[j]]
-        now = T[T.avail.values.astype("datetime64[D]") == av[j]].set_index("gsis_id")["rank"]
-        mine = T[T.gsis_id == gs[i]]
+        tk = (r_team, r_pos, r_season)
+        if tk not in tarr:   # the team-position-season's charts as arrays (avail, gsis, rank), in the frame's order
+            T = byt[tk]; tarr[tk] = (T.avail.values.astype("datetime64[D]"), T.gsis_id.values, T["rank"].values)
+        TA, TG, TR = tarr[tk]; up_ = TA <= av[j]; TA, TG, TR = TA[up_], TG[up_], TR[up_]
+        nw = TA == av[j]; now = dict(zip(TG[nw], TR[nw]))       # (one row per player and chart day)
+        mi = TG == gs[i]
         # the start of his current run at #2
         st = av[j]
-        for a_, k_ in zip(mine.avail.values.astype("datetime64[D]")[::-1], mine["rank"].values[::-1]):
+        for a_, k_ in zip(TA[mi][::-1], TR[mi][::-1]):
             if k_ == 2: st = a_
             else: break
-        prev2 = set(T[(T.avail.values.astype("datetime64[D]") < st) & (T["rank"] == 2) & (T.gsis_id != gs[i])].gsis_id)
-        memo[key] = w2[i] = float(any(g in now.index and now[g] > 2 for g in prev2))
+        prev2 = set(TG[(TA < st) & (TR == 2) & (TG != gs[i])])
+        memo[key] = w2[i] = float(any(g in now and now[g] > 2 for g in prev2))
     return tm, w2
