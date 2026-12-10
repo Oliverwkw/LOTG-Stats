@@ -30,7 +30,8 @@ def id_str(x):
     x = pd.Series(x)
     num = pd.to_numeric(x, errors="coerce")
     out = np.where(num.notna() & (num == num.round()), num.astype("Int64").astype(str), x.astype(str))
-    return [None if (v in ("nan", "None", "<NA>", "") or (isinstance(o, float) and np.isnan(o))) else v for v, o in zip(out, x)]
+    # pd.isna(v): pandas 3's astype(str) keeps a missing value as NaN (not the text "None"), so a None id came back as nan
+    return [None if (pd.isna(v) or v in ("nan", "None", "<NA>", "")) else v for v in out]
 
 from . import faab_data as D
 from . import faab_frame as kp

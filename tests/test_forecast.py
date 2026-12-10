@@ -489,12 +489,20 @@ def test_probabilities_close():
 
 
 def test_odds_track_strength():
+    """Title odds rank like team strength — checked at `as_of_week=0`.
+
+    Pinned like `test_a_league_of_identical_teams_comes_out_uniform`: on the live
+    clock banked results take over late in the season. 2026 read rho 0.976 at
+    weeks 0-10, 0.929 at week 12 and 0.881 after week 13 (JacobRosenzweig, 4th in
+    strength, 2.55% to make the playoffs). The property is about the model, so the
+    clock is pinned rather than the bar lowered.
+    """
     if not _HAVE_DATA:
         return _skip("no exports/snapshot")
     year = _live_season()
     if year is None:
         return _skip("a finished season has no spread to rank")
-    fc = F.forecast(year, sims=6000)
+    fc = F.forecast(year, sims=6000, as_of_week=0)
     strength = np.array([o.strength for o in fc.odds])
     champ = np.array([o.champion for o in fc.odds])
     rank = lambda a: np.argsort(np.argsort(a))  # noqa: E731
