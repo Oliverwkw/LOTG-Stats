@@ -693,6 +693,22 @@ def live_status_applies(season: Any, current_season: Any) -> bool:
 _ON_TEAM_ROSTER_STATUSES = frozenset({"ACT", "INA", "RES", "DEV", "PUP"})
 
 
+def _nearest_roster_week_team(weeks: Optional[Dict[int, str]], wk: int) -> Optional[str]:
+    """Team on the weekly roster NEAREST to `wk` in one season: the latest
+    earlier week's, else the earliest later week's. None with no rows.
+
+    The last fallback for a week with no week-level source, in place of the
+    season's mode: a mode re-votes whenever a new week lands, so finished weeks
+    flipped between builds (Brandon Aiyuk 2026 wks 1-9: SF at a 2-2 SF/WAS tie,
+    WAS once wk 14 made it 3-2). The latest earlier week never changes once it
+    exists, and the earliest later one only if an even earlier row appears.
+    """
+    if not weeks:
+        return None
+    before = [w for w in weeks if w < int(wk)]
+    return weeks[max(before)] if before else weeks[min(weeks)]
+
+
 def _valid_pid(pid: Any) -> bool:
     """Return True if pid is a real Sleeper player id (not placeholders like '0')."""
     if pid is None:
@@ -5298,6 +5314,16 @@ def build_all(repo_root: Path) -> None:
         # instead of the 'NFL' free-agent sentinel.
         roster_team_by_week: Dict[Tuple[str, int, int], str] = {}
         roster_team_by_season: Dict[Tuple[str, int], str] = {}
+        # (gsis, season) -> {week: team} from the same weekly rosters, for the
+        # last fallback before the 'NFL' sentinel: the NEAREST roster week's
+        # team, not the season's mode (see _nearest_roster_week_team; health
+        # triage 2026-12-09). roster_team_by_season stays for its keys only
+        # (last NFL-active season for the KTC index).
+        roster_weeks_by_season: Dict[Tuple[str, int], Dict[int, str]] = {}
+
+        def _nearest_roster_team(gs_x: Any, season_x: int, wk_x: int) -> Optional[str]:
+            return _nearest_roster_week_team(
+                roster_weeks_by_season.get((str(gs_x), int(season_x))), wk_x)
         # nflverse SNAP COUNTS: (gsis, week) -> the team he took the field for.
         # A week-level source, so it outranks the season fallbacks below (a
         # player traded mid-season with no stat line that week — Mike Williams
@@ -5454,6 +5480,7 @@ def build_all(repo_root: Path) -> None:
                     _gs = str(_r.gsis_id); _tm = str(_r.team)
                     if _gs and _gs != "nan" and _tm and _tm != "nan":
                         roster_team_by_week[(_gs, int(season), int(_r.week))] = _tm
+                        roster_weeks_by_season.setdefault((_gs, int(season)), {})[int(_r.week)] = _tm
                 try:
                     _modes = wr[["gsis_id", "team"]].dropna().groupby("gsis_id")["team"].agg(
                         lambda s: s.mode().iat[0] if not s.mode().empty else None)
@@ -7115,7 +7142,7 @@ def build_all(repo_root: Path) -> None:
                             or (roster_on_team_by_week.get((str(gs), int(wk))) if gs else None)
                             or (player_season_team.get(str(gs)) if gs else None)
                             or (roster_team_by_week.get((str(gs), int(season), int(wk))) if gs else None)
-                            or (roster_team_by_season.get((str(gs), int(season))) if gs else None)
+                            or (_nearest_roster_team(gs, season, wk) if gs else None)
                             # A real NFL identity (gsis) but on NO roster that
                             # season — a free agent or retired. Assign the 33rd
                             # "NFL" sentinel rather than the live Sleeper snapshot
@@ -7412,7 +7439,7 @@ def build_all(repo_root: Path) -> None:
                             or (roster_on_team_by_week.get((str(gsis), int(wk))) if gsis else None)
                             or (player_season_team.get(str(gsis)) if gsis else None)
                             or (roster_team_by_week.get((str(gsis), int(season), int(wk))) if gsis else None)
-                            or (roster_team_by_season.get((str(gsis), int(season))) if gsis else None)
+                            or (_nearest_roster_team(gsis, season, wk) if gsis else None)
                             or ("NFL" if gsis else None)
                             or meta.get("team")
                         )
