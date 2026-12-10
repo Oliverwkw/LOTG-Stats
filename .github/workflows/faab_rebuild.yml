@@ -13,12 +13,14 @@ name: Rebuild FAAB values
 # The weekly run applies the committed frozen base (timings: plan/notes/FAAB_VALUE_SYSTEM.md); `full: true` refits
 # (refreezes) it first.
 #
-# WHEN: Wednesdays, after Tuesday's build has refreshed exports/ (trades, cuts, rosters) and the week's stats are out.
-# GitHub's cron runs late (often hours); nothing here is time-critical.
+# WHEN: Wednesdays 07:45 UTC (2:45am EST / 3:45am EDT), after Tuesday's build has refreshed exports/ (trades, cuts,
+# rosters) and the week's stats are out; 30 minutes before the weekly health email (weekly_health_email.yml, 08:15
+# UTC), so the email normally sees this run's re-valuation (a run takes ~15-22 min). GitHub's cron runs late (often
+# hours), so the order is likely, not guaranteed; nothing here is time-critical.
 
 on:
   schedule:
-    - cron: "23 13 * * 3"
+    - cron: "45 7 * * 3"    # Wednesday 07:45 UTC (2:45am EST / 3:45am EDT) — before the 08:15 health email
   # A merged refit (params.json) re-values the dated history the build's "FAAB Value" columns read
   # (history.csv) from the cached grid frame: no fetch, no model refit (~3 min).
   push:
