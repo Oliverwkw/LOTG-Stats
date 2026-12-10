@@ -61,8 +61,10 @@ on:
     # Off the top of the hour: GitHub's schedule queue peaks at :00 and this
     # repo's runs are ~80 minutes late on median. Read-only report — a late or
     # dropped one costs a week's email and nothing else, so it takes the minute
-    # move but no catch-up fire.
-    - cron: "37 14 * * 3"   # Wednesday 14:37 UTC (~10:37 ET), after Tue build + nflverse
+    # move but no catch-up fire. 30 minutes after the FAAB rebuild (faab_rebuild.yml,
+    # 07:45 UTC; a run takes ~15-22 min), so the email normally sees its re-valuation;
+    # cron delays can still reorder the two.
+    - cron: "15 8 * * 3"    # Wednesday 08:15 UTC (3:15am EST / 4:15am EDT), after Tue build + nflverse + FAAB rebuild
   workflow_dispatch:
 
 permissions:
