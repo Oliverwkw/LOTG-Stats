@@ -79,6 +79,26 @@ def test_no_bye_week_shows_the_player_on_the_field():
     assert bad.empty, bad.to_string()
 
 
+def test_no_roster_week_reads_the_nearest_roster_week_not_the_mode():
+    """A week with no week-level source takes the NEAREST roster week's team
+    (latest earlier, else earliest later), not the season's mode, so a later
+    week can never rewrite it (health triage 2026-12-09, Brandon Aiyuk 2026
+    wks 1-9: SF at a 2-2 tie, WAS once wk 14 made the mode 3-2)."""
+    sys.path.insert(0, str(_ROOT / "src"))
+    sys.path.insert(0, str(_ROOT / "lib"))
+    from lotg import _nearest_roster_week_team as near
+
+    aiyuk = {10: "SF", 11: "SF", 12: "WAS", 13: "WAS"}
+    for wk in range(1, 10):
+        assert near(aiyuk, wk) == "SF", wk          # earliest later week
+        assert near({**aiyuk, 14: "WAS", 15: "WAS"}, wk) == "SF", wk   # later weeks never flip it
+    assert near(aiyuk, 14) == "WAS"                 # latest earlier week
+    traded = {1: "NYJ", 2: "NYJ", 5: "PIT"}
+    assert near(traded, 3) == "NYJ" and near(traded, 4) == "NYJ"   # before the trade
+    assert near(traded, 6) == "PIT"
+    assert near({}, 3) is None and near(None, 3) is None
+
+
 if __name__ == "__main__":
     fails = 0
     for name, fn in list(globals().items()):

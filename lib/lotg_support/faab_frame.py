@@ -109,7 +109,12 @@ def player_info(sids) -> pd.DataFrame:
         p = pl.get(s, {})
         d = dp.loc[s] if s in dp.index else None
         bd = d.birthdate if d is not None and isinstance(d.birthdate, str) else p.get("birth_date")
-        pos = d.position if d is not None and isinstance(d.position, str) else p.get("position")
+        # DynastyProcess writes "XX" for a position it does not know; that is no
+        # position, so Sleeper's is used. It kept Rondale Moore (7601, Sleeper WR)
+        # off the grid, so his 2021 draft pickup had no FAAB Value (health triage
+        # 2026-12-09).
+        dpos = d.position if d is not None and isinstance(d.position, str) and d.position != "XX" else None
+        pos = dpos or p.get("position")
         out.append(dict(sid=s, name=p.get("full_name") or (d["name"] if d is not None else None), pos=pos, bd=bd,
                         gsis=d.gsis_id if d is not None else None,
                         dyear=d.draft_year if d is not None else np.nan,
