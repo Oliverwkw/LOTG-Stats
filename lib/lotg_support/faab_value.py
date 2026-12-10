@@ -530,7 +530,7 @@ def characteristics(R, youth_age=26.0):
                 r1_wr=(R.pos.values == "WR") * (exp_ >= 2) * np.clip(np.nan_to_num(col(R, "e_x_draft_comp_r1")), 0, 1),
                 te_one_off=(R.pos.values == "TE") * np.nan_to_num(col(R, "e_x_te_one_off")) * np.fmax(np.nan_to_num(col(R, "e_x_new_team")), np.nan_to_num(col(R, "e_x_moved_off")))
                     * (1 - np.clip(cur_gp / 4.0, 0, 1)),
-                undrafted=(exp_ == 0) * np.nan_to_num(col(R, "e_x_league_undrafted")) * (1 - np.clip(cur_gp / 4.0, 0, 1)),
+                undrafted=(exp_ == 0) * np.nan_to_num(col(R, "e_x_league_undrafted")) * (1 - np.clip((np.fmax(cur_gp, np.nan_to_num(col(R, "e_x_l0_games"))) if UND_ROLL else cur_gp) / 4.0, 0, 1)),
                 rookie_day3=(exp_ == 0) * (R.pos.values != "QB") * np.where(np.isnan(pk), 1.0, np.clip((pk - 100) / 60, 0, 1)),
                 rec_age=np.clip((np.nan_to_num(age, nan=25) - R.pos.map(AGE_WALL).fillna(31).values + 2.0) / 3.0, 0, 1) * drop_old, qb_early=qb_early, te_x=te_x, boom_week=boom_week, fresh=fresh, wr_no_role=wr_no_role, te_proven=te_proven, te_proven16=te_proven16, duds=duds, peak_share=peak_share, slump=slump, regress=regress, rostered=np.nan_to_num(col(R, "e_x_rostered_recent")), avail_prior=avail_prior, qb_starter=qb_starter, qb_pedigree=qb_pedigree, young_starter=young_starter, carry=carry, one_game=one_game, boom_bust=boom_bust, td_dep=td_dep, off_field=off_field, summer=summer, journeyman=journeyman, bust=bust, rb_multi=rb_multi, wr_talent=wr_talent, pick_boom=pick_boom, rb_age=rb_age, rookie_capital=rookie_capital, alpha=alpha,
                 availability=availability, efficiency=efficiency, opening=opening, team_q=np.clip(team_q, -1.5, 1.5), new_team_burst=new_team_burst, share_talent=share_talent,
@@ -930,6 +930,16 @@ AT_EX_ELITE = 2.72 # Saquon Barkley 2026: a 28+ RB/WR who finished top 3 at his 
 RB_OLD_TOP, RB_OLD_TOP_AT, RB_OLD_TOP_AGE = 0.7, 1500.0, 27.0   # an RB past 27 keeps this share of his final value above $1,500 (1 = off)
 RB_CEDE, RB_CEDE_AT, RB_CEDE_SH = 0.15, 1500.0, 0.4            # dock (log) on a $1,500+ RB ceding work to a younger teammate (0 = off)
 NYG_TOP, NYG_TOP_AT = 0.15, 1500.0                              # Giants premium (share) on a $1,000+ final value (0 = off)
+
+# ---- readiness-scoreboard candidates (2026-12-10; each 0 = off)
+UN_GAP = 1.0       # 1 = "no NFL team" also in NFL weeks 1-2 (un_x lapses there): off every chart, no games this season or the two before, not a rookie, not hurt
+UND_ROLL = 1.0     # 1 = undrafted's fade-out also counts last season's games (after the January rollover a rookie's games move to l0 while Sleeper still lists him exp 0)
+QB_DEPTH = 0.8     # log dock for a QB without a starter's job (not 1st on the chart, under ~60% of the snaps), full under QBD_BAND[0], none from QBD_BAND[1]
+QBD_BAND = (150.0, 1500.0)
+PROD_LOW = 0.3     # in season, non-QB under PRODL_BAND[0] (none from [1]): log dock x clip((PROD_MID - expected PPR/g) / 6, 0, 1)
+PRODL_BAND = (150.0, 600.0)
+PROD_MID = 6.0
+ROOKIE_LOW = 0.6   # log raise for a rookie the league passed on (e_x_league_undrafted) under $100 (none from $400)
 WR_TOP, WR_TOP_AT = 0.4, 3600.0   # a WR's final value above WR_TOP_AT keeps only this share of the excess (1 = off)
 AT_EX_ELITE_IR = 1.03  # AT_EX_ELITE on IR / PUP x this (Oliver 2026-11-23: still about a 2.08 on IR; over 1 because the IR docks still apply)
 AT_EX_ELITE_OUT = 1.17 # AT_EX_ELITE on Out / Doubtful x this (Oliver: 2.05 healthy, 2.06 Out, 2.08 IR)
@@ -1292,7 +1302,13 @@ def apply_rules(R, p, X=None, explain=False):
     relief = relief * (1 - p.get("te_top3", 0.0) * X["te_top3"])         # a recent top-3 TE season eases it too (Schultz 2022)
     T_["te_line"] = relief * (p.get("te_soft", 0.0) * np.clip((p.get("te_thr", 11.0) - tx_) / 2.5, 0, 1)
                               + p.get("te_line", 0.0) * np.clip((p.get("te_thr2", 9.0) - tx_) / 2.5, 0, 1.5))
-    T_["no NFL team"] = -UK * X["un"] * (1 - X["rostered"])     # on a roster last season or this one (IR, suspended): he has a team
+    un_ = X["un"]
+    if UN_GAP:   # the formula's un_x lapses in NFL weeks 1-2 (no 3-week sample yet), so every player with no team jumps x12 for two
+        # weeks (Julian Edelman, Rob Gronkowski 2026-09-15): off every chart, no games this season or the two before, not a rookie, not hurt
+        gp0_ = (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) == 0) \
+            & (np.nan_to_num(col(R, "e_x_l1_games")) == 0) & (np.nan_to_num(col(R, "exp")) >= 1)
+        un_ = np.maximum(un_, UN_GAP * (gp0_ & np.isnan(col(R, "e_x_dc_rank")) & (R.injury.fillna("").values == "")))
+    T_["no NFL team"] = -UK * un_ * (1 - X["rostered"])     # on a roster last season or this one (IR, suspended): he has a team
     # an older player's regression fades his record boosts (elite streak, NFL awards, top-12 track)
     # ... and near or past the age wall, a declining player's record boosts fade (rec_age) and his value drops (old_cliff),
     # scaled by the drop in his expected PPG: an old star in decline is priced on his next season, not on his record (the
@@ -1680,6 +1696,20 @@ def apply_rules(R, p, X=None, explain=False):
     # player whose value is past NYG_TOP_AT (the NYG_UP band fades out at a $600 stats base)
     if NYG_TOP:
         out = out * (1 + NYG_TOP * (np.nan_to_num(col(R, "e_x_nyg")) > 0) * ge(np.log(np.maximum(out, 1)), np.log(NYG_TOP_AT), 0.2))
+    # ---- readiness-scoreboard candidates (all off at 0)
+    if QB_DEPTH or PROD_LOW or ROOKIE_LOW:
+        lo_ = np.log(np.maximum(out, 1.0)); pz_ = R.pos.values
+        band = lambda a, b: np.interp(lo_, np.log([a, b]), [1.0, 0.0])      # 1 under a, fading out to 0 at b (log dollars)
+        gpc_ = np.nan_to_num(col(R, "e_x_gp_cur"))
+        if QB_DEPTH:   # a superflex team starts 2 of 32 QBs' jobs; a QB without one is a bye-week fill (cuts, $0 pickups, trades: QBs too high at the low end)
+            snp_ = np.nan_to_num(blend(gpc_, col(R, "e_x_cur_off_pct"), col(R, "e_x_l0_off_pct"), g0=3), nan=0.0)
+            st_ = np.fmax((np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) == 1).astype(float), ge(snp_, 0.6, 0.2))
+            out = out * np.exp(-QB_DEPTH * (pz_ == "QB") * band(*QBD_BAND) * (1 - st_))
+        if PROD_LOW:   # a cheap player with no usage this season is a free agent in waiting (cuts: low expected points get cut beyond value)
+            xf_ = np.nan_to_num(blend(gpc_, col(R, "e_x_cur_xfp_pg"), col(R, "e_x_l0_xfp_pg"), g0=3), nan=0.0)
+            out = out * np.exp(-PROD_LOW * (pz_ != "QB") * gec(gpc_, 2, 2) * band(*PRODL_BAND) * np.clip((PROD_MID - xf_) / 6.0, 0, 1))
+        if ROOKIE_LOW:   # the league bids on the rookies its draft passed over (waiver bids: rookies +0.44 log beyond value)
+            out = out * np.exp(ROOKIE_LOW * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * band(100, 400) * np.nan_to_num(col(R, "e_x_league_undrafted")))
     if explain:
         return out, dict(T_, **TF), dict(base=raw, curve=v0, vet=v1, rules=v, anchor=v2, top=v3, final=out)
     return out

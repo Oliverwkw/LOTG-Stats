@@ -43,6 +43,10 @@ KTC_REFS = DATA / "scoreboard_ktc.csv"
 CACHE = ROOT / ".cache" / "faab" / "scoreboard"
 PAD = 25.0                       # the fit's pad on a trade side (faab_value.trade_err)
 NPERM = 60                       # random pairings behind the normalized trade error
+FAAB_FROM = 2022                 # (Oliver 2026-12-10) $0-pickup and cut-value tests (#23, 24, 24b, 29) from the first FAAB season:
+                                 # 2020 (ESPN) and 2021 (rolling waivers) had no bids, so a $0 pickup then was not a cheap player
+INJ_MATE_W = 0.5                 # (Oliver 2026-12-10) a roster mate the NFL lists IR / PUP / Out that week counts this much toward the
+                                 # cut band (#27, 28): he sits in a reserve slot and is rarely cut, but not never
 SINGLE_VOTER_W = 0.5             # a board only one team voted on counts half again (Oliver: "further discount")
 MIN_STRATUM = 8                  # a waiver stratum needs this many rows to enter a pooled rank correlation
 
@@ -118,7 +122,7 @@ def _fingerprint(paths) -> str:
 class Context:
     """every league event the metrics read (value-free), parsed once and cached"""
 
-    VERSION = 3
+    VERSION = 4
 
     @classmethod
     def inputs(cls, root: Path = ROOT):
@@ -234,6 +238,7 @@ class Context:
         pw = pw.dropna(subset=["Year", "Week"])
         wk = {(y, w): FD.week_tuesday(int(y), int(w)) - timedelta(days=1) for y, w in pw[["Year", "Week"]].drop_duplicates().itertuples(index=False)}
         pw["wd"] = [wk[(y, w)] for y, w in zip(pw.Year, pw.Week)]
+        yw = {d: (int(y), int(w)) for (y, w), d in wk.items()}
         by = {t: {d: set(g["Player ID"]) for d, g in tg.groupby("wd")} for t, tg in pw.groupby("Team")}
         cuts = []
         for r in self.adds[self.adds.dropped.notna()].itertuples():
@@ -245,9 +250,10 @@ class Context:
                 continue
             mates = sorted(days[max(ok)] - {r.dropped})
             season = int(r.Season) if pd.notna(r.Season) else league_year(r.d)
-            cuts.append(dict(date=r.d, team=r.Team, sid=str(r.dropped), mates=mates, season=season,
+            cuts.append(dict(date=r.d, team=r.Team, sid=str(r.dropped), mates=mates, season=season, nfl_week=yw.get(max(ok)),
                              band=2 if season <= 2022 else (4 if season <= 2024 else 5)))
         self.cuts = cuts
+        self.nfl_hurt = nfl_hurt({c["nfl_week"][0] for c in cuts if c["nfl_week"]})
 
     # ---- league drafts
     def _drafts(self, e):
@@ -448,6 +454,32 @@ def trade_metrics(ctx: Context, V: Vals) -> dict:
     return out
 
 
+def nfl_hurt(seasons, cache=None) -> dict:
+    """{(season, week): set of Sleeper ids} on NFL reserve (IR / PUP / NFI) or reported Out / Doubtful that week, from
+    the nflverse weekly rosters and injury reports in the FAAB download cache; empty without the files"""
+    from . import faab_data as FD
+    cache = Path(cache or FD.CACHE); out = {}
+    for y in sorted(seasons):
+        try:
+            r = pd.read_parquet(cache / f"roster_weekly_{y}.parquet", columns=["gsis_id", "sleeper_id", "week", "status", "status_description_abbr"])
+        except Exception:
+            continue
+        r = r.dropna(subset=["sleeper_id"])
+        sid = pd.to_numeric(r.sleeper_id, errors="coerce").astype("Int64").astype(str)
+        g2s = dict(zip(r.gsis_id.astype(str), sid))
+        res = r[(r.status == "RES") & r.status_description_abbr.isin(["R01", "R47", "R48", "R49", "R04", "R05", "R27"])]
+        for (w,), g in res.assign(s=sid).groupby(["week"]):
+            out.setdefault((y, int(w)), set()).update(g.s)
+        try:
+            i = pd.read_parquet(cache / f"injuries_{y}.parquet", columns=["gsis_id", "week", "report_status"])
+            i = i[i.report_status.isin(["Out", "Doubtful"])]
+            for (w,), g in i.groupby(["week"]):
+                out.setdefault((y, int(w)), set()).update(g2s.get(str(x)) for x in g.gsis_id if str(x) in g2s)
+        except Exception:
+            pass
+    return out
+
+
 def waiver_metrics(ctx: Context, V: Vals) -> dict:
     W = ctx.waivers.copy()
     W["v"] = [V.first(s, d) for s, d in zip(W.sid, W.date)]
@@ -477,7 +509,9 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
         if len(g) and len(h):
             a = auc(g.v, h.v); w = len(g) * len(h); num += a * w; den += w
     out["22"] = num / den if den else float("nan"); out["22_pooled"] = auc(wb.v, fa.v)
-    out["23"] = float((fa.v > 100).mean()); out["24"] = float((fa.v > 25).mean()); out["24b"] = float((fa.v > 50).mean())
+    f2 = fa[fa.ly >= FAAB_FROM]
+    out["23"] = float((f2.v > 100).mean()); out["24"] = float((f2.v > 25).mean()); out["24b"] = float((f2.v > 50).mean())
+    out["23_all"] = float((fa.v > 100).mean()); out["24_all"] = float((fa.v > 25).mean()); out["24b_all"] = float((fa.v > 50).mean())
     sw = ad[ad.added.notna() & ad.dropped.notna()]
     res = []
     for r in sw.itertuples():
@@ -490,20 +524,23 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
 
 
 def cut_metrics(ctx: Context, V: Vals) -> dict:
-    inb, pct, over = [], [], []
+    inb, pct, over, over_all = [], [], [], []
+    hurt = getattr(ctx, "nfl_hurt", {}) or {}
     for c in ctx.cuts:
         day = c["date"] - timedelta(days=1)
         v = V.player(c["sid"], day)
         if v is None:
             continue
-        m = [x for x in (V.player(s, day) for s in c["mates"]) if x is not None]
-        if len(m) < 5:
+        h = hurt.get(c.get("nfl_week"), set())
+        mm = [(x, INJ_MATE_W if s in h else 1.0) for s, x in ((s, V.player(s, day)) for s in c["mates"]) if x is not None]
+        if len(mm) < 5:
             continue
-        m = np.array(m)
-        inb.append(int((m < v).sum()) < c["band"])
-        pct.append(float((m < v).mean() + 0.5 * (m == v).mean()))
-        over.append(v > 100)
-    return {"27": float(np.mean(inb)), "28": float(np.mean(pct)), "29": float(np.mean(over)), "n_cuts": len(inb)}
+        m = np.array([x for x, _ in mm]); w = np.array([y for _, y in mm])
+        inb.append(float(w[m < v].sum()) < c["band"])
+        pct.append(float((w * ((m < v) + 0.5 * (m == v))).sum() / w.sum()))
+        over_all.append(v > 100)
+        if c["season"] >= FAAB_FROM: over.append(v > 100)
+    return {"27": float(np.mean(inb)), "28": float(np.mean(pct)), "29": float(np.mean(over)), "29_all": float(np.mean(over_all)), "n_cuts": len(inb)}
 
 
 def draft_metrics(ctx: Context, V: Vals) -> dict:
