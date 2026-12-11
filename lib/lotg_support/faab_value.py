@@ -712,6 +712,11 @@ CUFF_BAD_PPG = 10.0   # lead back's PPR/g under which the short-absence cut ease
 CUFF_BAD_YPC, CUFF_BAD_EFF = 4.0, 0.9   # ... and his yards a carry / actual over expected PPR under which it eases
 RET_BAD, RET_G = 0.5, 3   # dock for a bad return from injury (log), over the first RET_G games back (0 = off)
 # round 7 (Oliver 2026-11-24; 0 = off):
+ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-Score must, Travis Etienne 2021; needs Oliver's OK)
+# a first-round NFL pick (pick <= ROOKIE_LOST_PICK) whose rookie year is lost on IR/PUP (the rookie_lost test): rookie_lost
+# (x0.67, Oliver 2026-11-10) is the price of that lost year, so this share of the other IR docks (inj_ir, availability,
+# severe, not_back, replacement line), which charge for the same season (IR_EASE's reasoning), is lifted; his team's
+# first-round investment keeps the job waiting. Later picks (Eli Stowers, pick 54: "below $142") keep the full stack (0 = off)
 IR_EASE, IR_CONTRACT, IR_ROLE_SNAP = 0.5, 0.25, 0.5   # on IR with a proven role: share of the injury docks lifted (+ more with 2+ contract years left)
 RB_PASS_YPC, RB_PASS_RUN, RB_PASS_YPC_LO = 0.1, 0.18, 4.5   # round 7 middle tier (0 = off)
 VOL_EXP = 4   # VOL_SPIKE: a veteran (4+ seasons) with 5+ duds in 2 seasons: the volatility is established
@@ -1387,6 +1392,11 @@ def apply_rules(R, p, X=None, explain=False):
         e_ = ir_ * np.clip(IR_EASE + IR_CONTRACT * (np.nan_to_num(col(R, "e_x_contract_left")) >= 2), 0, 1)
         for k in IR_DOCKS:
             if k in T_: T_[k] = np.where(T_[k] < 0, T_[k] * (1 - e_), T_[k])
+    if ROOKIE_LOST_ONLY:
+        rl_ = (np.nan_to_num(col(R, "exp")) == 0) * np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (np.nan_to_num(col(R, "e_x_cur_games")) <= 1) \
+            * (np.nan_to_num(col(R, "e_x_inj_rate_2y")) >= 0.75) * (np.nan_to_num(col(R, "e_x_draft_pick"), nan=999) <= ROOKIE_LOST_PICK) * ROOKIE_LOST_ONLY
+        for k in IR_DOCKS:
+            if k in T_ and k != "rookie_lost": T_[k] = np.where(T_[k] < 0, T_[k] * (1 - rl_), T_[k])
     if SCRATCH:   # (Oliver 2026-11-24, Eli Stowers "a cut for healthy scratches") a healthy player his team chose not to dress
         # has no role yet: docked SCRATCH (log) at SCRATCH_N+ healthy scratches this season, a share of it for fewer
         sc_ = np.nan_to_num(col(R, "e_x_scratch_cur"))
