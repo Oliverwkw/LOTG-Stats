@@ -193,7 +193,7 @@
   {
    "group": "waivers",
    "id": "23",
-   "name": "$0 pickups valued over $100",
+   "name": "$0 pickups valued over $100 (2022+, FAAB seasons)",
    "target": 0.025,
    "dir": "le",
    "study": 0.063,
@@ -202,7 +202,7 @@
   {
    "group": "waivers",
    "id": "24",
-   "name": "$0 pickups valued over $25",
+   "name": "$0 pickups valued over $25 (2022+, FAAB seasons)",
    "target": 0.25,
    "dir": "le",
    "study": 0.338,
@@ -211,7 +211,7 @@
   {
    "group": "waivers",
    "id": "24b",
-   "name": "$0 pickups valued over $50",
+   "name": "$0 pickups valued over $50 (2022+, FAAB seasons)",
    "target": 0.05,
    "dir": "le",
    "study": null,
@@ -238,7 +238,7 @@
   {
    "group": "cuts",
    "id": "27",
-   "name": "Cuts within the roster's bottom 2 (to 2022) / 4 (2023-24) / 5 (2025+)",
+   "name": "Cuts within the roster's bottom 2 (to 2022) / 4 (2023-24) / 5 (2025+); NFL-injured mates count half",
    "target": 0.65,
    "dir": "ge",
    "study": 0.429,
@@ -247,7 +247,7 @@
   {
    "group": "cuts",
    "id": "28",
-   "name": "Cuts: mean percentile within the roster",
+   "name": "Cuts: mean percentile within the roster (NFL-injured mates count half)",
    "target": 0.1,
    "dir": "le",
    "study": 0.158,
@@ -256,7 +256,7 @@
   {
    "group": "cuts",
    "id": "29",
-   "name": "Cuts valued over $100 the day before",
+   "name": "Cuts valued over $100 the day before (2022+, FAAB seasons)",
    "target": 0.025,
    "dir": "le",
    "study": 0.042,

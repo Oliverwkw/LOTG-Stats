@@ -568,11 +568,13 @@ def test_final_stage_is_in_the_explain_breakdown():
     # (plus the small LOW_ADD bump). Only the caps lower: OLD_CAP (36+) and ROOKIE_SMALL_CAP (a rookie a few games in)
     fl = [F.QB_START_FLOOR, F.RB_JOB_FLOOR, F.QB_PAID_FLOOR, F.QB_YOUNG_FLOOR, F.WR_ROLE_FLOOR, F.RB_PROD_FLOOR, F.MID_TRADE_FLOOR,
           F.CUFF_PROVEN_FLOOR, F.HEIR_FLOOR, F.DC1_FLOOR, F.DC1_TE_FLOOR, F.DC2_FLOOR, F.TGT_FLOOR, F.PEAK_WIN_FLOOR, F.INJ_AHEAD_FLOOR,
-          F.VET_RB_CAP, F.PROVEN_FLOOR]
+          F.VET_RB_CAP, F.PROVEN_FLOOR, F.YP_CAP if F.YP_FLOOR else 0.0]
     lifted = out > fin * (1 + 1e-9) + 1e-9; lowered = out < fin * (1 - 1e-9) - 1e-9
     assert (out[lifted] <= max(fl) + F.LOW_ADD + 1e-6).all()
     may_cap = (np.nan_to_num(F.col(T, "exp"), nan=9) == 0) | (np.nan_to_num(F.col(T, "age")) >= F.OLD_CAP_AGE - 1)
     may_cap |= fin > min(F.WR_TOP_AT, F.RB_OLD_TOP_AT, F.RB_CEDE_AT)   # the top-end fades (elite WRs, older RBs, a back ceding work)
+    # the low-end docks after the floors (2026-12-10 scoreboard rules): a QB without a job, a cheap player without usage
+    may_cap |= (T.pos.values == "QB") * (fin < F.QBD_BAND[1]) * (F.QB_DEPTH > 0) | (T.pos.values != "QB") * (out < F.PRODL_BAND[1]) * (F.PROD_LOW > 0)
     assert may_cap[lowered].all()
     assert np.allclose(out[~lifted & ~lowered], fin[~lifted & ~lowered])
 
