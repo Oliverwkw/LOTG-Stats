@@ -36,6 +36,10 @@ on:
         description: "Only rewrite the dated values (history.csv, pick_prices.csv) from the cached grid frame"
         type: boolean
         default: false
+      refreeze:
+        description: "Refit the frozen base on all history first (scripts/faab_rebuild.py --refreeze) and commit data/faab_value/frozen/"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -86,6 +90,7 @@ jobs:
           # full: drop the cached blocks once; the run (and any resumed runs) then refit every snapshot
           if [ "${FULL:-}" = "true" ]; then rm -f .cache/faab/pipeline/blk_*.parquet; fi
           CMD=(python scripts/faab_rebuild.py --max-minutes 270)
+          if [ "${{ github.event.inputs.refreeze }}" = "true" ]; then CMD+=(--refreeze); fi
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ github.event.inputs.history_only }}" = "true" ]; then
             CMD=(python scripts/faab_rebuild.py --history-only)
           fi
@@ -158,6 +163,7 @@ jobs:
           git config user.email "noreply@anthropic.com"
           git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
           git add data/faab_value/scoreboard.md data/faab_value/scoreboard.json data/faab_value/scoreboard_ktc.csv 2>/dev/null || true
+          if [ "${{ github.event.inputs.refreeze }}" = "true" ]; then git add data/faab_value/frozen; fi
           if git diff --cached --quiet; then
             echo "No change"
             exit 0

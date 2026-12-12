@@ -622,12 +622,13 @@ def test_rb_old_hi_docks_a_32_plus_rb_valued_over_1000():
 
 
 def test_depth_chart_benched_qb():
-    """depth_chart reads the charts out by the date: Fields was the Jets' QB1 until his benching (2025-11-17), then QB2"""
+    """depth_chart reads the charts out by the date: Fields was the Jets' QB1 until his benching (2025-11-17), then QB2
+    on the next weekly chart (DC_PARITY: ESPN snapshots are read once a week, like the 2020-24 charts, from 2025-11-21)"""
     from lotg_support import faab_features as X, faab_frame as kp
     if kp._read("dc_2025.csv") is None:
         print("skip: no depth charts cached"); return
     import pandas as pd
-    rk, pv = X.depth_chart(pd.DataFrame(dict(gsis=["00-0036945", "00-0036945"], date=["2025-11-10", "2025-11-19"])), seasons=[2025])
+    rk, pv = X.depth_chart(pd.DataFrame(dict(gsis=["00-0036945", "00-0036945"], date=["2025-11-10", "2025-11-22"])), seasons=[2025])
     assert list(rk) == [1, 2] and pv[1] == 1, (rk, pv)
 
 
