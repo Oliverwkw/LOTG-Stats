@@ -49,6 +49,11 @@ def smax(a, b, t=0.12):
     return np.fmax(a, b) + t * np.log1p(np.exp(-np.abs(a - b) / t))
 
 
+NFLV_INJ = True                                  # 2020-25 injury status from nflverse (False = the league's player_week flag)
+NFLV_IR = ("R01", "R47", "R48", "R49")           # nflverse reserve codes read as IR
+NFLV_PUP = ("R04", "R05", "R27")                 # ... and as PUP / NFI
+
+
 def weeks_done(date):
     s = max(y for y, k in KO.items() if k <= date + pd.Timedelta(days=200))
     return s, int(np.clip((date - KO[s]).days // 7 + (1 if (date - KO[s]).days % 7 >= 5 else 0), 0, 18)) if date >= KO[s] else 0
@@ -176,6 +181,22 @@ class Formula:
                 wks = set(t[t.player_id == sid].week); w = n
                 while w - 1 in wks: w -= 1
                 start[sid] = w
+        elif NFLV_INJ and self._nflv(s) is not None:
+            # (2026-12-10 cross-metric study) before the tracker: nflverse weekly rosters (reserve status) and injury
+            # reports, so 2020-25 carry IR / PUP / Out like 2026 does and every injury rule means the same in every year
+            t = self._nflv(s); t = t[t.week <= n]
+            cur = t[t.week == n].drop_duplicates("gsis").set_index("gsis")
+            by_g = pd.Series(d.index, index=d.gsis.astype(str).values)
+            by_g = by_g[~by_g.index.duplicated()]
+            hit = cur.index.intersection(by_g.index)
+            st_.loc[by_g[hit].values] = cur.loc[hit, "injury_status"].values
+            bp.loc[by_g[hit].values] = cur.loc[hit, "body_part"].values
+            start = {}
+            wk = t.groupby("gsis").week.apply(set)
+            for g in hit:
+                wks = wk[g]; w = n
+                while w - 1 in wks: w -= 1
+                start[by_g[g]] = w
         else:
             p = self.PW[(self.PW.Year == s) & (self.PW.Week <= n)]; inj = p[p["Injury?"].astype(str).str.lower().isin(["true", "yes", "1"])]
             cur = set(inj[inj.Week == n].Player); start = {}
@@ -187,6 +208,34 @@ class Formula:
                 while w - 1 in wks: w -= 1
                 start[sid] = w
         return st_, bp, {k: KO[s] + pd.Timedelta(days=7 * (w - 1) - 3) for k, w in start.items()}
+
+    def _nflv(self, s):
+        """one season's weekly injury status from nflverse (gsis, week, injury_status, body_part): IR for reserve/injured
+        (R01, R47-R49), PUP for physically unable / non-football injury (R04, R05, R27), else Out / Doubtful from the
+        game-week injury report; None without the files"""
+        m = self.__dict__.setdefault("_nflv_memo", {})
+        if s in m: return m[s]
+        from . import faab_data as FD
+        try:
+            r = pd.read_parquet(FD.CACHE / f"roster_weekly_{s}.parquet", columns=["gsis_id", "week", "status", "status_description_abbr", "game_type"])
+        except Exception:
+            m[s] = None; return None
+        r = r[(r.game_type == "REG") & (r.status == "RES")].dropna(subset=["gsis_id"])
+        code = r.status_description_abbr.astype(str)
+        r = r.assign(injury_status=np.select([code.isin(NFLV_IR), code.isin(NFLV_PUP)], ["IR", "PUP"], ""), body_part="")
+        r = r[r.injury_status != ""]
+        try:
+            i = pd.read_parquet(FD.CACHE / f"injuries_{s}.parquet", columns=["gsis_id", "week", "report_status", "report_primary_injury", "game_type"])
+            i = i[(i.game_type == "REG") & i.report_status.isin(["Out", "Doubtful"])].dropna(subset=["gsis_id"])
+            i = i.assign(injury_status=i.report_status, body_part=i.report_primary_injury.fillna("").astype(str))
+        except Exception:
+            i = r.iloc[:0]
+        t = pd.concat([r[["gsis_id", "week", "injury_status", "body_part"]], i[["gsis_id", "week", "injury_status", "body_part"]]], ignore_index=True)
+        t["rk"] = t.injury_status.map({"IR": 0, "PUP": 1, "Out": 2, "Doubtful": 3})
+        t = t.sort_values(["gsis_id", "week", "rk"]).drop_duplicates(["gsis_id", "week"]).rename(columns={"gsis_id": "gsis"})
+        t["gsis"] = t.gsis.astype(str); t["week"] = t.week.astype(int)
+        m[s] = t[["gsis", "week", "injury_status", "body_part"]]
+        return m[s]
 
     def frame_at(self, date, stats_date=None):
         date = pd.Timestamp(date); sd = pd.Timestamp(stats_date) if stats_date is not None else date
