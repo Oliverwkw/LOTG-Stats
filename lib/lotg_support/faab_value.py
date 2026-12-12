@@ -1802,6 +1802,43 @@ def post_rules(V, R, p, mate, lag, X=None):
         has = lag >= 0
         lim = np.where(has, np.maximum(c * V[np.maximum(lag, 0)], p.get("lag_floor", 0.0)), np.inf)
         out = np.minimum(out, lim)
+    if ROLL_DAYS > 0:
+        out = roll_ramp(out, R)
+    return out
+
+
+# (plan step 3, 2026-12-12) Each winter the inputs switch seasons on three days with no football news: the rule
+# inputs at kickoff + 20 weeks (late January: the finished season becomes "last season"), the base frame's last
+# completed season on Feb 1, and the league year (contracts, team, depth) on March 1. 25-36% of the board moved 5+
+# rank percentiles on the first day and 14-24% on March 1. ROLL_DAYS eases all three: from the first switch until
+# ROLL_DAYS after it a row's value is the log-blend of his value on his last row before the switch (known then) and
+# the new one, the new one's weight rising linearly from 0 to 1. Rows without a pre-switch row in the frame are left
+# alone. 0 = off.
+ROLL_DAYS = 60                     # late January -> about March 22: past the March 1 switch
+ROLL_AFTER = 140                   # days after kickoff (faab_features: in-season until kickoff + 20 weeks)
+ROLL_SLACK = 14                    # the pre-switch row is at most this many days before it
+
+
+def rollovers():
+    from . import faab_frame as kp
+    return {int(y): pd.Timestamp(k) + pd.Timedelta(days=ROLL_AFTER) for y, k in kp.KO.items()}
+
+
+def roll_ramp(V, R):
+    V = np.asarray(V, dtype=float); out = V.copy()
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]"); sid = R.sid.astype(str).values
+    for _, r in sorted(rollovers().items()):
+        r = np.datetime64(r.date(), "D")
+        age = (d - r).astype(int)
+        win = np.flatnonzero((age >= 0) & (age < ROLL_DAYS))
+        if not len(win): continue
+        pre = np.flatnonzero((age < 0) & (age >= -ROLL_SLACK))
+        if not len(pre): continue
+        last = pd.DataFrame(dict(s=sid[pre], d=d[pre], i=pre)).sort_values("d").drop_duplicates("s", keep="last").set_index("s").i
+        j = last.reindex(sid[win]).values
+        ok = ~np.isnan(j); i = win[ok]; j = j[ok].astype(int)
+        w = age[i] / float(ROLL_DAYS)
+        out[i] = np.exp((1 - w) * np.log(np.maximum(V[j], 0.5)) + w * np.log(np.maximum(V[i], 0.5)))
     return out
 
 
