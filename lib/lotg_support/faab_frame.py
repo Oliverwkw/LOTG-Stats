@@ -18,6 +18,7 @@ import sys
 import urllib.request
 import warnings
 from pathlib import Path
+from typing import Optional
 
 import numpy as np
 import pandas as pd
@@ -145,6 +146,56 @@ def _wkdate(season, week):
     return pd.Timestamp(KO[int(season)]) + pd.to_timedelta(7 * (np.asarray(week, dtype=int) - 1) + 5, unit="D")
 
 
+# Depth charts mean the same thing in every year (2026-12-12, plan step 3). nflverse published weekly game charts
+# through 2024: one row per formation slot (three WR slots, one RB, one TE, one QB) with depth_team 1-3, out for
+# each regular-season week. From August 2025 it publishes daily ESPN snapshots instead: pos_rank is the rank across
+# the whole position (WR1..WR8) and pos_slot names the formation slot. Read raw, the two say different things (61% of
+# WRs were "rank 1" before, 18% after) and only the new one has offseason and preseason charts. DC_PARITY reads the
+# ESPN snapshots the old way: the depth inside his formation slot (1 = a starter in that slot), at most 3, sampled
+# once per regular-season week at the same moment the weekly charts count from (4 days before the week's Tuesday),
+# so a 2021 and a 2026 player with the same role get the same rank on the same calendar.
+DC_PARITY = True
+DC_MAX = 3                     # the weekly charts never list past the 3rd man in a slot
+
+
+def charts(y) -> Optional[pd.DataFrame]:
+    """season y's offensive depth charts as rows gsis_id, avail (Timestamp the chart counts from), rank, team, pos;
+    None without the file. See DC_PARITY."""
+    d = _read(f"dc_{y}.csv")
+    if d is None:
+        return None
+    if "depth_team" in d.columns:
+        d = d[(d.formation == "Offense") & d.position.isin(POS) & (d.game_type == "REG")].copy()
+        d["avail"] = (_wkdate(y, d.week) - pd.Timedelta(days=4)).values
+        d["rank"] = pd.to_numeric(d.depth_team, errors="coerce"); d["team"] = d.club_code; d["pos"] = d.position
+        return d[["gsis_id", "avail", "rank", "team", "pos"]]
+    d = d[d.pos_abb.isin(POS)].copy()
+    d["team"] = d.team; d["pos"] = d.pos_abb
+    if not DC_PARITY:
+        d["avail"] = pd.to_datetime(d.dt.str[:10]); d["rank"] = d.pos_rank
+        return d[["gsis_id", "avail", "rank", "team", "pos"]]
+    d["ts"] = pd.to_datetime(d.dt.str[:19])
+    snaps = np.sort(d.ts.unique())
+    if not len(snaps) or int(y) not in KO:
+        return d.iloc[:0][["gsis_id", "team", "pos"]].assign(avail=pd.NaT, rank=np.nan)
+    weeks = np.arange(1, 19 if int(y) >= 2021 else 18)
+    out = []
+    for w, at in zip(weeks, _wkdate(y, weeks) - pd.Timedelta(days=4)):
+        if at < pd.Timestamp(snaps[0]) - pd.Timedelta(days=10) or at > pd.Timestamp(snaps[-1]):
+            continue
+        # each team's latest snapshot by that moment (a team's chart can lag the league's newest file)
+        s = d[(d.ts <= at + pd.Timedelta(hours=23, minutes=59)) & (d.ts > at - pd.Timedelta(days=10))]
+        if not len(s):
+            continue
+        s = s[s.ts == s.groupby("team").ts.transform("max")].copy()
+        slot = s.pos_slot.where(s.pos == "WR", 0)           # QB / RB / TE: one slot each in the 3WR 1TE base set
+        s["rank"] = s.groupby(["team", "pos", slot]).pos_rank.rank(method="first")
+        s = s[s["rank"] <= DC_MAX]
+        s["avail"] = at
+        out.append(s[["gsis_id", "avail", "rank", "team", "pos"]])
+    return pd.concat(out) if out else d.iloc[:0][["gsis_id", "team", "pos"]].assign(avail=pd.NaT, rank=np.nan)
+
+
 # ------------------------------------------------------------------------- features
 _TABLES: dict = {}
 _WK_MEAN = ["fantasy_points_ppr", "targets", "carries", "attempts", "target_share", "rushing_yards", "passing_yards"]
@@ -193,17 +244,9 @@ def _tables(seasons):
     T["Wg"] = T["Wa"]                  # build() only asks whether a (player, season) has weeks
     D = []
     for y in seasons:
-        d = _read(f"dc_{y}.csv")
+        d = charts(y)
         if d is None:
             continue
-        if "depth_team" in d.columns:
-            d = d[(d.formation == "Offense") & d.position.isin(POS) & (d.game_type == "REG")].copy()
-            d["avail"] = (_wkdate(y, d.week) - pd.Timedelta(days=4)).values
-            d["rank"] = pd.to_numeric(d.depth_team, errors="coerce")
-        else:
-            d = d[d.pos_abb.isin(POS)].copy()
-            d["avail"] = pd.to_datetime(d.dt.str[:10])
-            d["rank"] = d.pos_rank
         D.append(d[["gsis_id", "avail", "rank"]])
     D = pd.concat(D).groupby(["gsis_id", "avail"]).agg(rank=("rank", "min")).reset_index()
     T["snapdates"] = np.sort(D.avail.unique())

@@ -1722,24 +1722,16 @@ def suspended_last(rows, susp):
 
 
 def depth_chart(rows, seasons=None, stale=21, prev=(21, 56)):
-    """per row: his depth-chart rank at his position on the latest chart out by the date (weekly nflverse charts to
-    2024, counted from 4 days before each game; daily ESPN snapshots from August 2025), NaN when no chart is out within
+    """per row: his depth-chart rank at his position on the latest chart out by the date (faab_frame.charts: weekly
+    nflverse charts to 2024, ESPN snapshots read the same way from August 2025), NaN when no chart is out within
     `stale` days of the date or he is on none; and his best rank on the charts `prev` days before (a benched or promoted
     player). rows: gsis, date. Returns (rank, prev_rank)."""
     N = len(rows); rk = np.full(N, np.nan); pv = np.full(N, np.nan)
     seasons = seasons or range(2020, pd.Timestamp.today().year + 1)
     Dl = []
     for y in seasons:
-        d = kp._read(f"dc_{y}.csv")
+        d = kp.charts(y)
         if d is None: continue
-        if "depth_team" in d.columns:
-            d = d[(d.formation == "Offense") & d.position.isin(kp.POS) & (d.game_type == "REG")].copy()
-            d["avail"] = (kp._wkdate(y, d.week) - pd.Timedelta(days=4)).values
-            d["rank"] = pd.to_numeric(d.depth_team, errors="coerce")
-        else:
-            d = d[d.pos_abb.isin(kp.POS)].copy()
-            d["avail"] = pd.to_datetime(d.dt.str[:10])
-            d["rank"] = d.pos_rank
         Dl.append(d[["gsis_id", "avail", "rank"]])
     if not Dl: return rk, pv
     Dd = pd.concat(Dl).dropna(subset=["gsis_id"]).groupby(["gsis_id", "avail"])["rank"].min().reset_index()
@@ -1837,15 +1829,9 @@ def depth_mates(rows, seasons=None, stale=21):
     seasons = seasons or range(2020, pd.Timestamp.today().year + 1)
     Dl = []
     for y in seasons:
-        d = kp._read(f"dc_{y}.csv")
+        d = kp.charts(y)
         if d is None: continue
-        if "depth_team" in d.columns:
-            d = d[(d.formation == "Offense") & d.position.isin(kp.POS) & (d.game_type == "REG")].copy()
-            d["avail"] = (kp._wkdate(y, d.week) - pd.Timedelta(days=4)).values
-            d["rank"] = pd.to_numeric(d.depth_team, errors="coerce"); d["team"] = d.club_code; d["pos"] = d.position
-        else:
-            d = d[d.pos_abb.isin(kp.POS)].copy()
-            d["avail"] = pd.to_datetime(d.dt.str[:10]); d["rank"] = d.pos_rank; d["team"] = d.team; d["pos"] = d.pos_abb
+        d = d.copy()
         d["season"] = np.where(pd.to_datetime(d.avail).dt.month >= 3, pd.to_datetime(d.avail).dt.year, pd.to_datetime(d.avail).dt.year - 1)
         Dl.append(d[["gsis_id", "avail", "rank", "team", "pos", "season"]])
     if not Dl: return tm, w2
