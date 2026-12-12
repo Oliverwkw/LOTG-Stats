@@ -1072,6 +1072,29 @@ def recent_max(rows, gl, n=3, min_off=0.5):
     return out
 
 
+def snap_jump(rows, gl, n=2, prev=4):
+    """in-season role change: the mean share of offensive snaps in his last `n` games known by the date minus the mean
+    over the `prev` games before them, same season only; NaN without n + 2 games that season (2026-12-12 scoreboard
+    draft: bidders pay for a new role before the points come)"""
+    N = len(rows); out = np.full(N, np.nan)
+    if gl is None or not len(gl) or "off_pct" not in gl: return out
+    GG = _known_games(gl.dropna(subset=["off_pct"]), set(np.asarray(rows.gsis).astype(str)))
+    GA = {a: (u.known.values.astype("datetime64[ns]"), u.off_pct.values.astype(float), u.season.values.astype(int)) for a, u in GG.items()}
+    gs = np.asarray(rows.gsis).astype(str); dv = np.asarray(rows.date, dtype="datetime64[ns]")
+    for a, ix in _rows_of(gs, np.isin(gs, list(GA))).items():
+        u = GA[a]; K = np.searchsorted(u[0], dv[ix], side="right"); memo = {}
+        for i, k in zip(ix, K):
+            if k < n + 2: continue
+            r = memo.get(k)
+            if r is None:
+                s_ = u[2][k - 1]; lo = max(0, k - n - prev)
+                same = u[2][lo:k] == s_
+                last, before = u[1][lo:k][same][-n:], u[1][lo:k][same][:-n]
+                r = memo[k] = float(last.mean() - before.mean()) if len(last) == n and len(before) >= 2 else np.nan
+            out[i] = r
+    return out
+
+
 def touch_games(rows, gl, thr=20):
     """career games with more than `thr` touches (carries + receptions) known by the date (Oliver 2026-11-09: an RB with
     few such games has not carried a workhorse load yet)"""
@@ -1209,6 +1232,7 @@ def round5_columns(rows, gl, pos_of, adds):
     out = {}
     out["e_x_tgt_lead_w"], out["e_x_tgt_lead_sh"] = target_lead(rows, gl)
     out["e_x_recent_max3"] = recent_max(rows, gl)
+    out["e_x_snap_jump"] = snap_jump(rows, gl)
     out["e_x_touch20"] = touch_games(rows, gl)
     out["e_x_te_slide"], out["e_x_te_recovered"], out["e_x_te_was_top"] = te_slide(rows, gl, pos_of, l0)
     out["e_x_qb_hurt_top"] = qb_hurt_or_top(rows, gl, pos_of, l0)

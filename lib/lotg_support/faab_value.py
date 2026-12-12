@@ -947,6 +947,10 @@ QBD_BAND = (150.0, 1500.0)
 PROD_LOW = 0.3     # in season, non-QB under PRODL_BAND[0] (none from [1]): log dock x clip((PROD_MID - expected PPR/g) / 6, 0, 1)
 PRODL_BAND = (150.0, 600.0)
 PROD_MID = 6.0
+ROLE_JUMP = 0.0    # log raise for a cheap non-QB whose snap share jumped (last 2 games vs the 4 before, same season): full at a 35-point
+                   # jump, none under 15; full under $100, none from $400 (bidders pay for the new role before the points come)
+RBTE_DEPTH = 0.0   # log raise for a cheap RB / TE with a depth role (2nd-3rd on his team's chart, 20%+ of the snaps): he covers byes and
+                   # injuries, so managers keep him (cuts: RBs and TEs kept beyond value); full under $50, none from $300
 ROOKIE_LOW = 0.6   # log raise for a rookie the league passed on (e_x_league_undrafted) under $100 (none from $400)
 WR_TOP, WR_TOP_AT = 0.4, 3600.0   # a WR's final value above WR_TOP_AT keeps only this share of the excess (1 = off)
 AT_EX_ELITE_IR = 1.03  # AT_EX_ELITE on IR / PUP x this (Oliver 2026-11-23: still about a 2.08 on IR; over 1 because the IR docks still apply)
@@ -1710,7 +1714,7 @@ def apply_rules(R, p, X=None, explain=False):
     if NYG_TOP:
         out = out * (1 + NYG_TOP * (np.nan_to_num(col(R, "e_x_nyg")) > 0) * ge(np.log(np.maximum(out, 1)), np.log(NYG_TOP_AT), 0.2))
     # ---- readiness-scoreboard candidates (all off at 0)
-    if QB_DEPTH or PROD_LOW or ROOKIE_LOW:
+    if QB_DEPTH or PROD_LOW or ROOKIE_LOW or RBTE_DEPTH or ROLE_JUMP:
         lo_ = np.log(np.maximum(out, 1.0)); pz_ = R.pos.values
         band = lambda a, b: np.interp(lo_, np.log([a, b]), [1.0, 0.0])      # 1 under a, fading out to 0 at b (log dollars)
         gpc_ = np.nan_to_num(col(R, "e_x_gp_cur"))
@@ -1721,6 +1725,14 @@ def apply_rules(R, p, X=None, explain=False):
         if PROD_LOW:   # a cheap player with no usage this season is a free agent in waiting (cuts: low expected points get cut beyond value)
             xf_ = np.nan_to_num(blend(gpc_, col(R, "e_x_cur_xfp_pg"), col(R, "e_x_l0_xfp_pg"), g0=3), nan=0.0)
             out = out * np.exp(-PROD_LOW * (pz_ != "QB") * gec(gpc_, 2, 2) * band(*PRODL_BAND) * np.clip((PROD_MID - xf_) / 6.0, 0, 1))
+        if ROLE_JUMP:
+            out = out * np.exp(ROLE_JUMP * (pz_ != "QB") * band(100, 400) * np.clip((np.nan_to_num(col(R, "e_x_snap_jump")) - 0.15) / 0.2, 0, 1)
+                               * (R.injury.fillna("").values == ""))
+        if RBTE_DEPTH:
+            snr_ = np.nan_to_num(blend(gpc_, col(R, "e_x_cur_off_pct"), col(R, "e_x_l0_off_pct"), g0=3), nan=0.0)
+            dcr_ = np.nan_to_num(col(R, "e_x_dc_rank"), nan=9)
+            out = out * np.exp(RBTE_DEPTH * np.isin(pz_, ["RB", "TE"]) * band(50, 300) * ((dcr_ >= 2) & (dcr_ <= 3)) * ge(snr_, 0.2, 0.1)
+                               * (R.injury.fillna("").values == ""))
         if ROOKIE_LOW:   # the league bids on the rookies its draft passed over (waiver bids: rookies +0.44 log beyond value)
             out = out * np.exp(ROOKIE_LOW * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * band(100, 400) * np.nan_to_num(col(R, "e_x_league_undrafted")))
     if explain:
