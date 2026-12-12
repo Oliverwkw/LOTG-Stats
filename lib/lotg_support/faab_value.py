@@ -712,7 +712,7 @@ CUFF_BAD_PPG = 10.0   # lead back's PPR/g under which the short-absence cut ease
 CUFF_BAD_YPC, CUFF_BAD_EFF = 4.0, 0.9   # ... and his yards a carry / actual over expected PPR under which it eases
 RET_BAD, RET_G = 0.5, 3   # dock for a bad return from injury (log), over the first RET_G games back (0 = off)
 # round 7 (Oliver 2026-11-24; 0 = off):
-ROOKIE_LOST_R1 = 0.0             # share of rookie_lost itself eased for that first-round pick (0 = off; option on Oliver's 2026-12-12 card)
+ROOKIE_LOST_R1 = 0.2             # share of rookie_lost itself eased for that first-round pick (0 = off; option on Oliver's 2026-12-12 card)
 ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-Score must, Travis Etienne 2021; needs Oliver's OK)
 # a first-round NFL pick (pick <= ROOKIE_LOST_PICK) whose rookie year is lost on IR/PUP (the rookie_lost test): rookie_lost
 # (x0.67, Oliver 2026-11-10) is the price of that lost year, so this share of the other IR docks (inj_ir, availability,
