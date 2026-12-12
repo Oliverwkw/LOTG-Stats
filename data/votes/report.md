@@ -2,7 +2,7 @@
 
 882 answers (2586 signals: picks and price checks) from 5 teams; 2586 signals on board dates the inputs hold, vote term weight 1.39 of max 1.5 (trades and cuts weigh 3.0 each).
 
-1301 of 2017 checks agree with the board.
+1300 of 2017 checks agree with the board.
 
 - 2026-10-24: **Tyrone Tracy Jr.** board $4, votes: about right 1; typed $25 (2 answers) — DISAGREES
   - rb_inj x0.37, young_upside x1.47, team_q_lo x0.71, availability x1.28
@@ -301,9 +301,6 @@
   - young_upside x1.64, inj_ir x0.69, rookie_capital x1.37, team_q x1.23
 - 2026-11-09: **Jayden Higgins** board $206, votes: about right 1 (1 answers) — DISAGREES
   - share_talent x0.73, usage x0.81, td_dep x0.83, spike x1.20
-- 2026-11-11: **Jalen Hurts** $1,517 vs **Jordyn Tyson** $1,052: votes say Jordyn Tyson (s -1.00, 1 answers) — DISAGREES
-  - Jalen Hurts: qb_pre_bad x0.54, inj_ir x0.76, track x1.17, qb_band x0.86
-  - Jordyn Tyson: rookie_capital x1.74, rookie_lost x0.67, wr_band x0.78, wr_talent x1.28
 - 2026-11-18: **Chase Brown** board $806, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - boom_rate_lo x0.69, availability x1.37, rb_pass_team x0.74, share_talent x1.34
 - 2026-10-26: **Emeka Egbuka** board $1,134, votes: too high 1 (1 answers) — DISAGREES
@@ -372,6 +369,9 @@
   - Tucker Kraft: availability x0.81, te_line x0.83, share_talent x0.84, tgt_lead x1.16
 - 2026-10-24: **Jaylin Noel** board $173, votes: about right 2; too high 1 (3 answers) — DISAGREES
   - share_talent x0.65, wr_talent x1.35, usage x0.78, efficiency x1.25
+- 2026-11-11: **Jalen Hurts** $1,517 vs **Jordyn Tyson** $1,140: votes say Jordyn Tyson (s -1.00, 1 answers) — DISAGREES
+  - Jalen Hurts: qb_pre_bad x0.54, inj_ir x0.76, track x1.17, qb_band x0.86
+  - Jordyn Tyson: rookie_capital x1.74, rookie_lost x0.73, wr_band x0.78, wr_talent x1.28
 - 2026-10-28: **Harold Fannin Jr.** $940 vs **Cam Ward** $1,249: votes say Harold Fannin Jr. (s +1.00, 1 answers) — DISAGREES
   - Harold Fannin Jr.: wr_talent x1.34, availability x1.31, ceiling_lo x0.78, efficiency x1.14
   - Cam Ward: young_upside x1.46, availability x1.45, qb_quality x0.79, team_q x0.80
@@ -902,9 +902,6 @@
   - D'Andre Swift: spike x1.51, availability x1.37, share_talent x1.23, usage x1.20
 - 2026-11-11: **Jalen Hurts** board $1,517, votes: too low 1 (1 answers) — DISAGREES
   - qb_pre_bad x0.54, inj_ir x0.76, track x1.17, qb_band x0.86
-- 2026-10-28: **D'Andre Swift** $1,075 vs **Jordyn Tyson** $1,012: votes say Jordyn Tyson (s -1.00, 1 answers) — DISAGREES
-  - D'Andre Swift: spike x1.61, availability x1.37, share_talent x1.23, usage x1.19
-  - Jordyn Tyson: rookie_capital x1.74, rookie_lost x0.67, wr_band x0.78, share_talent x0.85
 - 2026-10-28: **Jameson Williams** $947 vs **Sam LaPorta** $892: votes say Sam LaPorta (s -1.00, 1 answers) — DISAGREES
   - Jameson Williams: spike x1.57, availability x1.28, team_q x1.16, wr_band x0.90
   - Sam LaPorta: position curve x0.72, ceiling_lo x0.78, availability x0.83, aw_nfl x1.18
@@ -1065,6 +1062,9 @@
   - wr_talent x1.32, usage x0.83, spike x1.20, rookie_capital x1.18
 - 2026-11-09: **Germie Bernard** board $269, votes: about right 1 (1 answers) — DISAGREES
   - wr_talent x1.32, usage x0.83, spike x1.20, rookie_capital x1.18
+- 2026-11-09: **Jeremiyah Love** $1,064 vs **Jordyn Tyson** $1,096: votes say Jeremiyah Love (s +1.00, 2 answers) — DISAGREES
+  - Jeremiyah Love: inj_out x0.51, rookie_capital x1.53, efficiency x0.81, team_q x0.87
+  - Jordyn Tyson: rookie_capital x1.74, rookie_lost x0.73, wr_band x0.78, share_talent x0.85
 - 2026-11-18: **Colston Loveland** board $1,614, votes: too high 2 (2 answers) — DISAGREES
   - position curve x0.59, availability x1.32, team_q x1.19, efficiency x0.86
 - 2026-10-28: **Denzel Boston** board $919, votes: too high 1 (1 answers) — DISAGREES
@@ -1419,6 +1419,9 @@
 - 2026-10-28: **Derrick Henry** $754 vs **Michael Wilson** $569: votes say even (s +0.00, 1 answers) — DISAGREES
   - Derrick Henry: aw_nfl x1.75, contract_old x0.61, share_talent x1.56, availability x1.45
   - Michael Wilson: spike x1.79, availability x1.37, replacement line x0.86, usage x1.16
+- 2026-10-28: **D'Andre Swift** $1,075 vs **Jordyn Tyson** $1,096: votes say Jordyn Tyson (s -1.00, 1 answers) — DISAGREES
+  - D'Andre Swift: spike x1.61, availability x1.37, share_talent x1.23, usage x1.19
+  - Jordyn Tyson: rookie_capital x1.74, rookie_lost x0.73, wr_band x0.78, share_talent x0.85
 - 2026-10-27: **Jaxson Dart** board $1,194, votes: about right 1 (1 answers) — DISAGREES
   - qb_opening x2.04, young_upside x1.24, qb_band x0.86, qb_ypg x0.88
 - 2026-10-28: **A.J. Brown** board $555, votes: about right 1 (1 answers) — DISAGREES
@@ -1937,7 +1940,7 @@
 - 2026-10-28: **Drake London** board $1,936, votes: too high 1 (1 answers)
 - 2026-10-28: **Kyle Monangai** board $370, votes: about right 1 (1 answers)
 - 2026-10-28: **D'Andre Swift** board $1,075, votes: too high 1 (1 answers)
-- 2026-10-28: **Jordyn Tyson** board $1,012, votes: about right 1 (1 answers)
+- 2026-10-28: **Jordyn Tyson** board $1,096, votes: about right 1 (1 answers)
 - 2026-10-28: **Tetairoa McMillan** board $1,770, votes: too high 1 (1 answers)
 - 2026-10-28: **Makai Lemon** $985 vs **Jordan Love** $1,281: votes say Jordan Love (s -1.00, 1 answers)
 - 2026-10-28: **Makai Lemon** board $985, votes: too high 1 (1 answers)
@@ -2222,8 +2225,7 @@
 - 2026-11-09: **Quinshon Judkins** board $523, votes: too high 2 (2 answers)
 - 2026-11-09: **James Cook III** $2,192 vs **Brock Bowers** $2,737: votes say Brock Bowers (s -1.00, 2 answers)
 - 2026-11-09: **James Cook III** board $2,192, votes: about right 1; too high 1 (2 answers)
-- 2026-11-09: **Jeremiyah Love** $1,064 vs **Jordyn Tyson** $1,012: votes say Jeremiyah Love (s +1.00, 2 answers)
-- 2026-11-09: **Jordyn Tyson** board $1,012, votes: too high 2 (2 answers)
+- 2026-11-09: **Jordyn Tyson** board $1,096, votes: too high 2 (2 answers)
 - 2026-11-09: **Jordan Addison** $162 vs **Bryce Young** $595: votes say Bryce Young (s -1.00, 2 answers)
 - 2026-11-09: **Jordan Addison** board $162, votes: too high 2 (2 answers)
 - 2026-11-09: **RJ Harvey** $294 vs **Justin Herbert** $574: votes say Justin Herbert (s -1.00, 2 answers)
@@ -2528,7 +2530,7 @@
 - 2026-11-11: **Jalen Hurts** board $1,517, votes: too high 1 (1 answers)
 - 2026-11-11: **Harold Fannin Jr.** board $1,188, votes: too high 1 (1 answers)
 - 2026-11-11: **Jalen Hurts** board $1,517, votes: too high 1 (1 answers)
-- 2026-11-11: **Jordyn Tyson** board $1,052, votes: too high 1 (1 answers)
+- 2026-11-11: **Jordyn Tyson** board $1,140, votes: too high 1 (1 answers)
 - 2026-11-11: **Kyler Murray** $113 vs **Matthew Stafford** $449: votes say Matthew Stafford (s -1.00, 1 answers)
 - 2026-11-11: **Kyler Murray** board $113, votes: too high 1 (1 answers)
 - 2026-11-11: **Matthew Stafford** board $449, votes: too high 1 (1 answers)
@@ -2664,9 +2666,9 @@
 - 2026-11-11: **Sam LaPorta** $833 vs **TreVeyon Henderson** $287: votes say Sam LaPorta (s +1.00, 1 answers)
 - 2026-11-11: **Sam LaPorta** board $833, votes: too high 1 (1 answers)
 - 2026-11-11: **TreVeyon Henderson** board $287, votes: too high 1 (1 answers)
-- 2026-11-11: **Jayden Daniels** $1,576 vs **Jordyn Tyson** $1,052: votes say Jayden Daniels (s +1.00, 1 answers)
+- 2026-11-11: **Jayden Daniels** $1,576 vs **Jordyn Tyson** $1,140: votes say Jayden Daniels (s +1.00, 1 answers)
 - 2026-11-11: **Jayden Daniels** board $1,576, votes: too low 1 (1 answers)
-- 2026-11-11: **Jordyn Tyson** board $1,052, votes: too high 1 (1 answers)
+- 2026-11-11: **Jordyn Tyson** board $1,140, votes: too high 1 (1 answers)
 - 2026-11-11: **Fernando Mendoza** $1,159 vs **Jameson Williams** $932: votes say Fernando Mendoza (s +1.00, 1 answers)
 - 2026-11-11: **Jameson Williams** board $932, votes: too high 1 (1 answers)
 - 2026-11-11: **Cam Skattebo** board $166, votes: too high 1 (1 answers)
@@ -2691,8 +2693,8 @@
 - 2026-11-11: **Tyler Shough** $361 vs **Brian Thomas Jr.** $116: votes say Tyler Shough (s +1.00, 1 answers)
 - 2026-11-11: **Tyler Shough** board $361, votes: about right 1 (1 answers)
 - 2026-11-11: **Brian Thomas Jr.** board $116, votes: too high 1 (1 answers)
-- 2026-11-11: **Jordyn Tyson** $1,052 vs **Chase Brown** $604: votes say Jordyn Tyson (s +1.00, 1 answers)
-- 2026-11-11: **Jordyn Tyson** board $1,052, votes: too high 1 (1 answers)
+- 2026-11-11: **Jordyn Tyson** $1,140 vs **Chase Brown** $604: votes say Jordyn Tyson (s +1.00, 1 answers)
+- 2026-11-11: **Jordyn Tyson** board $1,140, votes: too high 1 (1 answers)
 - 2026-11-11: **Chase Brown** board $604, votes: too high 1 (1 answers)
 - 2026-11-11: **D'Andre Swift** $1,202 vs **Dak Prescott** $1,615: votes say Dak Prescott (s -1.00, 1 answers)
 - 2026-11-11: **D'Andre Swift** board $1,202, votes: too high 1 (1 answers)
