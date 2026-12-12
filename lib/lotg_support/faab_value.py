@@ -712,6 +712,7 @@ CUFF_BAD_PPG = 10.0   # lead back's PPR/g under which the short-absence cut ease
 CUFF_BAD_YPC, CUFF_BAD_EFF = 4.0, 0.9   # ... and his yards a carry / actual over expected PPR under which it eases
 RET_BAD, RET_G = 0.5, 3   # dock for a bad return from injury (log), over the first RET_G games back (0 = off)
 # round 7 (Oliver 2026-11-24; 0 = off):
+ROOKIE_LOST_R1 = 0.0             # share of rookie_lost itself eased for that first-round pick (0 = off; option on Oliver's 2026-12-12 card)
 ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-Score must, Travis Etienne 2021; needs Oliver's OK)
 # a first-round NFL pick (pick <= ROOKIE_LOST_PICK) whose rookie year is lost on IR/PUP (the rookie_lost test): rookie_lost
 # (x0.67, Oliver 2026-11-10) is the price of that lost year, so this share of the other IR docks (inj_ir, availability,
@@ -864,6 +865,8 @@ def final_terms(R, v, p, X):
     T["spike_vet_rb"] = p.get("spike_vet_rb", 0.0) * X["spike"] * (pos == "RB") * (cur_g < 3) * (exp_ >= 3)
     # a rookie whose rookie year is being lost on IR/PUP (at most 1 NFL game, 75%+ of his team's games missed): no role, no tape
     T["rookie_lost"] = ROOKIE_LOST * (exp_ == 0) * np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (cur_g <= 1) * (np.nan_to_num(col(R, "e_x_inj_rate_2y")) >= 0.75)
+    if ROOKIE_LOST_R1:   # (option on Oliver's 2026-12-12 card) a first-round NFL pick's lost rookie year costs less: the team's job waits
+        T["rookie_lost"] = T["rookie_lost"] * (1 - ROOKIE_LOST_R1 * (np.nan_to_num(col(R, "e_x_draft_pick"), nan=999) <= ROOKIE_LOST_PICK))
     # a QB who misses games (out-or-doubtful share of his weeks, 2 seasons; 25% = full): superflex needs him every week
     T["qb_inj"] = p.get("qb_inj", 0.0) * (pos == "QB") * np.clip(np.nan_to_num(col(R, "e_x_inj_rate_2y")) / 0.25, 0, 1.5)
     # a veteran WR whose team's league owner just paid for a same-team rookie WR (e_x_rookie_backup, $250 = 1, capped at
