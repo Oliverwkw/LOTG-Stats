@@ -1821,7 +1821,8 @@ def post_rules(V, R, p, mate, lag, X=None):
 # (step 2 class D, Oliver 2026-12-13: "Unsigned in season by week 5 is worth very little, even if likely to sign. $4
 # seems right as a ceiling.") A player with no NFL team (e_x_unsigned) after kickoff is pulled down to UNSIGNED_CAP $,
 # ramping in from kickoff to UNSIGNED_DAYS later (week 5) on a log scale, so there is no step; in-season only (the
-# season runs to kickoff + ROLL_AFTER days). Retired / out-of-league players are already near $0. 0 = off.
+# season runs to kickoff + ROLL_AFTER days). A retired / out-of-league player (e_x_career_over) is capped the same way:
+# Derek Carr (retired, 2025) sat near $50 on the vet floors. 0 = off.
 UNSIGNED_CAP = 4.0
 UNSIGNED_DAYS = 28
 
@@ -1829,7 +1830,7 @@ UNSIGNED_DAYS = 28
 def unsigned_cap(V, R):
     from .faab_features import KO
     V = np.asarray(V, dtype=float)
-    u = np.nan_to_num(col(R, "e_x_unsigned")) if "e_x_unsigned" in R else np.zeros(len(V))
+    u = np.fmax(np.nan_to_num(col(R, "e_x_unsigned")), np.nan_to_num(col(R, "e_x_career_over")))   # retired: out of the league
     if not (u > 0).any(): return V
     d = pd.to_datetime(R.date)
     y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
@@ -1858,10 +1859,14 @@ def unsigned_cap(V, R):
 # Matthew Stafford, MVP last season, "prob worth a late second"); rookie_hurt (a rookie RB on IR / PUP / Out: the 10-24
 # vote, 3 of 4 teams, put Jonah Coleman about $128); soph_bust (class E: a second-year WR taken after round 2 with
 # little year-1 output, the league cuts them).
+# (Oliver 2026-12-13, Michael Pittman Jr.: the 10-24 vote, 3 of 4 teams, "about $71") paid_move: a WR who switched teams in
+# the offseason on a new deal worth PAID_MOVE_CAP of the cap (ramp) is valued on the role he was paid for, fading out over
+# his new team's first PAID_MOVE_GAMES games as this season's output takes over
+PAID_MOVE_CAP, PAID_MOVE_GAMES = (0.02, 0.05), 14
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
     "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
 }
 _RC = None
@@ -1908,7 +1913,7 @@ def ready_terms(V, R):
     aug = np.isin(mon, (8, 9)) * 1.0
     inj_ = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0 if "injury" in R else np.zeros(n)
     return {
-        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
+        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
         "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
         "l0_hi": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8), "l0_lo": r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8),
         "dc1": np.nan_to_num(dc == 1) * 1.0, "dc3": r(dc, 2, 4), "cheap": r(lv, np.log(60), np.log(8)),
