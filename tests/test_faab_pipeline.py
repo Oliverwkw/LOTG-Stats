@@ -413,6 +413,16 @@ def test_qb_base_is_the_teams_best_qb_that_day():
     assert q[0] == 629.0 and np.isnan(q[1]) and np.isnan(q[3]) and np.isnan(q[4])   # GB has no QB here; x has no team
 
 
+def test_team_on_no_late_signing_hindsight():
+    """before week 1's roster is known a player takes his first roster team that season; after it, only roster weeks
+    known by the date count, so a week-14 signing does not reach back to October (Joe Mixon 2026)"""
+    roster = pd.DataFrame(dict(gsis=["A", "B", "B"], season=[2026, 2026, 2026], week=[14, 1, 2], team=["SEA", "KC", "KC"]))
+    ko = X.KO[2026]
+    d = [ko - pd.Timedelta(days=20), ko + pd.Timedelta(days=44), ko + pd.Timedelta(days=7 * 13 - 3), ko + pd.Timedelta(days=5)]
+    t = X.team_on(["A", "A", "A", "B"], np.array(d, dtype="datetime64[ns]"), roster)
+    assert list(t) == ["SEA", None, "SEA", "KC"], list(t)
+
+
 if __name__ == "__main__":
     for fn in [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]:
         print(f"{fn.__name__}:")
