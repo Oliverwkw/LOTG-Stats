@@ -511,8 +511,10 @@ def _team_prep(roster):
 
 def team_on(gsis, dates, roster):
     """each player's NFL team on each date: the latest REG roster week known by then (a week's roster counts from 3 days
-    before its kickoff week), else his first roster week that season (before kickoff: the small hindsight the move flags
-    use). The season is the one whose rosters count from March 1. roster: gsis, season, week, team."""
+    before its kickoff week), else, only before week 1's roster is known, his first roster week that season (the small
+    hindsight the move flags use). Once the season's rosters are out, a player on none of them yet has no team: a
+    free agent who signs in week 14 does not carry that team back to September (Joe Mixon, SEA practice squad
+    2026 week 14). The season is the one whose rosters count from March 1. roster: gsis, season, week, team."""
     d = pd.DataFrame({"gsis": pd.Series(gsis).astype(str).values, "date": pd.to_datetime(pd.Series(dates)).values, "_i": np.arange(len(gsis))})
     d["s"] = np.where(d.date.dt.month >= 3, d.date.dt.year, d.date.dt.year - 1)
     rk, first = _team_prep(roster)
@@ -520,6 +522,8 @@ def team_on(gsis, dates, roster):
                       by="gsis", direction="backward").set_index("_i").sort_index()
     t = np.where(m.season.values == d.s.values, m.team.values, None)
     f = first.reindex(pd.MultiIndex.from_arrays([d.gsis.values, d.s.values])).values
+    w1 = np.array([KO.get(int(y), pd.Timestamp(f"{int(y)}-09-08")) for y in d.s.values], dtype="datetime64[ns]") - np.timedelta64(3, "D")
+    f = np.where(d.date.values.astype("datetime64[ns]") < w1, f, None)      # first-week hindsight only before week 1's roster is known
     return np.where(pd.notna(t), t, f).astype(object)
 
 
