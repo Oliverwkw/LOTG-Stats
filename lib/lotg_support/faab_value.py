@@ -1821,10 +1821,10 @@ def post_rules(V, R, p, mate, lag, X=None):
 # 17/117 on the same rule rows). Empty dict = off.
 # Reasons: l0_lo / rmax_lo = little output last season / lately; dc3 / nodc = deep on, or off, the depth chart in season;
 # unsigned = no NFL team; aug0 = a backup with no game yet in August-September (the cutdown cuts the league makes);
-# pg_cheap = a cheap player's value pulled toward what his PPG is worth at his position (frozen curve). Reason still
-# needed from Oliver: cheap (QB, WR down, TE up: the bottom of the board), winter (QB, TE up, RB down from January to
-# April), off (RB, TE up in the offseason), young / soph QB down, dp_lo (late-round RB down), aug (TE down in
-# August-September), z_l0_vet (veteran TE with a good last season up).
+# pg_cheap = a cheap player's value pulled toward what his PPG is worth at his position (frozen curve); cheap (QB, WR
+# down, TE up: the bottom of the board), winter (QB, TE up, RB down from January to April), off (RB, TE up in the
+# offseason), young / soph QB down, dp_lo (late-round RB down), aug (TE down in August-September), z_l0_vet (veteran TE
+# with a good last season up): Oliver 2026-12-13, "All of those have a football reason."
 READY: dict = {
     "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
     "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
