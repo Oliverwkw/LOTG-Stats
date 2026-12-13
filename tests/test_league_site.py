@@ -297,6 +297,8 @@ def _every_export_cell_is_on_the_site():
         csv = _ROOT / "exports" / f"{m['sheet']}.csv"
         df = pd.read_csv(csv, low_memory=False)
         assert m["cols"] == [str(c) for c in df.columns], m["sheet"]
+        # the column picker groups and searches by the workbook's header topics
+        assert m["topics"] is None or len(m["topics"]) == len(m["cols"]), m["sheet"]
         rows = [r for _, key, _n in m["chunks"] for r in _load(f"sheets/{m['sheet']}/{key}.json")["rows"]]
         assert len(rows) == len(df) == m["rows"], m["sheet"]
         assert all(len(r) == len(m["cols"]) for r in rows), m["sheet"]

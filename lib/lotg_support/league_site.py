@@ -786,6 +786,20 @@ def _defs_by_sheet() -> Dict[str, Dict[str, str]]:
     return out
 
 
+def _header_topics(cols: Sequence[str]) -> Optional[List[str]]:
+    """Each column's topic, the workbook's coloured header group (`lotg._header_topics`:
+    Outcome, Scoring, Hardship & Luck, ...), so the Data page's column picker can group
+    and search by it. None when src/lotg.py cannot be imported (the page then lists
+    the columns ungrouped)."""
+    try:
+        from . import wins_added as W
+        W._src_on_path()
+        import lotg  # noqa: E402  (src/, import-safe)
+        return lotg._header_topics(list(cols))
+    except Exception:  # noqa: BLE001 - a nicety; the sheet itself does not depend on it
+        return None
+
+
 def sheet_chunks(sheet: str, df: pd.DataFrame) -> Dict[str, pd.DataFrame]:
     """The sheet whole ("all"), or split by season when its CSV is large."""
     path = EXPORTS / f"{sheet}.csv"
@@ -1992,6 +2006,7 @@ class Site:
                 "csv": f"downloads/{sheet}.csv",
                 "csv_bytes": (EXPORTS / f"{sheet}.csv").stat().st_size,
                 "defs": {c: defs.get(sheet, {}).get(c) for c in cols if defs.get(sheet, {}).get(c)},
+                "topics": _header_topics(cols),
             })
         return {"sheets": index}
 
