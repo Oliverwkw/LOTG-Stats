@@ -323,7 +323,8 @@ _NOT_A_STAT = re.compile(r"^(Year|Week|Season|Number|Date.*|Link .*|Player ID|.*
 
 SEASON_COLUMNS = [
     "Year", "Result", "Record", "Regular season record", "Win %", "All-play win %",
-    "Points", "Avg points", "Points against", "Max PF", "Efficiency", "Points left on bench",
+    "Points", "Avg points", "% of league points", "Points against", "Max PF", "Efficiency",
+    "Points left on bench",
     "Differential", "Lineup Boldness", "Drafting skill", "Trading skill", "Add/Drop skill",
     "Draft Value", "Times Highest score?", "Week of playoff elimination",
     # lotg_support.usage: the lineup's expected points vs what it scored
@@ -333,7 +334,8 @@ TEAM_SUMMARY_COLUMNS = [
     "All time record", "All time win %", "Regular season record", "Playoff record",
     "Third place game record", "Toilet bowl record", "Toilet losers game record",
     "Championships", "Number of championship appearances", "Number of playoff appearances",
-    "Number of last place finishes", "Points", "Avg points", "Points against", "Efficiency",
+    "Number of last place finishes", "Points", "Avg points", "% of league points", "Points against",
+    "Efficiency",
     "All-play win %", "Avg yearly luck", "Drafting skill", "Trading skill", "Add/Drop skill",
     "Times Highest score?", "Times Lowest score?",
     "Avg weekly score", "Weekly score swing %", "Boom week %", "Bust week %", "Avg lineup riskiness",
@@ -782,6 +784,20 @@ def _defs_by_sheet() -> Dict[str, Dict[str, str]]:
             if text:
                 out[sheet][col] = text
     return out
+
+
+def _header_topics(cols: Sequence[str]) -> Optional[List[str]]:
+    """Each column's topic, the workbook's coloured header group (`lotg._header_topics`:
+    Outcome, Scoring, Hardship & Luck, ...), so the Data page's column picker can group
+    and search by it. None when src/lotg.py cannot be imported (the page then lists
+    the columns ungrouped)."""
+    try:
+        from . import wins_added as W
+        W._src_on_path()
+        import lotg  # noqa: E402  (src/, import-safe)
+        return lotg._header_topics(list(cols))
+    except Exception:  # noqa: BLE001 - a nicety; the sheet itself does not depend on it
+        return None
 
 
 def sheet_chunks(sheet: str, df: pd.DataFrame) -> Dict[str, pd.DataFrame]:
@@ -1291,7 +1307,8 @@ class Site:
     # 2026-11-17]. Sleeper-projection versions only: the Claude / Enhanced
     # projections exist only inside the weekly build, for finished weeks.
     WATCH_EXTRA_TEAM_STATS = (
-        [("sl_proj", "Sleeper Projection", "hl", "proj_own"),
+        [("lg_pct", "% of league points", "hl", "league"),     # starters' points / every team's
+         ("sl_proj", "Sleeper Projection", "hl", "proj_own"),
          ("sl_above", "Points above Sleeper Projection", "hl", "own"),
          ("sl_diff", "Difference in Sleeper Projection from opponent", "hl", "proj_both"),
          ("sl_bold", "Sleeper Lineup Boldness", "hl", "proj_own"),
@@ -1989,6 +2006,7 @@ class Site:
                 "csv": f"downloads/{sheet}.csv",
                 "csv_bytes": (EXPORTS / f"{sheet}.csv").stat().st_size,
                 "defs": {c: defs.get(sheet, {}).get(c) for c in cols if defs.get(sheet, {}).get(c)},
+                "topics": _header_topics(cols),
             })
         return {"sheets": index}
 
