@@ -1825,6 +1825,15 @@ def post_rules(V, R, p, mate, lag, X=None):
 # Derek Carr (retired, 2025) sat near $50 on the vet floors. 0 = off.
 UNSIGNED_CAP = 4.0
 UNSIGNED_DAYS = 28
+# (readiness loop, cuts thread, 2026-12-13) the cap on a retired player (e_x_career_over: out of the league after his last
+# roster season, from Feb 1) holds in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1: Tom Brady (retired
+# Feb 2023) was still worth $210 when the league cut him in July 2023, Rob Gronkowski $118 when cut in September 2022,
+# three months after he retired. 0 = in season only. OFF (tested 2026-12-13): it met c16 (dropped players over $100,
+# 0.0364 -> 0.0349) but cost the 2-year hindsight metric 16b (0.170 -> 0.169) and column c7: a retired player's value
+# two years after a trade falls to the cap (Tyreek Hill, out of the league in 2026, after the 2024-05 trade), and the
+# Spearman with the trade's net points drops.
+RETIRED_ALL_YEAR = 0
+RETIRED_DAYS = 28
 
 
 def unsigned_cap(V, R):
@@ -1837,6 +1846,11 @@ def unsigned_cap(V, R):
     ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
     days = (d.values - ko) / np.timedelta64(1, "D")
     w = np.clip(days / UNSIGNED_DAYS, 0, 1) * (days <= ROLL_AFTER) * np.clip(u, 0, 1)
+    if RETIRED_ALL_YEAR:   # a retired / out-of-league player in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1
+        fy = np.where(d.dt.month.values >= 2, d.dt.year.values, d.dt.year.values - 1)
+        feb = pd.to_datetime(pd.Series(fy).map(lambda v: f"{int(v)}-02-01")).values
+        wr = np.clip(((d.values - feb) / np.timedelta64(1, "D")) / RETIRED_DAYS, 0, 1) * np.clip(np.nan_to_num(col(R, "e_x_career_over")), 0, 1)
+        w = np.maximum(w, wr)
     cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(UNSIGNED_CAP))
     return np.where(np.isnan(V) | (w <= 0), V, np.minimum(V, cap))
 
@@ -1869,11 +1883,17 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # picks 24-40) with little rookie-season output (l0_lo); the league moves on from them. dp_lo_unp: a late-drafted QB
 # (dp_lo) who has not produced (last-season PPG 16 -> 10 ramps it in; no last season = full), so a proven late pick
 # such as Brock Purdy is spared. Together: star bias 0.126 -> 0.122, top-bid waivers (21) held, all calls pass.
+# (readiness loop, cuts thread, 2026-12-13; columns c18 / c21 / c24 / c27: does a dropped player's value track what he
+# went on to score) pgin: in season, a cheap player's (under $60, full by $15) value pulled toward what his PPG is worth
+# at his position on the frozen curve, the same reason as pg_cheap: for a fringe player, what he does on the field now
+# is most of his value (his snaps, targets and depth-chart spot predicted the next 17 games of the league's dropped
+# players at Spearman 0.37-0.41; the value at the drop, 0.21). Raise or lower, by the same curve. With it RB:pg_cheap
+# 0.1 and RB:rmax_lo -0.1 (a cheap RB with no recent output). All calls and every met target held.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:pgin": 0.2,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.15,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
 }
 _RC = None
 
@@ -1932,7 +1952,7 @@ def ready_terms(V, R):
         "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
-        "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
+        "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pgin": pg * r(lv, np.log(60), np.log(15)) * ins, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
         "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
