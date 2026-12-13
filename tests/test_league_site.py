@@ -428,6 +428,9 @@ def _record_watch_inputs_are_right():
     for sid in ("sl_proj", "sl_bold", "sl_cb", "cb_m_0", "cb_po_2"):
         assert sid in stats and f"{sid}|h|all" in B, sid
     assert stats["sl_proj"]["dep"] == "proj_own"                 # counts until kickoff, then locks
+    # % of league points waits on every team's games, once the build carries it
+    if "% of league points" in tw.columns:
+        assert stats["lg_pct"]["dep"] == "league" and "lg_pct|h|all" in B and "lg_pct|l|all" in B
     # the positional averages and roster splits are on the watch once the build carries them
     if "Avg points from QBs (roster)" in tw.columns:
         for sid in ("avg_QB", "rfrom_WR", "rpct_TE", "ravg_RB"):
@@ -456,6 +459,11 @@ def _record_watch_inputs_are_right():
     m = tw.merge(live, on=key, suffixes=("", "_live"))
     for c in ("Bench points", "Players over 20 pts (starters)", "Number of WR started"):
         assert (abs(pd.to_numeric(m[c], errors="coerce").fillna(0) - m[c + "_live"].fillna(0)) < 0.02).all(), c
+    if "% of league points" in tw.columns:     # the page: starters' points / every team's that week
+        own = s_.groupby(key).Points.sum()
+        lg = (own / own.groupby(level=["Year", "Week"]).transform("sum")).rename("lg_live").reset_index()
+        m2 = tw.merge(lg, on=key)
+        assert (abs(pd.to_numeric(m2["% of league points"], errors="coerce") - m2["lg_live"]) < 1e-4).all()
     codes = {v[2] for v in _load("nfl_players.json").values() if v[2]}
     for wk, teams in lw["kickoffs"].items():
         assert set(teams) <= codes, (wk, set(teams) - codes)           # e.g. LA must read LAR

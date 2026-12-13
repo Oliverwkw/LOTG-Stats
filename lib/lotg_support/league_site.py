@@ -1293,7 +1293,8 @@ class Site:
     # 2026-11-17]. Sleeper-projection versions only: the Claude / Enhanced
     # projections exist only inside the weekly build, for finished weeks.
     WATCH_EXTRA_TEAM_STATS = (
-        [("sl_proj", "Sleeper Projection", "hl", "proj_own"),
+        [("lg_pct", "% of league points", "hl", "league"),     # starters' points / every team's
+         ("sl_proj", "Sleeper Projection", "hl", "proj_own"),
          ("sl_above", "Points above Sleeper Projection", "hl", "own"),
          ("sl_diff", "Difference in Sleeper Projection from opponent", "hl", "proj_both"),
          ("sl_bold", "Sleeper Lineup Boldness", "hl", "proj_own"),
