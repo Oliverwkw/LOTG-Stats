@@ -323,7 +323,8 @@ _NOT_A_STAT = re.compile(r"^(Year|Week|Season|Number|Date.*|Link .*|Player ID|.*
 
 SEASON_COLUMNS = [
     "Year", "Result", "Record", "Regular season record", "Win %", "All-play win %",
-    "Points", "Avg points", "Points against", "Max PF", "Efficiency", "Points left on bench",
+    "Points", "Avg points", "% of league points", "Points against", "Max PF", "Efficiency",
+    "Points left on bench",
     "Differential", "Lineup Boldness", "Drafting skill", "Trading skill", "Add/Drop skill",
     "Draft Value", "Times Highest score?", "Week of playoff elimination",
     # lotg_support.usage: the lineup's expected points vs what it scored
@@ -333,7 +334,8 @@ TEAM_SUMMARY_COLUMNS = [
     "All time record", "All time win %", "Regular season record", "Playoff record",
     "Third place game record", "Toilet bowl record", "Toilet losers game record",
     "Championships", "Number of championship appearances", "Number of playoff appearances",
-    "Number of last place finishes", "Points", "Avg points", "Points against", "Efficiency",
+    "Number of last place finishes", "Points", "Avg points", "% of league points", "Points against",
+    "Efficiency",
     "All-play win %", "Avg yearly luck", "Drafting skill", "Trading skill", "Add/Drop skill",
     "Times Highest score?", "Times Lowest score?",
     "Avg weekly score", "Weekly score swing %", "Boom week %", "Bust week %", "Avg lineup riskiness",

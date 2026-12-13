@@ -2655,6 +2655,23 @@ def _pos_points_rollup(g: pd.DataFrame) -> Dict[str, Any]:
     return out
 
 
+def _league_starter_points(tw: pd.DataFrame) -> pd.Series:
+    """Each team_week row's starters' points (``_StarterPointsTotal``: the
+    lineup's player points, so the semifinal +5 in PF is left out), as floats,
+    0 where missing. The numerator and, summed over the league, the denominator
+    of every team "% of league points"."""
+    if "_StarterPointsTotal" not in tw.columns:
+        return pd.Series(0.0, index=tw.index)
+    return pd.to_numeric(tw["_StarterPointsTotal"], errors="coerce").fillna(0.0)
+
+
+def _league_points_share(own: float, league: float) -> Optional[float]:
+    """A team's (or player's) starter points over the whole league's starter
+    points for the same period, 0-1, 4 places; N/A when the league scored
+    nothing (a week / season not played yet)."""
+    return round(own / league, 4) if league else None
+
+
 # Columns on a year-grain sheet that stay meaningful for a season that has NOT
 # started yet — pure offseason facts (transactions / trades / picks / FAAB /
 # draft & skill grades / player identity & age). EVERYTHING ELSE on such a row
@@ -9193,6 +9210,15 @@ def build_all(repo_root: Path) -> None:
                 canon_to_disp[c]=t
         tw["Team"] = tw["_team_canon"].map(canon_to_disp).fillna(tw["Team"])
         tw.drop(columns=["_team_canon"], inplace=True, errors="ignore")
+    # % of league points (team_week): the team's starters' points over every
+    # team's starters' points that week (semifinal +5 left out of both, as in
+    # player_year's "% of league points"), so the week's shares sum to 1.
+    # team_year / team_all_time re-divide the period's sums (not a mean of
+    # weekly shares).
+    if not tw.empty and {"Year", "Week"}.issubset(tw.columns):
+        _tw_spts = _league_starter_points(tw)
+        _tw_lg = _tw_spts.groupby([tw["Year"], tw["Week"]]).transform("sum")
+        tw["% of league points"] = (_tw_spts / _tw_lg.replace(0, np.nan)).round(4)
     if not tw.empty:
         log_missing_cols(tw, "team_week", [
             "Year", "Week", "Team", "PF", "Points against", "Margin", "Max PF", "Efficiency"
@@ -18986,6 +19012,7 @@ def build_all(repo_root: Path) -> None:
         all_time_place_pf = _place_map(sorted(all_time_rows, key=lambda x: x[4], reverse=True))
         all_time_place_maxpf = _place_map(sorted(all_time_rows, key=lambda x: x[5], reverse=True))
 
+        _lg_spts_by_year = _league_starter_points(tw).groupby(tw["Year"]).sum().to_dict()
         rows = []
         for (team, yr), g in tw.groupby(["Team", "Year"]):
             wins = int((g["Win?"] == 1).sum())
@@ -19067,6 +19094,9 @@ def build_all(repo_root: Path) -> None:
                 # Where the season's points came from: positional starter totals
                 # + their shares of the season's whole starter output.
                 **_pos_points_rollup(g),
+                # The season's starters' points over the whole league's.
+                "% of league points": _league_points_share(
+                    float(_league_starter_points(g).sum()), float(_lg_spts_by_year.get(yr, 0.0))),
             }
             # NOTE: Unique-player Number of {QB,WR,RB,TE} {started,rostered}
             # columns are added later (line ~7977 "team_unique_player_counts"
@@ -19722,6 +19752,7 @@ def build_all(repo_root: Path) -> None:
                 if _worst and _finish_rank.get(_fres, 0) == _worst:
                     last_place_counts[str(_ft)] = last_place_counts.get(str(_ft), 0) + 1
 
+        _lg_spts_all = float(_league_starter_points(tw).sum())
         rows = []
         for team, g in tw.groupby("Team"):
             wins = int((g["Win?"] == 1).sum())
@@ -19837,6 +19868,9 @@ def build_all(repo_root: Path) -> None:
                 # Where the career's points came from: positional starter totals
                 # + their shares of every week's starter output combined.
                 **_pos_points_rollup(g),
+                # Every week's starters' points over the whole league's, all time.
+                "% of league points": _league_points_share(
+                    float(_league_starter_points(g).sum()), _lg_spts_all),
             }
             # NOTE: Unique-player position counts for team_all are added
             # later (line ~7977 "team_unique_player_counts") via direct
