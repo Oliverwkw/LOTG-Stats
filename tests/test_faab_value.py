@@ -609,6 +609,16 @@ def test_vote_calls_name_board_players_and_read_their_own_day():
 def test_out_spare_and_rookie_lost_are_on_at_olivers_strengths():
     assert F.OUT_CLEAN == 0.5 and F.OUT_LONG == 1.0 and F.ROOKIE_LOST == -0.4
 
+def test_unsigned_cap_ramps_to_4_by_week_5():
+    """Oliver 2026-12-13: unsigned in season by week 5 is worth very little, $4 at most; it ramps in from kickoff"""
+    from lotg_support.faab_features import KO
+    ko = KO[2026]
+    d = [ko - pd.Timedelta(days=10), ko + pd.Timedelta(days=14), ko + pd.Timedelta(days=28), ko + pd.Timedelta(days=28)]
+    R = pd.DataFrame(dict(date=d, e_x_unsigned=[1.0, 1.0, 1.0, 0.0]))
+    out = F.unsigned_cap(np.array([200.0, 200.0, 200.0, 200.0]), R)
+    assert abs(out[0] - 200) < 1e-6 and abs(out[1] - np.sqrt(200 * 4)) < 0.01 and abs(out[2] - 4) < 1e-9 and out[3] == 200, out
+
+
 if __name__ == "__main__":
     for fn in [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]:
         print(f"{fn.__name__}:")

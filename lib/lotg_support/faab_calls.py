@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 
 CALLS_DATE = "2026-10-24"                                  # the reviewed board (reviewed_board_<date>.csv)
-CALL_DATES = ("2026-10-24", "2026-10-25", "2026-10-26", "2026-11-03", "2026-11-18", "2026-11-20", "2026-11-22", "2026-11-23", "2026-11-24", "2026-12-10")
+CALL_DATES = ("2026-10-24", "2026-10-25", "2026-10-26", "2026-11-03", "2026-11-18", "2026-11-20", "2026-11-22", "2026-11-23", "2026-11-24", "2026-12-10", "2026-12-13")
 # first review, second review, league chat consensus (10-26), chat (TLaw/Lamar, 11-03), votes (11-18), chat (top WRs / Ladd, 11-20)
 # Oliver 2026-11-09: McConkey cut to a low first / top-2 second, Coker to at least a mid second (his breakout call folded
 # in), Henderson's low-first call dropped (it was Oliver's, not the league's); prices are the 2026 pick board's slots.
@@ -33,7 +33,8 @@ TOP3 = ["Josh Allen", "Jahmyr Gibbs", "Bijan Robinson"]
 # miss by about 65%), so no single call can outweigh the trades (Coker + McConkey were 29% of the objective).
 # Rating-page votes that count as calls (Oliver 2026-11-10: "anything unanimous with 3+ people in agreement"): every
 # league team that answered (3+ teams, each team's latest answer) said the same thing about the value it was shown on that
-# board. "about right" = within VOTE_BAND of the value shown (the vote page's own band); "too low" / "too high" = above /
+# board. (Oliver 2026-12-13: "Votes only calls if 3+ majority in agreement": 3+ teams giving the same answer and more than
+# half of the teams that answered; the two 3-of-4 items on 10-24 joined then.) "about right" = within VOTE_BAND of the value shown (the vote page's own band); "too low" / "too high" = above /
 # below it; a pick = that player over the other. (date, kind, player, shown value or other player)
 VOTE_BAND = 0.15
 VOTE_CALLS = (
@@ -47,6 +48,7 @@ VOTE_CALLS = (
     ("2026-11-18", "over", "Tucker Kraft", "Brian Thomas Jr."), ("2026-11-18", "up", "Garrett Wilson", 123),
     ("2026-11-18", "down", "Elijah Sarratt", 146), ("2026-11-18", "down", "Jordyn Tyson", 1667),
     ("2026-11-18", "down", "Javonte Williams", 1332),
+    ("2026-10-24", "right", "Jonah Coleman", 128), ("2026-10-24", "right", "Michael Pittman Jr.", 71),   # 3 of 4 teams
 )
 RANGE_TOL = float(np.log(1.05))
 PAIR_TOL = float(np.log(1.01))
@@ -224,6 +226,10 @@ def calls(v, ref=None, qbs=()):
     # Oliver 2026-12-10 (on the 12-10 board): Chase Brown "closer to 850/900 at best" after 12 games under his expected points
     B = on(CALL_DATES[9])
     t += [("Chase Brown $900 at best (Oliver 2026-12-10)", rng("Chase Brown", 1, 900))]
+    # Oliver 2026-12-13 (step 1 class B, QBs 31+ age at different rates): Matthew Stafford, MVP last season, is
+    # "prob worth a late second" (2.06-2.09 on the 12-13 board: $164-183)
+    B = on(CALL_DATES[10])
+    t += [("Matthew Stafford about a late 2nd (Oliver 2026-12-13)", rng("Matthew Stafford", 150, 200))]
     # rating-page votes that count as calls (Oliver 2026-11-10: unanimous with 3+ teams agreeing), on the board they were shown
     for d, kind, a, b in VOTE_CALLS:
         B = on(d)
