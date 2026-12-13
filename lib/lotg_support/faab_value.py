@@ -1817,16 +1817,19 @@ def post_rules(V, R, p, mate, lag, X=None):
 # more draft capital never lowers a value; low output, a deep depth-chart spot or no NFL team never raises it). The
 # z-scores and the per-position PPG-to-dollar curves are frozen constants (data/faab_value/ready_consts.json), so the
 # same player in any year gets the same adjustment. Strengths come from a sign-constrained search on the readiness
-# scoreboard (all calls and the O-Score must held; 2026-12-13: 16/47 + 10/117 -> 19/47 + 16/117). Empty dict = off.
+# scoreboard (all calls and the O-Score must held; 2026-12-13: 16/47 + 10/117 -> 19/47 + 16/117, second pass 21/47 +
+# 17/117 on the same rule rows). Empty dict = off.
 # Reasons: l0_lo / rmax_lo = little output last season / lately; dc3 / nodc = deep on, or off, the depth chart in season;
 # unsigned = no NFL team; aug0 = a backup with no game yet in August-September (the cutdown cuts the league makes);
 # pg_cheap = a cheap player's value pulled toward what his PPG is worth at his position (frozen curve). Reason still
-# needed from Oliver: cheap (QB, WR: a lower bottom of the board), winter (RB down, TE up from January to April).
+# needed from Oliver: cheap (QB, WR down, TE up: the bottom of the board), winter (QB, TE up, RB down from January to
+# April), off (RB, TE up in the offseason), young / soph QB down, dp_lo (late-round RB down), aug (TE down in
+# August-September), z_l0_vet (veteran TE with a good last season up).
 READY: dict = {
-    "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.3,
-    "RB:dc3": -0.2, "RB:unsigned": -0.2, "RB:nodc": -0.3, "RB:winter": -0.3,
+    "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
+    "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4,
-    "TE:l0_lo": -0.3, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:winter": 0.3,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
 }
 _RC = None
 
