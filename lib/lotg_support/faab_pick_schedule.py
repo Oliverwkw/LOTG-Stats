@@ -75,6 +75,23 @@ def overall(slot: str) -> Optional[float]:
     return float((r - 1) * TEAMS + s)
 
 
+# League pricing of late rounds and far-off classes (2026-12-13, readiness plan step 6). The schedule keeps
+# today's curve shape (Oliver 2026-11-11), but the league's own trades pay less than that curve for 3rd and 4th
+# round picks and for classes two or more drafts away: a 3rd is a dart throw in an 8-team league (24 players already
+# gone), a 4th more so, and a pick two drafts out carries another year of not knowing the slot or the class. Fixed for
+# every year, no market input. Scoreboard on main's base: 16/47 -> 16/47, columns 8 -> 10 of 117, all calls and the
+# O-Score must pass.
+ROUND_MULT = {3: 0.95, 4: 0.9}
+AHEAD_DISC = 0.05   # log discount per year beyond the next draft
+AHEAD_FREE_DAYS = 200  # a class this close to its draft (or closer) takes no time discount; ramps in linearly after
+
+
+def league_discount(year: int, d) -> float:
+    """time discount for class `year` on date d: exp(-AHEAD_DISC * years beyond AHEAD_FREE_DAYS), a ramp, not a step"""
+    days = (nfl_draft(year) - pd.Timestamp(d).normalize()).days
+    return math.exp(-AHEAD_DISC * max(0.0, (days - AHEAD_FREE_DAYS) / 365.0))
+
+
 class Schedule:
     def __init__(self, base: Dict[str, float], weeks: pd.DataFrame):
         self.base = {str(k): float(v) for k, v in base.items()}
@@ -110,12 +127,13 @@ class Schedule:
     def table(self, year: int, d) -> Dict[str, float]:
         """{slot: price} for class `year`'s picks on date d (rounds 1-4; a 5.0X is a $20 FAAB buy, priced elsewhere)"""
         w = weeks_to_draft(year, d)
+        lag = league_discount(year, d)
         out = {}
         for s, p in self.base.items():
             ov = overall(s)
             if ov is None or int(s[0]) >= 5:
                 continue
-            out[s] = p * math.exp(self.shape(ov, w))
+            out[s] = p * math.exp(self.shape(ov, w)) * ROUND_MULT.get(int(s[0]), 1.0) * lag
         return out
 
 
