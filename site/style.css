@@ -564,3 +564,36 @@ a.dot{text-decoration:none;transition:transform .1s,box-shadow .1s}
 a.dot:hover{text-decoration:none;transform:translateY(-1px);box-shadow:0 0 0 2px var(--accent-line)}
 .dot.cond{position:relative}
 .dot.cond::after{content:"";position:absolute;top:-3px;right:-3px;width:7px;height:7px;border-radius:50%;background:var(--warn);border:1px solid var(--card)}
+
+/* ---------- stat picker (Data page columns and filters): a search box over a sheet's
+   columns, ranked by name, meaning and topic; chips for the columns shown */
+.spk{position:relative;flex:1;min-width:200px}
+.spk>input.f{width:100%}
+.spk-list{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:6px;max-height:min(60vh,440px);overflow:auto;z-index:30;min-width:min(420px,88vw)}
+.spk-list .sh{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:8px 8px 3px}
+.spk-o{display:flex;gap:8px;align-items:flex-start;padding:7px 8px;border-radius:8px;cursor:pointer;color:var(--ink)}
+.spk-o:hover,.spk-o.act{background:var(--accent-soft)}
+.spk-o.on .spk-l{font-weight:700}
+.spk-ck{flex:0 0 18px;text-align:center;font-weight:700;color:var(--muted)}
+.spk-o.on .spk-ck{color:var(--accent)}
+.spk-t{min-width:0}
+.spk-l{font-size:14px}
+.spk-l mark,.res mark{background:none;color:var(--accent);font-weight:700}
+.spk-d{display:block;font-size:12px;color:var(--muted);line-height:1.35;margin-top:1px}
+.spk-note{font-size:13px;color:var(--muted);padding:8px}
+.spk-topics{display:flex;flex-wrap:wrap;align-items:center;gap:2px 0;padding:4px 6px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.spk-topics .muted{margin-right:6px}
+button.chip{border:0;cursor:pointer;font:inherit;font-size:12px}
+button.chip:hover{background:var(--accent-soft);color:var(--accent)}
+.chip.part{background:color-mix(in srgb,var(--accent-soft) 50%,var(--chip));color:var(--ink2)}
+.colpanel{padding:12px 14px}
+.cphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.cphead h2{margin:0}
+.cpchips{margin-top:8px}
+.chip.colchip{color:var(--ink2);font-size:12.5px;padding:2px 4px 2px 10px}
+.chip.colchip:first-child{padding-right:10px}
+.colchip button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 4px;border-radius:50%}
+.colchip button:hover{color:var(--bad);background:var(--bad-soft)}
+.cpt{margin-top:6px}
+.cpt>div{margin-top:6px}
+.frow .fcol{flex:1 1 260px}

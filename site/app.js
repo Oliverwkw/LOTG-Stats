@@ -128,6 +128,268 @@ const ordinal = (n) => n + (n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st",
 
 // ---------- formatting (workbook decimals: number_format.col_number_format)
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ---------- stat finder: find a column by what it means, not only by its exact name.
+// Pure (no DOM): tests/test_stat_finder.py runs this block in node. Every query word must
+// hit something; a hit in the name counts most, then a synonym's, the column's topic (the
+// workbook's coloured header groups) and its definition. A typo of a letter or two still
+// matches, and so do plurals. STAT_FINDER_BEGIN
+// what people type -> what the column names say (comma = alternatives, each phrase whole)
+const STAT_SYNONYMS = {
+  pts: "points", points: "pf", point: "pf", score: "points, pf", scored: "points", scoring: "points", fp: "points", fantasy: "points",
+  "points for": "pf", "total points": "pf", "team score": "pf",
+  pa: "points against", allowed: "points against", "opponent score": "points against",
+  ppg: "ppg, avg", "per game": "ppg, avg", average: "avg, ppg", mean: "avg", avg: "average, ppg",
+  blowout: "blowout, margin", spread: "margin", "won by": "margin", "lost by": "margin", differential: "margin, difference",
+  victory: "win", won: "win", w: "win", result: "win", record: "record, win",
+  lost: "loss", defeat: "loss", l: "loss",
+  "win rate": "win %", "win pct": "win %", "winning percentage": "win %", "win percentage": "win %", odds: "win %", chance: "win %", probability: "win %",
+  percent: "%", percentage: "%", pct: "%", rate: "%", share: "%",
+  optimal: "max pf, efficiency", "perfect lineup": "max pf, efficiency", "best lineup": "max pf, efficiency", "best possible": "max pf",
+  wasted: "left on bench", sat: "bench", benched: "bench", reserves: "bench", bench: "bench, benchwarmer",
+  proj: "projection", projected: "projection", forecast: "projection", expected: "projection, xfp",
+  "expected points": "xfp", opportunity: "xfp, targets, carries, snap", usage: "snap, targets, carries, xfp",
+  snaps: "snap", "snap share": "snap %", "playing time": "snap",
+  tgt: "targets", looks: "targets", rushes: "carries", attempts: "carries", touches: "carries, targets",
+  rz: "red-zone", "red zone": "red-zone", "goal line": "red-zone", redzone: "red-zone",
+  keeptradecut: "ktc", "trade value": "ktc, faab value", "dynasty value": "ktc, faab value", "market value": "ktc", worth: "value",
+  budget: "faab", bid: "faab bid, bids", money: "faab", dollars: "faab", "blind bid": "faab",
+  wire: "waiver", pickup: "waiver, pickup, add", claim: "waiver", signing: "add", added: "add",
+  cut: "drop", released: "drop", dropped: "drop",
+  moves: "transactions, add/drops", transaction: "transactions", activity: "transactions",
+  deal: "trade", swap: "trade", traded: "trade",
+  rally: "comeback, overcome", "came back": "comeback, overcome",
+  "blown lead": "choke", "blew a lead": "choke", blew: "choke", collapse: "choke",
+  lucky: "luck", unlucky: "luck", fortune: "luck", "all play": "all-play", allplay: "all-play",
+  injured: "injury, injured, hardship", hurt: "injury, hardship", ir: "injury", out: "injury",
+  "off week": "bye",
+  risky: "boldness, riskiness", gamble: "boldness", contrarian: "boldness", bold: "boldness", risk: "riskiness, boldness",
+  explosion: "boom", "big game": "boom", ceiling: "boom, ceiling", dud: "bust, dud", flop: "bust, dud", floor: "bust, floor",
+  "in a row": "streak", consecutive: "streak, consecutive", run: "streak", straight: "streak",
+  "first year": "rookie",
+  old: "age", young: "age", oldest: "age", youngest: "age",
+  drafted: "draft", selection: "pick",
+  tank: "tanking", tanked: "tanking",
+  postseason: "playoff", semifinal: "playoff", semis: "playoff", title: "championship, champion", ring: "championship, champion",
+  "top 3": "podium", medal: "podium",
+  zero: "donuts", goose: "donuts", donut: "donuts",
+  quarterback: "qb", "running back": "rb", "wide receiver": "wr", receiver: "wr", "tight end": "te",
+  diff: "difference", gap: "difference", delta: "difference, change", improvement: "change, increase",
+  mnf: "monday", "monday night": "monday", "sunday night": "snf",
+  stacking: "stacks", "same team": "one nfl team", "same nfl team": "one nfl team",
+  handcuff: "cuff", backup: "cuff",
+  mvp: "player of the week, captain, highest starter", potw: "player of the week",
+  underdog: "upset",
+  churn: "turnover", tenure: "tenure, weeks on team",
+  rank: "place, percentile", ranking: "place, percentile",
+  alltime: "all time", "all-time": "all time", career: "career, all time",
+  vs: "opponent", h2h: "opponent",
+};
+// extra words for a column, by its name on any sheet: the words people use for it that
+// its name lacks (scored as the name is)
+const STAT_ALIASES = {
+  PF: "points for score scored total points", "Points against": "pa allowed opponent score",
+  "Win?": "result won lost victory w l", Margin: "spread blowout differential won by lost by",
+  Efficiency: "optimal lineup", "Max PF": "optimal best possible lineup ceiling",
+  "Points left on bench": "wasted optimal", "Bench points": "reserves",
+  Luck: "all-play schedule fortune lucky unlucky", Hardship: "missed games",
+  "Snap %": "snaps playing time", xFP: "expected fantasy points opportunity",
+  Boldness: "risky start sit gamble contrarian", "Lineup Boldness": "risky start sit gamble contrarian",
+  Tanking: "tank", Points: "score scored fantasy pts", "Starter/Bench": "started benched lineup",
+  "Win %": "win rate winning percentage record", "Regular season win %": "win rate winning percentage record",
+  "Number of Add/Drops": "moves pickups transactions", "Amount of FAAB spent": "budget money bids",
+  "FAAB bid": "budget money price paid", "Upset wins": "underdog", "Tank-score change from the move": "tanking",
+};
+// words that rarely decide which stat: they add to a score but never rule a column out
+const STAT_SOFT = new Set("the a an of in on for by with to at and or is was did does who what which how many much most least highest lowest best worst biggest smallest largest top bottom number count total times ever all my team player players stat stats".split(" "));
+const statNorm = (s) => String(s ?? "").toLowerCase().replace(/%/g, " % ").replace(/[^a-z0-9%+/'-]+/g, " ").replace(/(^|\s)['-]+|['-]+(?=\s|$)/g, " ").replace(/\s+/g, " ").trim();
+// light stemming: "points" ~ "point", "wins" ~ "win", "injuries" ~ "injury"
+const statStem = (w) => w.length > 4 && w.endsWith("ies") ? w.slice(0, -3) + "y"
+  : w.length > 4 && /(ch|sh|x|ss)es$/.test(w) ? w.slice(0, -2)
+  : w.length > 3 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w;
+// a name's words; "add/drops" and "red-zone" also count as their parts
+const statWords = (s) => statNorm(s).split(" ").filter(Boolean)
+  .flatMap((w) => /[-/]/.test(w) ? [w, ...w.split(/[-/]/).filter(Boolean)] : [w]).map(statStem);
+// edit distance with transpositions ("tagret" ~ "target"), giving up past `max`
+function statEdits(a, b, max) {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  let pp = null, p = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const c = [i]; let low = i;
+    for (let j = 1; j <= b.length; j++) {
+      c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (pp && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) c[j] = Math.min(c[j], pp[j - 2] + 1);
+      if (c[j] < low) low = c[j];
+    }
+    if (low > max) return max + 1;
+    pp = p; p = c;
+  }
+  return p[b.length];
+}
+// a query word against one word of a column: 3 exact, 2 start of the word, 1 a typo away
+// (one letter from 5 letters, two from 8: "snaps" must not find "swaps")
+function statWordHit(q, w, typos = true) {
+  if (q === w) return 3;
+  if (q.length >= 2 && w.startsWith(q)) return 2;
+  if (typos && q.length >= 5 && w.length >= 4) { const max = q.length >= 8 ? 2 : 1; if (statEdits(q, w, max) <= max) return 1; }
+  return 0;
+}
+// entries: [{ label, col, def, topic, ... }]; adds each one's word lists, once
+function statIndex(entries) {
+  for (const e of entries) {
+    e._name = statWords(e.label + (e.col && e.col !== e.label ? " " + e.col : ""));
+    e._alias = statWords(STAT_ALIASES[e.col] || STAT_ALIASES[e.label] || "");
+    e._topic = statWords(e.topic || "");
+    e._def = statWords(e.def || "");
+    e._lab = statNorm(e.label);
+  }
+  return entries;
+}
+// the query as groups of alternatives, [[words, weight], ...]; a phrase the synonym
+// table knows ("blown lead", "points against") is one group
+function statQuery(q) {
+  const toks = statNorm(q).split(" ").filter(Boolean), groups = [];
+  for (let i = 0; i < toks.length; i++) {
+    let raw = toks[i], n = 1;
+    for (let k = Math.min(4, toks.length - i); k >= 2; k--) { const ph = toks.slice(i, i + k).join(" "); if (STAT_SYNONYMS[ph]) { raw = ph; n = k; break; } }
+    const alts = [[statWords(raw), 1]];
+    const syn = STAT_SYNONYMS[raw] || STAT_SYNONYMS[statStem(raw)];
+    if (syn) for (const s of syn.split(",")) alts.push([statWords(s), 0.85]);
+    groups.push({ raw, alts: alts.filter(([w]) => w.length), soft: n === 1 && STAT_SOFT.has(raw) });
+    i += n - 1;
+  }
+  return groups.filter((g) => g.alts.length);
+}
+// how well one alternative (every word of it needed) matches a field: 0-3. Typos are
+// forgiven in names only: a definition has too many words to guess at
+function statAltHit(words, field, typos = true) {
+  let total = 0;
+  for (const q of words) {
+    let best = 0;
+    for (const w of field) { const h = statWordHit(q, w, typos); if (h > best) { best = h; if (h === 3) break; } }
+    if (!best) return 0;
+    total += best;
+  }
+  return total / words.length;
+}
+// ranked hits [{ e, score, miss }]. Columns that match every query word come first; if
+// none do, the ones that match the most words (miss = how many words found nothing)
+function statSearch(entries, q, limit = 50) {
+  const groups = statQuery(q);
+  if (!groups.length) return [];
+  const ql = statNorm(q), hard = groups.filter((g) => !g.soft).length, out = [];
+  for (const e of entries) {
+    let score = 0, hit = 0;
+    for (const g of groups) {
+      let best = 0;
+      for (const [words, wt] of g.alts) {
+        const s = Math.max(statAltHit(words, e._name) * 10, statAltHit(words, e._alias) * 10, statAltHit(words, e._topic, false) * 4, statAltHit(words, e._def, false) * 1.5) * wt;
+        if (s > best) best = s;
+      }
+      if (best > 0) { score += g.soft ? best * 0.3 : best; if (!g.soft) hit++; }
+    }
+    if (hard ? !hit : !score) continue;
+    // the name is the query, or holds it as a phrase ("left on bench")
+    if (e._lab === ql) score += 40; else if (ql.includes(" ") && (" " + e._lab + " ").includes(" " + ql + " ")) score += 8;
+    score -= e._name.length * 0.15;    // of two names that match, the shorter is likelier the one meant
+    out.push({ e, score, miss: hard - hit });
+  }
+  out.sort((a, b) => a.miss - b.miss || b.score - a.score || a.e.label.localeCompare(b.e.label));
+  const least = out.length ? out[0].miss : 0;
+  return out.filter((x) => x.miss === least).slice(0, limit);
+}
+// the query's words that a label contains, for <mark>
+const statMarks = (label, q) => {
+  const ws = statNorm(q).split(" ").filter((w) => w.length > 1 && !STAT_SOFT.has(w));
+  return label.replace(/[A-Za-z0-9%+]+/g, (t) => { const s = statStem(t.toLowerCase()); return ws.some((w) => s.startsWith(statStem(w)) || (w.length >= 4 && statEdits(statStem(w), s, 1) <= 1)) ? `\u0001${t}\u0002` : t; });
+};
+// STAT_FINDER_END
+
+// ---------- stat picker: a search box whose list ranks a sheet's columns with statSearch.
+// Empty box = browse by topic. ↑ ↓ move, Enter picks, Esc closes. multi: picking toggles
+// a column (✓ = shown) and keeps the list open, so several can be added in a row.
+// o: { entries, multi, isOn(e), onPick(e), placeholder, label (single: what is picked now),
+//      clear (single: text of a "none" row), elsewhere(q) -> html for other sheets' hits }
+let SPK = 0;
+function statPicker(host, o) {
+  const id = "spk" + ++SPK;
+  host.classList.add("spk");
+  host.innerHTML = `<input class="f" type="search" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="${id}" autocomplete="off" spellcheck="false" placeholder="${esc(o.placeholder || "Find a column")}" aria-label="${esc(o.placeholder || "Find a column")}" value="${esc(o.label || "")}"><div class="spk-list" role="listbox" id="${id}"${o.multi ? ' aria-multiselectable="true"' : ""} hidden></div>`;
+  const inp = host.firstElementChild, list = host.lastElementChild;
+  let act = -1, rows = [], typed = false, topic = "";
+  const topics = [...new Set(o.entries.map((e) => e.topic).filter(Boolean))];
+  const snip = (d) => d ? esc(d.length > 120 ? d.slice(0, 118) + "…" : d) : "";
+  const marked = markStat;
+  const row = (e, k, q) => {
+    const on = o.isOn ? o.isOn(e) : false;
+    return `<div class="spk-o${on ? " on" : ""}" role="option" id="${id}-${k}" data-k="${k}" aria-selected="${on}">${o.multi ? `<span class="spk-ck" aria-hidden="true">${on ? "✓" : "+"}</span>` : ""}<span class="spk-t"><span class="spk-l">${marked(e.label, q)}</span>${e.topic && topics.length > 1 && (q || topic) ? ` <span class="chip">${esc(e.topic)}</span>` : ""}${e.def ? `<span class="spk-d">${snip(e.def)}</span>` : ""}</span></div>`;
+  };
+  function render() {
+    const q = typed ? inp.value.trim() : "";
+    let html = "";
+    if (!q) {
+      rows = topic ? o.entries.filter((e) => e.topic === topic) : o.entries;
+      if (topics.length > 1) html += `<div class="spk-topics" role="group" aria-label="Topics"><span class="muted small">Topic:</span>${["", ...topics].map((t) => `<button type="button" class="chip${t === topic ? " acc" : ""}" data-topic="${esc(t)}">${t ? esc(t) : "All"}</button>`).join("")}</div>`;
+      if (!topic && topics.length > 1) {
+        let last = null;
+        html += rows.map((e, k) => (e.topic !== last ? `<div class="sh">${esc((last = e.topic))}</div>` : "") + row(e, k, "")).join("");
+      } else html += rows.map((e, k) => row(e, k, "")).join("");
+    } else {
+      const hits = statSearch(o.entries, q, 60);
+      rows = hits.map((h) => h.e);
+      if (hits.length && hits[0].miss) html += `<div class="spk-note">No column here matches every word; the closest:</div>`;
+      html += rows.map((e, k) => row(e, k, q)).join("");
+      if (!hits.length) html += `<div class="spk-note">No column here matches “${esc(q)}”. Try a word for what it measures (points, bench, injuries, trades), or clear the box to browse by topic.</div>`;
+      if (o.elsewhere && (!hits.length || hits[0].miss)) html += o.elsewhere(q);
+    }
+    if (o.clear && !o.multi) { html = `<div class="spk-o" role="option" id="${id}-x" data-k="x">${esc(o.clear)}</div>` + html; }
+    list.innerHTML = html;
+    act = -1;
+    open(true);
+  }
+  function open(on) { list.hidden = !on; inp.setAttribute("aria-expanded", on); if (!on) inp.removeAttribute("aria-activedescendant"); }
+  function move(d) {
+    const opts = $$(".spk-o", list); if (!opts.length) return;
+    act = (act + d + opts.length) % opts.length;
+    opts.forEach((x, i) => x.classList.toggle("act", i === act));
+    inp.setAttribute("aria-activedescendant", opts[act].id);
+    opts[act].scrollIntoView({ block: "nearest" });
+  }
+  function pick(el) {
+    const k = el.dataset.k, e = k === "x" ? null : rows[+k];
+    if (o.multi) {
+      o.onPick(e);
+      const on = o.isOn(e); el.classList.toggle("on", on); el.setAttribute("aria-selected", on);
+      const ck = $(".spk-ck", el); if (ck) ck.textContent = on ? "✓" : "+";
+      return;
+    }
+    o.label = inp.value = e ? e.label : ""; typed = false; open(false); inp.blur();
+    o.onPick(e);
+  }
+  inp.addEventListener("focus", () => { typed = !!(o.multi && inp.value.trim()); if (!o.multi) inp.select(); render(); });
+  inp.addEventListener("input", debounce(() => { typed = true; topic = ""; render(); }, 60));
+  inp.addEventListener("keydown", (ev) => {
+    if (ev.key === "ArrowDown") { ev.preventDefault(); if (list.hidden) render(); move(1); }
+    else if (ev.key === "ArrowUp") { ev.preventDefault(); move(-1); }
+    else if (ev.key === "Enter") { ev.preventDefault(); const opts = $$(".spk-o", list); const el = opts[act >= 0 ? act : 0]; if (el && !list.hidden) pick(el); }
+    else if (ev.key === "Escape") { if (!list.hidden) { ev.preventDefault(); ev.stopPropagation(); open(false); } }
+  });
+  inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) { open(false); if (!o.multi) { inp.value = o.label || ""; typed = false; } } }, 120));
+  list.addEventListener("mousedown", (ev) => { if (!ev.target.closest("a")) ev.preventDefault(); });   // keep the box focused
+  list.addEventListener("click", (ev) => {
+    const tb = ev.target.closest("[data-topic]");
+    if (tb) { topic = tb.dataset.topic; render(); list.scrollTop = 0; return; }
+    const el = ev.target.closest(".spk-o"); if (el) pick(el);
+  });
+  return { input: inp, refresh: () => { if (!list.hidden) render(); }, set label(v) { o.label = v; if (document.activeElement !== inp) inp.value = v || ""; } };
+}
+// a label with the words the query hit in <mark>
+const markStat = (label, q) => esc(q ? statMarks(label, q) : label).replace(/\u0001/g, "<mark>").replace(/\u0002/g, "</mark>");
+// a sheet's columns as stat-finder entries (sheets/index.json `m`)
+const sheetStats = (m) => m._stats || (m._stats = statIndex(m.cols.map((c, i) => ({ i, col: c, label: m.labels[i], def: m.defs[c] || "", topic: (m.topics || [])[i] || "", sheet: m.sheet }))));
+// every sheet's columns, for the site-wide stat search
+const allStats = (ix) => ix._stats || (ix._stats = ix.sheets.filter((m) => m.sheet !== "formulas").flatMap(sheetStats));
+
 function fmt(spec, v) {
   if (v === null || v === undefined || v === "") return '<span class="muted">—</span>';
   if (typeof v === "boolean") return v ? "Yes" : "No";
@@ -1528,7 +1790,8 @@ async function records(sheet, query) {
   function draw() {
     const ql = q.trim().toLowerCase();
     let cs = r.columns;
-    if (ql) { const ws = ql.split(/\s+/); cs = cs.filter((c) => ws.every((w) => (c.label + " " + c.col).toLowerCase().includes(w))); }
+    recPartial = false;
+    if (ql) { const hits = statSearch(recStats, q, 1000); recPartial = !!(hits.length && hits[0].miss); cs = hits.map((h) => h.e.c); }
     else if (FEATURED[sheet]) { const f = FEATURED[sheet]; cs = f.map((n) => cs.find((c) => c.col === n)).filter(Boolean).concat(cs.filter((c) => !f.includes(c.col))); }
     shownCards = 24;
     const paint = () => {
@@ -1539,9 +1802,14 @@ async function records(sheet, query) {
       refreshAvatars();
     };
     paint();
-    $("#reccount").textContent = `${cs.length} of ${r.columns.length} stats${ql ? "" : " · featured first"} · tap a stat's name for its full all-time list`;
+    $("#reccount").textContent = `${cs.length} of ${r.columns.length} stats${ql ? (recPartial ? " · none matches every word, so the closest" : " · best match first") : " · featured first"} · tap a stat's name for its full all-time list`;
   }
-  let shownCards = 24;
+  let shownCards = 24, recPartial = false;
+  // the boards' stats for the finder: name, definition and the workbook topic
+  const ixAll = await load("sheets/index.json").catch(() => null);
+  const shm = ixAll && ixAll.sheets.find((x) => x.sheet === sheet);
+  const topicOf = shm && shm.topics ? Object.fromEntries(shm.cols.map((c, i) => [c, shm.topics[i]])) : {};
+  const recStats = statIndex(r.columns.map((c) => ({ c, col: c.col, label: c.label, def: defOf(c.col, sheet), topic: topicOf[c.col] || "" })));
   const sync = () => setQuery({ q, end: end === "lo" ? "lo" : "", w: scope === "all" ? "" : scope });
   const full = params.get("full");
   if (full) return fullList(sheet, r, full, end, scope, lab);
@@ -1550,7 +1818,7 @@ async function records(sheet, query) {
   $app.innerHTML = `${crumbs(["Record book", "records"], [name])}<div class="page-head"><h1>Record book</h1><div class="actions">${shareBtn()}</div></div>
     <div class="seg tabs" role="tablist" aria-label="Sheet">${SHEETS.map(([k, n]) => `<button role="tab" aria-pressed="${k === sheet}" data-s="${k}">${n}</button>`).join("")}</div>
     <div class="card nocv"><h2>Where does a player, team or week rank?</h2><div class="controls" style="margin:0"><input class="f" id="appq" type="search" placeholder="e.g. Josh Allen, Oliverwkw, 2025 Week 3" value="${esc(params.get("find") || "")}" aria-label="Find a player, team or week on any board"><button class="b pri" id="appgo">Find on every board</button></div><div id="appres"></div></div>
-    <div class="controls sticky"><input class="f" id="rq" type="search" placeholder="Filter ${r.columns.length} stats (e.g. bench, boldness, KTC)" value="${esc(q)}" aria-label="Filter stats">
+    <div class="controls sticky"><input class="f" id="rq" type="search" placeholder="Find among ${r.columns.length} stats by name or meaning (e.g. blown lead, luck, wasted)" value="${esc(q)}" aria-label="Filter stats">
       <span class="seg" style="margin:0" role="group" aria-label="Which end"><button data-e="hi" aria-pressed="${end === "hi"}">Highest</button><button data-e="lo" aria-pressed="${end === "lo"}">Lowest</button></span>
       ${r.scopes.length > 1 ? `<select id="rw" aria-label="Which games">${r.scopes.map((k) => `<option value="${k}" ${k === scope ? "selected" : ""}>${esc(r.scope_names[k])}</option>`).join("")}</select>` : ""}</div>
     <p class="muted small" id="reccount"></p>
@@ -1840,13 +2108,17 @@ async function search(q) {
     : `<li><span>${posBadge(String(r[3] || "").split(" ")[0])} <a href="#/player/${esc(r[1])}">${hilite(r[2], ql)}</a></span><span class="muted small">${esc(String(r[3] || "").split(" ").slice(1).join(" · "))}</span></li>`;
   const T = hits.filter((r) => r[0] === "t"), P = hits.filter((r) => r[0] === "p");
   const nfl = NFL_TEAMS.filter((c) => c.toLowerCase() === ql);
+  // stats whose name, meaning or topic matches, on every sheet
+  const six = ql ? await load("sheets/index.json").catch(() => null) : null;
+  const S = six ? statSearch(allStats(six), q, 12).filter((h) => !h.miss) : [];
   $app.innerHTML = `${crumbs(["Search"])}<h1>${q ? `Results for “${esc(q)}”` : "Search"}</h1>
     <form class="controls" id="sform"><input class="f" id="sq" type="search" value="${esc(q)}" placeholder="A player, team, NFL team or stat" aria-label="Search"><button class="b pri">Search</button></form>
     ${ql ? `<p class="muted small">${plural(T.length, "team")} · ${plural(P.length, "player")}${P.length >= 80 ? " (first 80)" : ""}</p>` : ""}
     ${nfl.length ? `<div class="card"><a href="#/nfl/${nfl[0]}">🏈 ${nfl[0]}: depth chart and the league's players →</a></div>` : ""}
     ${T.length ? `<div class="card"><h2>Teams</h2><ul class="res">${T.map(li).join("")}</ul></div>` : ""}
     ${P.length ? `<div class="card"><h2>Players</h2><ul class="res">${P.map(li).join("")}</ul></div>` : ""}
-    ${ql && !hits.length ? `<div class="card empty"><div class="big">🔍</div><p>No players or teams match “${esc(q)}”.</p>${near.length ? `<p>Did you mean: ${near.map((r) => `<a class="chip" href="#/${r[0] === "t" ? "team/" + tslug(r[1]) : "player/" + esc(r[1])}">${esc(r[2])}</a>`).join("")}</p>` : ""}</div>` : ""}
+    ${S.length ? `<div class="card"><h2>Stats</h2><ul class="res">${S.map(({ e: x }) => `<li><span><a href="#/data/${x.sheet}?sort=${encodeURIComponent(x.col)}">${markStat(x.label, q)}</a>${x.topic ? ` <span class="chip">${esc(x.topic)}</span>` : ""}</span><span class="muted small">${esc(SHEET_NAMES[x.sheet] || x.sheet)}${x.def ? " · " + esc(x.def.slice(0, 80)) + (x.def.length > 80 ? "…" : "") : ""}</span></li>`).join("")}</ul><p class="small"><a href="#/data">Search every stat on the Data page →</a></p></div>` : ""}
+    ${ql && !hits.length && !S.length ? `<div class="card empty"><div class="big">🔍</div><p>No players, teams or stats match “${esc(q)}”.</p>${near.length ? `<p>Did you mean: ${near.map((r) => `<a class="chip" href="#/${r[0] === "t" ? "team/" + tslug(r[1]) : "player/" + esc(r[1])}">${esc(r[2])}</a>`).join("")}</p>` : ""}</div>` : ""}
     ${!ql ? `<div class="card"><p class="muted">Type a name above, or press <kbd>/</kbd> anywhere to search from the top bar.</p></div>` : ""}
     ${ql ? `<div class="card"><h2>Every row mentioning “${esc(q)}”</h2><p>${[["player_week", "Player weeks"], ["player_year", "Player seasons"], ["team_week", "Team weeks"], ["trades", "Trades"], ["add_drops", "Add/drops"], ["player_additions", "Pickups"], ["rookie_picks", "Rookie picks"]].map(([k, n]) => `<a class="chip" href="#/data/${k}?q=${encodeURIComponent(q)}${k === "player_week" ? "&y=all" : ""}">${n}</a>`).join("")}</p></div>
       <div class="card"><h2>Record boards</h2><p><a class="chip" href="#/records?find=${encodeURIComponent(q)}">🏆 Every board place for “${esc(q)}”</a></p><p class="small muted">Stats whose name matches: ${SHEETS.map(([k, n]) => `<a class="chip" href="#/records/${k}?q=${encodeURIComponent(q)}">${n}</a>`).join("")}</p></div>` : ""}`;
@@ -1967,7 +2239,7 @@ async function data(sheet, query) {
     $app.innerHTML = `${crumbs(["Data"])}<div class="page-head"><h1>Data</h1><div class="actions">${shareBtn()}</div></div>
       <p class="lede">Every sheet of the league's stats exports, every row and every column, to browse, filter, sort or download. The workbook's sheets, as CSV. ${plural(ix.sheets.reduce((a, m) => a + m.rows, 0), "row")} in all.</p>
       ${DL.workbook ? `<div class="card note info nocv" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="flex:1;min-width:220px"><b>The whole spreadsheet</b><div class="small muted">LOTG_Stats.xlsx: every sheet in one Excel file, with the build's formatting, colored column groups and the asset-history hover notes. ${kb(DL.workbook.bytes)}.</div></div><a class="btn" href="${DL.workbook.path}" download>Download LOTG_Stats.xlsx ↓</a></div>` : ""}
-      <div class="controls"><input class="f" id="shq" type="search" placeholder="Find a sheet or a column (e.g. boldness, KTC, snap)" aria-label="Find a sheet or column"></div><div id="shhits"></div>
+      <div class="controls"><input class="f" id="shq" type="search" placeholder="Find a stat by name or meaning (e.g. blown lead, wasted bench points, snaps)" aria-label="Find a sheet or a stat"></div><div id="shhits"></div>
       <div class="card"><h2>Find a record the boards don't keep</h2><p class="small">Pick a sheet, add a filter for each condition, then tap a column to sort. For example:</p>
         <ul class="small">
           <li><a href="#/data/player_week?y=all&c=Position&v=WR&c2=Win%3F&v2=no&c3=Starter%2FBench&v3=Starter&sort=Points">Most points by a WR starter in a loss</a></li>
@@ -1978,15 +2250,16 @@ async function data(sheet, query) {
       <div class="grid" id="shgrid">${ix.sheets.map((m) => `<div class="card" data-sheet="${esc((m.sheet + " " + (SHEET_NAMES[m.sheet] || "")).toLowerCase())}"><h2><a href="#/data/${m.sheet}">${esc(SHEET_NAMES[m.sheet] || m.sheet)}</a></h2>
         <p class="muted small">${m.sheet}.csv · ${m.rows.toLocaleString()} rows · ${m.cols.length} columns${m.chunks.length > 1 ? ` · by ${esc(m.season_col)}` : ""}</p>
         <p><a class="btn sec" href="#/data/${m.sheet}">Browse</a> <a class="btn sec" href="${m.csv}" download>CSV ↓ ${kb(m.csv_bytes)}</a></p></div>`).join("")}</div>`;
-    // which sheets have a column matching the words typed
+    // which columns, on which sheets, match what was typed: by name, meaning or topic,
+    // typos and other words for it included (statSearch)
     $("#shq").oninput = debounce((e) => {
-      const v = e.target.value.trim().toLowerCase();
+      const raw = e.target.value.trim(), v = raw.toLowerCase();
       $$("#shgrid [data-sheet]").forEach((c) => (c.hidden = false));
       if (!v) { $("#shhits").innerHTML = ""; return; }
-      const hits = [];
-      for (const m of ix.sheets) m.cols.forEach((c, i) => { if ((c + " " + (m.labels[i] || "")).toLowerCase().includes(v)) hits.push([m, c, m.labels[i]]); });
-      $$("#shgrid [data-sheet]").forEach((c) => (c.hidden = !c.dataset.sheet.includes(v) && !hits.some(([m]) => c.dataset.sheet.startsWith(m.sheet + " "))));
-      $("#shhits").innerHTML = hits.length ? `<div class="card"><h2>${plural(hits.length, "column")} matching “${esc(v)}”</h2><ul class="res">${hits.slice(0, 60).map(([m, c, l]) => `<li><a href="#/data/${m.sheet}?sort=${encodeURIComponent(c)}">${esc(l || c)}</a><span class="muted small">${esc(SHEET_NAMES[m.sheet] || m.sheet)}${m.defs[c] ? " · " + esc(m.defs[c].slice(0, 90)) + (m.defs[c].length > 90 ? "…" : "") : ""}</span></li>`).join("")}</ul></div>` : `<p class="muted small">No column matches.</p>`;
+      const res = statSearch(allStats(ix), raw, 400), partial = res.length && res[0].miss;
+      const sheetsHit = new Set(res.map((h) => h.e.sheet));
+      $$("#shgrid [data-sheet]").forEach((c) => (c.hidden = !c.dataset.sheet.includes(v) && !sheetsHit.has(c.dataset.sheet.split(" ")[0])));
+      $("#shhits").innerHTML = res.length ? `<div class="card"><h2>${partial ? `No column matches every word of “${esc(raw)}”; the closest` : `${plural(res.length, "column")} matching “${esc(raw)}”`}</h2><ul class="res">${res.slice(0, 60).map(({ e: x }) => `<li><span><a href="#/data/${x.sheet}?sort=${encodeURIComponent(x.col)}">${markStat(x.label, raw)}</a>${x.topic ? ` <span class="chip">${esc(x.topic)}</span>` : ""}</span><span class="muted small">${esc(SHEET_NAMES[x.sheet] || x.sheet)}${x.def ? " · " + esc(x.def.slice(0, 90)) + (x.def.length > 90 ? "…" : "") : ""}</span></li>`).join("")}</ul>${res.length > 60 ? `<p class="muted small">First 60. Add a word to narrow it.</p>` : ""}</div>` : `<p class="muted small">No column matches “${esc(raw)}”. Try a word for what it measures: points, bench, injuries, trades, waivers.</p>`;
     }, 150);
     return;
   }
@@ -2075,7 +2348,26 @@ async function data(sheet, query) {
     document.getElementById("dpg").innerHTML = (pages > 1 ? `<button data-p="first" ${page === 0 ? "disabled" : ""} aria-label="First page">«</button><button data-p="-1" ${page === 0 ? "disabled" : ""}>‹ Prev</button> <span class="muted small" style="align-self:center">rows ${(page * pageSize + 1).toLocaleString()}–${Math.min(rs.length, (page + 1) * pageSize).toLocaleString()} · page ${page + 1} of ${pages}</span> <button data-p="1" ${page >= pages - 1 ? "disabled" : ""}>Next ›</button><button data-p="last" ${page >= pages - 1 ? "disabled" : ""} aria-label="Last page">»</button>` : "")
       + ` <select id="dps" aria-label="Rows per page" style="min-height:32px">${[50, 100, 250, 500].map((n) => `<option value="${n}" ${n === pageSize ? "selected" : ""}>${n} per page</option>`).join("")}</select>`;
   }
-  const colPicker = () => m.cols.map((c, i) => `<label style="display:inline-flex;gap:4px;margin:0 10px 4px 0;font-size:13px"><input type="checkbox" data-c="${i}" ${shown.includes(i) ? "checked" : ""}>${esc(m.labels[i])}</label>`).join("");
+  const stats = sheetStats(m), byCol = Object.fromEntries(stats.map((e) => [e.col, e]));
+  const topicsOf = [...new Set(stats.map((e) => e.topic).filter(Boolean))];
+  // other sheets' columns that match, when this one has none (e.g. "snap" on team_week)
+  const elsewhere = (q) => {
+    const hits = statSearch(allStats(ix).filter((e) => e.sheet !== sheet), q, 6).filter((h) => !h.miss);
+    return hits.length ? `<div class="spk-note">On other sheets: ${hits.map((h) => `<a class="chip" href="#/data/${h.e.sheet}?sort=${encodeURIComponent(h.e.col)}">${esc(h.e.label)} <span class="muted">· ${esc(SHEET_NAMES[h.e.sheet] || h.e.sheet)}</span></a>`).join("")}</div>` : "";
+  };
+  // the shown columns as removable chips, in table order
+  const CHIP_MAX = 14;
+  let chipsOpen = false;
+  function drawChips() {
+    const n = shown.length, list = chipsOpen ? shown : shown.slice(0, CHIP_MAX);
+    document.getElementById("cpcount").textContent = `${n} of ${m.cols.length} shown`;
+    document.getElementById("cpchips").innerHTML = list.map((i) => `<span class="chip colchip"${m.defs[m.cols[i]] ? ` title="${esc(m.defs[m.cols[i]])}"` : ""}>${esc(m.labels[i])}${i === shown[0] ? "" : `<button type="button" data-rm="${i}" aria-label="Hide ${esc(m.labels[i])}" title="Hide this column">×</button>`}</span>`).join("")
+      + (n > CHIP_MAX ? `<button type="button" class="b sm" id="cpmore">${chipsOpen ? "Show fewer" : `+${n - CHIP_MAX} more`}</button>` : "");
+    if (topicsOf.length > 1) document.getElementById("cptopics").innerHTML = topicsOf.map((t) => {
+      const ids = stats.filter((e) => e.topic === t).map((e) => e.i), on = ids.filter((i) => shown.includes(i)).length;
+      return `<button type="button" class="chip${on === ids.length ? " acc" : on ? " part" : ""}" data-topic="${esc(t)}" aria-pressed="${on === ids.length}" title="${on === ids.length ? "Hide" : "Show"} every ${esc(t)} column">${esc(t)} <span class="muted">${on}/${ids.length}</span></button>`;
+    }).join("");
+  }
   setTitle(SHEET_NAMES[sheet] || sheet);
   $app.innerHTML = `${crumbs(["Data", "data"], [SHEET_NAMES[sheet] || sheet])}
     <h1>${esc(SHEET_NAMES[sheet] || sheet)}</h1>
@@ -2085,19 +2377,31 @@ async function data(sheet, query) {
       <input class="f" id="dq" type="search" placeholder="Search every cell" value="${esc(q)}">
     </div>
     <div id="filters"></div>
-    <details><summary>Columns (${m.cols.length})</summary>
-      <p><span class="seg" style="margin:0"><button id="call">All</button><button id="cnone">None</button><button id="cdef">Default</button></span></p>
-      <input class="f" id="cpq" type="search" placeholder="Find a column" style="width:100%;margin-bottom:8px" aria-label="Find a column"><div id="cp">${colPicker()}</div></details>
-    <details><summary>What each column means</summary><input class="f" id="gq" type="search" placeholder="Filter definitions" style="width:100%;margin-bottom:8px"><div id="gl"></div></details>
+    <div class="card nocv colpanel"><div class="cphead"><h2>Columns</h2><span class="muted small" id="cpcount"></span><span class="seg" style="margin:0 0 0 auto"><button id="call">All</button><button id="cnone">None</button><button id="cdef">Default</button></span></div>
+      <div id="cpick"></div>
+      <div class="cpchips" id="cpchips"></div>
+      ${topicsOf.length > 1 ? `<details class="cpt"><summary class="small muted">Show or hide a whole topic</summary><div id="cptopics"></div></details>` : ""}</div>
+    <details><summary>What each column means</summary><input class="f" id="gq" type="search" placeholder="Search the definitions (typos and other words for it work too)" style="width:100%;margin-bottom:8px"><div id="gl"></div></details>
     <p class="muted small" id="dcount"></p>
     <div class="card"><div class="scroll sx tallbox" id="dt"></div><div class="seg" id="dpg" style="margin-top:10px;align-items:center"></div>
       <p class="muted small">Numbers show the workbook's decimal places. Team PF includes the semifinal +5; player points do not. Tap a column header to sort; ⓘ = has a definition (hover, or see "What each column means").</p></div>`;
-  const glossary = (ql) => m.cols.map((c, i) => [m.labels[i], m.defs[c]]).filter(([l, d]) => !ql || (l + " " + (d || "")).toLowerCase().includes(ql))
-    .map(([l, d]) => `<p class="small"><b>${esc(l)}</b> — ${d ? esc(d) : '<span class="muted">no definition in formulas.csv</span>'}</p>`).join("");
+  const glossary = (q) => (q.trim() ? statSearch(stats, q, 400).map((h) => h.e) : stats)
+    .map((e) => `<p class="small"><b>${esc(e.label)}</b>${e.topic && topicsOf.length > 1 ? ` <span class="chip">${esc(e.topic)}</span>` : ""} — ${e.def ? esc(e.def) : '<span class="muted">no definition in formulas.csv</span>'}</p>`).join("") || `<p class="small muted">No column matches.</p>`;
   document.getElementById("gl").innerHTML = glossary("");
-  document.getElementById("gq").oninput = (e) => (document.getElementById("gl").innerHTML = glossary(e.target.value.trim().toLowerCase()));
-  const setShown = (s) => { shown = s; prefs.set("cols:" + sheet, shown); document.getElementById("cp").innerHTML = colPicker(); draw(); };
-  document.getElementById("cp").onchange = (e) => { const i = +e.target.dataset.c; setShown(e.target.checked ? [...shown, i].sort((a, b) => a - b) : shown.filter((x) => x !== i)); };
+  document.getElementById("gq").oninput = debounce((e) => (document.getElementById("gl").innerHTML = glossary(e.target.value)), 120);
+  const setShown = (s) => { shown = s.length ? s : [0]; prefs.set("cols:" + sheet, shown); drawChips(); picker.refresh(); draw(); };
+  const toggleCol = (i) => setShown(shown.includes(i) ? shown.filter((x) => x !== i) : [...shown, i].sort((a, b) => a - b));
+  const picker = statPicker(document.getElementById("cpick"), { entries: stats, multi: true, isOn: (e) => shown.includes(e.i), onPick: (e) => toggleCol(e.i),
+    placeholder: `Add a column: search ${m.cols.length} by name or meaning (e.g. luck, blown lead, ppg)`, elsewhere });
+  document.getElementById("cpchips").onclick = (e) => {
+    const rm = e.target.closest("[data-rm]"); if (rm) { toggleCol(+rm.dataset.rm); return; }
+    if (e.target.id === "cpmore") { chipsOpen = !chipsOpen; drawChips(); }
+  };
+  if (topicsOf.length > 1) document.getElementById("cptopics").onclick = (e) => {
+    const b = e.target.closest("[data-topic]"); if (!b) return;
+    const ids = stats.filter((x) => x.topic === b.dataset.topic).map((x) => x.i), all = ids.every((i) => shown.includes(i));
+    setShown(all ? shown.filter((i) => i === shown[0] || !ids.includes(i)) : [...new Set([...shown, ...ids])].sort((a, b) => a - b));
+  };
   document.getElementById("call").onclick = () => setShown(all);
   document.getElementById("cnone").onclick = () => setShown([0]);
   document.getElementById("cdef").onclick = () => setShown(m.cols.length <= 30 ? all : all.slice(0, 18));
@@ -2105,18 +2409,28 @@ async function data(sheet, query) {
   document.getElementById("dpg").onclick = (e) => { const b = e.target.closest("button[data-p]"); if (!b) return; const v = b.dataset.p; page = v === "first" ? 0 : v === "last" ? 1e9 : page + +v; draw(); document.getElementById("dcount").scrollIntoView({ block: "start" }); };
   document.getElementById("dpg").onchange = (e) => { if (e.target.id !== "dps") return; pageSize = +e.target.value; prefs.set("lotg:pagesize", pageSize); page = 0; draw(); };
   document.getElementById("dt").onkeydown = (e) => { const th = e.target.closest && e.target.closest("th[data-i]"); if (th && (e.key === "Enter" || e.key === " ") && !e.target.classList.contains("defbtn")) { e.preventDefault(); th.click(); } };
-  document.getElementById("cpq").oninput = (e) => { const v = e.target.value.trim().toLowerCase(); $$("#cp label").forEach((l) => (l.hidden = !!v && !l.textContent.toLowerCase().includes(v))); };
   document.getElementById("dcsv").onclick = () => downloadText(`${sheet}_filtered.csv`, toCSV(shown.map((i) => m.labels[i]), lastRows.map((r) => shown.map((i) => r[i] === null || r[i] === undefined ? "" : typeof r[i] === "boolean" ? (r[i] ? "TRUE" : "FALSE") : r[i]))));
   let deb;
   document.getElementById("dq").oninput = (e) => { clearTimeout(deb); deb = setTimeout(() => { q = e.target.value; page = 0; draw(); }, 200); };
   const OPS = { "=": "is", "!=": "is not", "~": "contains", ">": ">", ">=": "≥", "<": "<", "<=": "≤" };
   function drawFilters() {
     document.getElementById("filters").innerHTML = filters.map((f, i) => `<div class="controls frow" data-i="${i}">
-      <select data-k="c"><option value="">${i ? "and a column…" : "Filter a column…"}</option>${m.cols.map((c, j) => `<option value="${esc(c)}" ${c === f.c ? "selected" : ""}>${esc(m.labels[j])}</option>`).join("")}</select>
+      <div class="fcol"></div>
       <select data-k="o">${Object.entries(OPS).map(([o, n]) => `<option value="${o}" ${o === f.o ? "selected" : ""}>${n}</option>`).join("")}</select>
       <input class="f" data-k="v" placeholder="value (yes / no for ✓ columns)" value="${esc(f.v)}">
       ${filters.length > 1 ? `<button class="b" data-x="${i}" title="Remove">×</button>` : ""}</div>`).join("") +
       `<button class="b" id="fadd">+ Add a filter</button>`;
+    $$("#filters .frow").forEach((row) => {
+      const i = +row.dataset.i, cur = byCol[filters[i].c];
+      statPicker($(".fcol", row), { entries: stats, label: cur ? cur.label : "", clear: filters[i].c ? "No column (remove this condition)" : "",
+        placeholder: i ? "and a column…" : "Filter a column…", elsewhere,
+        onPick: (e) => {
+          filters[i].c = e ? e.col : "";
+          if (e && !shown.includes(e.i)) { shown = [...shown, e.i].sort((a, b) => a - b); drawChips(); }
+          page = 0; draw();
+          if (e) $('[data-k="v"]', row).focus();
+        } });
+    });
   }
   const fl = document.getElementById("filters");
   fl.onchange = (e) => { const row = e.target.closest(".frow"); if (!row || !e.target.dataset.k) return; filters[+row.dataset.i][e.target.dataset.k] = e.target.value; const ci = m.cols.indexOf(filters[+row.dataset.i].c); if (ci >= 0 && !shown.includes(ci)) shown = [...shown, ci].sort((a, b) => a - b); page = 0; draw(); };
@@ -2131,6 +2445,7 @@ async function data(sheet, query) {
   // the columns a link sorts or filters by come right after the first one, so the answer is in view
   const front = [sortBy, ...filters.map((f) => m.cols.indexOf(f.c))].filter((ci) => ci > 0);
   if (front.length) shown = [shown[0], ...front, ...shown.slice(1).filter((ci) => !front.includes(ci))];
+  drawChips();
   await fetchRows();
   draw();
 }
@@ -3448,7 +3763,7 @@ const LIVE_PAGES = new Set([team, player, faab, nfl, fpick]);
 
 // ---------- search: suggestions as you type (players, teams, NFL teams, pages, stats);
 // arrows move, Enter opens, Esc closes; Enter with nothing picked opens the full results
-let SIX = [];
+let SIX = [], STATIX = null;
 const PAGES = [["Home", "#/"], ["All-time standings", "#/teams"], ["Weeks", "#/weeks"], ["Record book", "#/records"], ["Head to head", "#/h2h"],
   ["Trades", "#/trades"], ["Trade calculator", "#/calc"], ["Draft history", "#/draft"], ["Predictions", "#/predict"], ["FAAB values", "#/faab"], ["Compare players or teams", "#/compare"], ["Data: every sheet", "#/data"], ["Rate players", "rate/"]];
 const NFL_TEAMS = "ARI ATL BAL BUF CAR CHI CIN CLE DAL DEN DET GB HOU IND JAX KC LAC LAR LV MIA MIN NE NO NYG NYJ PHI PIT SEA SF TB TEN WAS".split(" ");
@@ -3473,6 +3788,8 @@ function suggest() {
       + fantasy.map(([t, i]) => `<a href="#/team/${tslug(t)}" role="option">${avatar(t)}${esc(t)}<span class="k">${hilite(i.name, ql)}</span></a>`).join("");
     if (players.length) html += `<div class="sh">Players</div>` + players.map((r) => { const [pos, ...more] = String(r[3] || "").split(" "); return `<a href="#/player/${esc(r[1])}" role="option">${posBadge(pos)} ${hilite(r[2], ql)}<span class="k">${esc(more.join(" · "))}</span></a>`; }).join("");
     if (nfl.length) html += `<div class="sh">NFL team</div>` + nfl.map((c) => `<a href="#/nfl/${c}" role="option">🏈 ${c} depth chart and players<span class="k">NFL</span></a>`).join("");
+    const st = STATIX && raw.length > 1 ? statSearch(allStats(STATIX), raw, 4).filter((h) => !h.miss) : [];
+    if (st.length) html += `<div class="sh">Stats</div>` + st.map(({ e: x }) => `<a href="#/data/${x.sheet}?sort=${encodeURIComponent(x.col)}" role="option">📊 ${markStat(x.label, raw)}<span class="k">${esc(SHEET_NAMES[x.sheet] || x.sheet)}</span></a>`).join("");
     if (pages.length) html += `<div class="sh">Pages</div>` + pages.map(([n, h]) => `<a href="${h}" role="option">${hilite(n, ql)}</a>`).join("");
     html += `<div class="sh">Everywhere</div><a href="#/search/${encodeURIComponent(raw)}" role="option">🔎 All results for “${esc(raw)}”<span class="k">Enter</span></a>
       <a href="#/records?q=${encodeURIComponent(raw)}" role="option">🏆 Record boards whose stat matches “${esc(raw)}”</a>`;
@@ -3606,6 +3923,7 @@ window.addEventListener("hashchange", route);
 window.addEventListener("offline", () => toast("You're offline: pages you've opened still work"));
 window.addEventListener("online", () => { toast("Back online"); if (liveStatus === "failed") loadLive(true); });
 load("sheets/index.json").then((ix) => {
+  STATIX = ix;
   for (const m of ix.sheets) DEFS[m.sheet] = m.defs || {};
   DEFS._any = Object.assign({}, ...ix.sheets.map((m) => m.defs || {}));
 }).catch(() => {});
