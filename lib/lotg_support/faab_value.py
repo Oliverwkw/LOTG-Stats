@@ -1837,7 +1837,7 @@ def unsigned_cap(V, R):
     days = (d.values - ko) / np.timedelta64(1, "D")
     w = np.clip(days / UNSIGNED_DAYS, 0, 1) * (days <= ROLL_AFTER) * np.clip(u, 0, 1)
     cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(UNSIGNED_CAP))
-    return np.where(np.isnan(V), V, np.minimum(V, cap))
+    return np.where(np.isnan(V) | (w <= 0), V, np.minimum(V, cap))
 
 
 # (readiness push, 2026-12-13; Oliver: "go one by one through each metric and column ... whatever it takes") A last
