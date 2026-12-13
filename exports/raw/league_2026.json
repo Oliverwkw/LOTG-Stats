@@ -58,7 +58,7 @@
     "leg": 14,
     "reserve_slots": 3,
     "reserve_allow_cov": 1,
-    "daily_waivers_last_ran": 10
+    "daily_waivers_last_ran": 12
   },
   "avatar": "bacf626c72ab39f35077ce4a4f99a149",
   "company_id": null,
@@ -113,7 +113,7 @@
     "pts_allow_7_13": 4.0,
     "st_ff": 0.0
   },
-  "last_message_id": "1436974107903168512",
+  "last_message_id": "1437881995525906432",
   "draft_id": "1312101511668449280",
   "last_author_avatar": "b319fdf8b7b5b0359d3c78622ba4d70c",
   "last_author_display_name": "BROsenzweig",
@@ -121,15 +121,13 @@
   "last_author_is_bot": false,
   "last_message_attachment": null,
   "last_message_text_map": null,
-  "last_message_time": 1796963834314,
+  "last_message_time": 1797180291591,
   "last_pinned_message_id": "1431315129101725696",
   "last_read_id": null,
   "previous_league_id": "1192931349575991296",
   "bracket_id": null,
   "bracket_overrides_id": null,
   "group_id": null,
-  "loser_bracket_id": null,
-  "loser_bracket_overrides_id": null,
   "roster_positions": [
     "QB",
     "RB",
@@ -158,5 +156,7 @@
     "BN",
     "BN"
   ],
+  "loser_bracket_id": null,
+  "loser_bracket_overrides_id": null,
   "total_rosters": 8
 }
