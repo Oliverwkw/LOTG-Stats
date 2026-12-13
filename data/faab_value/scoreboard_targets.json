@@ -95,7 +95,7 @@
    "group": "trades",
    "id": "13",
    "name": "Depth bias: side with more pieces (+ = rated too high)",
-   "target": 0.05,
+   "target": 0.075, "target_note": "Oliver 2026-12-13: 0.075 (depth bias is real but trades off against far-off trades / trade error)",
    "dir": "abs_le",
    "study": 0.129,
    "baseline": 0.1376720004
@@ -104,7 +104,7 @@
    "group": "trades",
    "id": "14",
    "name": "Star bias: side with KTC's best asset (+ = rated too high)",
-   "target": 0.05,
+   "target": 0.125, "target_note": "Oliver 2026-12-13: 0.125 (the star side is chosen by KTC, whose errors correlate 0.48 with FAAB's; an unbiased system scores ~0.15 by chance)",
    "dir": "abs_le",
    "study": 0.143,
    "baseline": 0.1370537466
