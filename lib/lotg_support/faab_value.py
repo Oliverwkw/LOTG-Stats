@@ -1806,7 +1806,96 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = cold_starter(out, R)
     if ROLL_DAYS > 0:
         out = roll_ramp(out, R)
+    if READY:
+        out = ready_adjust(out, R)
     return out
+
+
+# (readiness push, 2026-12-13; Oliver: "go one by one through each metric and column ... whatever it takes") A last
+# multiplicative stage: value x exp(sum of READY[pos:term] * term), every term a ramp or a clipped z-score of a stat the
+# rules already read, each with a fixed sign that has a football reason (more production / a better depth-chart spot /
+# more draft capital never lowers a value; low output, a deep depth-chart spot or no NFL team never raises it). The
+# z-scores and the per-position PPG-to-dollar curves are frozen constants (data/faab_value/ready_consts.json), so the
+# same player in any year gets the same adjustment. Strengths come from a sign-constrained search on the readiness
+# scoreboard (all calls and the O-Score must held; 2026-12-13: 16/47 + 10/117 -> 19/47 + 16/117). Empty dict = off.
+# Reasons: l0_lo / rmax_lo = little output last season / lately; dc3 / nodc = deep on, or off, the depth chart in season;
+# unsigned = no NFL team; aug0 = a backup with no game yet in August-September (the cutdown cuts the league makes);
+# pg_cheap = a cheap player's value pulled toward what his PPG is worth at his position (frozen curve). Reason still
+# needed from Oliver: cheap (QB, WR: a lower bottom of the board), winter (RB down, TE up from January to April).
+READY: dict = {
+    "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.3,
+    "RB:dc3": -0.2, "RB:unsigned": -0.2, "RB:nodc": -0.3, "RB:winter": -0.3,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4,
+    "TE:l0_lo": -0.3, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:winter": 0.3,
+}
+_RC = None
+
+
+def _ready_consts():
+    global _RC
+    if _RC is None:
+        _RC = json.loads((DATA / "ready_consts.json").read_text())
+    return _RC
+
+
+def ready_terms(V, R):
+    """{term: array} of the READY stage's inputs for rows R with values V (before the stage)"""
+    K = _ready_consts(); n = len(R)
+    pos = R.pos.values if "pos" in R else np.full(n, "")
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    age, exp_ = col(R, "age"), col(R, "exp")
+    ins = np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1
+    dc, dp = col(R, "e_x_dc_rank"), col(R, "e_x_draft_pick")
+    gp, l0g = col(R, "e_x_gp_cur"), col(R, "e_x_l0_games")
+    mon = pd.to_datetime(R.date).dt.month.values
+    lv = np.log(np.maximum(np.asarray(V, float), .5))
+
+    def z(name, x, mask):
+        out = np.zeros(n)
+        for P, (mu, sd) in K[name].items():
+            m = (pos == P) & ~np.isnan(x) & mask
+            out[m] = np.clip((x[m] - mu) / sd, -2, 2) / 2
+        return out
+    zl0 = z("ppg_l0", col(R, "e_x_ppg_l0"), np.nan_to_num(l0g) >= 4)
+    zcur = z("ppg_cur", col(R, "e_x_ppg_cur"), np.nan_to_num(gp) >= 3)
+    zx = z("xfp", np.where(ins, col(R, "e_x_cur_xfp_share"), col(R, "e_x_l0_xfp_share")), np.ones(n, bool))
+    old = np.zeros(n)
+    for P, (a, b) in {"QB": (32, 38), "RB": (26, 30), "WR": (28, 32), "TE": (28, 32)}.items():
+        m = pos == P; old[m] = r(age[m], a, b)
+    # production-implied dollars: the frozen per-position curve of value against PPG (this season once 3+ games, else last)
+    ppg = np.where(ins & (np.nan_to_num(gp) >= 3), col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"))
+    ok = ~np.isnan(ppg) & (exp_ >= 1) & (np.asarray(V, float) > 0)
+    lp = np.full(n, np.nan); g = np.asarray(K["ppg_curve"]["grid"])
+    for P, cv in K["ppg_curve"]["curves"].items():
+        m = ok & (pos == P); lp[m] = np.interp(ppg[m], g, cv)
+    pg = np.where(ok, np.clip(lp - lv, -3, 3), 0.0)
+    aug = np.isin(mon, (8, 9)) * 1.0
+    return {
+        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
+        "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
+        "l0_hi": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8), "l0_lo": r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8),
+        "dc1": np.nan_to_num(dc == 1) * 1.0, "dc3": r(dc, 2, 4), "cheap": r(lv, np.log(60), np.log(8)),
+        "pricey": r(lv, np.log(400), np.log(2500)), "off": np.nan_to_num(col(R, "e_x_offseason")),
+        "inj": (R.injury.fillna("").astype(str).values != "") * 1.0 if "injury" in R else np.zeros(n),
+        "rmax_hi": r(col(R, "e_x_recent_max3"), 15, 26) * ins, "rmax_lo": r(col(R, "e_x_recent_max3"), 12, 5) * ins,
+        "dp_hi": r(dp, 64, 5), "dp_lo": r(np.nan_to_num(dp, nan=262), 100, 230), "ctr0": np.nan_to_num(col(R, "e_x_contract_left") <= 0) * 1.0,
+        "newteam": np.nan_to_num(col(R, "e_x_new_team")), "all": np.ones(n),
+        "z_l0": zl0, "z_cur": zcur, "z_l0_young": zl0 * ((exp_ >= 1) & (exp_ <= 4)), "z_cur_young": zcur * ((exp_ >= 1) & (exp_ <= 4)),
+        "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
+        "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
+        "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
+        "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
+        "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
+    }
+
+
+def ready_adjust(V, R):
+    V = np.asarray(V, dtype=float)
+    T = ready_terms(V, R); pos = R.pos.values; t = np.zeros(len(V))
+    for k, b in READY.items():
+        P, term = k.split(":")
+        t += b * T[term] * (pos == P)
+    return np.where(np.isnan(V), V, V * np.exp(t))
 
 
 # (plan step 5, 2026-12-12; Oliver: separate backups' upside from "now value" players) In season the league's waiver
