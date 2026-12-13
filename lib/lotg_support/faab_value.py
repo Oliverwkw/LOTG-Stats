@@ -1802,9 +1802,31 @@ def post_rules(V, R, p, mate, lag, X=None):
         has = lag >= 0
         lim = np.where(has, np.maximum(c * V[np.maximum(lag, 0)], p.get("lag_floor", 0.0)), np.inf)
         out = np.minimum(out, lim)
+    if COLD_STARTER:
+        out = cold_starter(out, R)
     if ROLL_DAYS > 0:
         out = roll_ramp(out, R)
     return out
+
+
+# (plan step 5, 2026-12-12; Oliver: separate backups' upside from "now value" players) In season the league's waiver
+# bids on a cheap depth-chart starter follow what he has done lately (failed-bid Spearman with his best game of the
+# last 3: 0.50, with the value: 0.34); a starting job with no recent output is a waiver body. COLD_STARTER docks a
+# cheap (under COLD_CHEAP[0] $, fading out by COLD_CHEAP[1]) first-on-the-chart player during the season by up to
+# exp(-COLD_STARTER) as his best PPR game of the last three falls from COLD_REF to COLD_REF - COLD_SPAN. Raise-only
+# versions (backup youth, hot starters) lifted $0 pickups and trade error: off. 0 = off.
+COLD_STARTER = 0.9
+COLD_REF, COLD_SPAN = 15.0, 8.0
+COLD_CHEAP = (150.0, 300.0)
+
+
+def cold_starter(V, R):
+    V = np.asarray(V, dtype=float)
+    ins = np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1
+    cheap = 1 - np.clip((V - COLD_CHEAP[0]) / (COLD_CHEAP[1] - COLD_CHEAP[0]), 0, 1)
+    rm = np.nan_to_num(col(R, "e_x_recent_max3"), nan=COLD_REF)
+    t = COLD_STARTER * ins * (col(R, "e_x_dc_rank") == 1) * cheap * np.clip((rm - COLD_REF) / COLD_SPAN, -1, 0)
+    return V * np.exp(t)
 
 
 # (plan step 3, 2026-12-12) Each winter the inputs switch seasons on three days with no football news: the rule
