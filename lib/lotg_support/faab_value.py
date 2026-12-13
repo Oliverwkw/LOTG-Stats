@@ -556,7 +556,8 @@ VET_FLOOR_EXP = 4          # ... from his 5th NFL season
 VET_FLOOR_SNAPS = 0.6      # ... with 60%+ of the offensive snaps (this season or last)
 VET_FLOOR_PPG = 9.0        # ... and at least this PPR per game (this season from 3 games, else last season); 0 = off
 VET_FLOOR_AT = 0.5         # the gates ramp up from the line (a near miss is a waiver body: Tyler Lockett 2024, D'Onta Foreman 2023 traded for ~$2)
-VET_FLOOR_POS = ("QB", "RB", "WR", "TE")   # TEs too: the PPR floor keeps out a blocking TE who plays the snaps without the points
+VET_FLOOR_POS = ("QB", "RB", "WR", "TE")
+VET_FLOOR_ROLE = 4.0   # in season, this season's snaps take over by this many team games (0 = off)   # TEs too: the PPR floor keeps out a blocking TE who plays the snaps without the points
 BAND_LOG = np.log([900.0, 1300.0, 2300.0, 3000.0])   # wr_band / qb_band: full from $1,300 to $2,300, fading out to $900 / $3,000
 RB_BAND_LOG = np.log([25.0, 45.0, 90.0, 160.0])      # rb_band: full from $45 to $90, fading out to $25 / $160
 RB_INJ_AGE = 26.0          # rb_inj: an RB this old or older ...
@@ -838,6 +839,10 @@ def final_terms(R, v, p, X):
     # a veteran starter is never worth nothing: a 5th-year-plus QB/RB/WR who plays 60%+ of the snaps has a floor near $40
     # (a team that starts him would not cut him for a waiver body). vet_floor closes that share of the log gap.
     snap = np.fmax(np.nan_to_num(col(R, "e_x_cur_off_pct")), np.nan_to_num(col(R, "e_x_l0_off_pct")))
+    if VET_FLOOR_ROLE:   # (step 2 class A, Oliver 2026-12-13: a veteran backup with no role is worth $10 or less, as KTC has
+        # it) in season the role must be this season's: last season's snaps fade out over the team's first VET_FLOOR_ROLE games
+        tg = np.nan_to_num(col(R, "e_x_team_games_cur")); w = np.clip(tg / VET_FLOOR_ROLE, 0, 1)
+        snap = (1 - w) * snap + w * np.nan_to_num(col(R, "e_x_cur_off_pct"))
     ppg = blend(gp, col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"), fill=0.0)
     gate = np.isin(pos, VET_FLOOR_POS) * (exp_ >= VET_FLOOR_EXP) * ge(snap, VET_FLOOR_SNAPS, 0.03, at=VET_FLOOR_AT) * ((VET_FLOOR_PPG <= 0) + ge(ppg, VET_FLOOR_PPG, 0.5, at=VET_FLOOR_AT) * (VET_FLOOR_PPG > 0))
     T["vet_floor"] = p.get("vet_floor", 0.0) * gate * np.clip(np.log(VET_FLOOR) - lv, 0, 4)
@@ -1806,9 +1811,34 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = cold_starter(out, R)
     if ROLL_DAYS > 0:
         out = roll_ramp(out, R)
+    if UNSIGNED_CAP > 0:
+        out = unsigned_cap(out, R)
     if READY:
         out = ready_adjust(out, R)
     return out
+
+
+# (step 2 class D, Oliver 2026-12-13: "Unsigned in season by week 5 is worth very little, even if likely to sign. $4
+# seems right as a ceiling.") A player with no NFL team (e_x_unsigned) after kickoff is pulled down to UNSIGNED_CAP $,
+# ramping in from kickoff to UNSIGNED_DAYS later (week 5) on a log scale, so there is no step; in-season only (the
+# season runs to kickoff + ROLL_AFTER days). A retired / out-of-league player (e_x_career_over) is capped the same way:
+# Derek Carr (retired, 2025) sat near $50 on the vet floors. 0 = off.
+UNSIGNED_CAP = 4.0
+UNSIGNED_DAYS = 28
+
+
+def unsigned_cap(V, R):
+    from .faab_features import KO
+    V = np.asarray(V, dtype=float)
+    u = np.fmax(np.nan_to_num(col(R, "e_x_unsigned")), np.nan_to_num(col(R, "e_x_career_over")))   # retired: out of the league
+    if not (u > 0).any(): return V
+    d = pd.to_datetime(R.date)
+    y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    days = (d.values - ko) / np.timedelta64(1, "D")
+    w = np.clip(days / UNSIGNED_DAYS, 0, 1) * (days <= ROLL_AFTER) * np.clip(u, 0, 1)
+    cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(UNSIGNED_CAP))
+    return np.where(np.isnan(V) | (w <= 0), V, np.minimum(V, cap))
 
 
 # (readiness push, 2026-12-13; Oliver: "go one by one through each metric and column ... whatever it takes") A last
@@ -1825,10 +1855,18 @@ def post_rules(V, R, p, mate, lag, X=None):
 # down, TE up: the bottom of the board), winter (QB, TE up, RB down from January to April), off (RB, TE up in the
 # offseason), young / soph QB down, dp_lo (late-round RB down), aug (TE down in August-September), z_l0_vet (veteran TE
 # with a good last season up): Oliver 2026-12-13, "All of those have a football reason."
+# Step 2 (Oliver's answers to the step-1 class list, 2026-12-13): old (QB 32+ fades, "they age at different rates":
+# Matthew Stafford, MVP last season, "prob worth a late second"); rookie_hurt (a rookie RB on IR / PUP / Out: the 10-24
+# vote, 3 of 4 teams, put Jonah Coleman about $128); soph_bust (class E: a second-year WR taken after round 2 with
+# little year-1 output, the league cuts them).
+# (Oliver 2026-12-13, Michael Pittman Jr.: the 10-24 vote, 3 of 4 teams, "about $71") paid_move: a WR who switched teams in
+# the offseason on a new deal worth PAID_MOVE_CAP of the cap (ramp) is valued on the role he was paid for, fading out over
+# his new team's first PAID_MOVE_GAMES games as this season's output takes over
+PAID_MOVE_CAP, PAID_MOVE_GAMES = (0.02, 0.05), 14
 READY: dict = {
-    "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
-    "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
 }
 _RC = None
@@ -1873,8 +1911,9 @@ def ready_terms(V, R):
         m = ok & (pos == P); lp[m] = np.interp(ppg[m], g, cv)
     pg = np.where(ok, np.clip(lp - lv, -3, 3), 0.0)
     aug = np.isin(mon, (8, 9)) * 1.0
+    inj_ = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0 if "injury" in R else np.zeros(n)
     return {
-        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
+        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
         "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
         "l0_hi": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8), "l0_lo": r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8),
         "dc1": np.nan_to_num(dc == 1) * 1.0, "dc3": r(dc, 2, 4), "cheap": r(lv, np.log(60), np.log(8)),

@@ -205,11 +205,19 @@ def build_week(X, FC, OUT, years):
     print("weekly", C.shape, "players", C.gsis.nunique())
 
     # ---------------------------------------------------------------- roster presence: first week on any NFL roster each season, last season on one
+    # (2026-12-13, step 2 class D) a week listed as reserve/retired (RET) or released (CUT) is not a roster week: Drew
+    # Brees (RET, NO, all 2021) and Derek Carr (RET, NO, all 2025) kept "last roster season" a year past retiring, so
+    # neither read as out of the league
+    OFF_ROSTER = ("RET", "CUT")
+    RETIRED = []                                                             # (gsis, season) seen only as RET / CUT
     RP = []
     for y in YEARS:
         r = rd(f"roster_weekly_{y}")
         if r is None: continue
         r = r[(r.game_type == "REG") if "game_type" in r else slice(None)]
+        if "status" in r:
+            off = r.status.isin(OFF_ROSTER)
+            RETIRED.append(r.loc[off, ["gsis_id"]].assign(season=y)); r = r[~off]
         r = r.sort_values("week"); g_ = r.groupby("gsis_id")
         RP.append(pd.DataFrame({"first_week": g_.week.min(), "first_team": g_.team.first(), "last_team": g_.team.last()}).reset_index().assign(season=y).rename(columns={"gsis_id": "gsis"}))
     RP = pd.concat(RP); RP.to_parquet(f"{OUT}/xf_roster_first.parquet")
@@ -218,9 +226,14 @@ def build_week(X, FC, OUT, years):
         r = rd(f"roster_weekly_{y}")
         if r is None: continue
         r = r[(r.game_type == "REG") if "game_type" in r else slice(None)]
+        if "status" in r: r = r[~r.status.isin(OFF_ROSTER)]
         RW.append(r[["gsis_id", "season", "week", "team"] + [c for c in ("draft_club",) if c in r]].rename(columns={"gsis_id": "gsis"}))
     pd.concat(RW).dropna(subset=["gsis"]).astype({"gsis": str}).to_parquet(f"{OUT}/xf_roster_team.parquet")
-    RP.groupby("gsis").season.max().rename("last_roster_season").reset_index().to_parquet(f"{OUT}/xf_last_season.parquet"); print("roster presence", RP.shape)
+    LSx = RP.groupby("gsis").season.max()
+    if RETIRED:                                   # only ever listed RET / CUT in these seasons: out since before the first one
+        RT_ = pd.concat(RETIRED).rename(columns={"gsis_id": "gsis"}).dropna(subset=["gsis"]).groupby("gsis").season.min() - 1
+        LSx = pd.concat([LSx, RT_[~RT_.index.isin(LSx.index)]])
+    LSx.rename("last_roster_season").rename_axis("gsis").reset_index().to_parquet(f"{OUT}/xf_last_season.parquet"); print("roster presence", RP.shape)
 
     # ---------------------------------------------------------------- team strength by date (schedules + betting lines)
     G = rd("games"); G = G[G.season >= 2015]
