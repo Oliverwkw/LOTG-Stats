@@ -392,10 +392,14 @@ def test_post_rules_dock_the_lesser_of_two_big_wrs_and_cap_fast_risers():
     mate, lag = F.links(R)
     assert list(mate) == [1, 0, -1, -1] and list(lag) == [3, -1, -1, -1]
     V = np.array([3600.0, 2200.0, 1000.0, 1000.0])
-    out = F.post_rules(V, R, dict(wr_pair=-2.0), mate, lag)
+    ready, F.READY = F.READY, {}      # the readiness stage reads stats these bare rows lack (no draft pick = undrafted)
+    try:
+        out = F.post_rules(V, R, dict(wr_pair=-2.0), mate, lag)
+        out2 = F.post_rules(V, R, dict(lag_cap=2.5, lag_floor=100.0), mate, lag)
+    finally:
+        F.READY = ready
     assert np.allclose(out, [3600.0, 2200.0 * np.exp(-2.0 * 0.30), 1000.0, 1000.0])      # the lesser WR, by the other's share
-    out = F.post_rules(V, R, dict(lag_cap=2.5, lag_floor=100.0), mate, lag)
-    assert np.allclose(out, [2500.0, 2200.0, 1000.0, 1000.0])                             # a's row 4 weeks earlier was $1,000
+    assert np.allclose(out2, [2500.0, 2200.0, 1000.0, 1000.0])                             # a's row 4 weeks earlier was $1,000
     assert "wr_pair" in F.LOWER_ONLY and F.load_params()["lag_cap"] >= 50          # the cap stays off until Oliver says
 
 
