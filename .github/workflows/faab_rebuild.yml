@@ -54,7 +54,7 @@ permissions:
   actions: read         # the readiness scoreboard reads the latest build's side output (LOTG_outputs artifact)
 
 concurrency:
-  group: faab-values-write
+  group: faab-values-write-${{ github.ref }}   # experiment branches only: run side by side
   cancel-in-progress: false
 
 # The same numpy / OpenBLAS vector kernels on every runner CPU (some have AVX-512, some not): the kernel choice
