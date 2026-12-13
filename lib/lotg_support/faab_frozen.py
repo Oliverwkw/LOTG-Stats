@@ -33,6 +33,7 @@ level and the supply universe (the grid's own players). `context` puts every dat
 from __future__ import annotations
 
 import datetime as _dt
+import os
 import hashlib
 import json
 import platform
@@ -58,6 +59,11 @@ SUPPLY_COLS = ["posc", "age", "exp", "tS1", "u_rank"]   # the depth counts and d
 SUPPLY_KW = dict(max_iter=150, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=300, random_state=0,
                  categorical_features=[0])
 VERSION = 1
+
+
+# weight of the market-scale panel rows against the league's own price rows in the league-price stage (readiness
+# step 4 experiment; FAAB_KT_W overrides). Lower = the base leans on what the league paid.
+KT_W = float(os.environ.get("FAAB_KT_W") or 1.0)
 
 
 def t_(x):
@@ -325,7 +331,9 @@ class FrozenBase:
                                        + [c for c in Fd.columns if c.startswith("e_x_")]) if c not in kp.FORBIDDEN]
         folds = [B.fold_of(Fd.sid, b) for b in range(nb)]
         if reuse is not None:         # a stored base's translators and supply models (a league-price-step change only)
-            assert reuse.meta["FC"] == FC and reuse.meta["bags"] == nb, "reuse: the stored base's translator inputs differ"
+            missing = [c for c in reuse.meta["FC"] if c not in Fd.columns]
+            assert not missing and reuse.meta["bags"] == nb, f"reuse: the stored base's translator inputs differ {missing[:5]}"
+            FC = list(reuse.meta["FC"])   # the stored translators read their own inputs; newer e_x_ inputs stay out
             T = {b: reuse.bags[b]["trans"] for b in range(nb)}
         else:
             with B._Pool(workers) as pool:
@@ -359,7 +367,7 @@ class FrozenBase:
             kt["ktc"] = kt.yp.values
             a = o[o.ktc.notna()]
             iso = B.IsotonicRegression(out_of_bounds="clip").fit(a.ktc, a.y)
-            kt["y"] = iso.predict(kt.ktc); kt["w"] = 1.0
+            kt["y"] = iso.predict(kt.ktc); kt["w"] = KT_W
             COLS = list(dict.fromkeys(["posc"] + [c for c in B.feats(o) if c != "posc"] + ["sqS"] + B.AF + B.PVF + ([c for c in ROLE_COLS if o[c].notna().any() and kt[c].notna().any()] if USE_ROLE else [])))
             COLS = [c for c in COLS if c not in kp.FORBIDDEN]
             P.append((o, kt, COLS, iso))
