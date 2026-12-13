@@ -15,7 +15,9 @@ def test_same_point_of_cycle_same_price_every_year():
     S = PS.load()
     for slot in ("1.01", "1.05", "2.03", "3.08", "4.08"):
         for w in (-120, -60, -20, 0, 8):
-            p = [S.base[slot] * __import__("math").exp(S.shape(PS.overall(slot), w)) for _ in range(2)]
+            d26 = PS.nfl_draft(2026) + pd.Timedelta(weeks=w)
+            p = [S.base[slot] * __import__("math").exp(S.shape(PS.overall(slot), w))
+                 * PS.ROUND_MULT.get(int(slot[0]), 1.0) * PS.league_discount(2026, d26) for _ in range(2)]
             t21 = S.table(2021, PS.nfl_draft(2021) + pd.Timedelta(weeks=w))[slot]
             t26 = S.table(2026, PS.nfl_draft(2026) + pd.Timedelta(weeks=w))[slot]
             assert abs(t21 - t26) < 1e-9 and abs(t21 - p[0]) < 1e-9
@@ -24,7 +26,8 @@ def test_same_point_of_cycle_same_price_every_year():
 def test_anchor_is_todays_slot_price_at_league_draft_week():
     S = PS.load()
     t = S.table(2027, PS.nfl_draft(2027) + pd.Timedelta(weeks=PS.LEAGUE_DRAFT_WEEK))
-    for slot, p in S.base.items():
+    for slot, p in S.base.items():   # the base, less the league's late-round discount (no time discount that close)
+        p = p * PS.ROUND_MULT.get(int(slot[0]), 1.0)
         assert abs(t[slot] - p) < 1e-6 * max(p, 1)
 
 

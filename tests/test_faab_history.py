@@ -63,7 +63,8 @@ def test_pick_price_rules():
     f = _index()
     assert f.pick("2026 1.05", "2026-03-01") == 1000.0               # same-year slot before September (8 weeks out)
     assert f.pick("2026 1.??", "2026-03-01") == (2200 + 1000) / 2    # unknown slot: round average
-    assert abs(f.pick("2027 2.01", "2026-03-01") - 380.0 * math.exp(-0.1)) < 1e-9   # 61 weeks before its NFL draft
+    from lotg_support import faab_pick_schedule as PS   # 61 weeks before its NFL draft: shape and time discount
+    assert abs(f.pick("2027 2.01", "2026-03-01") - 380.0 * math.exp(-0.1) * PS.league_discount(2027, "2026-03-01")) < 1e-9
     assert f.pick("2026 5.01", "2026-03-01") == 20.0
     assert f.pick("2025 1.05", "2025-08-01") is None                 # its draft was held: value the player
     # one standard in every year (Oliver, 2026-11-11): the same slot at the same point of its cycle costs the same
