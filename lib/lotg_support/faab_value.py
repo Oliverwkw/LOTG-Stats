@@ -1896,11 +1896,19 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # picks 24-40) with little rookie-season output (l0_lo); the league moves on from them. dp_lo_unp: a late-drafted QB
 # (dp_lo) who has not produced (last-season PPG 16 -> 10 ramps it in; no last season = full), so a proven late pick
 # such as Brock Purdy is spared. Together: star bias 0.126 -> 0.122, top-bid waivers (21) held, all calls pass.
+# (readiness loop 2026-12-13, votes 34-41: a call-safe greedy over these terms on the full scoreboard, steps of 0.05-0.1)
+# New: RB:old -0.1 (RBs fade from 26 to 30), TE:ctr0 -0.1 (a TE in the final year of his deal; Oliver 11-22 "contract
+# length might be a good one"), QB:z_cur_young / QB:z_l0_young +0.1 / +0.05 (a young QB producing this season / last
+# season), QB:dp_hi +0.05 (a QB taken early: teams start their high picks), RB:dc1 +0.05 (his team's RB1), WR:newteam
+# +0.05 / RB:newteam -0.05 (a WR who changed teams was usually signed for a role; an RB who changed teams was usually let
+# go), WR:soph -0.05 / TE:soph +0.05 (year-2 rookie shine wears off a WR; TEs take the year-2 step). Stronger:
+# WR:paid_move 0.7 -> 0.8, RB:dc3 -0.2 -> -0.25, WR:cheap -0.5 -> -0.55, QB:cheap -0.2 -> -0.25, TE:pg_cheap 0.3 -> 0.35.
+# Votes 34 0.761 -> 0.793, 37 0.787 -> 0.811, 40 0.676 -> 0.758, 41 0.467 -> 0.556; trades within 50% (5) met; nothing lost.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.25, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:z_cur_young": 0.1, "QB:dp_hi": 0.05, "QB:z_l0_young": 0.05,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.25, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:old": -0.1, "RB:dc1": 0.05, "RB:newteam": -0.05,
+    "WR:cheap": -0.55, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.8, "WR:soph_lo": -0.3, "WR:newteam": 0.05, "WR:soph": -0.05,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.35, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:ctr0": -0.1, "TE:soph": 0.05,
 }
 _RC = None
 
