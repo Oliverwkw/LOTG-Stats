@@ -1393,6 +1393,8 @@ EQUATIONS = {
         '|{p ∈ R(t,w) : posS(p) = TE}|',
     ('Points from QBs', 'team_week / team_year / team_all_time'):
         'Σ_{p ∈ S(t,w), posS(p) = QB} pts(p,w)  (and RB / WR / TE); year/all-time = Σ_w',
+    ('% of league points (team)', 'team_week / team_year / team_all_time'):
+        'Σ_{w ∈ P} Σ_{q ∈ S(t,w)} pts(q,w) / Σ_{t′} Σ_{w ∈ P} Σ_{q ∈ S(t′,w)} pts(q,w),  P = the week / season / all weeks',
     ('% of points from QBs', 'team_week / team_year / team_all_time'):
         'Σ_w Σ_{p ∈ S(t,w), posS = QB} pts(p,w) / Σ_w Σ_{p ∈ S(t,w)} pts(p,w)  (and RB / WR / TE)',
     ('Avg points from QBs', 'team_week / team_year / team_all_time'):

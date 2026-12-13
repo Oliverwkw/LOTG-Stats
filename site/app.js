@@ -1016,6 +1016,9 @@ async function recordWatch(meta) {
   const run = (pts) => {
     const team = teams.map((t, i) => teamStats(t, pts[i]));
     team.forEach((S, i) => withOpp(S, team[teams[i].opp]));
+    // % of league points: starters' points over every team's (no semifinal +5 on either side)
+    const lgPf = team.reduce((a, S) => a + S.pf, 0);
+    team.forEach((S) => (S.lg_pct = lgPf ? S.pf / lgPf : null));
     teams.forEach((t, i) => {
       const S = team[i], j = t.opp;
       S.sl_proj = r2(t.players.reduce((a, p) => a + (p.st ? p.sp : 0), 0));
