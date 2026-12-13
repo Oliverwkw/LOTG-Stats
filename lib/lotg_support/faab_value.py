@@ -1865,10 +1865,14 @@ def unsigned_cap(V, R):
 PAID_MOVE_CAP, PAID_MOVE_GAMES = (0.02, 0.05), 14
 PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game rises from 8 to 12: a mover who is producing
 # already shows the role (an ungated boost cost the 2-year hindsight metric 16b and column c7)
+# (readiness loop, 2026-12-13; star bias #14, target 0.125) soph_lo: a second-year WR drafted after round 1 (ramp over
+# picks 24-40) with little rookie-season output (l0_lo); the league moves on from them. dp_lo_unp: a late-drafted QB
+# (dp_lo) who has not produced (last-season PPG 16 -> 10 ramps it in; no last season = full), so a proven late pick
+# such as Brock Purdy is spared. Together: star bias 0.126 -> 0.122, top-bid waivers (21) held, all calls pass.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1,
     "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
 }
 _RC = None
@@ -1930,6 +1934,8 @@ def ready_terms(V, R):
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
         "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
+        "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
+        "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
     }
 
 
