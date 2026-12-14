@@ -1968,10 +1968,12 @@ def ready_adjust(V, R):
 #           starting QB is worth a real bid (Gardner Minshew $48, Joe Flacco $10-12 as backups).
 #   te_spike / rb_spike  a cheap TE (in season) or RB whose best PPR game of his last three is big (8 -> 20) has
 #           shown a role the league chases.
-# Scoreboard on main's rule rows: 23/47 + 16/117 -> 26/47 + 18/117 (+5, 17, 20, c12, c13), nothing lost, all calls
-# and the O-Score must pass. Empty dict = off.
+# big, wr_young and te_vet count in season only: before his team plays, a veteran can still win a job and a young
+# WR's camp is unknown, and the offseason versions put 4 more small trades past 2x (metric 4) and tipped youth bias
+# (15). Scoreboard on main's rule rows after PR 704: 24/47 + 16/117 -> 26/47 + 19/117 (+17, 20, c12, c13, c37),
+# nothing lost, all calls and the O-Score must pass. Empty dict = off.
 WAIVER: dict = {
-    "ALL:big:n": -1.0, "WR:wr_young:n": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:c": -1.0, "QB:qb_vet:c": -0.5,
+    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -1.0, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
 }
 
