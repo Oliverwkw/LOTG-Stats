@@ -1918,10 +1918,17 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # is most of his value (his snaps, targets and depth-chart spot predicted the next 17 games of the league's dropped
 # players at Spearman 0.37-0.41; the value at the drop, 0.21). Raise or lower, by the same curve. With it RB:pg_cheap
 # 0.05 and RB:rmax_lo -0.1 (a cheap RB with no recent output). All calls and every met target held.
+# (readiness loop, 2026-12-13; rookie / draft-pick columns c59, c71, c76) Between seasons a young player's (NFL years 2-5)
+# last season is the best evidence of the role he will have: zly_pre moves a young RB with the z-score of last season's
+# PPG (4+ games; up for a good season, down for a poor one), pgy_pre pulls a young WR's value toward what last season's
+# PPG is worth at WR (the frozen per-position curve pg_cheap uses). Both apply in the offseason and fade out over his
+# team's first PRE_GAMES games, as this season's output takes over (so in-season values and the calls barely move).
+# Rule-row scoreboard: c59, c71, c76 met (16 -> 19 of 117 columns), 23/47 held, nothing lost, all calls and 42b pass.
+PRE_GAMES = 4
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
 }
 _RC = None
@@ -1966,6 +1973,8 @@ def ready_terms(V, R):
         m = ok & (pos == P); lp[m] = np.interp(ppg[m], g, cv)
     pg = np.where(ok, np.clip(lp - lv, -3, 3), 0.0)
     aug = np.isin(mon, (8, 9)) * 1.0
+    # before the season (and fading out over his team's first PRE_GAMES games of it, as this season's output takes over)
+    pre = np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PRE_GAMES, 0, 1)
     inj_ = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0 if "injury" in R else np.zeros(n)
     return {
         "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
@@ -1985,6 +1994,7 @@ def ready_terms(V, R):
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
         "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
+        "zly_pre": zl0 * ((exp_ >= 1) & (exp_ <= 4)) * pre, "pgy_pre": pg * ((exp_ >= 1) & (exp_ <= 4)) * pre,
     }
 
 
