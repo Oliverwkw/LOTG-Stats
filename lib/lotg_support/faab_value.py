@@ -946,6 +946,8 @@ NYG_TOP, NYG_TOP_AT = 0.15, 1500.0                              # Giants premium
 
 # ---- readiness-scoreboard candidates (2026-12-10; each 0 = off)
 UN_GAP = 1.0       # 1 = "no NFL team" also in NFL weeks 1-2 (un_x lapses there): off every chart, no games this season or the two before, not a rookie, not hurt
+UN_RAMP_DAYS = 18.0   # (readiness loop 2026-12-13, stability 46) "no NFL team" eases in over the season's first 18 days
+                      # (weeks 1-3) instead of stepping in after week 3: see un_season_ramp. 0 = off.
 UND_ROLL = 1.0     # 1 = undrafted's fade-out also counts last season's games (after the January rollover a rookie's games move to l0 while Sleeper still lists him exp 0)
 QB_DEPTH = 0.8     # log dock for a QB without a starter's job (not 1st on the chart, under ~60% of the snaps), full under QBD_BAND[0], none from QBD_BAND[1]
 QBD_BAND = (150.0, 1500.0)
@@ -1320,6 +1322,8 @@ def apply_rules(R, p, X=None, explain=False):
     T_["te_line"] = relief * (p.get("te_soft", 0.0) * np.clip((p.get("te_thr", 11.0) - tx_) / 2.5, 0, 1)
                               + p.get("te_line", 0.0) * np.clip((p.get("te_thr2", 9.0) - tx_) / 2.5, 0, 1.5))
     un_ = X["un"]
+    if UN_RAMP_DAYS:
+        un_ = np.maximum(un_, un_season_ramp(R))
     if UN_GAP:   # the formula's un_x lapses in NFL weeks 1-2 (no 3-week sample yet), so every player with no team jumps x12 for two
         # weeks (Julian Edelman, Rob Gronkowski 2026-09-15): off every chart, no games this season or the two before, not a rookie, not hurt
         gp0_ = (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) == 0) \
@@ -1787,6 +1791,29 @@ def links(R):
     return mate, lag
 
 
+def un_season_ramp(R):
+    """the "no NFL team" flag in the season's first UN_RAMP_DAYS days. The base formula's flag (un_x) reads last season's
+    games until 3 weeks of this season are done, then this season's, so every player off every depth chart who played last
+    season but has no team now kept his offseason value through week 2 and dropped x0.08 after week 3 (2024: 182 players
+    at once; 20% of the board moved 10+ rank points that week). Here the evidence moves over as the weeks pass: from
+    kickoff the offseason reading (off every chart, not hurt, no games last season) fades out and the in-season one (off
+    every chart, not hurt, no game yet this season) fades in, linearly over UN_RAMP_DAYS; the larger of the two counts."""
+    from .faab_features import KO
+    n = len(R)
+    if "date" not in R or "e_x_dc_rank" not in R: return np.zeros(n)
+    d = pd.to_datetime(R.date)
+    y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    days = (d.values - ko) / np.timedelta64(1, "D")
+    early = (days >= 0) & (days < UN_RAMP_DAYS + 7)
+    if not early.any(): return np.zeros(n)
+    a = np.clip(days / UN_RAMP_DAYS, 0, 1)
+    off = np.isnan(col(R, "e_x_dc_rank")) & (R.injury.fillna("").astype(str).values == "")
+    pre = off & (np.nan_to_num(col(R, "e_x_l0_games")) == 0)
+    now = off & (np.nan_to_num(col(R, "e_x_gp_cur")) == 0)
+    return early * np.maximum((1 - a) * pre, a * now)
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share)
@@ -2072,7 +2099,10 @@ def roll_ramp(V, R):
         j = last.reindex(sid[win]).values
         ok = ~np.isnan(j); i = win[ok]; j = j[ok].astype(int)
         w = age[i] / float(ROLL_DAYS)
-        out[i] = np.exp((1 - w) * np.log(np.maximum(V[j], 0.5)) + w * np.log(np.maximum(V[i], 0.5)))
+        # blended on log(1 + $), so the ends are exactly the two values: a log blend floored at $0.50 held every
+        # sub-$0.50 player at $0.50 for the whole window, then dropped them all at once (readiness loop 2026-12-13,
+        # stability 46: 22-24% of the board moved 10+ rank points on the window's first and last Tuesday)
+        out[i] = np.expm1((1 - w) * np.log1p(np.maximum(V[j], 0)) + w * np.log1p(np.maximum(V[i], 0)))
     return out
 
 
