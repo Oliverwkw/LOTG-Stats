@@ -1035,6 +1035,34 @@ def _group_rows(df, keys):
     return list(df.reset_index(drop=True).groupby(keys, sort=False).indices.values()) if len(df) else []
 
 
+# (readiness loop, 2026-12-14, vote metric 34c: price checks the league's teams decided 2-1 / 3-2) per-position, per-season
+# strength factors on rule terms, applied after the dock cap: (term, position, "all" | "ins" in season | "off" offseason)
+# -> factor (T[k] *= 1 + (factor - 1) * weight). Every met scoreboard target and every call held when they were added.
+#   RB boom-rate dock (boom_rate_lo) x0.1 in season: once the season is under way a back is priced on the role and
+#     production he has now; a career share of boom weeks double-counts it (Breece Hall, Oct + Nov 2026 "about right");
+#   RB Out dock x0.8: a back listed Out for a game keeps his job, so a one-game tag costs him less (Breece Hall, Quinshon
+#     Judkins);
+#   WR Out dock x1.2 in season: an in-season Out tag on a priced receiver costs more (Rashee Rice, 10-26 "too high").
+TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("inj_out", "WR", "ins"): 1.2}
+
+
+# term -> ($ from, $ full): the factor fades in with the stage value (log scale), so cheap players keep the old dock
+# (Terry McLaurin's Oct 2026 trade as a $25-35 Out receiver)
+TERM_SCALE_V = {"inj_out": (150.0, 400.0)}
+
+
+def _term_scale(R, T, pos, v=None):
+    if not TERM_SCALE: return
+    off = np.nan_to_num(col(R, "e_x_offseason")) if "e_x_offseason" in R else np.zeros(len(pos))
+    for (k, P, g), f in TERM_SCALE.items():
+        if k not in T: continue
+        w = (pos == P) * (1.0 if g == "all" else (off if g == "off" else 1 - off))
+        if k in TERM_SCALE_V and v is not None:
+            lo, hi = TERM_SCALE_V[k]
+            w = w * np.clip((np.log(np.maximum(v, 1)) - np.log(lo)) / (np.log(hi) - np.log(lo)), 0, 1)
+        T[k] = T[k] * (1 + (f - 1) * w)
+
+
 def apply_rules(R, p, X=None, explain=False):
     """base value -> curve/level -> aging-vet discount -> sum of rule terms (log multipliers) -> usage anchor -> top compression.
     explain=True also returns each rule's log multiplier and the stage values (what the board breakdown prints)."""
@@ -1531,6 +1559,7 @@ def apply_rules(R, p, X=None, explain=False):
         neg = sum(np.minimum(T_[k], 0) for k in ks)
         sc = np.where(neg < DOCK_CAP, DOCK_CAP / np.minimum(neg, -1e-9), 1.0) * np.isin(pos, DOCK_POS) + (1 - np.isin(pos, DOCK_POS))
         for k in ks: T_[k] = np.where(T_[k] < 0, T_[k] * sc, T_[k])
+    _term_scale(R, T_, pos, v)
     v = v * np.exp(sum(T_.values()))
     # usage anchor: pull part of the way toward the value the current role implies (history-built values drift to what a player does now)
     w = p.get("anchor_w", 0.0) + p.get("anchor_old", 0.0) * X["near_wall"]       # older players: priced on what they do now
@@ -1567,6 +1596,7 @@ def apply_rules(R, p, X=None, explain=False):
     gpf = np.nan_to_num(col(R, "e_x_gp_cur"))
     TF["td_spike"] = TD_SPIKE * (R.pos.values == "RB") * gec(gpf, 3, 2) * lec(gpf, 8, 3) * le(np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1), TD_SPIKE_SNAP, 0.08) \
         * np.clip((oe_ - 2.0) / 2.0, 0, 1) * np.interp(v3, TD_SPIKE_V, [0, 1])
+    _term_scale(R, TF, pos, v3)
     out = v3 * np.exp(sum(TF.values()))
     # round 6 (Oliver 2026-11-22, Penix: "inflate the base value by a 3rd for every QB under contract for next year, with
     # a full hold on the starting job when healthy, averaging 10+ a game as the starter"): a superflex starter with a
@@ -1938,7 +1968,7 @@ def unsigned_cap(V, R):
 # Step 2 (Oliver's answers to the step-1 class list, 2026-12-13): old (QB 32+ fades, "they age at different rates":
 # Matthew Stafford, MVP last season, "prob worth a late second"); rookie_hurt (a rookie RB on IR / PUP / Out: the 10-24
 # vote, 3 of 4 teams, put Jonah Coleman about $128); soph_bust (class E: a second-year WR taken after round 2 with
-# little year-1 output, the league cuts them).
+# little year-1 output, the league cuts them). rookie_hurt -0.2 -> -0.25 (2026-12-14, vote metric 34c: the same Jonah Coleman item sat at the 15% edge).
 # (Oliver 2026-12-13, Michael Pittman Jr.: the 10-24 vote, 3 of 4 teams, "about $71") paid_move: a WR who switched teams in
 # the offseason on a new deal worth PAID_MOVE_CAP of the cap (ramp) is valued on the role he was paid for, fading out over
 # his new team's first PAID_MOVE_GAMES games as this season's output takes over
@@ -1973,7 +2003,7 @@ PRE_GAMES = 4
 # calls and 42b pass.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.2, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1,
 }
