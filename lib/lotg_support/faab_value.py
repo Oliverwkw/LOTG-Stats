@@ -1924,12 +1924,16 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # PPG is worth at WR (the frozen per-position curve pg_cheap uses). Both apply in the offseason and fade out over his
 # team's first PRE_GAMES games, as this season's output takes over (so in-season values and the calls barely move).
 # Rule-row scoreboard: c59, c71, c76 met (16 -> 19 of 117 columns), 23/47 held, nothing lost, all calls and 42b pass.
+# (readiness loop, trades group, 2026-12-14; multi-team trades #7) RB:nodc -0.3 -> -0.2: an in-season RB with no
+# depth-chart slot was docked too hard (backup RBs keep handcuff value: the league trades them as such), and TE:old
+# -0.1: a TE from 28, fully by 32, loses value faster than the rest of the board shows (TE aging). Rule rows on main bb76c3fa:
+# #7 0.581 -> 0.577 (met), trade 1 / 9a / 10 margins open (0.2249 -> 0.2239 on 9a), all calls and 42b pass, nothing lost.
 PRE_GAMES = 4
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1,
 }
 _RC = None
 
