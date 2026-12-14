@@ -1815,6 +1815,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = unsigned_cap(out, R)
     if READY:
         out = ready_adjust(out, R)
+    if WAIVER:
+        out = waiver_adjust(out, R)
     return out
 
 
@@ -1945,6 +1947,55 @@ def ready_adjust(V, R):
     for k, b in READY.items():
         P, term = k.split(":")
         t += b * T[term] * (pos == P)
+    return np.where(np.isnan(V), V, V * np.exp(t))
+
+
+# (readiness loop, waiver group, 2026-12-14; metrics 17-20, 26, columns c12-c31) What the league pays for on waivers,
+# applied after READY to cheap players only, so stars and the trade board barely move. Each term is a ramp times a
+# cheap gate on the value after READY: "c" full under $20, gone by $100; "n" full under $8, gone by $40; "i" = in
+# season (his team has played). The league's bids (687 Sleeper waiver runs 2021-26, failed bids included) follow
+# upside and a fresh role, not a cheap player's proven past:
+#   big     a cheap player with many career games on 50%+ of the snaps (5 -> 40) is a known veteran: his level is
+#           already priced, there is no breakout left in it (Oliver 2026-12-13: a veteran backup with no role is
+#           worth $10 or less). Bids on them: median $0.
+#   wr_young  a cheap WR in his first three seasons (years 3 -> 0): young receivers break out in years 1-3 and the
+#           league bids for that.
+#   wr_snaps_lo  a cheap WR on under half of the snaps this season (50% -> 20%, after 1 -> 4 games) is a backup:
+#           unlike a backup RB, an injury ahead of him rarely makes him startable.
+#   te_vet / qb_vet  a cheap TE / QB in year 4 -> 8+ is a streamer or a bye-week fill-in (Kirk Cousins, Russell
+#           Wilson, Aaron Rodgers went for $1-2 at $40-70 values).
+#   qb2     a cheap QB second on his team's chart in season is one injury from starting; in this league's lineup a
+#           starting QB is worth a real bid (Gardner Minshew $48, Joe Flacco $10-12 as backups).
+#   te_spike / rb_spike  a cheap TE (in season) or RB whose best PPR game of his last three is big (8 -> 20) has
+#           shown a role the league chases.
+# Scoreboard on main's rule rows: 23/47 + 16/117 -> 26/47 + 18/117 (+5, 17, 20, c12, c13), nothing lost, all calls
+# and the O-Score must pass. Empty dict = off.
+WAIVER: dict = {
+    "ALL:big:n": -1.0, "WR:wr_young:n": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:c": -1.0, "QB:qb_vet:c": -0.5,
+    "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
+}
+
+
+def waiver_terms(V, R):
+    """({term: array}, {gate: array}) of the WAIVER stage for rows R with values V (after READY)"""
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    lv = np.log(np.maximum(np.nan_to_num(np.asarray(V, float), nan=1.0), .5))
+    ins = (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1) * 1.0
+    ex, gp, dc = col(R, "exp"), col(R, "e_x_gp_cur"), col(R, "e_x_dc_rank")
+    vet = r(ex, 4, 8)
+    T = {"big": r(col(R, "e_x_big_games"), 5, 40), "wr_young": r(ex, 3, 0),
+         "wr_snaps_lo": r(col(R, "e_x_cur_off_pct"), .5, .2) * r(gp, 1, 4), "te_vet": vet, "qb_vet": vet,
+         "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20)}
+    c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
+    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins}
+
+
+def waiver_adjust(V, R):
+    V = np.asarray(V, dtype=float)
+    T, G = waiver_terms(V, R); pos = R.pos.values if "pos" in R else np.full(len(V), ""); t = np.zeros(len(V))
+    for k, b in WAIVER.items():
+        P, term, g = k.split(":")
+        t += b * T[term] * G[g] * (1.0 if P == "ALL" else (pos == P))
     return np.where(np.isnan(V), V, V * np.exp(t))
 
 
