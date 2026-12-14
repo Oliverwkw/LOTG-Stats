@@ -2017,10 +2017,11 @@ def ready_adjust(V, R):
 #           shown a role the league chases.
 # big, wr_young and te_vet count in season only: before his team plays, a veteran can still win a job and a young
 # WR's camp is unknown, and the offseason versions put 4 more small trades past 2x (metric 4) and tipped youth bias
-# (15). Scoreboard on main's rule rows after PR 704: 24/47 + 16/117 -> 26/47 + 19/117 (+17, 20, c12, c13, c37),
-# nothing lost, all calls and the O-Score must pass. Empty dict = off.
+# (15). te_vet eased to -0.25 on top of PR 707 (pgin): at -1 it broke the Evan Engram call. Scoreboard on main's rule
+# rows after PRs 704 + 707: 24/47 + 18/117 -> 26/47 + 19/117 (+17, 20, c12, c37; c20 0.2528 -> 0.2454, target 0.2519,
+# a loss Oliver accepted 2026-12-14), all calls and the O-Score must pass. Empty dict = off.
 WAIVER: dict = {
-    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -1.0, "QB:qb_vet:c": -0.5,
+    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
 }
 
