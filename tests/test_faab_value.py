@@ -657,3 +657,18 @@ def test_team_now_l0_mover():
     W = W[W.game_type == "REG"].rename(columns={"gsis_id": "gsis"})
     w, im = X.team_now_l0(pd.DataFrame(dict(gsis=["00-0033282"], date=["2024-06-29"])), W)
     assert w[0] > 0.6 and im[0] > 25, (w, im)
+
+
+def test_waiver_stage_moves_only_cheap_players_and_ramps():
+    # a cheap proven veteran goes down, a cheap young WR goes up, a $500 player is untouched (cheap gate gone by $100)
+    R = pd.DataFrame(dict(pos=["WR", "WR", "WR", "QB"], exp=[9.0, 1.0, 1.0, 3.0], e_x_big_games=[60.0, 0.0, 0.0, 10.0],
+                          e_x_team_games_cur=[5.0] * 4, e_x_gp_cur=[5.0] * 4, e_x_cur_off_pct=[0.8] * 4,
+                          e_x_dc_rank=[1.0, 1.0, 1.0, 2.0], e_x_recent_max3=[5.0] * 4))
+    V = np.array([6.0, 6.0, 500.0, 6.0])
+    out = F.waiver_adjust(V, R)
+    assert out[0] < V[0] and out[1] > V[1] and out[2] == V[2] and out[3] > V[3]     # vet down, young WR up, star same, QB2 up
+    T, G = F.waiver_terms(V, R)
+    assert set(G) == {"c", "n", "ci", "ni"} and all(((g >= 0) & (g <= 1)).all() for g in G.values())
+    for k in F.WAIVER:
+        P, term, g = k.split(":")
+        assert term in T and g in G and P in ("ALL", "QB", "RB", "WR", "TE")

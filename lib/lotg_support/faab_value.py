@@ -946,6 +946,8 @@ NYG_TOP, NYG_TOP_AT = 0.15, 1500.0                              # Giants premium
 
 # ---- readiness-scoreboard candidates (2026-12-10; each 0 = off)
 UN_GAP = 1.0       # 1 = "no NFL team" also in NFL weeks 1-2 (un_x lapses there): off every chart, no games this season or the two before, not a rookie, not hurt
+UN_RAMP_DAYS = 18.0   # (readiness loop 2026-12-13, stability 46) "no NFL team" eases in over the season's first 18 days
+                      # (weeks 1-3) instead of stepping in after week 3: see un_season_ramp. 0 = off.
 UND_ROLL = 1.0     # 1 = undrafted's fade-out also counts last season's games (after the January rollover a rookie's games move to l0 while Sleeper still lists him exp 0)
 QB_DEPTH = 0.8     # log dock for a QB without a starter's job (not 1st on the chart, under ~60% of the snaps), full under QBD_BAND[0], none from QBD_BAND[1]
 QBD_BAND = (150.0, 1500.0)
@@ -1320,6 +1322,8 @@ def apply_rules(R, p, X=None, explain=False):
     T_["te_line"] = relief * (p.get("te_soft", 0.0) * np.clip((p.get("te_thr", 11.0) - tx_) / 2.5, 0, 1)
                               + p.get("te_line", 0.0) * np.clip((p.get("te_thr2", 9.0) - tx_) / 2.5, 0, 1.5))
     un_ = X["un"]
+    if UN_RAMP_DAYS:
+        un_ = np.maximum(un_, un_season_ramp(R))
     if UN_GAP:   # the formula's un_x lapses in NFL weeks 1-2 (no 3-week sample yet), so every player with no team jumps x12 for two
         # weeks (Julian Edelman, Rob Gronkowski 2026-09-15): off every chart, no games this season or the two before, not a rookie, not hurt
         gp0_ = (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) == 0) \
@@ -1787,6 +1791,29 @@ def links(R):
     return mate, lag
 
 
+def un_season_ramp(R):
+    """the "no NFL team" flag in the season's first UN_RAMP_DAYS days. The base formula's flag (un_x) reads last season's
+    games until 3 weeks of this season are done, then this season's, so every player off every depth chart who played last
+    season but has no team now kept his offseason value through week 2 and dropped x0.08 after week 3 (2024: 182 players
+    at once; 20% of the board moved 10+ rank points that week). Here the evidence moves over as the weeks pass: from
+    kickoff the offseason reading (off every chart, not hurt, no games last season) fades out and the in-season one (off
+    every chart, not hurt, no game yet this season) fades in, linearly over UN_RAMP_DAYS; the larger of the two counts."""
+    from .faab_features import KO
+    n = len(R)
+    if "date" not in R or "e_x_dc_rank" not in R: return np.zeros(n)
+    d = pd.to_datetime(R.date)
+    y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    days = (d.values - ko) / np.timedelta64(1, "D")
+    early = (days >= 0) & (days < UN_RAMP_DAYS + 7)
+    if not early.any(): return np.zeros(n)
+    a = np.clip(days / UN_RAMP_DAYS, 0, 1)
+    off = np.isnan(col(R, "e_x_dc_rank")) & (R.injury.fillna("").astype(str).values == "")
+    pre = off & (np.nan_to_num(col(R, "e_x_l0_games")) == 0)
+    now = off & (np.nan_to_num(col(R, "e_x_gp_cur")) == 0)
+    return early * np.maximum((1 - a) * pre, a * now)
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share)
@@ -1815,6 +1842,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = unsigned_cap(out, R)
     if READY:
         out = ready_adjust(out, R)
+    if WAIVER:
+        out = waiver_adjust(out, R)
     return out
 
 
@@ -1825,6 +1854,15 @@ def post_rules(V, R, p, mate, lag, X=None):
 # Derek Carr (retired, 2025) sat near $50 on the vet floors. 0 = off.
 UNSIGNED_CAP = 4.0
 UNSIGNED_DAYS = 28
+# (readiness loop, cuts thread, 2026-12-13) the cap on a retired player (e_x_career_over: out of the league after his last
+# roster season, from Feb 1) holds in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1: Tom Brady (retired
+# Feb 2023) was still worth $210 when the league cut him in July 2023, Rob Gronkowski $118 when cut in September 2022,
+# three months after he retired. 0 = in season only. OFF (tested 2026-12-13): it met c16 (dropped players over $100,
+# 0.0364 -> 0.0349) but cost the 2-year hindsight metric 16b (0.170 -> 0.169) and column c7: a retired player's value
+# two years after a trade falls to the cap (Tyreek Hill, out of the league in 2026, after the 2024-05 trade), and the
+# Spearman with the trade's net points drops.
+RETIRED_ALL_YEAR = 0
+RETIRED_DAYS = 28
 
 
 def unsigned_cap(V, R):
@@ -1837,6 +1875,11 @@ def unsigned_cap(V, R):
     ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
     days = (d.values - ko) / np.timedelta64(1, "D")
     w = np.clip(days / UNSIGNED_DAYS, 0, 1) * (days <= ROLL_AFTER) * np.clip(u, 0, 1)
+    if RETIRED_ALL_YEAR:   # a retired / out-of-league player in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1
+        fy = np.where(d.dt.month.values >= 2, d.dt.year.values, d.dt.year.values - 1)
+        feb = pd.to_datetime(pd.Series(fy).map(lambda v: f"{int(v)}-02-01")).values
+        wr = np.clip(((d.values - feb) / np.timedelta64(1, "D")) / RETIRED_DAYS, 0, 1) * np.clip(np.nan_to_num(col(R, "e_x_career_over")), 0, 1)
+        w = np.maximum(w, wr)
     cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(UNSIGNED_CAP))
     return np.where(np.isnan(V) | (w <= 0), V, np.minimum(V, cap))
 
@@ -1869,6 +1912,12 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # picks 24-40) with little rookie-season output (l0_lo); the league moves on from them. dp_lo_unp: a late-drafted QB
 # (dp_lo) who has not produced (last-season PPG 16 -> 10 ramps it in; no last season = full), so a proven late pick
 # such as Brock Purdy is spared. Together: star bias 0.126 -> 0.122, top-bid waivers (21) held, all calls pass.
+# (readiness loop, cuts thread, 2026-12-13; columns c18 / c21 / c24 / c27: does a dropped player's value track what he
+# went on to score) pgin: in season, a cheap player's (under $60, full by $15) value pulled toward what his PPG is worth
+# at his position on the frozen curve, the same reason as pg_cheap: for a fringe player, what he does on the field now
+# is most of his value (his snaps, targets and depth-chart spot predicted the next 17 games of the league's dropped
+# players at Spearman 0.37-0.41; the value at the drop, 0.21). Raise or lower, by the same curve. With it RB:pg_cheap
+# 0.05 and RB:rmax_lo -0.1 (a cheap RB with no recent output). All calls and every met target held.
 # (readiness loop, 2026-12-13; rookie / draft-pick columns c59, c71, c76) Between seasons a young player's (NFL years 2-5)
 # last season is the best evidence of the role he will have: zly_pre moves a young RB with the z-score of last season's
 # PPG (4+ games; up for a good season, down for a poor one), pgy_pre pulls a young WR's value toward what last season's
@@ -1877,10 +1926,10 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # Rule-row scoreboard: c59, c71, c76 met (16 -> 19 of 117 columns), 23/47 held, nothing lost, all calls and 42b pass.
 PRE_GAMES = 4
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:zly_pre": 0.2,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgy_pre": 0.1,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:pgin": 0.2,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
 }
 _RC = None
 
@@ -1941,7 +1990,7 @@ def ready_terms(V, R):
         "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
-        "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
+        "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pgin": pg * r(lv, np.log(60), np.log(15)) * ins, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
         "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
@@ -1955,6 +2004,58 @@ def ready_adjust(V, R):
     for k, b in READY.items():
         P, term = k.split(":")
         t += b * T[term] * (pos == P)
+    return np.where(np.isnan(V), V, V * np.exp(t))
+
+
+# (readiness loop, waiver group, 2026-12-14; metrics 17-20, 26, columns c12-c31) What the league pays for on waivers,
+# applied after READY to cheap players only, so stars and the trade board barely move. Each term is a ramp times a
+# cheap gate on the value after READY: "c" full under $20, gone by $100; "n" full under $8, gone by $40; "i" = in
+# season (his team has played). The league's bids (687 Sleeper waiver runs 2021-26, failed bids included) follow
+# upside and a fresh role, not a cheap player's proven past:
+#   big     a cheap player with many career games on 50%+ of the snaps (5 -> 40) is a known veteran: his level is
+#           already priced, there is no breakout left in it (Oliver 2026-12-13: a veteran backup with no role is
+#           worth $10 or less). Bids on them: median $0.
+#   wr_young  a cheap WR in his first three seasons (years 3 -> 0): young receivers break out in years 1-3 and the
+#           league bids for that.
+#   wr_snaps_lo  a cheap WR on under half of the snaps this season (50% -> 20%, after 1 -> 4 games) is a backup:
+#           unlike a backup RB, an injury ahead of him rarely makes him startable.
+#   te_vet / qb_vet  a cheap TE / QB in year 4 -> 8+ is a streamer or a bye-week fill-in (Kirk Cousins, Russell
+#           Wilson, Aaron Rodgers went for $1-2 at $40-70 values).
+#   qb2     a cheap QB second on his team's chart in season is one injury from starting; in this league's lineup a
+#           starting QB is worth a real bid (Gardner Minshew $48, Joe Flacco $10-12 as backups).
+#   te_spike / rb_spike  a cheap TE (in season) or RB whose best PPR game of his last three is big (8 -> 20) has
+#           shown a role the league chases.
+# big, wr_young and te_vet count in season only: before his team plays, a veteran can still win a job and a young
+# WR's camp is unknown, and the offseason versions put 4 more small trades past 2x (metric 4) and tipped youth bias
+# (15). te_vet eased to -0.25 on top of PR 707 (pgin): at -1 it broke the Evan Engram call. Scoreboard on main's rule
+# rows after PRs 704 + 707: 24/47 + 18/117 -> 26/47 + 19/117 (+17, 20, c12, c37; c20 0.2528 -> 0.2454, target 0.2519,
+# a loss Oliver accepted 2026-12-14), all calls and the O-Score must pass. Empty dict = off.
+WAIVER: dict = {
+    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
+    "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
+}
+
+
+def waiver_terms(V, R):
+    """({term: array}, {gate: array}) of the WAIVER stage for rows R with values V (after READY)"""
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    lv = np.log(np.maximum(np.nan_to_num(np.asarray(V, float), nan=1.0), .5))
+    ins = (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1) * 1.0
+    ex, gp, dc = col(R, "exp"), col(R, "e_x_gp_cur"), col(R, "e_x_dc_rank")
+    vet = r(ex, 4, 8)
+    T = {"big": r(col(R, "e_x_big_games"), 5, 40), "wr_young": r(ex, 3, 0),
+         "wr_snaps_lo": r(col(R, "e_x_cur_off_pct"), .5, .2) * r(gp, 1, 4), "te_vet": vet, "qb_vet": vet,
+         "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20)}
+    c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
+    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins}
+
+
+def waiver_adjust(V, R):
+    V = np.asarray(V, dtype=float)
+    T, G = waiver_terms(V, R); pos = R.pos.values if "pos" in R else np.full(len(V), ""); t = np.zeros(len(V))
+    for k, b in WAIVER.items():
+        P, term, g = k.split(":")
+        t += b * T[term] * G[g] * (1.0 if P == "ALL" else (pos == P))
     return np.where(np.isnan(V), V, V * np.exp(t))
 
 
@@ -2009,7 +2110,10 @@ def roll_ramp(V, R):
         j = last.reindex(sid[win]).values
         ok = ~np.isnan(j); i = win[ok]; j = j[ok].astype(int)
         w = age[i] / float(ROLL_DAYS)
-        out[i] = np.exp((1 - w) * np.log(np.maximum(V[j], 0.5)) + w * np.log(np.maximum(V[i], 0.5)))
+        # blended on log(1 + $), so the ends are exactly the two values: a log blend floored at $0.50 held every
+        # sub-$0.50 player at $0.50 for the whole window, then dropped them all at once (readiness loop 2026-12-13,
+        # stability 46: 22-24% of the board moved 10+ rank points on the window's first and last Tuesday)
+        out[i] = np.expm1((1 - w) * np.log1p(np.maximum(V[j], 0)) + w * np.log1p(np.maximum(V[i], 0)))
     return out
 
 
