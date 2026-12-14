@@ -643,6 +643,8 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
   `CUT_BAND_EXTRA` 2 to bottom 4/6/7, still 65%: 60% on the old band was past what a model trained on the cuts reaches from every FAAB input (55.3%, held out by season).
   c10 target 0.046 and metric 3 target 0.929 (Oliver: a sampling-error allowance only while the target stays better than KTC; 6 stays 0.185). c45 >= 0 and c46 >= -0.21: a raw-dollar change
   Spearman punishes accurate pickup prices, so KTC +5% was out of reach.
+  The derived trade columns c99-c106 (O-Score, Trade impact, Wins added with FAAB values) barely move with values,
+  so their targets are KTC's value on the current frame + 0.001 (Oliver 2026-12-14).
 - **KTC.** It is read for two fixed references only, never for a value: which side holds KTC's best asset (14) and
   KTC's order of a vote pair (36). Both are in `scoreboard_ktc.csv`, refreshed by `faab_scoreboard.py ktc-refs`.
 - **The weekly rebuild.** It runs the scoreboard after publishing and commits `scoreboard.md` / `scoreboard.json`.
