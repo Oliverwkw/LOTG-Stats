@@ -1874,6 +1874,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = ready_adjust(out, R)
     if WAIVER:
         out = waiver_adjust(out, R)
+    if OFF_VET_FLOOR > 0:
+        out = off_vet_floor(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
     return out
@@ -2002,8 +2004,8 @@ PRE_GAMES = 4
 # Rule-row scoreboard on main (rebuild 49210223554): 27/43 22/117 -> 28/43 24/117 (+46, c23, c31), nothing lost, all
 # calls and 42b pass.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.2, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
+    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1,
 }
@@ -2127,6 +2129,29 @@ WAIVER: dict = {
 
 
 WAIVER_FADE = 1
+
+# (readiness loop, rookie / pick group, 2026-12-14; columns c34 / c36 / c42 / c95 / c96: does a startup-draft pick's or
+# a pickup's value years later still rank them by how their careers went) Over the summer a proven veteran keeps a
+# small value: a player with top-12 finishes at his position in the last six seasons can still win a job, sign
+# somewhere or come back from injury, so the cheap veterans are ordered by that record instead of all tied at $0-1
+# (before it, about half of the startup picks four years on sat there, Aaron Rodgers $0.3 in Aug 2024 and Dalvin Cook
+# $1 among them). Floor = OFF_VET_FLOOR x a ramp over 0 -> OFF_VET_TOP12 top-12 finishes x the summer: in over the
+# OFF_VET_IN days before the NFL draft (as summer_weight), out over the OFF_VET_KO days before kickoff, so it never
+# steps and is gone by the season (the league bids $0 on these veterans in September: Zach Ertz, Mike Gesicki, Jonnu
+# Smith 2024, Tyler Lockett, DeAndre Hopkins 2025). A backup's drop off the floor is slowed like any backup's
+# (backup_smooth). $10 is Oliver's veteran cap (2026-12-13: "veteran floors: KTC is right, $10 or less").
+OFF_VET_FLOOR, OFF_VET_TOP12, OFF_VET_IN, OFF_VET_KO = 10.0, 2.0, 90, 30
+
+
+def off_vet_floor(V, R):
+    from .faab_features import KO, NFL_DRAFT
+    V = np.asarray(V, dtype=float)
+    t12 = np.nan_to_num(np.clip(np.asarray(col(R, "e_x_top12_6y"), float) / OFF_VET_TOP12, 0, 1))
+    d = pd.to_datetime(R.date).dt.normalize(); y = d.dt.year
+    nd = pd.to_datetime(y.map(NFL_DRAFT)); ko = pd.to_datetime(y.map(lambda v: KO.get(v)))
+    up = np.where(nd.notna().values, np.clip(((d - nd).dt.days.values + OFF_VET_IN) / OFF_VET_IN, 0, 1), 0.0)
+    down = np.where(ko.notna().values, np.clip((ko - d).dt.days.values / OFF_VET_KO, 0, 1), 0.0)
+    return np.where(np.isnan(V), V, np.maximum(V, OFF_VET_FLOOR * t12 * np.nan_to_num(up) * np.nan_to_num(down)))
 
 
 def waiver_terms(V, R):
