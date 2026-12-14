@@ -81,7 +81,11 @@ def overall(slot: str) -> Optional[float]:
 # gone), a 4th more so, and a pick two drafts out carries another year of not knowing the slot or the class. Fixed for
 # every year, no market input. Scoreboard on main's base: 16/47 -> 16/47, columns 8 -> 10 of 117, all calls and the
 # O-Score must pass.
-ROUND_MULT = {3: 0.95, 4: 0.9}
+# (readiness loop 2026-12-13) 2nd x0.9: in an 8-team league a 2nd is pick 9-16, and the league's trades pay less for it
+# than the curve. Rule rows on main: 23/47 -> 24/47 (within-50% trades #5 now met; picks-only #6 .213 -> .206,
+# multi-team #7 .623 -> .607), columns 16/117 unchanged, all calls and the O-Score must pass. Lowering 3rds/4ths more
+# also cuts depth bias (#13 -> .09-.10) but costs far-off trades (#4).
+ROUND_MULT = {2: 0.9, 3: 0.95, 4: 0.9}
 AHEAD_DISC = 0.05   # log discount per year beyond the next draft
 AHEAD_FREE_DAYS = 200  # a class this close to its draft (or closer) takes no time discount; ramps in linearly after
 
