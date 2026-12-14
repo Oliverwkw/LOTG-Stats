@@ -1840,12 +1840,18 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = roll_ramp(out, R)
     if UNSIGNED_CAP > 0:
         out = unsigned_cap(out, R)
+    if FRINGE_FLOOR > 0 and FRINGE_AT == "ready":
+        out = fringe_floor(out, R)
     if READY:
         out = ready_adjust(out, R)
+    if FRINGE_FLOOR > 0 and FRINGE_AT == "waiver":
+        out = fringe_floor(out, R)
     if WAIVER:
         out = waiver_adjust(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
+    if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
+        out = fringe_floor(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
     return out
@@ -2122,6 +2128,41 @@ def off_vet_floor(V, R):
     up = np.where(nd.notna().values, np.clip(((d - nd).dt.days.values + OFF_VET_IN) / OFF_VET_IN, 0, 1), 0.0)
     down = np.where(ko.notna().values, np.clip((ko - d).dt.days.values / OFF_VET_KO, 0, 1), 0.0)
     return np.where(np.isnan(V), V, np.maximum(V, OFF_VET_FLOOR * t12 * np.nan_to_num(up) * np.nan_to_num(down)))
+
+
+# (readiness loop, cuts group, 2026-12-14; columns c18 / c21 / c24 / c27: does a dropped player's value, at the drop and
+# up to two years on, rank the cut players by what they went on to score) At the bottom of the board the value carries
+# no order: among dropped players worth under $5 the value's Spearman with what they scored is 0.03, while the latest
+# season's PPG / expected points is 0.6-0.7. A fringe player is worth what his latest production or his upside says,
+# not a coin flip between $0 and $1: a veteran is a cheap fill-in in proportion to the points he scores (or the
+# expected points of his touches and targets), a young drafted player on his draft capital (what the league's waiver
+# bids track for backups). Floor = FRINGE_FLOOR x the larger of a production ramp (PPG / xFP per game, this season by
+# games played else last season, two seasons ago at FRINGE_L1; from FRINGE_PPG[0] to full at FRINGE_PPG[1]) and an
+# upside ramp (FRINGE_UP x full through year 2, gone by year 4, x NFL pick 100 -> gone by 290); a retired player gets
+# none, an unsigned one at most the $4 unsigned cap. It only raises (max), stays under Oliver's $10 veteran cap, and is
+# too small to move a trade's sides. It runs after READY and before the WAIVER stage (FRINGE_AT), so the waiver
+# stage's in-season pricing of cheap players still applies on top: placed last it cost waiver metrics 17 / 21 (the
+# league bids $0 on producing veterans in season). Rule-row scoreboard on main a3d3b6d8: columns 33 -> 36 (+c20 c25
+# c28), metrics 31 held, all calls and the O-Score must pass; c18 .493 -> .510, c21 .490 -> .548, c24 .382 -> .463,
+# c27 .235 -> .260.
+FRINGE_AT = "waiver"
+FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 7.0, (2.0, 14.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
+
+
+def fringe_floor(V, R):
+    V = np.asarray(V, dtype=float)
+    c_ = lambda n: np.nan_to_num(np.asarray(col(R, n), float))
+    w = np.clip(c_("e_x_gp_cur") / 4.0, 0, 1)
+    prod = np.maximum(w * np.maximum(c_("e_x_ppg_cur"), c_("e_x_cur_xfp_pg")) + (1 - w) * np.maximum(c_("e_x_ppg_l0"), c_("e_x_l0_xfp_pg")),
+                      FRINGE_L1 * c_("e_x_ppg_l1"))
+    s_p = np.clip((prod - FRINGE_PPG[0]) / (FRINGE_PPG[1] - FRINGE_PPG[0]), 0, 1)
+    dp = np.asarray(col(R, "e_x_draft_pick"), float); dp = np.where(np.isnan(dp), 999.0, dp)
+    ex = np.asarray(R["exp"], float) if "exp" in R else c_("exp")
+    s_u = FRINGE_UP * np.clip((FRINGE_EXP[1] - np.nan_to_num(ex, nan=99)) / (FRINGE_EXP[1] - FRINGE_EXP[0]), 0, 1) \
+        * np.clip((FRINGE_PICK[1] - dp) / (FRINGE_PICK[1] - FRINGE_PICK[0]), 0, 1)
+    fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - np.clip(c_("e_x_career_over"), 0, 1))
+    fl = np.where(c_("e_x_unsigned") > 0, np.minimum(fl, UNSIGNED_CAP), fl)
+    return np.where(np.isnan(V), V, np.maximum(V, fl))
 
 
 def waiver_terms(V, R):
