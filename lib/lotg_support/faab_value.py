@@ -1844,7 +1844,44 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = ready_adjust(out, R)
     if WAIVER:
         out = waiver_adjust(out, R)
+    if BACKUP_SMOOTH_DAYS > 0:
+        out = backup_smooth(out, R)
     return out
+
+
+# (readiness loop, 2026-12-14; Oliver 12-14: "what if you only do it for some players") A cheap backup's value drifts
+# down week to week on snaps and touches he gets only when someone ahead of him sits; the league does not reprice a
+# backup on one quiet week (stability 46: ~70% of 10+ rank-point moves were players under $25). For a backup (WR/TE
+# second or lower on the depth chart, any position third or lower, or off the chart) a DROP is slowed: his value is
+# the larger of today's and an exponential average (log1p $, time constant BACKUP_SMOOTH_DAYS) of his earlier values.
+# A rise applies at once (an injury ahead makes him a starter that day). It fades in below BACKUP_SMOOTH_MAX $ (full at
+# a quarter of it, on a log scale), so starters' and priced players' values never move. RBs second on the chart are left
+# out (a backup RB's role swings are real and the waiver bids follow them: with them in, the winning-bid Spearman 17
+# fell below target). From Aug 2025 a WR's depth rank is his rank among the team's WRs (ESPN), so a cheap WR2 there
+# is a team's second WR; the $40 fade keeps any priced starter out. 0 = off.
+BACKUP_SMOOTH_DAYS = 21.0
+BACKUP_SMOOTH_MAX = 40.0
+
+
+def backup_smooth(V, R):
+    V = np.asarray(V, dtype=float)
+    if "e_x_dc_rank" not in R or "sid" not in R or "date" not in R: return V
+    dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=9)
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    m = (dc >= 3) | ((dc >= 2) & np.isin(pos, ["WR", "TE"]))
+    if not m.any(): return V
+    sid = R.sid.astype(str).values; d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)
+    o = np.lexsort((d, sid))
+    x = np.log1p(np.maximum(np.nan_to_num(V), 0)); f = np.clip((np.log(BACKUP_SMOOTH_MAX) - np.log(np.maximum(V, 1e-3))) / np.log(4), 0, 1)
+    xs, ds, ss, ms, fs = x[o].tolist(), d[o].tolist(), sid[o].tolist(), m[o].tolist(), f[o].tolist()
+    ys = list(xs)
+    for k in range(1, len(xs)):
+        if ms[k] and ss[k] == ss[k - 1] and fs[k] > 0:
+            a = np.exp(-(ds[k] - ds[k - 1]) / BACKUP_SMOOTH_DAYS)
+            sm = max(a * ys[k - 1] + (1 - a) * xs[k], xs[k])
+            ys[k] = fs[k] * sm + (1 - fs[k]) * xs[k]
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V), V, np.expm1(y))
 
 
 # (step 2 class D, Oliver 2026-12-13: "Unsigned in season by week 5 is worth very little, even if likely to sign. $4
@@ -1925,11 +1962,16 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # team's first PRE_GAMES games, as this season's output takes over (so in-season values and the calls barely move).
 # Rule-row scoreboard: c59, c71, c76 met (16 -> 19 of 117 columns), 23/47 held, nothing lost, all calls and 42b pass.
 PRE_GAMES = 4
+# (readiness loop, 2026-12-14, with the backup smoothing / cold-starter / waiver-fade change for stability 46; Oliver:
+# "keep pushing until you get net gain") strength retune so no met target is lost: QB:pg_cheap 0.1 -> 0.05,
+# QB:dp_lo_unp -0.1 -> -0.05, RB:off 0.2 -> 0.15, RB:pg_cheap 0.05 -> 0.1, TE:pg_cheap 0.3 -> 0.25, TE:aug -0.2 -> -0.3.
+# Rule-row scoreboard on main (rebuild 49210223554): 27/43 22/117 -> 28/43 24/117 (+46, c23, c31), nothing lost, all
+# calls and 42b pass.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.1, "QB:winter": 0.2, "QB:dp_lo_unp": -0.1, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.2, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.05, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.2, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
+    "RB:rookie_hurt": -0.2, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.3, "RB:winter": -0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.3, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:pgin": 0.1,
 }
 _RC = None
 
@@ -2050,11 +2092,21 @@ WAIVER: dict = {
 }
 
 
+WAIVER_FADE = 1
+
+
 def waiver_terms(V, R):
     """({term: array}, {gate: array}) of the WAIVER stage for rows R with values V (after READY)"""
     r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
     lv = np.log(np.maximum(np.nan_to_num(np.asarray(V, float), nan=1.0), .5))
     ins = (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1) * 1.0
+    if WAIVER_FADE and "date" in R:
+        # (readiness loop 2026-12-14, stability 46) the in-season gate fades out over the winter blend's window after
+        # the rollover (late January) instead of switching off in one step: the WAIVER stage runs after the blend
+        d = pd.to_datetime(R.date).values.astype("datetime64[D]")
+        for ro in rollovers().values():
+            age = (d - np.datetime64(ro.date(), "D")).astype(int)
+            ins = np.maximum(ins, ((age >= 0) & (age < ROLL_DAYS)) * (1 - age / float(ROLL_DAYS)))
     ex, gp, dc = col(R, "exp"), col(R, "e_x_gp_cur"), col(R, "e_x_dc_rank")
     vet = r(ex, 4, 8)
     T = {"big": r(col(R, "e_x_big_games"), 5, 40), "wr_young": r(ex, 3, 0),
@@ -2079,7 +2131,10 @@ def waiver_adjust(V, R):
 # cheap (under COLD_CHEAP[0] $, fading out by COLD_CHEAP[1]) first-on-the-chart player during the season by up to
 # exp(-COLD_STARTER) as his best PPR game of the last three falls from COLD_REF to COLD_REF - COLD_SPAN. Raise-only
 # versions (backup youth, hot starters) lifted $0 pickups and trade error: off. 0 = off.
-COLD_STARTER = 0.9
+# 0.9 -> 0.45 (readiness loop 2026-12-14, stability 46): the dock follows one game in three, so at full strength a cheap
+# starter's value swung week to week with each game's points; half strength keeps the direction (waiver bids, metric 17
+# held) with half the swing.
+COLD_STARTER = 0.45
 COLD_REF, COLD_SPAN = 15.0, 8.0
 COLD_CHEAP = (150.0, 300.0)
 
