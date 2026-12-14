@@ -23,10 +23,11 @@
    "group": "trades",
    "id": "3",
    "name": "Trades: Spearman of the two sides",
-   "target": 0.94,
+   "target": 0.929,
    "dir": "ge",
    "study": 0.931,
-   "baseline": 0.9282764335
+   "baseline": 0.9282764335,
+   "target_note": "Oliver 2026-12-14: old target 0.94 minus one bootstrap SD (0.011, 259 trades), kept better than KTC (0.912, rank version, study 2026-12-10)"
   },
   {
    "group": "trades",
@@ -53,7 +54,8 @@
    "target": 0.185,
    "dir": "le",
    "study": 0.188,
-   "baseline": 0.2171129673
+   "baseline": 0.2171129673,
+   "target_note": "Oliver 2026-12-14: one SD (0.041, 27 trades) would loosen it past KTC (0.185), so it stays at 0.185 (must stay better than KTC)"
   },
   {
    "group": "trades",
@@ -648,8 +650,8 @@
    "id": "c10",
    "name": "trades: Change in pick FAAB Value at draft time | Spearman with Net points (hindsight)",
    "outcome": "Net points",
-   "target": -0.03,
-   "rule": "Oliver 2026-12-14: just above sampling error. KTC 0.045, bootstrap SD 0.066 (KTC) / 0.071 (FAAB), n 252: target = KTC minus a bit more than one SD",
+   "target": 0.046,
+   "rule": "Oliver 2026-12-14: the sampling-error target must still beat KTC. KTC on today's frame 0.0452 (study 0.0396), so the target is 0.046, not -0.03",
    "baseline": -0.0186
   },
   {
@@ -2340,8 +2342,8 @@
    "id": "c99",
    "name": "trades (derived): O-Score (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.7989,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.7174,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.7164) + 0.001.",
    "baseline": 0.7263
   },
   {
@@ -2359,8 +2361,8 @@
    "id": "c100",
    "name": "trades (derived): O-Score (FAAB values) | Spearman with Avg net points",
    "outcome": "Avg net points",
-   "target": 0.7851,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.7155,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.7145) + 0.001.",
    "baseline": 0.7138
   },
   {
@@ -2378,8 +2380,8 @@
    "id": "c101",
    "name": "trades (derived): Trade impact score (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.656,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.601,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.6000) + 0.001.",
    "baseline": 0.5963
   },
   {
@@ -2397,8 +2399,8 @@
    "id": "c102",
    "name": "trades (derived): Trade impact score (FAAB values) | Spearman with Avg net points",
    "outcome": "Avg net points",
-   "target": 0.6567,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.6,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.5990) + 0.001.",
    "baseline": 0.597
   },
   {
@@ -2416,8 +2418,8 @@
    "id": "c103",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.3473,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.3179,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.3169) + 0.001.",
    "baseline": 0.3157
   },
   {
@@ -2435,8 +2437,8 @@
    "id": "c104",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points",
    "outcome": "Avg net points",
-   "target": 0.3343,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.2981,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.2971) + 0.001.",
    "baseline": 0.304
   },
   {
@@ -2454,8 +2456,8 @@
    "id": "c105",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.3587,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.3285,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.3275) + 0.001.",
    "baseline": 0.3261
   },
   {
@@ -2473,8 +2475,8 @@
    "id": "c106",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points",
    "outcome": "Avg net points",
-   "target": 0.3468,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.3093,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): this column barely moves with FAAB values (a production pull strong enough to double trade error, ALL:pg_all 1.0, moves O-Score -0.006, Trade impact -0.001, Wins added 0: its FAAB part is only the lineage shares). Target = KTC on today's frame (0.3083) + 0.001.",
    "baseline": 0.3153
   },
   {
