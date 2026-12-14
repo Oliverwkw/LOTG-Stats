@@ -245,7 +245,7 @@
    "dir": "ge",
    "study": 0.429,
    "baseline": 0.4422018349,
-   "target_note": "Oliver 2026-12-14: try 60%, else widen the band until 65% is achieved. 60% on bottom 2/4/5 was out of reach (KTC 57.5%; a model trained on the cuts with KTC 60.7%); bottom 3/5/6 gives 59.7%, bottom 4/6/7 66.5% (main 3c74b23d)."
+   "target_note": "Oliver 2026-12-14: try 60%, else widen the band until 65% is achieved. On bottom 2/4/5, a model trained on the 1,090 cuts with every FAAB input (held out by season) reached 55.3%, short of 60% without new inputs; bottom 3/5/6 gives FAAB 59.7%, bottom 4/6/7 66.5% (main 3c74b23d). KTC is the competition, not a ceiling."
   },
   {
    "group": "cuts",

@@ -48,7 +48,7 @@ FAAB_FROM = 2022                 # (Oliver 2026-12-10) $0-pickup and cut-value t
 INJ_MATE_W = 0.5                 # (Oliver 2026-12-10) a roster mate the NFL lists IR / PUP / Out that week counts this much toward the
                                  # cut band (#27, 28): he sits in a reserve slot and is rarely cut, but not never
 CUT_BAND_EXTRA = 2               # (Oliver 2026-12-14) #27: widen the cut band "until 65% is achieved" (60% on the old
-                                 # band was out of reach even for KTC, 57.5%): bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+)
+                                 # band was past a held-out model on every FAAB input, 55.3%): bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+)
 SINGLE_VOTER_W = 0.5             # a board only one team voted on counts half again (Oliver: "further discount")
 MIN_STRATUM = 8                  # a waiver stratum needs this many rows to enter a pooled rank correlation
 
