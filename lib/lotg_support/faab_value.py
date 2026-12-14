@@ -2182,6 +2182,15 @@ FRINGE_AT = "waiver"
 # dropped players valued $0 were out of the league, tied, while their last production ranked what they had scored at
 # 0.73. Rule-row scoreboard on main 81b3ed85: columns 39 -> 41 (+c24 c35), metrics 32/43 held, calls + O-Score pass.
 FRINGE_RET = 1.0
+FRINGE_PULL = 0.0   # off: tested 2026-12-14, a pull of cheap non-producers down toward the floor (0.45 cost c12)
+FRINGE_LATE, FRINGE_LATE_G = 0.0, (11.0, 15.0)
+# (2026-12-14, third pass) Late in the season (team games 11 -> full by 15) a cheap player's value (full under $15, gone
+# by $60) is pulled toward what his season PPG is worth at his position (READY's frozen PPG curve, term pg_all): by
+# then most of a season is in, the best read on a fringe player, and the trade deadline has passed. At the end of the
+# season dropped players' $5-100 values ranked what they went on to score at .34-.38, their season PPG at .61-.64.
+# Rule-row scoreboard on main a780bf2f: columns 41 -> 42 (+c19), metrics 32/43 held, calls + O-Score must pass;
+# waiver 17 .255 -> .270, 21 .234 -> .246, c18 .510 -> .542.
+FRINGE_LATE_PG, FRINGE_LATE_V = 0.8, (15.0, 60.0)
 FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 7.0, (2.0, 14.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
 
 
@@ -2199,7 +2208,18 @@ def fringe_floor(V, R):
     ret = np.clip(c_("e_x_career_over"), 0, 1)
     fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - ret) + FRINGE_RET * s_p * ret
     fl = np.where(c_("e_x_unsigned") > 0, np.minimum(fl, UNSIGNED_CAP), fl)
-    return np.where(np.isnan(V), V, np.maximum(V, fl))
+    if FRINGE_PULL > 0 or FRINGE_LATE > 0:      # below 2 x FRINGE_FLOOR the value is also pulled toward the floor (down for no output)
+        late = FRINGE_LATE * np.clip((c_("e_x_team_games_cur") - FRINGE_LATE_G[0]) / (FRINGE_LATE_G[1] - FRINGE_LATE_G[0]), 0, 1)
+        lam = np.clip(FRINGE_PULL + late, 0, 1) * np.clip((2 * FRINGE_FLOOR - V) / FRINGE_FLOOR, 0, 1)
+        return np.where(np.isnan(V), V, np.maximum(fl, (1 - lam) * V + lam * fl))
+    out = np.where(np.isnan(V), V, np.maximum(V, fl))
+    if FRINGE_LATE_PG > 0:   # late in the season a cheap player's value is pulled toward what his season PPG is worth
+        pg = ready_terms(np.where(np.isnan(out), 1.0, out), R)["pg_all"]
+        lv = np.log(np.maximum(np.nan_to_num(out, nan=1.0), .5))
+        gate = np.clip((np.log(FRINGE_LATE_V[1]) - lv) / (np.log(FRINGE_LATE_V[1]) - np.log(FRINGE_LATE_V[0])), 0, 1)
+        late = np.clip((c_("e_x_team_games_cur") - FRINGE_LATE_G[0]) / (FRINGE_LATE_G[1] - FRINGE_LATE_G[0]), 0, 1)
+        out = out * np.exp(FRINGE_LATE_PG * late * gate * np.nan_to_num(pg))
+    return out
 
 
 def waiver_terms(V, R):
