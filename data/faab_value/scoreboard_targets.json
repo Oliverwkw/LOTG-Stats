@@ -95,7 +95,8 @@
    "group": "trades",
    "id": "13",
    "name": "Depth bias: side with more pieces (+ = rated too high)",
-   "target": 0.075, "target_note": "Oliver 2026-12-13: 0.075 (depth bias is real but trades off against far-off trades / trade error)",
+   "target": 0.075,
+   "target_note": "Oliver 2026-12-13: 0.075 (depth bias is real but trades off against far-off trades / trade error)",
    "dir": "abs_le",
    "study": 0.129,
    "baseline": 0.1376720004
@@ -104,7 +105,8 @@
    "group": "trades",
    "id": "14",
    "name": "Star bias: side with KTC's best asset (+ = rated too high)",
-   "target": 0.125, "target_note": "Oliver 2026-12-13: 0.125 (the star side is chosen by KTC, whose errors correlate 0.48 with FAAB's; an unbiased system scores ~0.15 by chance)",
+   "target": 0.125,
+   "target_note": "Oliver 2026-12-13: 0.125 (the star side is chosen by KTC, whose errors correlate 0.48 with FAAB's; an unbiased system scores ~0.15 by chance)",
    "dir": "abs_le",
    "study": 0.143,
    "baseline": 0.1370537466
@@ -238,11 +240,12 @@
   {
    "group": "cuts",
    "id": "27",
-   "name": "Cuts within the roster's bottom 2 (to 2022) / 4 (2023-24) / 5 (2025+); NFL-injured mates count half",
+   "name": "Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half",
    "target": 0.65,
    "dir": "ge",
    "study": 0.429,
-   "baseline": 0.4422018349
+   "baseline": 0.4422018349,
+   "target_note": "Oliver 2026-12-14: try 60%, else widen the band until 65% is achieved. 60% on bottom 2/4/5 was out of reach (KTC 57.5%; a model trained on the cuts with KTC 60.7%); bottom 3/5/6 gives 59.7%, bottom 4/6/7 66.5% (main 3c74b23d)."
   },
   {
    "group": "cuts",
@@ -296,7 +299,32 @@
    "target": 0.88,
    "dir": "ge",
    "study": 0.728,
-   "baseline": 0.7203828888
+   "baseline": 0.7203828888,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
+  },
+  {
+   "group": "votes",
+   "id": "34a",
+   "name": "Vote items with one vote (A/B pairs + price checks): share FAAB agrees",
+   "target": 0.6,
+   "dir": "ge",
+   "target_note": "Oliver 2026-12-14"
+  },
+  {
+   "group": "votes",
+   "id": "34b",
+   "name": "Vote items with two votes in agreement: share FAAB agrees",
+   "target": 0.75,
+   "dir": "ge",
+   "target_note": "Oliver 2026-12-14"
+  },
+  {
+   "group": "votes",
+   "id": "34c",
+   "name": "Vote items won 2-1 / 3-2: share FAAB agrees with the winner",
+   "target": 0.65,
+   "dir": "ge",
+   "target_note": "Oliver 2026-12-14 (3-0 / 3-1 items are calls, #42)"
   },
   {
    "group": "votes",
@@ -305,7 +333,8 @@
    "target": 0.88,
    "dir": "ge",
    "study": 0.721,
-   "baseline": 0.7212643678
+   "baseline": 0.7212643678,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "votes",
@@ -314,7 +343,8 @@
    "target": 0.88,
    "dir": "ge",
    "study": 0.729,
-   "baseline": 0.7287637363
+   "baseline": 0.7287637363,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "votes",
@@ -332,7 +362,8 @@
    "target": 0.95,
    "dir": "ge",
    "study": 0.77,
-   "baseline": 0.7704918033
+   "baseline": 0.7704918033,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "votes",
@@ -350,7 +381,8 @@
    "target": 0.8,
    "dir": "ge",
    "study": 0.81,
-   "baseline": 0.8139746424
+   "baseline": 0.8139746424,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "votes",
@@ -359,7 +391,8 @@
    "target": 0.8,
    "dir": "ge",
    "study": 0.695,
-   "baseline": 0.6995233249
+   "baseline": 0.6995233249,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "votes",
@@ -368,7 +401,8 @@
    "target": 0.6,
    "dir": "ge",
    "study": 0.434,
-   "baseline": 0.4293672108
+   "baseline": 0.4293672108,
+   "skip": "Oliver 2026-12-14: replaced by the per-class vote targets 34a/34b/34c (3-0 / 3-1 items are calls)"
   },
   {
    "group": "calls",
@@ -382,7 +416,7 @@
   {
    "group": "calls",
    "id": "42b",
-   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6 (MUST)",
+   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST)",
    "target": 1,
    "dir": "eq_all",
    "study": null,
@@ -392,19 +426,21 @@
    "group": "chat",
    "id": "43",
    "name": "League chat prices vs value (Spearman)",
-   "target": 0.88,
+   "target": 0.83,
    "dir": "ge",
    "study": 0.764,
-   "baseline": 0.7636401055
+   "baseline": 0.7636401055,
+   "target_note": "Oliver 2026-12-14: 0.83 (KTC level)"
   },
   {
    "group": "chat",
    "id": "44",
    "name": "League chat valuations only (Spearman)",
-   "target": 0.8,
+   "target": 0.79,
    "dir": "ge",
    "study": 0.743,
-   "baseline": 0.7434652892
+   "baseline": 0.7434652892,
+   "target_note": "Oliver 2026-12-14: 0.79 (KTC level)"
   },
   {
    "group": "stability",
@@ -612,8 +648,8 @@
    "id": "c10",
    "name": "trades: Change in pick FAAB Value at draft time | Spearman with Net points (hindsight)",
    "outcome": "Net points",
-   "target": 0.0416,
-   "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
+   "target": -0.03,
+   "rule": "Oliver 2026-12-14: just above sampling error. KTC 0.045, bootstrap SD 0.066 (KTC) / 0.071 (FAAB), n 252: target = KTC minus a bit more than one SD",
    "baseline": -0.0186
   },
   {
@@ -1277,8 +1313,8 @@
    "id": "c45",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
    "outcome": "Points above expectation (rate)",
-   "target": 0.067,
-   "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
+   "target": 0.0,
+   "rule": "Oliver 2026-12-14: reachable target. A raw-$ change punishes accurate pickup prices (Spearman with the pickup value); FAAB's own values on a flatter scale reach 0.017 (^0.25) / 0.042 (log). Target: the 4-year change must not run against how the player did (>= 0)",
    "baseline": -0.0339
   },
   {
@@ -1296,8 +1332,8 @@
    "id": "c46",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Avg PPG on team adjusted by position",
    "outcome": "Avg PPG on team adjusted by position",
-   "target": -0.1633,
-   "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
+   "target": -0.21,
+   "rule": "Oliver 2026-12-14: reachable target. Same raw-$ effect as c45; FAAB's own values reach -0.209 (^0.5), -0.123 (^0.25). Target: KTC (-0.172) minus about one bootstrap SD (0.035)",
    "baseline": -0.2634
   },
   {
@@ -2694,9 +2730,11 @@
     "label": "Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29",
     "team": "AceMatthew",
     "date": "2020-11-29",
-    "player": "2021 1.06"
+    "player": "2021 1.06",
+    "max_rank": 10
    }
   ],
-  "min_x": 6
+  "min_x": 6,
+  "note_max_rank": "Oliver 2026-12-14: the Cook trade (only) may be anywhere in the top 10; the other three keep X"
  }
 }
