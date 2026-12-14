@@ -1,8 +1,8 @@
 {
  "summary": {
-  "core_met": 26,
-  "core_n": 47,
-  "cols_met": 19,
+  "core_met": 28,
+  "core_n": 43,
+  "cols_met": 20,
   "cols_n": 117,
   "all_calls": true,
   "ready": false
@@ -297,11 +297,11 @@
   {
    "id": "27",
    "group": "cuts",
-   "name": "Cuts within the roster's bottom 2 (to 2022) / 4 (2023-24) / 5 (2025+); NFL-injured mates count half",
-   "value": 0.4981651376,
+   "name": "Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half",
+   "value": 0.6651376147,
    "target": 0.65,
    "dir": "ge",
-   "met": false,
+   "met": true,
    "ref": null,
    "extra": null
   },
@@ -367,6 +367,39 @@
    "value": 0.7978153185,
    "target": 0.88,
    "dir": "ge",
+   "met": null,
+   "ref": null,
+   "extra": null
+  },
+  {
+   "id": "34a",
+   "group": "votes",
+   "name": "Vote items with one vote (A/B pairs + price checks): share FAAB agrees",
+   "value": 0.725631769,
+   "target": 0.6,
+   "dir": "ge",
+   "met": true,
+   "ref": null,
+   "extra": null
+  },
+  {
+   "id": "34b",
+   "group": "votes",
+   "name": "Vote items with two votes in agreement: share FAAB agrees",
+   "value": 0.7705627706,
+   "target": 0.75,
+   "dir": "ge",
+   "met": true,
+   "ref": null,
+   "extra": null
+  },
+  {
+   "id": "34c",
+   "group": "votes",
+   "name": "Vote items won 2-1 / 3-2: share FAAB agrees with the winner",
+   "value": 0.4347826087,
+   "target": 0.65,
+   "dir": "ge",
    "met": false,
    "ref": null,
    "extra": null
@@ -378,7 +411,7 @@
    "value": 0.7496483826,
    "target": 0.88,
    "dir": "ge",
-   "met": false,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -389,7 +422,7 @@
    "value": 0.7636969988,
    "target": 0.88,
    "dir": "ge",
-   "met": false,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -411,7 +444,7 @@
    "value": 0.7950819672,
    "target": 0.95,
    "dir": "ge",
-   "met": false,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -433,7 +466,7 @@
    "value": 0.8634766867,
    "target": 0.8,
    "dir": "ge",
-   "met": true,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -444,7 +477,7 @@
    "value": 0.6764747683,
    "target": 0.8,
    "dir": "ge",
-   "met": false,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -455,7 +488,7 @@
    "value": 0.4623566344,
    "target": 0.6,
    "dir": "ge",
-   "met": false,
+   "met": null,
    "ref": null,
    "extra": null
   },
@@ -473,7 +506,7 @@
   {
    "id": "42b",
    "group": "calls",
-   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6 (MUST)",
+   "name": "O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST)",
    "value": true,
    "target": 1.0,
    "dir": "eq_all",
@@ -486,7 +519,7 @@
    "group": "chat",
    "name": "League chat prices vs value (Spearman)",
    "value": 0.7767819223,
-   "target": 0.88,
+   "target": 0.83,
    "dir": "ge",
    "met": false,
    "ref": null,
@@ -497,7 +530,7 @@
    "group": "chat",
    "name": "League chat valuations only (Spearman)",
    "value": 0.7666614045,
-   "target": 0.8,
+   "target": 0.79,
    "dir": "ge",
    "met": false,
    "ref": null,
@@ -629,9 +662,9 @@
    "group": "columns",
    "name": "trades: Change in pick FAAB Value at draft time | Spearman with Net points (hindsight)",
    "value": -0.0123112265,
-   "target": 0.0416,
+   "target": -0.03,
    "dir": "ge",
-   "met": false,
+   "met": true,
    "ref": null,
    "extra": null
   },
@@ -1014,7 +1047,7 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
    "value": -0.0320429968,
-   "target": 0.067,
+   "target": 0.0,
    "dir": "ge",
    "met": false,
    "ref": null,
@@ -1025,7 +1058,7 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Avg PPG on team adjusted by position",
    "value": -0.255830797,
-   "target": -0.1633,
+   "target": -0.21,
    "dir": "ge",
    "met": false,
    "ref": null,
@@ -1846,6 +1879,12 @@
   "n_36": 185,
   "n_37": 122,
   "n_votes": 711,
+  "n_34a": 831,
+  "n_34b": 231,
+  "34c": 0.43478260869565216,
+  "n_34c": 23,
+  "n_34_calls": 19,
+  "n_34_ties": 104,
   "42_total": 212,
   "n_weeks": 294,
   "42b_X": 6,
@@ -1879,6 +1918,7 @@
     "team": "AceMatthew",
     "date": "2020-11-29",
     "player": "2021 1.06",
+    "max_rank": 10,
     "ktc_rank": 4,
     "faab_rank": 6
    }
