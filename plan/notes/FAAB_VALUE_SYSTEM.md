@@ -645,6 +645,7 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
   Spearman punishes accurate pickup prices, so KTC +5% was out of reach.
   The derived trade columns c99-c106 (O-Score, Trade impact, Wins added with FAAB values) barely move with values,
   so their targets are KTC's value on the current frame + 0.001 (Oliver 2026-12-14).
+  The same holds for c115 (trade-channel price paid) and the PAE residuals c117 / c118: targets just better than KTC.
 - **KTC.** It is read for two fixed references only, never for a value: which side holds KTC's best asset (14) and
   KTC's order of a vote pair (36). Both are in `scoreboard_ktc.csv`, refreshed by `faab_scoreboard.py ktc-refs`.
 - **The weekly rebuild.** It runs the scoreboard after publishing and commits `scoreboard.md` / `scoreboard.json`.

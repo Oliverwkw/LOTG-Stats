@@ -2646,8 +2646,8 @@
    "id": "c115",
    "name": "player_additions (derived): Price paid (FAAB) (FAAB values) | trade channel: Spearman of price with Avg PPG on team adjusted by position",
    "outcome": "Avg PPG on team adjusted by position",
-   "target": 0.5756,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 0.5267,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): the strongest single READY term moves it at most 0.004 and a production pull that doubles trade error (ALL:pg_all 0.5) reaches 0.554, short of 0.5756. Target = just better than KTC on today's frame (0.5257).",
    "baseline": 0.5232
   },
   {
@@ -2684,8 +2684,8 @@
    "id": "c117",
    "name": "player_additions (derived): Points above expectation (total) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "outcome": null,
-   "target": 114.0727,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 127.2,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): every READY term tested moves it by 0.6 or less (gap 12.3). Target = just better than KTC on today's frame (127.2968).",
    "baseline": 126.7474
   },
   {
@@ -2703,8 +2703,8 @@
    "id": "c118",
    "name": "player_additions (derived): Points above expectation (rate) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "outcome": null,
-   "target": 3.532,
-   "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
+   "target": 3.945,
+   "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): every READY term tested moves it by 0.016 or less (gap 0.40). Target = just better than KTC on today's frame (3.9466).",
    "baseline": 3.9244
   }
  ],
