@@ -1844,6 +1844,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = ready_adjust(out, R)
     if WAIVER:
         out = waiver_adjust(out, R)
+    if OFF_VET_FLOOR > 0:
+        out = off_vet_floor(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
     return out
@@ -2097,6 +2099,29 @@ WAIVER: dict = {
 
 
 WAIVER_FADE = 1
+
+# (readiness loop, rookie / pick group, 2026-12-14; columns c34 / c36 / c42 / c95 / c96: does a startup-draft pick's or
+# a pickup's value years later still rank them by how their careers went) Over the summer a proven veteran keeps a
+# small value: a player with top-12 finishes at his position in the last six seasons can still win a job, sign
+# somewhere or come back from injury, so the cheap veterans are ordered by that record instead of all tied at $0-1
+# (before it, about half of the startup picks four years on sat there, Aaron Rodgers $0.3 in Aug 2024 and Dalvin Cook
+# $1 among them). Floor = OFF_VET_FLOOR x a ramp over 0 -> OFF_VET_TOP12 top-12 finishes x the summer: in over the
+# OFF_VET_IN days before the NFL draft (as summer_weight), out over the OFF_VET_KO days before kickoff, so it never
+# steps and is gone by the season (the league bids $0 on these veterans in September: Zach Ertz, Mike Gesicki, Jonnu
+# Smith 2024, Tyler Lockett, DeAndre Hopkins 2025). A backup's drop off the floor is slowed like any backup's
+# (backup_smooth). $10 is Oliver's veteran cap (2026-12-13: "veteran floors: KTC is right, $10 or less").
+OFF_VET_FLOOR, OFF_VET_TOP12, OFF_VET_IN, OFF_VET_KO = 10.0, 2.0, 90, 30
+
+
+def off_vet_floor(V, R):
+    from .faab_features import KO, NFL_DRAFT
+    V = np.asarray(V, dtype=float)
+    t12 = np.nan_to_num(np.clip(np.asarray(col(R, "e_x_top12_6y"), float) / OFF_VET_TOP12, 0, 1))
+    d = pd.to_datetime(R.date).dt.normalize(); y = d.dt.year
+    nd = pd.to_datetime(y.map(NFL_DRAFT)); ko = pd.to_datetime(y.map(lambda v: KO.get(v)))
+    up = np.where(nd.notna().values, np.clip(((d - nd).dt.days.values + OFF_VET_IN) / OFF_VET_IN, 0, 1), 0.0)
+    down = np.where(ko.notna().values, np.clip((ko - d).dt.days.values / OFF_VET_KO, 0, 1), 0.0)
+    return np.where(np.isnan(V), V, np.maximum(V, OFF_VET_FLOOR * t12 * np.nan_to_num(up) * np.nan_to_num(down)))
 
 
 def waiver_terms(V, R):
