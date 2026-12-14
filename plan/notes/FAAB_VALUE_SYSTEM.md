@@ -614,6 +614,7 @@ are musts after every refit or edit:
   the trades: Sam's (shmuel256) Justin Jefferson trade on 2020-09-15, Steve's (stevenb123) Trey McBride trade on
   2023-03-14, and Luke's (LWebs53) Tyreek Hill trade on 2022-07-15. X is the worst rank any of the three holds on the
   current KTC O-Score board, and never less than 6. Matthew's (AceMatthew) 2020-11-29 Dalvin Cook trade (Cook to Luke for five firsts and more) was added to the group the same day (Oliver, 2026-12-10).
+  (Oliver, 2026-12-14) The Cook trade alone may sit anywhere in the top 10 (`max_rank` in the targets file).
 
 ```bash
 python scripts/faab_scoreboard.py                                   # committed history.csv vs every target (~20 s)
@@ -635,6 +636,13 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **Votes.** Each voter counts as 1 unit per board, and a board only one team voted on counts x0.5 again (34, 36,
   39-41). 35 is unweighted and team-equal; "without Ben" was dropped. 36 is flipped: FAAB must be right on 75%+ of
   the pairs where FAAB and KTC disagree.
+- **Target changes (Oliver, 2026-12-14).** Votes are scored per item and class: an item is an A/B pair or a price
+  check on one board, and FAAB agrees with its winning answer. 34a: one vote, 60%. 34b: two votes in agreement, 75%.
+  34c: 2-1 / 3-2 wins, 65%. 3-0 / 3-1 items are calls (`faab_calls.VOTE_CALLS`); ties are left out. 34, 35a, 35b,
+  37 and 39-41 are kept as information only. Chat 43/44 targets are 0.83/0.79. Cut band (27) widened by
+  `CUT_BAND_EXTRA` 2 to bottom 4/6/7, still 65%: 60% on the old band was out of reach even for KTC (57.5%).
+  c10 target -0.03 (KTC minus a bit more than its bootstrap SD). c45 >= 0 and c46 >= -0.21: a raw-dollar change
+  Spearman punishes accurate pickup prices, so KTC +5% was out of reach.
 - **KTC.** It is read for two fixed references only, never for a value: which side holds KTC's best asset (14) and
   KTC's order of a vote pair (36). Both are in `scoreboard_ktc.csv`, refreshed by `faab_scoreboard.py ktc-refs`.
 - **The weekly rebuild.** It runs the scoreboard after publishing and commits `scoreboard.md` / `scoreboard.json`.

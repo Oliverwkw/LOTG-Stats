@@ -47,6 +47,8 @@ FAAB_FROM = 2022                 # (Oliver 2026-12-10) $0-pickup and cut-value t
                                  # 2020 (ESPN) and 2021 (rolling waivers) had no bids, so a $0 pickup then was not a cheap player
 INJ_MATE_W = 0.5                 # (Oliver 2026-12-10) a roster mate the NFL lists IR / PUP / Out that week counts this much toward the
                                  # cut band (#27, 28): he sits in a reserve slot and is rarely cut, but not never
+CUT_BAND_EXTRA = 2               # (Oliver 2026-12-14) #27: widen the cut band "until 65% is achieved" (60% on the old
+                                 # band was out of reach even for KTC, 57.5%): bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+)
 SINGLE_VOTER_W = 0.5             # a board only one team voted on counts half again (Oliver: "further discount")
 MIN_STRATUM = 8                  # a waiver stratum needs this many rows to enter a pooled rank correlation
 
@@ -536,7 +538,7 @@ def cut_metrics(ctx: Context, V: Vals) -> dict:
         if len(mm) < 5:
             continue
         m = np.array([x for x, _ in mm]); w = np.array([y for _, y in mm])
-        inb.append(float(w[m < v].sum()) < c["band"])
+        inb.append(float(w[m < v].sum()) < c["band"] + CUT_BAND_EXTRA)
         pct.append(float((w * ((m < v) + 0.5 * (m == v))).sum() / w.sum()))
         over_all.append(v > 100)
         if c["season"] >= FAAB_FROM: over.append(v > 100)
@@ -608,6 +610,51 @@ def vote_metrics(ctx: Context, V: Vals) -> dict:
     x = vv[vv.verdict == "higher"]; out["40"] = wavg((x.f > x.shown).astype(float), x.w)
     x = vv[vv.verdict == "right"]; out["41"] = wavg((np.abs(np.log((x.f + 1) / (x.shown + 1))) < np.log(1.15)).astype(float), x.w)
     out["n_votes"] = len(p)
+    out.update(vote_class_metrics(v, p))
+    return out
+
+
+def _vote_class(hi: int, lo: int) -> str:
+    """(Oliver 2026-12-14) an item's class by its vote count (hi = the winning answer's teams, lo = the rest)"""
+    if hi == lo:
+        return "tie"
+    if hi + lo == 1:
+        return "one"
+    if hi == 2 and lo == 0:
+        return "two"
+    if hi >= 3 and lo <= 1:
+        return "call"           # 3-0, 3-1 (and stronger): calls, judged in faab_calls.VOTE_CALLS (#42)
+    return "split"              # 2-1, 3-2, ...
+
+
+def vote_class_metrics(v: pd.DataFrame, p: pd.DataFrame) -> dict:
+    """(Oliver 2026-12-14) one share per vote class over every item: an A/B pair (board, pair) and a price check
+    (board, player, verdict lower / higher / about right). FAAB agrees with an item when it agrees with the winning
+    answer (pairs: the order; verdicts as #39-41: lower / higher than shown, or within 15% for 'about right').
+    34a one vote (target 60%), 34b two votes in agreement (75%), 34c split wins 2-1 / 3-2 (65%); ties are left out;
+    3-0 / 3-1 items are calls (#42, counted here as n_34_calls)."""
+    items = []
+    for _, g in p.groupby(["board_date", "player_a", "player_b"]):
+        na, nb = int((g.answer == "A").sum()), int((g.answer == "B").sum())
+        r = g.iloc[0]
+        items.append((_vote_class(max(na, nb), min(na, nb)), float(np.sign(r.fa - r.fb) == (1 if na > nb else -1))))
+    vv = pd.concat([v[["team", "board_date", "player_a", "verdict_a", "shown_a", "fa"]].set_axis(["team", "bd", "pl", "verdict", "shown", "f"], axis=1),
+                    v[["team", "board_date", "player_b", "verdict_b", "shown_b", "fb"]].set_axis(["team", "bd", "pl", "verdict", "shown", "f"], axis=1)])
+    vv = vv[vv.verdict.isin(["lower", "higher", "right"])].dropna(subset=["shown", "f"]).drop_duplicates(["team", "bd", "pl"], keep="last")
+    for _, g in vv.groupby(["bd", "pl"]):
+        c = g.verdict.value_counts()
+        hi = int(c.iloc[0]); lo = int(c.iloc[1:].sum())
+        if len(c) > 1 and c.iloc[0] == c.iloc[1]:
+            hi = lo
+        f = float(g.f.iloc[0]); sh = float(g.shown.iloc[0]); vd = c.index[0]
+        ok = {"lower": f < sh, "higher": f > sh, "right": abs(np.log((f + 1) / (sh + 1))) < np.log(1.15)}[vd]
+        items.append((_vote_class(hi, lo), float(ok)))
+    I = pd.DataFrame(items, columns=["cls", "ok"])
+    out = {}
+    for k, cls in (("34a", "one"), ("34b", "two"), ("34c", "split")):
+        x = I[I.cls == cls].ok
+        out[k] = float(x.mean()) if len(x) else float("nan"); out[f"n_{k}"] = int(len(x))
+    out["n_34_calls"] = int((I.cls == "call").sum()); out["n_34_ties"] = int((I.cls == "tie").sum())
     return out
 
 
@@ -810,7 +857,8 @@ def oscore_must(ctx: Context, fidx: FH.FaabIndex, side_dir: Path, must: dict) ->
         rows.append(dict(m, ktc_rank=int(rk_k[i]), faab_rank=int(rk_f[i])))
     worst = max([r_["ktc_rank"] for r_ in rows if r_["ktc_rank"]] or [0])
     X = max(worst, must.get("min_x", 6)) if worst else 0      # Oliver 2026-12-10: X never below 6
-    ok = all(r_["faab_rank"] is not None and r_["faab_rank"] <= X for r_ in rows) and X > 0
+    # (Oliver 2026-12-14) a trade with max_rank (the Cook trade) may sit anywhere in the top max(X, max_rank)
+    ok = all(r_["faab_rank"] is not None and r_["faab_rank"] <= max(X, r_.get("max_rank", 0)) for r_ in rows) and X > 0
     return {"42b": ok, "42b_X": X, "42b_rows": rows}
 
 
