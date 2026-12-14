@@ -23,10 +23,11 @@
    "group": "trades",
    "id": "3",
    "name": "Trades: Spearman of the two sides",
-   "target": 0.94,
+   "target": 0.929,
    "dir": "ge",
    "study": 0.931,
-   "baseline": 0.9282764335
+   "baseline": 0.9282764335,
+   "target_note": "Oliver 2026-12-14: old target 0.94 minus one bootstrap SD (0.011, 259 trades), kept better than KTC (0.912, rank version, study 2026-12-10)"
   },
   {
    "group": "trades",
@@ -53,7 +54,8 @@
    "target": 0.185,
    "dir": "le",
    "study": 0.188,
-   "baseline": 0.2171129673
+   "baseline": 0.2171129673,
+   "target_note": "Oliver 2026-12-14: one SD (0.041, 27 trades) would loosen it past KTC (0.185), so it stays at 0.185 (must stay better than KTC)"
   },
   {
    "group": "trades",
@@ -648,8 +650,8 @@
    "id": "c10",
    "name": "trades: Change in pick FAAB Value at draft time | Spearman with Net points (hindsight)",
    "outcome": "Net points",
-   "target": -0.03,
-   "rule": "Oliver 2026-12-14: just above sampling error. KTC 0.045, bootstrap SD 0.066 (KTC) / 0.071 (FAAB), n 252: target = KTC minus a bit more than one SD",
+   "target": 0.046,
+   "rule": "Oliver 2026-12-14: the sampling-error target must still beat KTC. KTC on today's frame 0.0452 (study 0.0396), so the target is 0.046, not -0.03",
    "baseline": -0.0186
   },
   {
