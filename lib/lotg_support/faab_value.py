@@ -2169,13 +2169,19 @@ def off_vet_floor(V, R):
 # bids track for backups). Floor = FRINGE_FLOOR x the larger of a production ramp (PPG / xFP per game, this season by
 # games played else last season, two seasons ago at FRINGE_L1; from FRINGE_PPG[0] to full at FRINGE_PPG[1]) and an
 # upside ramp (FRINGE_UP x full through year 2, gone by year 4, x NFL pick 100 -> gone by 290); a retired player gets
-# none, an unsigned one at most the $4 unsigned cap. It only raises (max), stays under Oliver's $10 veteran cap, and is
+# only FRINGE_RET x the production ramp, an unsigned one at most the $4 unsigned cap. It only raises (max), stays under Oliver's $10 veteran cap, and is
 # too small to move a trade's sides. It runs after READY and before the WAIVER stage (FRINGE_AT), so the waiver
 # stage's in-season pricing of cheap players still applies on top: placed last it cost waiver metrics 17 / 21 (the
 # league bids $0 on producing veterans in season). Rule-row scoreboard on main a3d3b6d8: columns 33 -> 36 (+c20 c25
 # c28), metrics 31 held, all calls and the O-Score must pass; c18 .493 -> .510, c21 .490 -> .548, c24 .382 -> .463,
 # c27 .235 -> .260.
 FRINGE_AT = "waiver"
+# (2026-12-14, second pass) A player out of the league (career_over) is worth very little (Oliver 2026-12-13), but not
+# all the same: the one who scored more last time out is the likelier late signing / camp body, so he keeps up to
+# FRINGE_RET ($1, under the $4 unsigned ceiling) on the same production ramp. Two years after a cut, 204 of the 229
+# dropped players valued $0 were out of the league, tied, while their last production ranked what they had scored at
+# 0.73. Rule-row scoreboard on main 81b3ed85: columns 39 -> 41 (+c24 c35), metrics 32/43 held, calls + O-Score pass.
+FRINGE_RET = 1.0
 FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 7.0, (2.0, 14.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
 
 
@@ -2190,7 +2196,8 @@ def fringe_floor(V, R):
     ex = np.asarray(R["exp"], float) if "exp" in R else c_("exp")
     s_u = FRINGE_UP * np.clip((FRINGE_EXP[1] - np.nan_to_num(ex, nan=99)) / (FRINGE_EXP[1] - FRINGE_EXP[0]), 0, 1) \
         * np.clip((FRINGE_PICK[1] - dp) / (FRINGE_PICK[1] - FRINGE_PICK[0]), 0, 1)
-    fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - np.clip(c_("e_x_career_over"), 0, 1))
+    ret = np.clip(c_("e_x_career_over"), 0, 1)
+    fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - ret) + FRINGE_RET * s_p * ret
     fl = np.where(c_("e_x_unsigned") > 0, np.minimum(fl, UNSIGNED_CAP), fl)
     return np.where(np.isnan(V), V, np.maximum(V, fl))
 
