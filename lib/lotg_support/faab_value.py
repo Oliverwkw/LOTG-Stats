@@ -1941,6 +1941,19 @@ def _ready_consts():
     return _RC
 
 
+def _team_games_or_weeks(R):
+    """e_x_team_games_cur, or where it is missing during a season (kickoff to kickoff + ROLL_AFTER days) the weeks
+    since kickoff, so a player without this season's weekly data is not read as 'no games played yet'"""
+    from . import faab_frame as kp
+    tg = np.asarray(col(R, "e_x_team_games_cur"), float)
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]")
+    ko = np.array(sorted(pd.Timestamp(k).to_datetime64().astype("datetime64[D]") for k in kp.KO.values()))
+    i = np.searchsorted(ko, d, side="right") - 1
+    days = np.where(i >= 0, (d - ko[np.clip(i, 0, None)]).astype(float), np.inf)
+    wk = np.where(days <= ROLL_AFTER, days / 7.0, 0.0)
+    return np.where(np.isnan(tg), wk, tg)
+
+
 def ready_terms(V, R):
     """{term: array} of the READY stage's inputs for rows R with values V (before the stage)"""
     K = _ready_consts(); n = len(R)
@@ -1974,7 +1987,8 @@ def ready_terms(V, R):
     pg = np.where(ok, np.clip(lp - lv, -3, 3), 0.0)
     aug = np.isin(mon, (8, 9)) * 1.0
     # before the season (and fading out over his team's first PRE_GAMES games of it, as this season's output takes over)
-    pre = np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PRE_GAMES, 0, 1)
+    # (a missing team-games count in season falls back to the weeks since kickoff, so the fade can't stall)
+    pre = np.clip(1 - _team_games_or_weeks(R) / PRE_GAMES, 0, 1)
     inj_ = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0 if "injury" in R else np.zeros(n)
     return {
         "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
