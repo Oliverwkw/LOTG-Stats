@@ -81,6 +81,40 @@ PRE_FULL, PRE_NONE = 5, 8      # an injured player's preseason value: full weigh
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
+def bye_weeks(roster) -> dict:
+    """{team: set of regular-season weeks with no weekly-roster rows}: nflverse publishes no roster for a team's bye
+    week, so a week between its first and last listed week with no rows is a bye"""
+    out = {}
+    for tm, g in roster.dropna(subset=["team"]).groupby("team"):
+        wk = set(g.week.astype(int))
+        out[tm] = {w for w in range(min(wk), max(wk) + 1) if w not in wk}
+    return out
+
+
+def carry_through_byes(t, res, byes):
+    """(Oliver 2026-12-14, "are byes handled correctly?") the weekly status rows plus, for a player on IR / PUP / Out /
+    Doubtful in the week before his team's bye, the same status in the bye week(s): nflverse has no roster or injury
+    report for a bye week, so without this an injured player read as healthy for that one week (Aaron Rodgers 2023,
+    IR: $34 -> $8 -> $34; Marquise Brown 2024, IR: $137 -> $35 -> $132) and the weeks-out run restarted after it"""
+    if not len(t) or not byes:
+        return t
+    team = res.assign(gsis=res.gsis_id.astype(str), week=res.week.astype(int)).drop_duplicates(["gsis", "week"]).set_index(["gsis", "week"]).team
+    add = []
+    for g, w, st, bp in t[["gsis", "week", "injury_status", "body_part"]].itertuples(index=False):
+        tm = team.get((g, w))
+        if tm is None:
+            continue
+        b = w + 1
+        while b in byes.get(tm, ()):
+            add.append((g, b, st, bp)); b += 1
+    if not add:
+        return t
+    a = pd.DataFrame(add, columns=["gsis", "week", "injury_status", "body_part"])
+    out = pd.concat([t, a], ignore_index=True)
+    out["rk"] = out.injury_status.map({"IR": 0, "PUP": 1, "Out": 2, "Doubtful": 3})
+    return out.sort_values(["gsis", "week", "rk"]).drop_duplicates(["gsis", "week"])
+
+
 class Formula:
     """V_raw on any date from the base timeline TL (sid, date, Lf, a_y and the frame columns)"""
 
@@ -217,10 +251,12 @@ class Formula:
         if s in m: return m[s]
         from . import faab_data as FD
         try:
-            r = pd.read_parquet(FD.CACHE / f"roster_weekly_{s}.parquet", columns=["gsis_id", "week", "status", "status_description_abbr", "game_type"])
+            r = pd.read_parquet(FD.CACHE / f"roster_weekly_{s}.parquet", columns=["gsis_id", "week", "status", "status_description_abbr", "game_type", "team"])
         except Exception:
             m[s] = None; return None
-        r = r[(r.game_type == "REG") & (r.status == "RES")].dropna(subset=["gsis_id"])
+        r = r[r.game_type == "REG"].dropna(subset=["gsis_id"])
+        byes = bye_weeks(r); r_all = r
+        r = r[r.status == "RES"]
         code = r.status_description_abbr.astype(str)
         r = r.assign(injury_status=np.select([code.isin(NFLV_IR), code.isin(NFLV_PUP)], ["IR", "PUP"], ""), body_part="")
         r = r[r.injury_status != ""]
@@ -234,6 +270,7 @@ class Formula:
         t["rk"] = t.injury_status.map({"IR": 0, "PUP": 1, "Out": 2, "Doubtful": 3})
         t = t.sort_values(["gsis_id", "week", "rk"]).drop_duplicates(["gsis_id", "week"]).rename(columns={"gsis_id": "gsis"})
         t["gsis"] = t.gsis.astype(str); t["week"] = t.week.astype(int)
+        t = carry_through_byes(t, r_all, byes)
         m[s] = t[["gsis", "week", "injury_status", "body_part"]]
         return m[s]
 
