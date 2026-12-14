@@ -2191,7 +2191,8 @@ FRINGE_LATE, FRINGE_LATE_G = 0.0, (11.0, 15.0)
 # Rule-row scoreboard on main a780bf2f: columns 41 -> 42 (+c19), metrics 32/43 held, calls + O-Score must pass;
 # waiver 17 .255 -> .270, 21 .234 -> .246, c18 .510 -> .542.
 FRINGE_LATE_PG, FRINGE_LATE_V = 0.8, (15.0, 60.0)
-FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 7.0, (2.0, 14.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
+# (2026-12-14, fourth pass) $7 -> $9 and full at 12 PPG instead of 14 (+c26 on main da13b83a, nothing lost).
+FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 9.0, (2.0, 12.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
 
 
 def fringe_floor(V, R):
