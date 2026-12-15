@@ -2019,12 +2019,12 @@ PAID_MOVE_PPG = (8.0, 12.0)   # the boost fades out as this season's PPR/game ri
 # -0.1: a TE from 28, fully by 32, loses value faster than the rest of the board shows (TE aging). Rule rows on main bb76c3fa:
 # #7 0.581 -> 0.577 (met), trade 1 / 9a / 10 margins open (0.2249 -> 0.2239 on 9a), all calls and 42b pass, nothing lost.
 PRE_GAMES = 4
-# (readiness loop, trades/hindsight thread, 2026-12-14; c40: does a waiver pickup's value change a year later track his
-# PPG on the team) RB:l0_lo -0.2: an RB whose last season was poor (PPG 8 -> 3, 2+ games), like QBs and TEs already, is
-# worth less, since a poor season is the best single predictor of the next. (RB:pgin 0.3 -> 0.4 also helped c40 but cost
-# trade metric 10 after PRs 723-726.) TE:pgy_pre -0.07: a young TE's (NFL years
-# 2-5) offseason value leans less on last season's output, because TEs break out late and early output regresses
-# (-0.1 cost c59). Rule rows on main f0f39910: c40 0.109 -> 0.115 (met), nothing lost, all calls and 42b pass.
+# (readiness loop, trades/hindsight thread, 2026-12-15; c40: does a waiver pickup's value change a year later track his
+# PPG on the team) WR:l0_lo -0.15: a WR whose last season was poor (PPG 8 -> 3, 2+ games), like QBs and TEs already, is
+# worth less, since a poor season is the best single predictor of the next. TE:pgy_pre -0.1: a young TE's (NFL years
+# 2-5) offseason value leans less on last season's output, because TEs break out late and early output regresses.
+# (The same dock on RBs pushed Malcolm Brown's 2020 startup trade past 2x and cost metric 4.) Rule rows on main
+# 1105d297: c40 0.109 -> 0.115 (met), nothing lost, all calls and 42b pass.
 # (readiness loop, 2026-12-14, with the backup smoothing / cold-starter / waiver-fade change for stability 46; Oliver:
 # "keep pushing until you get net gain") strength retune so no met target is lost: QB:pg_cheap 0.1 -> 0.05,
 # QB:dp_lo_unp -0.1 -> -0.05, RB:off 0.2 -> 0.15, RB:pg_cheap 0.05 -> 0.1, TE:pg_cheap 0.3 -> 0.25, TE:aug -0.2 -> -0.3.
@@ -2032,9 +2032,9 @@ PRE_GAMES = 4
 # calls and 42b pass.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2, "RB:l0_lo": -0.2,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.15, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.07,
+    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.15, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1,
 }
 _RC = None
 
