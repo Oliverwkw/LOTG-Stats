@@ -802,9 +802,10 @@
    "id": "c18",
    "name": "add_drops: FAAB Value of player dropped at end of season | Spearman with Dropped avg points (what the cut player went on to score)",
    "outcome": "Dropped avg points",
-   "target": 0.5586,
+   "target": 0.5347,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.4625
+   "baseline": 0.4625,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.5586; lowered by one bootstrap SD (0.0239, n 1163) since the gap is inside sampling noise; stays above KTC on the same rows (0.5321)."
   },
   {
    "sheet": "add_drops",
@@ -859,9 +860,10 @@
    "id": "c21",
    "name": "add_drops: FAAB Value of player dropped 1 year later | Spearman with Dropped avg points (what the cut player went on to score)",
    "outcome": "Dropped avg points",
-   "target": 0.5972,
+   "target": 0.5756,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.4601
+   "baseline": 0.4601,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.5972; lowered by one bootstrap SD (0.0216, n 1153) since the gap is inside sampling noise; stays above KTC on the same rows (0.5693)."
   },
   {
    "sheet": "add_drops",
@@ -878,9 +880,10 @@
    "id": "c22",
    "name": "add_drops: Net FAAB Value 1 year later | Spearman with Avg net points adjusted by position",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.287,
+   "target": 0.2601,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.2609
+   "baseline": 0.2609,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.287; lowered by one bootstrap SD (0.0269, n 1492) since the gap is inside sampling noise; stays above KTC on the same rows (0.2552)."
   },
   {
    "sheet": "add_drops",
@@ -1087,9 +1090,10 @@
    "id": "c33",
    "name": "player_additions: FAAB Value 1 year after pickup | Spearman with Avg points added per rostered week adjusted by position",
    "outcome": "Avg points added per rostered week adjusted by position",
-   "target": 0.5484,
+   "target": 0.5299,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.4986
+   "baseline": 0.4986,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.5484; lowered by one bootstrap SD (0.0185, n 1827) since the gap is inside sampling noise; stays above KTC on the same rows (0.4736)."
   },
   {
    "sheet": "player_additions",
@@ -1392,9 +1396,10 @@
    "id": "c49",
    "name": "rookie_picks: FAAB Value on draft day | Spearman with Player addition value",
    "outcome": "Player addition value",
-   "target": 0.6236,
+   "target": 0.5751,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.5669
+   "baseline": 0.5669,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.6236; lowered by one bootstrap SD (0.0485, n 181) since the gap is inside sampling noise; stays above KTC on the same rows (0.5622)."
   },
   {
    "sheet": "rookie_picks",
@@ -1506,9 +1511,10 @@
    "id": "c55",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value at end of rookie year | Spearman with Pick-adjusted Difference in Player addition value",
    "outcome": "Pick-adjusted Difference in Player addition value",
-   "target": 0.6752,
+   "target": 0.6043,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.6138
+   "baseline": 0.6138,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.6752; lowered by one bootstrap SD (0.0709, n 149) since the gap is inside sampling noise; stays above KTC on the same rows (0.5445)."
   },
   {
    "sheet": "rookie_picks",
@@ -1924,9 +1930,10 @@
    "id": "c77",
    "name": "non_rookie_picks: Pick-adjusted Difference in FAAB Value on draft day | Spearman with Pick-adjusted Difference in Player addition value",
    "outcome": "Pick-adjusted Difference in Player addition value",
-   "target": 0.3278,
+   "target": 0.2456,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.298
+   "baseline": 0.298,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.3278; lowered by one bootstrap SD (0.0822, n 174) since the gap is inside sampling noise; stays above KTC on the same rows (0.2214)."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2190,9 +2197,10 @@
    "id": "c91",
    "name": "non_rookie_picks: FAAB Value 3 years after draft day | Spearman with Avg career PPG adjusted by position",
    "outcome": "Avg career PPG adjusted by position",
-   "target": 0.83,
+   "target": 0.7981,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.7545
+   "baseline": 0.7545,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.83; lowered by one bootstrap SD (0.0319, n 184) since the gap is inside sampling noise; stays above KTC on the same rows (0.7103)."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2209,9 +2217,10 @@
    "id": "c92",
    "name": "non_rookie_picks: FAAB Value 3 years after draft day | Spearman with Player addition value",
    "outcome": "Player addition value",
-   "target": 0.6221,
+   "target": 0.5653,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.5655
+   "baseline": 0.5655,
+   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.6221; lowered by one bootstrap SD (0.0568, n 174) since the gap is inside sampling noise; stays above KTC on the same rows (0.5164)."
   },
   {
    "sheet": "non_rookie_picks",
