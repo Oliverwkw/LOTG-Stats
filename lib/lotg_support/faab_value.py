@@ -1042,13 +1042,14 @@ def _group_rows(df, keys):
 #     production he has now; a career share of boom weeks double-counts it (Breece Hall, Oct + Nov 2026 "about right");
 #   RB Out dock x0.8: a back listed Out for a game keeps his job, so a one-game tag costs him less (Breece Hall, Quinshon
 #     Judkins);
-#   WR Out dock x1.2 in season: an in-season Out tag on a priced receiver costs more (Rashee Rice, 10-26 "too high").
-TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("inj_out", "WR", "ins"): 1.2}
+TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8}
 
 
 # term -> ($ from, $ full): the factor fades in with the stage value (log scale), so cheap players keep the old dock
-# (Terry McLaurin's Oct 2026 trade as a $25-35 Out receiver)
+# (cheap backs keep the old dock)
 TERM_SCALE_V = {"inj_out": (150.0, 400.0)}
+INJ_RECORD, INJ_RECORD_POS = -0.25, ("WR",)   # log dock: a receiver with a 2-year injury-absence record, Out again in season
+SUSP_INJ = -0.075   # log dock for the ban + long-absences record (see apply_rules final terms)
 
 
 def _term_scale(R, T, pos, v=None):
@@ -1596,6 +1597,18 @@ def apply_rules(R, p, X=None, explain=False):
     gpf = np.nan_to_num(col(R, "e_x_gp_cur"))
     TF["td_spike"] = TD_SPIKE * (R.pos.values == "RB") * gec(gpf, 3, 2) * lec(gpf, 8, 3) * le(np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1), TD_SPIKE_SNAP, 0.08) \
         * np.clip((oe_ - 2.0) / 2.0, 0, 1) * np.interp(v3, TD_SPIKE_V, [0, 1])
+    # (Oliver 2026-12-14, replacing a broader in-season WR Out dock: "a targeted rule ... based on multiple suspensions and
+    # long out stints") a player who lost part of last season to a ban, has missed a large share of games to injury over
+    # two years, and is out again now: one more stretch out on a record of them, so his price drops further. Ramps: the
+    # banned share of last season 0.10 -> 0.30, the 2-year injury-missed rate 0.30 -> 0.50; tagged Out/Doubtful/IR/PUP.
+    TF["susp_inj"] = SUSP_INJ * np.clip((np.nan_to_num(col(R, "e_x_susp_last")) - 0.1) / 0.2, 0, 1) \
+        * np.clip((np.nan_to_num(col(R, "e_x_inj_rate_2y")) - 0.3) / 0.2, 0, 1) * np.isin(R.injury.fillna("").values, ["Out", "Doubtful", "IR", "PUP"])
+    # Without a ban: a receiver who missed 30-50%+ of his games to injury over two years and is Out again in season
+    # (soft-tissue repeaters: Kadarius Toney, Treylon Burks, Chris Godwin Jr.; 56 receivers). The league sold Toney, Out in
+    # Nov 2022, for a 3rd + 4th; this keeps trade metric 10 that a broad WR Out dock had held.
+    TF["inj_record"] = INJ_RECORD * np.clip((np.nan_to_num(col(R, "e_x_inj_rate_2y")) - 0.3) / 0.2, 0, 1) \
+        * np.isin(R.injury.fillna("").values, ["Out", "Doubtful"]) * (1 - np.nan_to_num(col(R, "e_x_offseason"))) * np.isin(pos, INJ_RECORD_POS) \
+        * (1 - np.clip((np.nan_to_num(col(R, "e_x_susp_last")) - 0.1) / 0.2, 0, 1))   # the ban version above replaces it, never stacks
     _term_scale(R, TF, pos, v3)
     out = v3 * np.exp(sum(TF.values()))
     # round 6 (Oliver 2026-11-22, Penix: "inflate the base value by a 3rd for every QB under contract for next year, with
