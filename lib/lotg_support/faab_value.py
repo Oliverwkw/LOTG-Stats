@@ -1874,6 +1874,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = fringe_floor(out, R)
     if READY:
         out = ready_adjust(out, R)
+    if BID:
+        out = bid_adjust(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "waiver":
         out = fringe_floor(out, R)
     if WAIVER:
@@ -2019,7 +2021,7 @@ READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
     "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.4, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2, "RB:l0_lo": -0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "TE:pgy_pre": -0.07,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.15, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03,
 }
 _RC = None
 
@@ -2227,6 +2229,44 @@ def fringe_floor(V, R):
         late = np.clip((c_("e_x_team_games_cur") - FRINGE_LATE_G[0]) / (FRINGE_LATE_G[1] - FRINGE_LATE_G[0]), 0, 1)
         out = out * np.exp(FRINGE_LATE_PG * late * gate * np.nan_to_num(pg))
     return out
+
+
+# (readiness loop 2026-12-14, waiver thread + cuts thread; metric 18: does the value rank the waiver bids over $0) A
+# cheap in-season player is priced by the league on what bidders chase: youth (first three years), a TE or WR who is
+# getting the targets (season PPG, share of his team's top games), a WR whose snap share just jumped, a QB with good
+# games; and marked down for a cheap veteran WR (8+ years fading in from 4), a big-game veteran RB already passed over,
+# a QB whose best recent game is low. Every term is gated to the season (team has played) and to cheap values (c:
+# $100 -> full at $20, n: $40 -> full at $8), so summer and August trades are untouched. Runs right after READY.
+# Term set from the waiver thread's guarded search (readiness_loop/waiver_18_termset_2026-12-14.json, in-season
+# terms only). Rule rows of main 1d30a43c with TE:pg_cheap .25 -> .15 and WR:old -0.03: 18 .240 -> .260 (met),
+# nothing lost, calls + O-Score must pass. Empty dict = off.
+BID: dict = {
+    "WR:exp_lo:ni": 0.1, "TE:ppg:ni": 0.4, "QB:exp_lo:ni": 0.2, "WR:vet:ci": -0.2, "WR:tgs:ni": 0.2, "QB:good:ci": 0.4,
+    "TE:tgs:ni": 0.1, "RB:big:ni": -0.1, "WR:l0hi:ci": 0.1, "WR:jump:ni": 0.4, "QB:rmaxlo:ni": -0.4, "TE:ppg:ci": 0.1,
+}
+
+
+def bid_terms(V, R):
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    c = lambda n: np.asarray(col(R, n), float)
+    lv = np.log(np.maximum(np.nan_to_num(np.asarray(V, float), nan=1.0), .5))
+    ins = (np.nan_to_num(c("e_x_team_games_cur")) >= 1) * 1.0
+    ex, gp = c("exp"), c("e_x_gp_cur")
+    T = {"exp_lo": r(ex, 3, 0), "vet": r(ex, 4, 8), "ppg": r(c("e_x_ppg_cur"), 6, 14) * r(gp, 1, 4),
+         "good": r(c("e_x_cur_good"), 0, 3), "tgs": r(c("e_x_cur_top_game_share"), .1, .4), "jump": r(c("e_x_snap_jump"), 0, .25),
+         "big": r(c("e_x_big_games"), 5, 40), "rmaxlo": r(c("e_x_recent_max3"), 10, 4) * ins,
+         "l0hi": r(c("e_x_ppg_l0"), 8, 14) * r(c("e_x_l0_games"), 2, 8)}
+    ch, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
+    return T, {"ci": ch * ins, "ni": n * ins}
+
+
+def bid_adjust(V, R):
+    V = np.asarray(V, dtype=float)
+    T, G = bid_terms(V, R); pos = R.pos.values if "pos" in R else np.full(len(V), ""); t = np.zeros(len(V))
+    for k, b in BID.items():
+        P, term, g = k.split(":")
+        t += b * T[term] * G[g] * (1.0 if P == "ALL" else (pos == P))
+    return np.where(np.isnan(V), V, V * np.exp(t))
 
 
 def waiver_terms(V, R):
