@@ -2176,7 +2176,7 @@ WAIVER: dict = {
     "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
     "RB:rb_big_l0:sum": -0.1,
-    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35,
+    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35, "TE:te_avail:a": -0.05,
 }
 # (2026-12-15, waiver thread; repair for the no-trade-prices base, Oliver's 11-09 rule) Two stat rules, gate "a" = any value:
 #  - QB:qb_prime_slump 0.4: a QB in his prime (age 29 or younger, fading out by 31) with a long record of big games
@@ -2186,7 +2186,10 @@ WAIVER: dict = {
 #  - WR:wr_ir_fade -0.35: a veteran WR (27 -> 30) on IR or PUP who was producing little this season (PPG 9 -> 5 over
 #    1 -> 3 games) under $400 (full by $150) is marked down: an aging receiver who was already fading and is now out has
 #    little left to sell. Michael Pittman Jr. 10-24 $101 -> ~$71 (3-of-4 vote).
-# Rule rows of the no-trade-prices branch (run 49461788076): calls 207 -> 209 of 212, +34b, nothing lost.
+#  - TE:te_avail -0.05: a TE with a recurring injury record (injury rate over 2 years .08 -> .2) who has missed games
+#    this season (team games minus games played 0 -> 2) is marked down slightly for availability: a TE takes the most
+#    contact of any pass catcher and a repeat-injury TE misses more games. Brock Bowers 10-24 x0.975 (below Justin Jefferson).
+# Rule rows of the no-trade-prices branch (run 49461788076): calls 207 -> 210 of 212, +34b, nothing lost.
 # (readiness loop 2026-12-15, waiver thread; summer trade margins) RB:rb_big_l0:sum -0.1: from May through August
 # (before his team's first game) an RB coming off a good season (last-season PPG 8 -> 14, over 2 -> 8 games) is marked
 # down a little. RB production repeats least of any position and wears with every carry, so summer buyers discount last
@@ -2345,6 +2348,7 @@ def waiver_terms(V, R):
     inj = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * 1.0 if "injury" in R else np.zeros(len(V))
     T["qb_prime_slump"] = (r(col(R, "e_x_g15_3y"), 15, 30) * r(l0, 14, 18) * r(col(R, "age"), 31, 29)
                            * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4))
+    T["te_avail"] = r(col(R, "e_x_inj_rate_2y"), .08, .2) * r(np.nan_to_num(col(R, "e_x_team_games_cur")) - np.nan_to_num(gp), 0, 2)
     T["wr_ir_fade"] = inj * r(col(R, "age"), 27, 30) * r(cur, 9, 5) * r(gp, 1, 3) * r(lv, np.log(400), np.log(150))
     c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
     pre = (np.nan_to_num(col(R, "e_x_team_games_cur")) < 1) * 1.0
