@@ -1042,7 +1042,13 @@ def _group_rows(df, keys):
 #     production he has now; a career share of boom weeks double-counts it (Breece Hall, Oct + Nov 2026 "about right");
 #   RB Out dock x0.8: a back listed Out for a game keeps his job, so a one-game tag costs him less (Breece Hall, Quinshon
 #     Judkins);
-TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8}
+#   QB veteran floor (vet_floor) x1.1 in season: a veteran QB who is starting this season holds one of 32 jobs a team
+#     cannot fill from waivers, so his floor is firmer than a veteran RB's or WR's (star bias 14, 2026-12-15);
+#   WR draft-competition dock (draft_comp) x0.8 in the offseason: most snaps are three-receiver sets, so a drafted
+#     rookie WR usually takes the WR3 role in year one rather than a veteran's; in season the dock is unchanged, as the
+#     targets show who has the job (star bias 14, 2026-12-15);
+TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("vet_floor", "QB", "ins"): 1.1,
+              ("draft_comp", "WR", "off"): 0.8}
 
 
 # term -> ($ from, $ full): the factor fades in with the stage value (log scale), so cheap players keep the old dock
