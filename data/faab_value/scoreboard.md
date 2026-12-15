@@ -2,21 +2,21 @@
 FAAB readiness: 33/43 metric targets met, 53/117 column targets met; all calls pass: yes; ready: no
 
 [trades]
-  ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.221  target <=0.225
+  ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.217  target <=0.225
   ok     2 Trades: median |log ratio| / random median: 0.216  target <=0.225
   ok     3 Trades: Spearman of the two sides: 0.930  target >=0.929
   ok     4 Trades: share one side over 2x the other (+$25 pad): 0.097  target <=0.1
-  ok     5 Trades: share within 50%: 0.683  target >=0.6667
-  --     6 Picks-only trades (held out of the fit): normalized error: 0.205  target <=0.185
+  ok     5 Trades: share within 50%: 0.695  target >=0.6667
+  ok     6 Picks-only trades (held out of the fit): normalized error: 0.184  target <=0.185
   ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.570  target <=0.58
-  ok    9a Summer (May-Jul) trades: normalized error: 0.222  target <=0.225
-  ok    9b August trades: normalized error: 0.225  target <=0.225
-  ok    10 Players-for-picks trades: normalized error: 0.224  target <=0.225
-  --    13 Depth bias: side with more pieces (+ = rated too high): 0.121  target |x|<=0.075
-  ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.123  target |x|<=0.125
-  ok    15 Youth bias: side with a 0-1 year player: 0.037  target |x|<=0.05
-  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.199  target >=0.19
-  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.183  target >=0.17
+  ok    9a Summer (May-Jul) trades: normalized error: 0.210  target <=0.225
+  ok    9b August trades: normalized error: 0.221  target <=0.225
+  ok    10 Players-for-picks trades: normalized error: 0.222  target <=0.225
+  --    13 Depth bias: side with more pieces (+ = rated too high): 0.114  target |x|<=0.075
+  --    14 Star bias: side with KTC's best asset (+ = rated too high): 0.126  target |x|<=0.125
+  ok    15 Youth bias: side with a 0-1 year player: 0.040  target |x|<=0.05
+  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.194  target >=0.19
+  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.182  target >=0.17
 
 [waivers]
   ok    17 Winning bids incl. $0 vs value (Spearman, within season-phase): 0.278  target >=0.25  [pooled/unweighted 0.313]
@@ -61,14 +61,14 @@ FAAB readiness: 33/43 metric targets met, 53/117 column targets met; all calls p
 
 [chat]
   --    43 League chat prices vs value (Spearman): 0.777  target >=0.83
-  --    44 League chat valuations only (Spearman): 0.758  target >=0.79
+  --    44 League chat valuations only (Spearman): 0.759  target >=0.79
 
 [stability]
   ok    45 Week-to-week rank stability (Spearman): 0.994  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.017  target <=0.0175
 
-[columns] 53/117 met; misses: c10 -0.005 (target >=0.046); c15 0.529 (target >=0.572); c27 0.289 (target >=0.335); c30 0.496 (target >=0.541); c32 0.561 (target >=0.581); c39 0.212 (target >=0.248); c41 0.161 (target >=0.171); c43 0.073 (target >=0.108); c44 -0.085 (target >=-0.070); c45 -0.018 (target >=0.000); c46 -0.244 (target >=-0.210); c48 0.524 (target >=0.565); c50 0.183 (target <=0.172); c52 0.066 (target >=0.150); c53 0.765 (target >=0.852); c54 0.804 (target >=0.849); c56 0.538 (target >=0.705); c57 0.769 (target >=0.833); c58 0.820 (target >=0.878); c60 0.531 (target >=0.627); c61 0.877 (target >=0.946); c62 0.847 (target >=0.900); c63 0.639 (target >=0.688); c64 0.585 (target >=0.792); c65 0.895 (target >=0.946); c66 0.790 (target >=0.815); c67 0.595 (target >=0.626); c68 0.540 (target >=0.864); c69 0.878 (target >=0.934); c70 0.636 (target >=0.714); c72 0.541 (target >=0.857); c73 0.448 (target >=0.486); c74 0.635 (target >=0.728); c75 0.657 (target >=0.740); c78 0.311 (target >=0.443); c79 0.766 (target >=0.826); c80 0.757 (target >=0.827); c81 0.605 (target >=0.691); c82 0.553 (target >=0.598); c83 0.746 (target >=0.825); c84 0.719 (target >=0.790); c85 0.476 (target >=0.561); c86 0.480 (target >=0.647); c87 0.799 (target >=0.863); c88 0.657 (target >=0.718); c89 0.495 (target >=0.586); c90 0.555 (target >=0.679); c93 0.330 (target >=0.400); c94 0.524 (target >=0.611); c97 0.257 (target >=0.375); c98 0.485 (target >=0.632); c101 0.596 (target >=0.601); c102 0.597 (target >=0.600); c103 0.310 (target >=0.318); c105 0.323 (target >=0.329); c107 0.515 (target >=0.547); c108 0.664 (target >=0.726); c109 0.268 (target >=0.294); c110 0.264 (target >=0.290); c111 0.269 (target >=0.295); c112 0.262 (target >=0.288); c113 0.806 (target >=0.884); c114 0.673 (target >=0.719); c116 0.581 (target >=0.641)
+[columns] 53/117 met; misses: c10 0.013 (target >=0.046); c15 0.529 (target >=0.572); c27 0.289 (target >=0.335); c30 0.496 (target >=0.541); c32 0.561 (target >=0.581); c39 0.212 (target >=0.248); c41 0.160 (target >=0.171); c43 0.074 (target >=0.108); c44 -0.087 (target >=-0.070); c45 -0.018 (target >=0.000); c46 -0.244 (target >=-0.210); c48 0.524 (target >=0.565); c50 0.183 (target <=0.172); c52 0.066 (target >=0.150); c53 0.765 (target >=0.852); c54 0.804 (target >=0.849); c56 0.538 (target >=0.705); c57 0.770 (target >=0.833); c58 0.820 (target >=0.878); c60 0.536 (target >=0.627); c61 0.877 (target >=0.946); c62 0.846 (target >=0.900); c63 0.639 (target >=0.688); c64 0.591 (target >=0.792); c65 0.895 (target >=0.946); c66 0.789 (target >=0.815); c67 0.591 (target >=0.626); c68 0.549 (target >=0.864); c69 0.878 (target >=0.934); c70 0.636 (target >=0.714); c72 0.537 (target >=0.857); c73 0.446 (target >=0.486); c74 0.635 (target >=0.728); c75 0.657 (target >=0.740); c78 0.311 (target >=0.443); c79 0.766 (target >=0.826); c80 0.757 (target >=0.827); c81 0.605 (target >=0.691); c82 0.553 (target >=0.598); c83 0.746 (target >=0.825); c84 0.719 (target >=0.790); c85 0.476 (target >=0.561); c86 0.480 (target >=0.647); c87 0.800 (target >=0.863); c88 0.659 (target >=0.718); c89 0.495 (target >=0.586); c90 0.556 (target >=0.679); c93 0.330 (target >=0.400); c94 0.523 (target >=0.611); c97 0.257 (target >=0.375); c98 0.485 (target >=0.632); c101 0.596 (target >=0.601); c102 0.597 (target >=0.600); c103 0.310 (target >=0.318); c105 0.323 (target >=0.329); c107 0.515 (target >=0.547); c108 0.664 (target >=0.726); c109 0.268 (target >=0.294); c110 0.264 (target >=0.290); c111 0.269 (target >=0.295); c112 0.262 (target >=0.288); c113 0.807 (target >=0.884); c114 0.673 (target >=0.719); c116 0.581 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #3; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(29s)
+(17s)
 ```

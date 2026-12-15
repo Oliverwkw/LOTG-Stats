@@ -2152,7 +2152,15 @@ def ready_adjust(V, R):
 WAIVER: dict = {
     "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
+    "RB:rb_big_l0:sum": -0.1,
 }
+# (readiness loop 2026-12-15, waiver thread; summer trade margins) RB:rb_big_l0:sum -0.1: from May through August
+# (before his team's first game) an RB coming off a good season (last-season PPG 8 -> 14, over 2 -> 8 games) is marked
+# down a little. RB production repeats least of any position and wears with every carry, so summer buyers discount last
+# year's RB output; the league's summer trades price it that way. The summer trade metrics sat at their targets and
+# blocked the add/drop, cut and hindsight columns. Rule rows of main 109917ff: 9a .2225 -> .2197, 9b .2249 -> .2217,
+# 10 .2242 -> .2236, 1 .2209 -> .2198, 5 .683 -> .687; nothing lost (16a .199 -> .193, still met); calls + O-Score
+# must pass. Tested and left out: ALL:old:c -0.1 (cheap players 27-31 down) widens 10 to .2227 but costs c18/c21/c27.
 
 
 WAIVER_FADE = 1
@@ -2298,9 +2306,12 @@ def waiver_terms(V, R):
     vet = r(ex, 4, 8)
     T = {"big": r(col(R, "e_x_big_games"), 5, 40), "wr_young": r(ex, 3, 0),
          "wr_snaps_lo": r(col(R, "e_x_cur_off_pct"), .5, .2) * r(gp, 1, 4), "te_vet": vet, "qb_vet": vet,
-         "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20)}
+         "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20),
+         "rb_big_l0": r(col(R, "e_x_ppg_l0"), 8, 14) * r(col(R, "e_x_l0_games"), 2, 8)}
     c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
-    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins}
+    pre = (np.nan_to_num(col(R, "e_x_team_games_cur")) < 1) * 1.0
+    summer = (np.isin(pd.to_datetime(R.date).dt.month.values, (5, 6, 7, 8)) * pre) if "date" in R else np.zeros(len(V))
+    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins, "sum": summer}
 
 
 def waiver_adjust(V, R):

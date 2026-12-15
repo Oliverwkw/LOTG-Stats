@@ -668,7 +668,14 @@ def test_waiver_stage_moves_only_cheap_players_and_ramps():
     out = F.waiver_adjust(V, R)
     assert out[0] < V[0] and out[1] > V[1] and out[2] == V[2] and out[3] > V[3]     # vet down, young WR up, star same, QB2 up
     T, G = F.waiver_terms(V, R)
-    assert set(G) == {"c", "n", "ci", "ni"} and all(((g >= 0) & (g <= 1)).all() for g in G.values())
+    assert set(G) == {"c", "n", "ci", "ni", "sum"} and all(((g >= 0) & (g <= 1)).all() for g in G.values())
     for k in F.WAIVER:
         P, term, g = k.split(":")
         assert term in T and g in G and P in ("ALL", "QB", "RB", "WR", "TE")
+    # summer gate: an RB off a good season is marked down a little in July before his team plays, not in October
+    R2 = pd.DataFrame(dict(pos=["RB", "RB"], exp=[3.0, 3.0], e_x_big_games=[0.0] * 2, e_x_team_games_cur=[0.0, 5.0],
+                           e_x_gp_cur=[0.0, 5.0], e_x_cur_off_pct=[0.6] * 2, e_x_dc_rank=[1.0] * 2,
+                           e_x_recent_max3=[25.0] * 2, e_x_ppg_l0=[16.0] * 2, e_x_l0_games=[16.0] * 2,
+                           date=["2025-07-10", "2025-10-10"]))
+    o2 = F.waiver_adjust(np.array([900.0, 900.0]), R2)
+    assert o2[0] < 900.0 and o2[1] == 900.0 and o2[0] > 900.0 * np.exp(-0.11)
