@@ -1903,6 +1903,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = off_vet_floor(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
         out = fringe_floor(out, R)
+    if TOP_WR_CHEAP:
+        out = top_wr_cheap(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
     return out
@@ -1918,6 +1920,21 @@ def post_rules(V, R, p, mate, lag, X=None):
 # out (a backup RB's role swings are real and the waiver bids follow them: with them in, the winning-bid Spearman 17
 # fell below target). From Aug 2025 a WR's depth rank is his rank among the team's WRs (ESPN), so a cheap WR2 there
 # is a team's second WR; the $40 fade keeps any priced starter out. 0 = off.
+# (readiness loop 2026-12-15, far-off trades #4) a receiver listed first on his team's depth chart in season is playing
+# every snap he can; at under $5 the model has priced him as roster filler (K.J. Osborn, Vikings starter with Justin
+# Jefferson on IR, Oct 2023: $2, sold for a 4th). Raise him up to x exp(TOP_WR_CHEAP), full under $5, gone by $15 (log ramp).
+TOP_WR_CHEAP = 0.2
+TOP_WR_CHEAP_V = (5.0, 15.0)
+
+
+def top_wr_cheap(V, R):
+    V = np.asarray(V, dtype=float)
+    dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=9); off = np.nan_to_num(col(R, "e_x_offseason")) if "e_x_offseason" in R else np.zeros(len(V))
+    lo, hi = TOP_WR_CHEAP_V
+    w = (R.pos.values == "WR") * (dc <= 1) * (1 - off) * np.clip((np.log(hi) - np.log(np.maximum(V, 1e-3))) / (np.log(hi) - np.log(lo)), 0, 1)
+    return V * np.exp(TOP_WR_CHEAP * w)
+
+
 BACKUP_SMOOTH_DAYS = 21.0
 BACKUP_SMOOTH_MAX = 40.0
 
