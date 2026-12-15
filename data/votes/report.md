@@ -115,6 +115,9 @@
   - Blake Corum: young_upside x1.65, share_talent x0.68, rb_touch x0.69, spike x1.35
 - 2026-10-28: **Troy Franklin** board $26, votes: about right 1 (1 answers) — DISAGREES
   - share_talent x0.72, position curve x1.16, team_q x1.16, usage x0.90
+- 2026-10-27: **AJ Barner** $23 vs **Daniel Jones** $41: votes say AJ Barner (s +1.00, 1 answers) — DISAGREES
+  - AJ Barner: te_incons x0.69, position curve x0.70, share_talent x0.72, team_q x1.20
+  - Daniel Jones: vet_floor x1.78, replacement line x0.61, availability x0.74, team_q_lo x0.75
 - 2026-11-15: **Travis Kelce** $90 vs **Eli Stowers** $210: votes say even (s +0.00, 1 answers) — DISAGREES
   - Travis Kelce: aw_nfl x2.14, contract_old x0.61, position curve x0.70, availability x1.37
   - Eli Stowers: share_talent x0.67, usage x0.78, wr_talent x1.27, position curve x0.84
@@ -140,9 +143,6 @@
 - 2026-10-28: **C.J. Stroud** $921 vs **Rome Odunze** $415: votes say even (s +0.00, 1 answers) — DISAGREES
   - C.J. Stroud: pick_boom x1.23, availability x1.21, usage x1.06, team_q x1.04
   - Rome Odunze: spike x1.21, team_q x1.15, flop_r1 x0.90, position curve x1.11
-- 2026-10-27: **AJ Barner** $23 vs **Daniel Jones** $39: votes say AJ Barner (s +1.00, 1 answers) — DISAGREES
-  - AJ Barner: te_incons x0.69, position curve x0.70, share_talent x0.72, team_q x1.20
-  - Daniel Jones: vet_floor x1.69, replacement line x0.61, availability x0.74, team_q_lo x0.75
 - 2026-10-28: **Jaylen Waddle** board $157, votes: about right 1 (1 answers) — DISAGREES
   - replacement line x0.72, contract_old x0.79, wr_talent x1.22, spike x1.19
 - 2026-10-28: **Jaylen Waddle** board $157, votes: about right 1 (1 answers) — DISAGREES
@@ -465,8 +465,6 @@
   - aw_college x1.49, availability x0.77, pick_boom x1.21, qb_band x0.86
 - 2026-11-09: **KC Concepcion Jr.** board $640, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - rookie_out x0.72, rookie_capital x1.19, efficiency x0.86, usage x0.90
-- 2026-10-27: **Daniel Jones** board $39, votes: about right 1 (1 answers) — DISAGREES
-  - vet_floor x1.69, replacement line x0.61, availability x0.74, team_q_lo x0.75
 - 2026-11-11: **Cam Skattebo** $267 vs **Matthew Stafford** $449: votes say even (s +0.00, 1 answers) — DISAGREES
   - Cam Skattebo: availability x0.54, inj_out x0.59, share_talent x1.17, efficiency x1.08
   - Matthew Stafford: aw_nfl x2.13, availability x1.37, team_q x1.18, usage x1.16
@@ -578,6 +576,8 @@
   - inj_out x0.59, spike x1.49, team_q x1.14, share_talent x0.88
 - 2026-10-28: **Kyle Monangai** board $422, votes: too high 1 (1 answers) — DISAGREES
   - inj_out x0.59, spike x1.49, team_q x1.14, share_talent x0.88
+- 2026-10-27: **Daniel Jones** board $41, votes: about right 1 (1 answers) — DISAGREES
+  - vet_floor x1.78, replacement line x0.61, availability x0.74, team_q_lo x0.75
 - 2026-11-18: **Jeremiyah Love** board $1,168, votes: about right 2 (2 answers) — DISAGREES
   - inj_ir x0.69, rookie_capital x1.40, efficiency x0.81, team_q x0.86
 - 2026-11-09: **Eli Raridon** board $40, votes: about right 1 (1 answers) — DISAGREES
