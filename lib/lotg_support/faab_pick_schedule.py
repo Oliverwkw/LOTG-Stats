@@ -90,6 +90,26 @@ AHEAD_DISC = 0.05   # log discount per year beyond the next draft
 AHEAD_FREE_DAYS = 200  # a class this close to its draft (or closer) takes no time discount; ramps in linearly after
 
 
+# (readiness loop 2026-12-15, picks-only trades #6) On the league's own draft day a current pick becomes a player of the
+# manager's choosing that day, while a later class is still a year or more of waiting: sellers of a current pick take a
+# bundle of future picks for it (2024-07-13: 2.07 for a 2025 4th + 2026 2nd + 2028 2nd). Later classes are priced
+# DRAFT_DAY_FUTURE lower around each league draft: full within DRAFT_DAY_DAYS[0] days, gone by DRAFT_DAY_DAYS[1] (a ramp).
+LEAGUE_DRAFT = {2021: "2021-08-29", 2022: "2022-08-26", 2023: "2023-06-11", 2024: "2024-07-13", 2025: "2025-07-20",
+                2026: "2026-07-12"}   # rookie draft dates (player_additions "Draft" rows); add each new year's
+DRAFT_DAY_FUTURE = 0.83
+DRAFT_DAY_DAYS = (2.0, 10.0)
+
+
+def draft_day_factor(year: int, d) -> float:
+    """price factor for class `year` on date d: < 1 for a later class around that season's league draft, else 1"""
+    t = pd.Timestamp(d).normalize(); cy = t.year
+    if cy not in LEAGUE_DRAFT or year == cy or DRAFT_DAY_FUTURE == 1.0:
+        return 1.0
+    dd = abs((t - pd.Timestamp(LEAGUE_DRAFT[cy])).days)
+    w = min(max((DRAFT_DAY_DAYS[1] - dd) / (DRAFT_DAY_DAYS[1] - DRAFT_DAY_DAYS[0]), 0.0), 1.0)
+    return math.exp(math.log(DRAFT_DAY_FUTURE) * w)
+
+
 def league_discount(year: int, d) -> float:
     """time discount for class `year` on date d: exp(-AHEAD_DISC * years beyond AHEAD_FREE_DAYS), a ramp, not a step"""
     days = (nfl_draft(year) - pd.Timestamp(d).normalize()).days
@@ -131,7 +151,7 @@ class Schedule:
     def table(self, year: int, d) -> Dict[str, float]:
         """{slot: price} for class `year`'s picks on date d (rounds 1-4; a 5.0X is a $20 FAAB buy, priced elsewhere)"""
         w = weeks_to_draft(year, d)
-        lag = league_discount(year, d)
+        lag = league_discount(year, d) * draft_day_factor(year, d)
         out = {}
         for s, p in self.base.items():
             ov = overall(s)
