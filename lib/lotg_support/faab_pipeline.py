@@ -28,6 +28,7 @@ from . import faab_calls as LC
 
 ROOT = Path(__file__).resolve().parents[2]
 WORK = D.CACHE / "pipeline"
+ROUTE_TRADES = False      # route values / anchors through trade prices (off: see build(), Oliver's 2026-11-09 rule)
 KEEP = ["sid", "date", "gsis", "name", "pos", "age", "exp", "injury", "V_raw", "un_x", "d_rank"]
 
 
@@ -443,7 +444,11 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
     else:
         FB = FZ.FrozenBase.load(FZ.ensure(fdir, log=log))
         log(f"frozen base {fdir} (frozen {FB.meta.get('freeze_date')}, {FB.meta['bags']} bags)")
-    LRv = LR[LR.date <= (pd.Timestamp(end) if end else LR.date.max())]
+    # (Oliver 2026-11-09: a player's value must not change because he was in a trade) the base routes each player to
+    # his last league price and its anchors read it; a trade's price is the trade itself, so only draft, waiver and
+    # free-agent prices anchor a value (ROUTE_TRADES False). The frozen models' fit still learns from every channel.
+    LRa = LR if ROUTE_TRADES else LR[LR.ch != "trade"]
+    LRv = LRa[LRa.date <= (pd.Timestamp(end) if end else LRa.date.max())]
     Fg = F_all[F_all.date >= FZ.GRID_START]; del F_all       # one copy of the grid in memory while the base runs
     import os               # FAAB_PREDICT_CACHE=0: predict every row (the cache returns the same floats, only faster)
     pc = None if os.environ.get("FAAB_PREDICT_CACHE", "1") == "0" else WORK / "predict"
@@ -455,9 +460,9 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
     gd = set(I.grid_dates(start=FZ.GRID_START, end=end).values.astype("datetime64[ns]"))
     bd = Bk.date.values.astype("datetime64[ns]")
     xtra = np.array([(d not in gd) and ((s_, d) not in old) for s_, d in zip(Bk.sid.astype(str).values, bd)], dtype=bool)
-    tl = B.smooth_route(Bk.loc[~xtra, ["sid", "date", "L"]].copy(), LR[["sid", "date", "y"]])
+    tl = B.smooth_route(Bk.loc[~xtra, ["sid", "date", "L"]].copy(), LRa[["sid", "date", "y"]])
     if xtra.any():
-        t2 = B.smooth_route(Bk[["sid", "date", "L"]].copy(), LR[["sid", "date", "y"]])
+        t2 = B.smooth_route(Bk[["sid", "date", "L"]].copy(), LRa[["sid", "date", "y"]])
         k2 = set(zip(Bk.sid.astype(str).values[xtra], bd[xtra]))
         tl = pd.concat([tl, t2[[(a, d) in k2 for a, d in zip(t2.sid.astype(str).values, t2.date.values.astype("datetime64[ns]"))]]], ignore_index=True)
     TL = Bk.merge(tl[["sid", "date", "Ls", "Lf", "a_y", "a_date"]], on=["sid", "date"], how="left")
