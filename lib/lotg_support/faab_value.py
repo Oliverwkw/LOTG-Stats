@@ -2176,7 +2176,17 @@ WAIVER: dict = {
     "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
     "RB:rb_big_l0:sum": -0.1,
+    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35,
 }
+# (2026-12-15, waiver thread; repair for the no-trade-prices base, Oliver's 11-09 rule) Two stat rules, gate "a" = any value:
+#  - QB:qb_prime_slump 0.4: a QB in his prime (age 29 or younger, fading out by 31) with a long record of big games
+#    (15+ point games over 3 years, 15 -> 30) and a strong last season (PPG 14 -> 18) keeps part of his value through a
+#    bad current season (last-season minus this-season PPG 2 -> 7, from 2 games played -> full at 4). A proven prime QB's
+#    slump is mostly the supporting cast or health and usually reverts. At full x1.49; Justin Herbert 10-24 $604 -> ~$800.
+#  - WR:wr_ir_fade -0.35: a veteran WR (27 -> 30) on IR or PUP who was producing little this season (PPG 9 -> 5 over
+#    1 -> 3 games) under $400 (full by $150) is marked down: an aging receiver who was already fading and is now out has
+#    little left to sell. Michael Pittman Jr. 10-24 $101 -> ~$71 (3-of-4 vote).
+# Rule rows of the no-trade-prices branch (run 49461788076): calls 207 -> 209 of 212, +34b, nothing lost.
 # (readiness loop 2026-12-15, waiver thread; summer trade margins) RB:rb_big_l0:sum -0.1: from May through August
 # (before his team's first game) an RB coming off a good season (last-season PPG 8 -> 14, over 2 -> 8 games) is marked
 # down a little. RB production repeats least of any position and wears with every carry, so summer buyers discount last
@@ -2331,10 +2341,15 @@ def waiver_terms(V, R):
          "wr_snaps_lo": r(col(R, "e_x_cur_off_pct"), .5, .2) * r(gp, 1, 4), "te_vet": vet, "qb_vet": vet,
          "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20),
          "rb_big_l0": r(col(R, "e_x_ppg_l0"), 8, 14) * r(col(R, "e_x_l0_games"), 2, 8)}
+    l0, cur = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_cur")
+    inj = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * 1.0 if "injury" in R else np.zeros(len(V))
+    T["qb_prime_slump"] = (r(col(R, "e_x_g15_3y"), 15, 30) * r(l0, 14, 18) * r(col(R, "age"), 31, 29)
+                           * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4))
+    T["wr_ir_fade"] = inj * r(col(R, "age"), 27, 30) * r(cur, 9, 5) * r(gp, 1, 3) * r(lv, np.log(400), np.log(150))
     c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
     pre = (np.nan_to_num(col(R, "e_x_team_games_cur")) < 1) * 1.0
     summer = (np.isin(pd.to_datetime(R.date).dt.month.values, (5, 6, 7, 8)) * pre) if "date" in R else np.zeros(len(V))
-    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins, "sum": summer}
+    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins, "sum": summer, "a": np.ones(len(V))}
 
 
 def waiver_adjust(V, R):
