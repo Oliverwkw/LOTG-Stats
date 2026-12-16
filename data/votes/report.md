@@ -695,9 +695,9 @@
   - Bryce Young: pick_boom x1.25, aw_college x1.22, qb_quality x0.91, usage x1.08
 - 2026-11-09: **Jeremiyah Love** board $1,216, votes: too low 2 (2 answers) — DISAGREES
   - inj_out x0.59, rookie_capital x1.53, efficiency x0.81, team_q x0.87
-- 2026-11-09: **Jeremiyah Love** board $1,216, votes: too low 1 (1 answers) — DISAGREES
-  - inj_out x0.59, rookie_capital x1.53, efficiency x0.81, team_q x0.87
 - 2026-11-09: **Jeremiyah Love** board $1,216, votes: too low 2 (2 answers) — DISAGREES
+  - inj_out x0.59, rookie_capital x1.53, efficiency x0.81, team_q x0.87
+- 2026-11-09: **Jeremiyah Love** board $1,216, votes: too low 1 (1 answers) — DISAGREES
   - inj_out x0.59, rookie_capital x1.53, efficiency x0.81, team_q x0.87
 - 2026-10-24: **Brock Purdy** board $1,999, votes: about right 1; typed $3,000 (2 answers) — DISAGREES
   - availability x0.78, team_q x1.27, usage x1.20, qb_quality x1.18
