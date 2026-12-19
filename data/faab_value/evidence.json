@@ -1,5 +1,5 @@
 {
-"as_of": "2026-12-16",
+"as_of": "2026-12-19",
 "calls_date": "2026-10-24",
 "call_dates": {
 "2026-10-24": "2026-10-24",
@@ -226,7 +226,7 @@
 ]
 },
 {
-"other_value": 182.012,
+"other_value": 182.006,
 "players": []
 }
 ]
@@ -244,7 +244,7 @@
 ]
 },
 {
-"other_value": 449.248,
+"other_value": 449.199,
 "players": [
 [
 "5045",
@@ -2527,7 +2527,7 @@
 ]
 },
 {
-"other_value": 90.344,
+"other_value": 90.342,
 "players": [
 [
 "5248",
@@ -2576,7 +2576,7 @@
 ]
 },
 {
-"other_value": 88.804,
+"other_value": 88.802,
 "players": [
 [
 "5110",
@@ -3367,7 +3367,7 @@
 "date": "2022-07-25",
 "sides": [
 {
-"other_value": 1197.663,
+"other_value": 1197.656,
 "players": [
 [
 "4663",
@@ -3376,7 +3376,7 @@
 ]
 },
 {
-"other_value": 1976.961,
+"other_value": 1976.959,
 "players": [
 [
 "4137",
@@ -3421,7 +3421,7 @@
 ]
 },
 {
-"other_value": 945.18,
+"other_value": 945.059,
 "players": []
 }
 ]
@@ -4227,7 +4227,7 @@
 ]
 },
 {
-"other_value": 962.64,
+"other_value": 962.641,
 "players": [
 [
 "5955",
@@ -4241,7 +4241,7 @@
 "date": "2022-09-03",
 "sides": [
 {
-"other_value": 245.752,
+"other_value": 245.743,
 "players": []
 },
 {
@@ -4268,7 +4268,7 @@
 ]
 },
 {
-"other_value": 209.29,
+"other_value": 209.309,
 "players": [
 [
 "6813",
@@ -4282,7 +4282,7 @@
 "date": "2022-10-29",
 "sides": [
 {
-"other_value": 61.51,
+"other_value": 61.517,
 "players": []
 },
 {
@@ -4653,7 +4653,7 @@
 ]
 },
 {
-"other_value": 122.755,
+"other_value": 122.781,
 "players": [
 [
 "13424",
@@ -4764,7 +4764,7 @@
 ]
 },
 {
-"other_value": 1349.066,
+"other_value": 1349.065,
 "players": [
 [
 "4131",
