@@ -2176,7 +2176,7 @@ WAIVER: dict = {
     "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
     "RB:rb_big_l0:sum": -0.1,
-    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35, "TE:te_avail:a": -0.05,
+    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35, "TE:te_avail:a": -0.05, "TE:te_set_qb:a": 0.7,
 }
 # (2026-12-15, waiver thread; repair for the no-trade-prices base, Oliver's 11-09 rule) Two stat rules, gate "a" = any value:
 #  - QB:qb_prime_slump 0.4: a QB in his prime (age 29 or younger, fading out by 31) with a long record of big games
@@ -2326,6 +2326,17 @@ def bid_adjust(V, R):
     return np.where(np.isnan(V), V, V * np.exp(t))
 
 
+# te_set_qb (Oliver 2026-12-15, Colston Loveland over Tyler Warren: "his truly elite stretch at the end of last year ...
+# and the fact that his team looks long term good with a set QB"): a TE in his first two NFL seasons who has already had
+# 20+ point games (the elite stretch; full at 3 in two seasons) on a team with an established starting QB (the team QB's
+# own value, $400 -> $1,000) is a long-term TE1 bet the league pays for. Under $1,200, fading out by $1,800 (a priced
+# star already carries it). Strength 0.7 (WAIVER, gate "a").
+TE_SETQB_QB = (400.0, 1000.0)    # team QB value ($): no lift with a $400 starter, full with $1,000+
+TE_SETQB_G20 = (1.0, 3.0)        # 20+ PPR games in the last two seasons (playoffs not counted): none at 1, full at 3
+TE_SETQB_EXP = 1.0               # NFL seasons: full through his 2nd year (exp 1), gone in his 3rd
+TE_SETQB_V = (1200.0, 1800.0)    # full under $1,200, gone by $1,800
+
+
 def waiver_terms(V, R):
     """({term: array}, {gate: array}) of the WAIVER stage for rows R with values V (after READY)"""
     r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -2348,6 +2359,8 @@ def waiver_terms(V, R):
     inj = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * 1.0 if "injury" in R else np.zeros(len(V))
     T["qb_prime_slump"] = (r(col(R, "e_x_g15_3y"), 15, 30) * r(l0, 14, 18) * r(col(R, "age"), 31, 29)
                            * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4))
+    T["te_set_qb"] = (r(col(R, "e_x_qb_base"), TE_SETQB_QB[0], TE_SETQB_QB[1]) * r(ex, TE_SETQB_EXP + 1, TE_SETQB_EXP)
+                      * r(col(R, "e_x_g20_2y"), TE_SETQB_G20[0], TE_SETQB_G20[1]) * r(lv, np.log(TE_SETQB_V[1]), np.log(TE_SETQB_V[0])))
     T["te_avail"] = r(col(R, "e_x_inj_rate_2y"), .08, .2) * r(np.nan_to_num(col(R, "e_x_team_games_cur")) - np.nan_to_num(gp), 0, 2)
     T["wr_ir_fade"] = inj * r(col(R, "age"), 27, 30) * r(cur, 9, 5) * r(gp, 1, 3) * r(lv, np.log(400), np.log(150))
     c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
