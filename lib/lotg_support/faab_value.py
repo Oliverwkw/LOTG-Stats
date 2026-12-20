@@ -2369,8 +2369,10 @@ def waiver_terms(V, R):
          "rb_big_l0": r(col(R, "e_x_ppg_l0"), 8, 14) * r(col(R, "e_x_l0_games"), 2, 8)}
     l0, cur = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_cur")
     inj = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * 1.0 if "injury" in R else np.zeros(len(V))
+    hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out", "Doubtful")) * 1.0 if "injury" in R else np.zeros(len(V))
     T["qb_prime_slump"] = (r(col(R, "e_x_g15_3y"), 15, 30) * r(l0, 14, 18) * r(col(R, "age"), 31, 29)
-                           * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4))
+                           * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4)
+                           * (1 - hurt))   # a hurt QB is not in a slump: the injury rules price him (Jalen Hurts 2026, IR)
     T["te_set_qb"] = (r(col(R, "e_x_qb_base"), TE_SETQB_QB[0], TE_SETQB_QB[1]) * r(ex, TE_SETQB_EXP + 1, TE_SETQB_EXP)
                       * r(col(R, "e_x_g20_2y"), TE_SETQB_G20[0], TE_SETQB_G20[1]) * r(lv, np.log(TE_SETQB_V[1]), np.log(TE_SETQB_V[0])))
     T["te_avail"] = r(col(R, "e_x_inj_rate_2y"), .08, .2) * r(np.nan_to_num(col(R, "e_x_team_games_cur")) - np.nan_to_num(gp), 0, 2)
