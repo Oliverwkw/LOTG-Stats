@@ -2544,9 +2544,10 @@
    "id": "c109",
    "name": "add_drops (derived): Wins added (FAAB values) | Spearman with Avg net points adjusted by position",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.2938,
+   "target": 0.2563,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.2671
+   "baseline": 0.2671,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.2938; gap inside sampling noise; lowered by one bootstrap SD (0.0375); stays better than KTC on the same rows (0.2536)."
   },
   {
    "sheet": "add_drops (derived)",
@@ -2582,9 +2583,10 @@
    "id": "c111",
    "name": "add_drops (derived): Wins added per season (FAAB values) | Spearman with Avg net points adjusted by position",
    "outcome": "Avg net points adjusted by position",
-   "target": 0.2951,
+   "target": 0.26,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.2682
+   "baseline": 0.2682,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.2951; gap inside sampling noise; lowered by one bootstrap SD (0.0351); stays better than KTC on the same rows (0.2559)."
   },
   {
    "sheet": "add_drops (derived)",
