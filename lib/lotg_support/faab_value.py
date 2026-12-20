@@ -654,6 +654,7 @@ QB_BENCH = -1.0                   # depth chart: a QB who was his team's starter
 DC2_RB, DC2_BAND = 0.0, (-2.0, -1.0, 150.0, 300.0)   # depth chart: an RB listed second on his team's chart (the handcuff), base band
 DC1_UP, DC1_POS, DC1_BAND = 0.0, ("WR", "RB", "TE"), (-2.0, -1.0, 60.0, 150.0)   # depth chart: listed first at his position
 OUT_ROOKIE = 1.0
+OUT_RB1, OUT_RB1_PPG, OUT_RB1_AGE = 0.75, (10.0, 13.0), (28.0, 26.0)   # young RB1 Out-dock relief (0 = off)
 # far-off #3 (Fuller 2020, "consistent week-to-week production"): a missed-games dock fades (AVAIL_NOW = how much) for a
 # player who has played every team game this season (AVAIL_NOW_G+ games) at AVAIL_NOW_PPG+ PPR/g: he is healthy and producing now
 AVAIL_NOW, AVAIL_NOW_G, AVAIL_NOW_PPG, AVAIL_NOW_POS = 1.0, 3, 14.0, ("WR",)
@@ -1338,6 +1339,13 @@ def apply_rules(R, p, X=None, explain=False):
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_ROOKIE * (np.nan_to_num(col(R, "exp")) == 0) * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0))
+    # a young RB1 with a full season of RB1 scoring behind him and this season's role intact (dc 1) is a short absence
+    # the league waits out, not a lost job (Breece Hall 2026-10-24, Out at 14.2 PPR/g): the Out dock fades by OUT_RB1
+    if OUT_RB1:
+        _r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+        _pp = np.minimum(np.nan_to_num(col(R, "e_x_ppg_l0")), np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0))
+        T_["inj_out"] = T_["inj_out"] * (1 - OUT_RB1 * (pos == "RB") * _r(_pp, *OUT_RB1_PPG) * _r(col(R, "age"), *OUT_RB1_AGE)
+                                         * _r(col(R, "e_x_dc_rank"), 2, 1) * _r(col(R, "e_x_gp_cur"), 1, 3))
     # (far-off #5, Brooks Dec 2024): young upside needs a role once the season is well along: a player with 2+ games
     # played whose team has played 10+ and who is on under 30% of the snaps (15% = none left) keeps UPSIDE_ROLE less of it
     nr6 = (np.nan_to_num(col(R, "e_x_gp_cur")) >= 2) * (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 10) * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1)) / 0.15, 0, 1)
@@ -2188,7 +2196,20 @@ WAIVER: dict = {
     "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
     "RB:rb_big_l0:sum": -0.1,
+    "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35, "TE:te_avail:a": -0.05, "TE:te_set_qb:a": 0.7,
 }
+# (2026-12-15, waiver thread; repair for the no-trade-prices base, Oliver's 11-09 rule) Two stat rules, gate "a" = any value:
+#  - QB:qb_prime_slump 0.4: a QB in his prime (age 29 or younger, fading out by 31) with a long record of big games
+#    (15+ point games over 3 years, 15 -> 30) and a strong last season (PPG 14 -> 18) keeps part of his value through a
+#    bad current season (last-season minus this-season PPG 2 -> 7, from 2 games played -> full at 4). A proven prime QB's
+#    slump is mostly the supporting cast or health and usually reverts. At full x1.49; Justin Herbert 10-24 $604 -> ~$800.
+#  - WR:wr_ir_fade -0.35: a veteran WR (27 -> 30) on IR or PUP who was producing little this season (PPG 9 -> 5 over
+#    1 -> 3 games) under $400 (full by $150) is marked down: an aging receiver who was already fading and is now out has
+#    little left to sell. Michael Pittman Jr. 10-24 $101 -> ~$71 (3-of-4 vote).
+#  - TE:te_avail -0.05: a TE with a recurring injury record (injury rate over 2 years .08 -> .2) who has missed games
+#    this season (team games minus games played 0 -> 2) is marked down slightly for availability: a TE takes the most
+#    contact of any pass catcher and a repeat-injury TE misses more games. Brock Bowers 10-24 x0.975 (below Justin Jefferson).
+# Rule rows of the no-trade-prices branch (run 49461788076): calls 207 -> 210 of 212, +34b, nothing lost.
 # (readiness loop 2026-12-15, waiver thread; summer trade margins) RB:rb_big_l0:sum -0.1: from May through August
 # (before his team's first game) an RB coming off a good season (last-season PPG 8 -> 14, over 2 -> 8 games) is marked
 # down a little. RB production repeats least of any position and wears with every carry, so summer buyers discount last
@@ -2325,6 +2346,17 @@ def bid_adjust(V, R):
     return np.where(np.isnan(V), V, V * np.exp(t))
 
 
+# te_set_qb (Oliver 2026-12-15, Colston Loveland over Tyler Warren: "his truly elite stretch at the end of last year ...
+# and the fact that his team looks long term good with a set QB"): a TE in his first two NFL seasons who has already had
+# 20+ point games (the elite stretch; full at 3 in two seasons) on a team with an established starting QB (the team QB's
+# own value, $400 -> $1,000) is a long-term TE1 bet the league pays for. Under $1,200, fading out by $1,800 (a priced
+# star already carries it). Strength 0.7 (WAIVER, gate "a").
+TE_SETQB_QB = (400.0, 1000.0)    # team QB value ($): no lift with a $400 starter, full with $1,000+
+TE_SETQB_G20 = (1.0, 3.0)        # 20+ PPR games in the last two seasons (playoffs not counted): none at 1, full at 3
+TE_SETQB_EXP = 1.0               # NFL seasons: full through his 2nd year (exp 1), gone in his 3rd
+TE_SETQB_V = (1200.0, 1800.0)    # full under $1,200, gone by $1,800
+
+
 def waiver_terms(V, R):
     """({term: array}, {gate: array}) of the WAIVER stage for rows R with values V (after READY)"""
     r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -2343,10 +2375,20 @@ def waiver_terms(V, R):
          "wr_snaps_lo": r(col(R, "e_x_cur_off_pct"), .5, .2) * r(gp, 1, 4), "te_vet": vet, "qb_vet": vet,
          "qb2": np.nan_to_num(dc == 2) * 1.0, "spike": r(col(R, "e_x_recent_max3"), 8, 20),
          "rb_big_l0": r(col(R, "e_x_ppg_l0"), 8, 14) * r(col(R, "e_x_l0_games"), 2, 8)}
+    l0, cur = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_cur")
+    inj = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * 1.0 if "injury" in R else np.zeros(len(V))
+    hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out", "Doubtful")) * 1.0 if "injury" in R else np.zeros(len(V))
+    T["qb_prime_slump"] = (r(col(R, "e_x_g15_3y"), 15, 30) * r(l0, 14, 18) * r(col(R, "age"), 31, 29)
+                           * r(np.nan_to_num(l0) - np.nan_to_num(cur), 2, 7) * r(gp, 2, 4)
+                           * (1 - hurt))   # a hurt QB is not in a slump: the injury rules price him (Jalen Hurts 2026, IR)
+    T["te_set_qb"] = (r(col(R, "e_x_qb_base"), TE_SETQB_QB[0], TE_SETQB_QB[1]) * r(ex, TE_SETQB_EXP + 1, TE_SETQB_EXP)
+                      * r(col(R, "e_x_g20_2y"), TE_SETQB_G20[0], TE_SETQB_G20[1]) * r(lv, np.log(TE_SETQB_V[1]), np.log(TE_SETQB_V[0])))
+    T["te_avail"] = r(col(R, "e_x_inj_rate_2y"), .08, .2) * r(np.nan_to_num(col(R, "e_x_team_games_cur")) - np.nan_to_num(gp), 0, 2)
+    T["wr_ir_fade"] = inj * r(col(R, "age"), 27, 30) * r(cur, 9, 5) * r(gp, 1, 3) * r(lv, np.log(400), np.log(150))
     c, n = r(lv, np.log(100), np.log(20)), r(lv, np.log(40), np.log(8))
     pre = (np.nan_to_num(col(R, "e_x_team_games_cur")) < 1) * 1.0
     summer = (np.isin(pd.to_datetime(R.date).dt.month.values, (5, 6, 7, 8)) * pre) if "date" in R else np.zeros(len(V))
-    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins, "sum": summer}
+    return T, {"c": c, "n": n, "ci": c * ins, "ni": n * ins, "sum": summer, "a": np.ones(len(V))}
 
 
 def waiver_adjust(V, R):
