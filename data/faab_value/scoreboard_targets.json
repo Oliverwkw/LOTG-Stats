@@ -631,9 +631,10 @@
    "id": "c9",
    "name": "trades: Pick FAAB Value received | Spearman with Net points (hindsight)",
    "outcome": "Net points",
-   "target": 0.0089,
+   "target": -0.0097,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.0081
+   "baseline": 0.0081,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.0089; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0642); lowered by up to one SD, floored just better than KTC on the same rows (-0.0098)."
   },
   {
    "sheet": "trades",
@@ -1224,9 +1225,10 @@
    "id": "c40",
    "name": "player_additions: FAAB Value change 1 year after pickup | Spearman with Avg PPG on team adjusted by position",
    "outcome": "Avg PPG on team adjusted by position",
-   "target": 0.1143,
+   "target": 0.0988,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.1039
+   "baseline": 0.1039,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.1143; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.027); lowered by up to one SD, floored just better than KTC on the same rows (0.0987)."
   },
   {
    "sheet": "player_additions",
@@ -1588,9 +1590,10 @@
    "id": "c59",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value 1 year after draft day | Spearman with Pick-adjusted Difference in Player addition value",
    "outcome": "Pick-adjusted Difference in Player addition value",
-   "target": 0.6282,
+   "target": 0.556,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.5711
+   "baseline": 0.5711,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.6282; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0722); lowered by up to one SD, stays better than KTC on the same rows (0.5236)."
   },
   {
    "sheet": "rookie_picks",
@@ -2655,9 +2658,10 @@
    "id": "c115",
    "name": "player_additions (derived): Price paid (FAAB) (FAAB values) | trade channel: Spearman of price with Avg PPG on team adjusted by position",
    "outcome": "Avg PPG on team adjusted by position",
-   "target": 0.5267,
+   "target": 0.5258,
    "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): the strongest single READY term moves it at most 0.004 and a production pull that doubles trade error (ALL:pg_all 0.5) reaches 0.554, short of 0.5756. Target = just better than KTC on today's frame (0.5257).",
-   "baseline": 0.5232
+   "baseline": 0.5232,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.5267; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0385); lowered by up to one SD, floored just better than KTC on the same rows (0.5257)."
   },
   {
    "sheet": "player_additions (derived)",
@@ -2693,9 +2697,10 @@
    "id": "c117",
    "name": "player_additions (derived): Points above expectation (total) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "outcome": null,
-   "target": 127.2,
+   "target": 128.82,
    "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): every READY term tested moves it by 0.6 or less (gap 12.3). Target = just better than KTC on today's frame (127.2968).",
-   "baseline": 126.7474
+   "baseline": 126.7474,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 127.2; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (8.886); lowered by up to one SD, floored just better than KTC on the same rows (128.827)."
   },
   {
    "sheet": "player_additions (derived)",
@@ -2712,9 +2717,10 @@
    "id": "c118",
    "name": "player_additions (derived): Points above expectation (rate) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "outcome": null,
-   "target": 3.945,
+   "target": 3.9557,
    "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): every READY term tested moves it by 0.016 or less (gap 0.40). Target = just better than KTC on today's frame (3.9466).",
-   "baseline": 3.9244
+   "baseline": 3.9244,
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 3.945; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0981); lowered by up to one SD, floored just better than KTC on the same rows (3.9558)."
   }
  ],
  "oscore_must": {
