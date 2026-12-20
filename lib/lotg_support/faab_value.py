@@ -654,6 +654,7 @@ QB_BENCH = -1.0                   # depth chart: a QB who was his team's starter
 DC2_RB, DC2_BAND = 0.0, (-2.0, -1.0, 150.0, 300.0)   # depth chart: an RB listed second on his team's chart (the handcuff), base band
 DC1_UP, DC1_POS, DC1_BAND = 0.0, ("WR", "RB", "TE"), (-2.0, -1.0, 60.0, 150.0)   # depth chart: listed first at his position
 OUT_ROOKIE = 1.0
+OUT_RB1, OUT_RB1_PPG, OUT_RB1_AGE = 0.75, (10.0, 13.0), (28.0, 26.0)   # young RB1 Out-dock relief (0 = off)
 # far-off #3 (Fuller 2020, "consistent week-to-week production"): a missed-games dock fades (AVAIL_NOW = how much) for a
 # player who has played every team game this season (AVAIL_NOW_G+ games) at AVAIL_NOW_PPG+ PPR/g: he is healthy and producing now
 AVAIL_NOW, AVAIL_NOW_G, AVAIL_NOW_PPG, AVAIL_NOW_POS = 1.0, 3, 14.0, ("WR",)
@@ -1338,6 +1339,13 @@ def apply_rules(R, p, X=None, explain=False):
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_ROOKIE * (np.nan_to_num(col(R, "exp")) == 0) * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0))
+    # a young RB1 with a full season of RB1 scoring behind him and this season's role intact (dc 1) is a short absence
+    # the league waits out, not a lost job (Breece Hall 2026-10-24, Out at 14.2 PPR/g): the Out dock fades by OUT_RB1
+    if OUT_RB1:
+        _r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+        _pp = np.minimum(np.nan_to_num(col(R, "e_x_ppg_l0")), np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0))
+        T_["inj_out"] = T_["inj_out"] * (1 - OUT_RB1 * (pos == "RB") * _r(_pp, *OUT_RB1_PPG) * _r(col(R, "age"), *OUT_RB1_AGE)
+                                         * _r(col(R, "e_x_dc_rank"), 2, 1) * _r(col(R, "e_x_gp_cur"), 1, 3))
     # (far-off #5, Brooks Dec 2024): young upside needs a role once the season is well along: a player with 2+ games
     # played whose team has played 10+ and who is on under 30% of the snaps (15% = none left) keeps UPSIDE_ROLE less of it
     nr6 = (np.nan_to_num(col(R, "e_x_gp_cur")) >= 2) * (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 10) * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1)) / 0.15, 0, 1)
