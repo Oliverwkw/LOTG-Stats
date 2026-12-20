@@ -2048,14 +2048,25 @@ PRE_GAMES = 4
 # 2-5) offseason value leans less on last season's output, because TEs break out late and early output regresses.
 # (The same dock on RBs pushed Malcolm Brown's 2020 startup trade past 2x and cost metric 4.) Rule rows on main
 # 1105d297: c40 0.109 -> 0.115 (met), nothing lost, all calls and 42b pass.
+# (readiness loop, 2026-12-19) RB:cheap -0.08: a cheap RB (under $60, full by $8) is worth a little less. His value is
+# a short-lived handcuff or injury-fill role, and the league's winning waiver bids on these backs sit below his FAAB
+# value. With the 12-17 waiver data, metric 18 (winning bids > $0 vs value) read .246, under its .25 target; with this
+# change it reads .253. -0.1 drops metric 20 (number of bidders) under .15. Rule-row scoreboard on main (rebuild
+# 49871082062 + PR 734): +18, nothing lost, all calls and 42b pass.
+# (readiness loop, 2026-12-19) QB:xfp_mid 0.06: a QB whose offense runs through him this season (in-season share of
+# his team's expected fantasy points, ramp 12% -> 25%) is worth a little more; fading out from $2,000 to $4,000, where
+# the elite QBs' price already rests on their production (the plain version lifts Josh Allen past the $4,300 top-3 cap). Needed after nflverse revised the 2026
+# NGS completion-over-expected rows (12-16 refresh): Baker Mayfield's Sept-Oct CPOE fell (0.1 -> -1.8 through week 3),
+# his 10-24 value $573 -> $551 and his "just under a first" call failed. 0.08 fails Jordan Love / Matthew Stafford.
+# Rule-row scoreboard on main (rebuild 49871082062): all 212 calls pass again, no met target lost.
 # (readiness loop, 2026-12-14, with the backup smoothing / cold-starter / waiver-fade change for stability 46; Oliver:
 # "keep pushing until you get net gain") strength retune so no met target is lost: QB:pg_cheap 0.1 -> 0.05,
 # QB:dp_lo_unp -0.1 -> -0.05, RB:off 0.2 -> 0.15, RB:pg_cheap 0.05 -> 0.1, TE:pg_cheap 0.3 -> 0.25, TE:aug -0.2 -> -0.3.
 # Rule-row scoreboard on main (rebuild 49210223554): 27/43 22/117 -> 28/43 24/117 (+46, c23, c31), nothing lost, all
 # calls and 42b pass.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2,
-    "RB:rookie_hurt": -0.25, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2, "QB:xfp_mid": 0.06,
+    "RB:rookie_hurt": -0.25, "RB:cheap": -0.08, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.15, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1,
 }
@@ -2133,7 +2144,8 @@ def ready_terms(V, R):
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
         "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pgin": pg * r(lv, np.log(60), np.log(15)) * ins, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
-        "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins, "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
+        "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins,
+        "xfp_mid": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins * (1 - r(lv, np.log(2000), np.log(4000))), "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
         "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
         "zly_pre": zl0 * ((exp_ >= 1) & (exp_ <= 4)) * pre, "pgy_pre": pg * ((exp_ >= 1) & (exp_ <= 4)) * pre,
