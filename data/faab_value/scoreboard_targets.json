@@ -1440,7 +1440,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.2022,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.1838
+   "baseline": 0.1838,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.2022."
   },
   {
    "sheet": "rookie_picks",
@@ -1459,7 +1461,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.1499,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.0933
+   "baseline": 0.0933,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.1499."
   },
   {
    "sheet": "rookie_picks",
@@ -1517,7 +1521,8 @@
    "target": 0.6043,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
    "baseline": 0.6138,
-   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.6752; lowered by one bootstrap SD (0.0709, n 149) since the gap is inside sampling noise; stays above KTC on the same rows (0.5445)."
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6043. (Oliver 2026-12-15, one-SD rule) was 0.6752; lowered by one bootstrap SD (0.0709, n 149) since the gap is inside sampling noise; stays above KTC on the same rows (0.5445).",
+   "scale": "log_vs_ktc"
   },
   {
    "sheet": "rookie_picks",
@@ -1536,7 +1541,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.705,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5264
+   "baseline": 0.5264,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.705."
   },
   {
    "sheet": "rookie_picks",
@@ -1594,7 +1601,8 @@
    "target": 0.556,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
    "baseline": 0.5711,
-   "target_note": "(Oliver 2026-12-20, one-SD rule) was 0.6282; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0722); lowered by up to one SD, stays better than KTC on the same rows (0.5236)."
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.556. (Oliver 2026-12-20, one-SD rule) was 0.6282; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (0.0722); lowered by up to one SD, stays better than KTC on the same rows (0.5236).",
+   "scale": "log_vs_ktc"
   },
   {
    "sheet": "rookie_picks",
@@ -1613,7 +1621,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.6271,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5063
+   "baseline": 0.5063,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6271."
   },
   {
    "sheet": "rookie_picks",
@@ -1670,7 +1680,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.6883,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.6257
+   "baseline": 0.6257,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6883."
   },
   {
    "sheet": "rookie_picks",
@@ -1689,7 +1701,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.7924,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.573
+   "baseline": 0.573,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.7924."
   },
   {
    "sheet": "rookie_picks",
@@ -1746,7 +1760,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.6265,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.558
+   "baseline": 0.558,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6265."
   },
   {
    "sheet": "rookie_picks",
@@ -1765,7 +1781,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.8643,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5633
+   "baseline": 0.5633,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.8643."
   },
   {
    "sheet": "rookie_picks",
@@ -1822,7 +1840,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.5364,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.4979
+   "baseline": 0.4979,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.5364."
   },
   {
    "sheet": "rookie_picks",
@@ -1841,7 +1861,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.8574,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5254
+   "baseline": 0.5254,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.8574."
   },
   {
    "sheet": "non_rookie_picks",
@@ -1937,7 +1959,8 @@
    "target": 0.2456,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
    "baseline": 0.298,
-   "target_note": "(Oliver 2026-12-15, one-SD rule) was 0.3278; lowered by one bootstrap SD (0.0822, n 174) since the gap is inside sampling noise; stays above KTC on the same rows (0.2214)."
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.2456. (Oliver 2026-12-15, one-SD rule) was 0.3278; lowered by one bootstrap SD (0.0822, n 174) since the gap is inside sampling noise; stays above KTC on the same rows (0.2214).",
+   "scale": "log_vs_ktc"
   },
   {
    "sheet": "non_rookie_picks",
@@ -1956,7 +1979,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.4431,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.3721
+   "baseline": 0.3721,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.4431."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2013,7 +2038,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.6912,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.6284
+   "baseline": 0.6284,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6912."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2032,7 +2059,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.5978,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.532
+   "baseline": 0.532,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.5978."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2089,7 +2118,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.5609,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.4842
+   "baseline": 0.4842,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.5609."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2108,7 +2139,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.6472,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5098
+   "baseline": 0.5098,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6472."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2165,7 +2198,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.5861,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.5328
+   "baseline": 0.5328,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.5861."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2184,7 +2219,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.6793,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5939
+   "baseline": 0.5939,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6793."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2243,7 +2280,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.4001,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.3637
+   "baseline": 0.3637,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.4001."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2262,7 +2301,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.6109,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5406
+   "baseline": 0.5406,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6109."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2319,7 +2360,9 @@
    "outcome": "Pick-adjusted Difference in Player addition value",
    "target": 0.3748,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.2733
+   "baseline": 0.2733,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.3748."
   },
   {
    "sheet": "non_rookie_picks",
@@ -2338,7 +2381,9 @@
    "outcome": "Pick-adjusted Difference in Avg career PPG adjusted by position",
    "target": 0.6321,
    "rule": "KTC led: KTC (study 2026-12-10) +5% in the good direction",
-   "baseline": 0.5032
+   "baseline": 0.5032,
+   "scale": "log_vs_ktc",
+   "target_note": "(Oliver 2026-12-21) passing = FAAB beats KTC with both on a log scale: log1p of each value before the build's pick adjustment, Spearman with the same outcome on the same rows; the target shown is KTC's log-scale score. The old target was 0.6321."
   },
   {
    "sheet": "trades (derived)",
