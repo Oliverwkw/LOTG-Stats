@@ -2056,6 +2056,11 @@ PRE_GAMES = 4
 # 2-5) offseason value leans less on last season's output, because TEs break out late and early output regresses.
 # (The same dock on RBs pushed Malcolm Brown's 2020 startup trade past 2x and cost metric 4.) Rule rows on main
 # 1105d297: c40 0.109 -> 0.115 (met), nothing lost, all calls and 42b pass.
+# (readiness loop, 2026-12-21) after the trade-price fix (bcf33c18) cost metrics 3 and 10: unproven QBs worth less --
+# QB:dp_lo_unp -0.05 -> -0.55 (late-drafted QB whose last season was poor), QB:soph -0.2 -> -0.3, QB:cheap -0.2 -> -0.3,
+# new QB:rookie -0.1; TE:pg_cheap 0.15 -> 0.25 (cheap TE pulled toward his PPG). Found by a call-, vote- and
+# waiver-aware greedy (24b sits one $0 pickup from its edge; RB:newteam / TE:rookie versions tripped it). Rule-row
+# scoreboard on main (rebuild 50654929714): 32/43 55/117 -> 34/43 56/117 (+3, 10, c115), nothing lost, all calls + 42b pass.
 # (readiness loop, 2026-12-19) RB:cheap -0.08: a cheap RB (under $60, full by $8) is worth a little less. His value is
 # a short-lived handcuff or injury-fill role, and the league's winning waiver bids on these backs sit below his FAAB
 # value. With the 12-17 waiver data, metric 18 (winning bids > $0 vs value) read .246, under its .25 target; with this
@@ -2073,10 +2078,10 @@ PRE_GAMES = 4
 # Rule-row scoreboard on main (rebuild 49210223554): 27/43 22/117 -> 28/43 24/117 (+46, c23, c31), nothing lost, all
 # calls and 42b pass.
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.2, "QB:l0_lo": -0.2, "QB:cheap": -0.2, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.05, "QB:pgin": 0.2, "QB:xfp_mid": 0.06,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.3, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.08, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.2,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15,
-    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.15, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1,
+    "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1,
 }
 _RC = None
 
