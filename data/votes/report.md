@@ -1,4 +1,4 @@
-# Rating-page votes vs the board (inputs as of 2026-12-20)
+# Rating-page votes vs the board (inputs as of 2026-12-21)
 
 882 answers (2586 signals: picks and price checks) from 5 teams; 2586 signals on board dates the inputs hold, vote term weight 1.39 of max 1.5 (trades and cuts weigh 3.0 each).
 
