@@ -2056,6 +2056,12 @@ PRE_GAMES = 4
 # 2-5) offseason value leans less on last season's output, because TEs break out late and early output regresses.
 # (The same dock on RBs pushed Malcolm Brown's 2020 startup trade past 2x and cost metric 4.) Rule rows on main
 # 1105d297: c40 0.109 -> 0.115 (met), nothing lost, all calls and 42b pass.
+# (readiness loop, 2026-12-21; log-scale pick columns) WR:l0_hi_sub -0.066 (new term l0_hi_sub: last season 10 -> 18
+# PPG over 2 -> 8 games, fading out from $2,500 to $3,500): a WR off a strong season is worth a little less, since WR
+# scoring years regress more than RB years; the top WRs keep their price (the plain version failed the Justin Jefferson
+# $3,500 call on 2022-09-27). Meets c78 (vet/startup draft-day value, slot-adjusted, vs career PPG, beats KTC on the
+# log scale: .4029 vs .4026). Rule-row scoreboard on main e5fa96fa: 34/43 76/117 -> 34/43 77/117, nothing lost, all
+# calls and 42b pass. Edges: c37 .29948 vs .2994, c78 margin .0003.
 # (readiness loop, 2026-12-21; Oliver: the 24 slot-adjusted pick columns pass when FAAB beats KTC on a log scale)
 # For c52 (rookie draft-day value vs career PPG, slot-adjusted): pre-season rookie RBs a little higher
 # (RB:rookie_pre 0.05: rookie backs produce at once, unlike rookie WRs) and rookie TEs higher (TE:rookie_pre 0.15) with
@@ -2098,7 +2104,7 @@ PRE_GAMES = 4
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.3, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.13, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.066,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.15,
 }
 _RC = None
@@ -2170,7 +2176,7 @@ def ready_terms(V, R):
         "rmax_hi": r(col(R, "e_x_recent_max3"), 15, 26) * ins, "rmax_lo": r(col(R, "e_x_recent_max3"), 12, 5) * ins,
         "dp_hi": r(dp, 64, 5), "dp_lo": r(np.nan_to_num(dp, nan=262), 100, 230), "ctr0": np.nan_to_num(col(R, "e_x_contract_left") <= 0) * 1.0,
         "newteam": np.nan_to_num(col(R, "e_x_new_team")), "all": np.ones(n),
-        "z_l0": zl0, "z_l0_sub": zl0 * (1 - r(lv, np.log(2500), np.log(3500))), "z_cur": zcur, "z_l0_young": zl0 * ((exp_ >= 1) & (exp_ <= 4)), "z_cur_young": zcur * ((exp_ >= 1) & (exp_ <= 4)),
+        "z_l0": zl0, "z_l0_sub": zl0 * (1 - r(lv, np.log(2500), np.log(3500))), "l0_hi_sub": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8) * (1 - r(lv, np.log(2500), np.log(3500))), "z_cur": zcur, "z_l0_young": zl0 * ((exp_ >= 1) & (exp_ <= 4)), "z_cur_young": zcur * ((exp_ >= 1) & (exp_ <= 4)),
         "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
