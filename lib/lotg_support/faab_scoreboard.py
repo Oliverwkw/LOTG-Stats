@@ -705,6 +705,9 @@ def _num(s):
     return pd.to_numeric(s, errors="coerce")
 
 
+LOG_PREFIX = "Log-scale pick-adjusted Difference in "
+
+
 def column_frames(ctx: Context, V: Vals, side_dir: Optional[Path] = None, derived: Optional[dict] = None) -> dict:
     from . import faab_derived as FD
     X = ctx.tables
@@ -719,6 +722,14 @@ def column_frames(ctx: Context, V: Vals, side_dir: Optional[Path] = None, derive
                 pt[c] = np.nan
             pt[f"Pick-adjusted Difference in {c}"] = (FD.pick_adjust_rookie(p.assign(**{c: pt[c]}), c) if sh == "rookie_picks"
                                                       else FD.pick_adjust_non_rookie(p.assign(**{c: pt[c]}), c))
+        # (Oliver 2026-12-21) the slot-adjusted columns are also judged on a log scale, FAAB against KTC: both values
+        # go through log1p before the build's own pick adjustment (the exported columns themselves are unchanged)
+        adj = FD.pick_adjust_rookie if sh == "rookie_picks" else FD.pick_adjust_non_rookie
+        for k in FD.PICK_CKPTS:
+            for src, frame in ((f"FAAB Value {k}", pt), (f"KTC {k}", p)):
+                if src in frame:
+                    lg = np.log1p(np.clip(_num(pd.Series(np.asarray(frame[src]), index=p.index)), 0, None))
+                    pt[f"{LOG_PREFIX}{src}"] = adj(p.assign(**{src: lg}), src).values
         P = _over(p, pt)
         P["ovr"] = [-((int(m.group(1)) - 1) * 8 + int(m.group(2))) if (m := re.match(r"(\d+)\.(\d+)", str(x))) else np.nan for x in P.Number]
         for sid, y, o in zip(P["Player Picked ID"].astype(str), P.Year.astype(str), P.ovr):
@@ -815,6 +826,8 @@ def column_test(t: dict, F: dict) -> float:
     elif flt == "priced":
         sel = df["Channel"].isin(["trade", "rookie", "startup"])
     d = df[sel]; f = _num(d[t["faab_col"]]); k = _num(d[t["ktc_col"]]) if t["ktc_col"] in d else pd.Series(np.nan, index=d.index)
+    if t.get("scale") == "log_vs_ktc":
+        return _log_vs_ktc(t, d)
     kind = t.get("kind", "spearman")
     m = f.notna() & k.notna()
     if kind == "share_pos":
@@ -832,10 +845,35 @@ def column_test(t: dict, F: dict) -> float:
     return spearman(f[m], y[m]) if m.sum() > 5 else float("nan")
 
 
+def _log_vs_ktc(t: dict, d: pd.DataFrame) -> tuple:
+    """(FAAB, KTC) Spearman of the log-scale slot-adjusted values with the outcome, on the rows both have"""
+    raw = t["faab_col"].replace("Pick-adjusted Difference in ", "")
+    fc, kc = LOG_PREFIX + raw, LOG_PREFIX + raw.replace("FAAB Value", "KTC")
+    if fc not in d or kc not in d:
+        return (float("nan"), float("nan"))
+    f, k, y = _num(d[fc]), _num(d[kc]), _num(d[t["outcome"]])
+    m = f.notna() & k.notna() & y.notna()
+    if m.sum() <= 5:
+        return (float("nan"), float("nan"))
+    return (spearman(f[m], y[m]), spearman(k[m], y[m]))
+
+
+def column_test_pair(t: dict, F: dict) -> tuple:
+    """(value, target): a log_vs_ktc column's target is KTC's log-scale score on the same rows"""
+    v = column_test(t, F)
+    return v if isinstance(v, tuple) else (v, t["target"])
+
+
 def column_metrics(ctx: Context, V: Vals, tests: List[dict], side_dir: Optional[Path] = None) -> Dict[str, float]:
     der = derived_frames(ctx, V.f, side_dir) if side_dir and Path(side_dir).exists() else None
     F = column_frames(ctx, V, derived=der)
-    return {t["id"]: column_test(t, F) for t in tests}
+    out = {}
+    for t in tests:
+        v, tg = column_test_pair(t, F)
+        out[t["id"]] = v
+        if t.get("scale") == "log_vs_ktc":
+            out[t["id"] + "_ktc_log"] = tg
+    return out
 
 
 def oscore_must(ctx: Context, fidx: FH.FaabIndex, side_dir: Path, must: dict) -> dict:
@@ -907,8 +945,9 @@ def scoreboard(ctx: Context, fidx: FH.FaabIndex, params: dict, targets: Optional
     rows = []
     for m in targets["metrics"] + (targets.get("columns", []) if columns else []):
         v = got.get(m["id"])
-        rows.append(dict(id=m["id"], group=m.get("group", "columns"), name=m["name"], value=v, target=m["target"],
-                         dir=m["dir"], met=None if m.get("skip") else met(v, m["target"], m["dir"]), ref=m.get("ref"),
+        tg = got.get(m["id"] + "_ktc_log", m["target"]) if m.get("scale") == "log_vs_ktc" else m["target"]
+        rows.append(dict(id=m["id"], group=m.get("group", "columns"), name=m["name"], value=v, target=tg,
+                         dir=m["dir"], met=None if m.get("skip") else met(v, tg, m["dir"]), ref=m.get("ref"),
                          extra=got.get(m["id"] + "_pooled", got.get(m["id"] + "_unweighted"))))
     S = pd.DataFrame(rows)
     S.attrs["details"] = {k: v for k, v in got.items() if not re.fullmatch(r"\d+[ab]?|c\d+", k)}

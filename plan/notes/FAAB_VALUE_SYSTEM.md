@@ -630,6 +630,12 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **The 118 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.
+- **Slot-adjusted pick columns on a log scale (Oliver, 2026-12-21).** The 24 Spearman columns built on a
+  "Pick-adjusted Difference" of a FAAB value (rookie_picks / non_rookie_picks; c51-c98, `"scale": "log_vs_ktc"`)
+  pass when FAAB beats KTC with both on a log scale. Each value goes through log1p before the build's own pick
+  adjustment, and both are scored against the same outcome on the same rows; the target shown is KTC's log-scale
+  score. The reason: on FAAB's steep dollar curve the slot-adjusted difference is dominated by the top picks, and
+  even a perfect hindsight order could not reach the old targets. The exported columns themselves are unchanged.
 - **Waiver dollars.** They are not one scale through the year or across seasons. So bid metrics 17-22 and 25 are
   computed within each (season, phase) stratum and pooled by count. The phases are Aug-Sep, Oct-Nov, Dec-Jan and
   Feb-Jul. The pooled-over-all-time number is printed beside each.
