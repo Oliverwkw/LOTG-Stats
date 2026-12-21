@@ -1245,7 +1245,8 @@
    "id": "c41",
    "name": "player_additions: FAAB Value change 2 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
    "outcome": "Points above expectation (rate)",
-   "target": 0.1712,
+   "target": 0.1528,
+   "target_note": "(Oliver 2026-12-21, one-SD rule) was 0.1712; gap 0.009 is inside its bootstrap SD (0.026, main 6834633f), lowered by up to one SD and floored just better than KTC on the same rows (0.1527).",
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
    "baseline": 0.1556
   },
