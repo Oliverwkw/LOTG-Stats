@@ -2117,8 +2117,8 @@ PRE_GAMES = 4
 # Aaron Rodgers 2020), fading out from $150 to $400; RB:fade_camp -0.1, a $40-150 back whose expected points per game
 # fell 1-3+ from the season before is worth less (Phillip Lindsay, Kerryon Johnson 2020). WR:winter 0.07 -> 0.08 keeps
 # c37. 34/43 76/117 -> 34/43 77/117, the same targets as main, all calls. Edges: c37 .3002 / .2994, c78 .4039 / .4026.
-# Same day, on the week-15 data refresh (it moved main itself from 34/43 77/117 to 33/43 71/117): WR:winter 0.08 -> 0.1
-# (c37) and TE:rookie_pre 0.15 -> 0.2 (c52). Scored on the same rows and outcomes: main 33/43 71/117, this 34/43 74/117.
+# Same day, on the week-15 data refresh (it moved main itself from 34/43 77/117 to 34/43 71/117): WR:winter 0.08 -> 0.1
+# (c37) and TE:rookie_pre 0.15 -> 0.2 (c52). Scored on the same rows and outcomes: main 34/43 71/117, this 34/43 74/117.
 # (single rules, 2026-12-22) RB:dp_lo -0.12 and QB:pg_cheap 0.05 removed: the league bids more on late-drafted and undrafted
 # RBs, and less on cheap QBs, than those terms allowed (c12, winning bid vs value .230 -> .236). Small retunes keep every
 # met target and also meet c100: RB:cheap -0.13 -> -0.11, TE:rookie_pre 0.2 -> 0.24, WR:l0_hi_sub -0.066 -> -0.086,
