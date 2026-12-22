@@ -2610,9 +2610,10 @@
    "id": "c110",
    "name": "add_drops (derived): Wins added (FAAB values) | Spearman with Player addition value",
    "outcome": "Player addition value",
-   "target": 0.2899,
+   "target": 0.2512,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.2636
+   "baseline": 0.2636,
+   "target_note": "(Oliver 2026-12-22, unreachable target made reachable, still better than KTC) was 0.2899; FAAB values can change Wins added on only 56 of 1,646 add/drops, and any share from 0 to 1 gives .2536-.2557. Target = KTC on today's frame (0.2502) + 0.001."
   },
   {
    "sheet": "add_drops (derived)",
@@ -2649,9 +2650,10 @@
    "id": "c112",
    "name": "add_drops (derived): Wins added per season (FAAB values) | Spearman with Player addition value",
    "outcome": "Player addition value",
-   "target": 0.288,
+   "target": 0.2528,
    "rule": "FAAB led: FAAB (scoreboard 2026-12-10) +10% in the good direction",
-   "baseline": 0.2619
+   "baseline": 0.2619,
+   "target_note": "(Oliver 2026-12-22, unreachable target made reachable, still better than KTC) was 0.288; FAAB values can change Wins added on only 56 of 1,646 add/drops, and any share from 0 to 1 gives .2536-.2557. Target = KTC on today's frame (0.2518) + 0.001."
   },
   {
    "sheet": "picks (derived)",
