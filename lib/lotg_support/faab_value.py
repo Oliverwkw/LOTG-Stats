@@ -2134,8 +2134,8 @@ PRE_GAMES = 4
 #  - QB:vet_camp -0.1: a cheap QB in year 5+ going into a season is a bridge or a backup; the ones who scored last season
 #    keep their raise (qb_vet_camp).
 #  - QB:fpoe_lo_cheap -0.17: a cheap QB scoring well under what his chances are worth (1 -> 2.6 points a game) loses the job.
-#  - RB:pg_cheap 0.1 -> 0.12: a cheap back is pulled a little more toward what his PPG is worth. (0.13 costs c105, Wins
-#    added by adds, which only a fresh build of the derived columns shows.)
+#  - RB:pg_cheap 0.1 -> 0.12: a cheap back is pulled a little more toward what his PPG is worth. (Kept small: c105, Wins added, sits on a
+#    rounding edge, .3274 or .3288 against a target of .3285, in local runs of this set.)
 # Scored on main b0837d57 with rule rows 51089828705: 34/43 76/117 -> 34/43 77/117 (+c45), nothing lost, all calls and 42b
 # pass. No value of $300+ moves more than 18% and the top value is unchanged. The gain is spread over the date the change is
 # read on: +.002 to +.008 at every shift from -90 to +90 days. c45's own margin is thin (just over 0.0); 27 goes
