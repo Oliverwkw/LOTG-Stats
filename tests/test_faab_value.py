@@ -659,6 +659,27 @@ def test_team_now_l0_mover():
     assert w[0] > 0.6 and im[0] > 25, (w, im)
 
 
+def test_season_lean_cheap_capped_and_gone_by_kickoff():
+    def lean(V, date, **kw):
+        d = dict(pos="RB", exp=5.0, age=26.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=15.0,
+                 e_x_l0_games=16.0, e_x_ppg_main_qb=15.0, e_x_big_games=60.0, e_x_l0_off_pct=.7, e_x_cur_off_pct=np.nan, date=date)
+        return float(F.season_lean(np.array([V]), pd.DataFrame([{**d, **kw}]))[0]) / V
+    cap = np.exp(F.SEASON_LEAN_CAP) + 1e-9
+    feb, jun = lean(50.0, "2025-02-01"), lean(50.0, "2025-06-01")
+    assert 1.5 < feb <= cap and 1.0 < jun < feb                       # up after a good season, fading over the spring
+    assert lean(50.0, "2025-09-20") == 1.0 and lean(50.0, "2024-12-20") == 1.0   # nothing in season
+    assert lean(300.0, "2025-02-01") == 1.0                           # cheap players only
+    assert lean(50.0, "2025-02-01", e_x_l0_games=1.0) == 1.0          # one game is not a season
+    # late January, before the inputs roll over, it reads the season just played, not the one before
+    assert lean(50.0, "2025-01-24", e_x_team_games_cur=17.0, e_x_gp_cur=14.0, e_x_ppg_cur=2.0) < 1.0
+    # a WR's poor season marks him down from his third year on, not in his first
+    wr = dict(pos="WR", e_x_ppg_l0=2.0)
+    assert lean(50.0, "2025-02-01", exp=1.0, **wr) == 1.0 and 1 / cap <= lean(50.0, "2025-02-01", exp=4.0, **wr) < 0.7
+    # no lift for a QB past 41
+    qb = dict(pos="QB", e_x_ppg_l0=np.nan)
+    assert lean(50.0, "2025-02-01", age=42.0, **qb) == 1.0 < lean(50.0, "2025-02-01", age=33.0, **qb)
+
+
 def test_waiver_stage_moves_only_cheap_players_and_ramps():
     # a cheap proven veteran goes down, a cheap young WR goes up, a $500 player is untouched (cheap gate gone by $100)
     R = pd.DataFrame(dict(pos=["WR", "WR", "WR", "QB"], exp=[9.0, 1.0, 1.0, 3.0], e_x_big_games=[60.0, 0.0, 0.0, 10.0],

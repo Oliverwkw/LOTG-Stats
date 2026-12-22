@@ -1907,6 +1907,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = fringe_floor(out, R)
     if WAIVER:
         out = waiver_adjust(out, R)
+    if SEASON_LEAN:
+        out = season_lean(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
@@ -2138,6 +2140,9 @@ PRE_GAMES = 4
 # pass. No value of $300+ moves more than 18% and the top value is unchanged. The gain is spread over the date the change is
 # read on: +.002 to +.008 at every shift from -90 to +90 days. c45's own margin is thin (just over 0.0); 27 goes
 # .6507 -> .6561 and 18 .2503 -> .2557.
+# (single rules, 2026-12-22, waivers group) RB:fpoe_cheap 0.3: a cheap RB (full under $80, gone by $250) who scores more
+# than his chances are worth this season (0 -> 3 points a game over expected, in over his team's first 3 games) earns more
+# of them: the league's bids follow it (metric 18, bids above $0 vs value).
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
@@ -2146,6 +2151,7 @@ READY: dict = {
     "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.13,
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
     "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.17,
+    "RB:fpoe_cheap": 0.3,
 }
 _RC = None
 
@@ -2234,6 +2240,7 @@ def ready_terms(V, R):
         "inj_record": ins * (exp_ >= 1) * r(col(R, "e_x_inj_rate_2y"), .07, .36) * r(lv, np.log(60), np.log(200)),
         "vet_camp": camp * (exp_ >= 4) * (1 - r(lv, np.log(150), np.log(400))),
         "fpoe_lo_cheap": ins * r(gp, 1, 4) * r(col(R, "e_x_cur_fpoe_pg"), -1, -2.6) * (1 - r(lv, np.log(150), np.log(400))),
+        "fpoe_cheap": r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, 3) * r(lv, np.log(250), np.log(80)) * r(col(R, "e_x_cur_fpoe_pg"), 0, 3),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
         "zly_pre": zl0 * ((exp_ >= 1) & (exp_ <= 4)) * pre, "rookie_pre": (exp_ == 0) * pre, "pgy_pre": pg * ((exp_ >= 1) & (exp_ <= 4)) * pre,
     }
@@ -2299,6 +2306,50 @@ WAIVER: dict = {
 
 
 WAIVER_FADE = 1
+
+# (single rules, 2026-12-22, waivers group; column c32: value on February 1 vs the points a pickup had added per rostered
+# week) Once a season is over, a cheap player is worth more or less by what he did in it: until free agency, the draft and
+# camp say otherwise, it is the best evidence of who gets a role next year. The lean is in over January 5-25, then fades
+# steadily to nothing by kickoff (day 250). It is full under $60 and gone by $250, and never moves a value by more than
+# exp(SEASON_LEAN_CAP), 2.2x. It comes after the waiver stage, whose cheap-player docks would otherwise stretch that cap.
+# "The season" is this one until the inputs roll over in late January (with 3+ games), then the last one. Per position:
+#   ppg     toward what his PPG is worth at his position (the frozen curve, log gap clipped at +-1, WR +-1.5), scaled in
+#           over 2 -> 8 games played. A markdown is off in his first year and full from his third: young players improve.
+#   main_qb an RB who scored 6 -> 14 PPR a game with his team's main QB, so in its normal offense
+#   big     an RB with a record of 10 -> 60 games on half the snaps: teams keep giving a proven back work
+#           (both need a role in the season just played, 3 -> 8 PPG over 2 -> 8 games)
+#   snaps   a TE on 40% -> 80% of the snaps: playing time carries over from year to year better than a TE's points
+#   exp     a QB with 2 -> 6 years of experience: teams sign experienced QBs as starters and bridges (fades out by age 41)
+# The gain holds on other dates (March 15, May 1, July 1, August 15), so it is not fitted to February 1.
+SEASON_LEAN: dict = {"WR:ppg": 0.8, "RB:ppg": 0.3, "RB:main_qb": 0.8, "RB:big": 0.8, "TE:snaps": 0.5, "QB:ppg": 0.6, "QB:exp": 0.4}
+SEASON_LEAN_CAP, SEASON_LEAN_IN, SEASON_LEAN_END, SEASON_LEAN_CHEAP = 0.8, (5, 25), 250, (60.0, 250.0)
+
+
+def season_lean(V, R):
+    """cheap players' values leaned toward the season just played, January to kickoff (see SEASON_LEAN)"""
+    V = np.asarray(V, dtype=float); V1 = np.where(np.isnan(V), 1.0, V)
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    doy = pd.to_datetime(R.date).dt.dayofyear.values
+    when = np.where(doy <= SEASON_LEAN_END, r(doy, *SEASON_LEAN_IN) * np.clip((SEASON_LEAN_END - doy) / (SEASON_LEAN_END - SEASON_LEAN_IN[1]), 0, 1), 0.0)
+    cheap = r(np.log(np.maximum(V1, .5)), np.log(SEASON_LEAN_CHEAP[1]), np.log(SEASON_LEAN_CHEAP[0]))
+    ins = np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1; gp = np.nan_to_num(col(R, "e_x_gp_cur"))
+    ppg = np.where(ins & (gp >= 3), col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"))
+    games = r(np.where(ins, gp, np.nan_to_num(col(R, "e_x_l0_games"))), 2, 8)
+    exp_, age, role = col(R, "exp"), col(R, "age"), r(ppg, 3, 8) * games
+    gap = ready_terms(V1, R)["pg_all"]; lim = np.where(pos == "WR", 1.5, 1.0)
+    T = {
+        "ppg": np.clip(gap, -lim, lim) * games * np.where(gap < 0, r(exp_, 1, 3), 1.0),
+        "main_qb": role * r(col(R, "e_x_ppg_main_qb"), 6, 14), "big": role * r(col(R, "e_x_big_games"), 10, 60),
+        "snaps": r(np.where(ins, col(R, "e_x_cur_off_pct"), col(R, "e_x_l0_off_pct")), .4, .8),
+        "exp": r(exp_, 2, 6) * r(age, 41, 37),
+    }
+    t = np.zeros(len(V))
+    for k, b in SEASON_LEAN.items():
+        P, term = k.split(":")
+        t += b * T[term] * (pos == P)
+    return np.where(np.isnan(V), V, V * np.exp(when * cheap * np.clip(t, -SEASON_LEAN_CAP, SEASON_LEAN_CAP)))
+
 
 # (readiness loop, rookie / pick group, 2026-12-14; columns c34 / c36 / c42 / c95 / c96: does a startup-draft pick's or
 # a pickup's value years later still rank them by how their careers went) Over the summer a proven veteran keeps a
