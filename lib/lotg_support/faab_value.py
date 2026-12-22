@@ -1024,7 +1024,7 @@ def _attach(R, T_, pos, raw):
         T_["at_rb_empty"] = -AT_RB_EMPTY * ((pos == "RB") & (c_("exp") >= 1)) * np.clip((c_("e_x_gp_cur") - 3) / (RB_EMPTY_FULL - 3), 0, 1) ** RB_EMPTY_POW * le(c_("e_x_cur_fpoe_pg"), -1.5, 1.5, at=0.0) \
             * ge(c_("e_x_team_implied_cur"), 23, 2, at=0.0) * ge(lr_, np.log(300), 0.3, at=0.0) * under(1200)
     if AT_WON_JOB:
-        m = (pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2) & (raw < 100)
+        m = ((pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2)) * under(100)   # (2026-12-22) was a step at $100: James Cook, base $100.3 -> $99.1 on 2024-09-19, went $435 -> $2,207
         for k in ("rookie_backup", "share_talent", "replacement line"): spare(k, m, 1.0)
         T_["at_won_job"] = AT_WON_JOB * m   # (rb_inj spared in final_terms)
 
