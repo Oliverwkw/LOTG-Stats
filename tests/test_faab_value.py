@@ -708,3 +708,15 @@ def test_waiver_stage_moves_only_cheap_players_and_ramps():
                            date=["2026-10-24"] * 3))
     o3 = F.waiver_adjust(np.array([600.0] * 3), R3)
     assert o3[0] > 600.0 and o3[1] == 600.0 and o3[2] == 600.0
+
+
+def test_heir_qb_floor_fades_and_reaches_only_the_heir():
+    """a first-round QB whose team let its starter go is held at QB_HEIR in summer, then the floor fades over his first starts"""
+    n = 6
+    R = pd.DataFrame({"pos": ["QB"] * 5 + ["WR"], "exp": [3.0] * n, "date": ["2023-07-01", "2023-07-01", "2023-07-01", "2023-09-18", "2023-10-20", "2023-07-01"], "injury": [""] * n,
+                      "e_x_draft_pick": [26.0, 200.0, 26.0, 26.0, 26.0, 26.0], "e_x_big_games": [1.0] * n, "e_x_vacated": [.9, .9, 0.0, np.nan, np.nan, .9],
+                      "e_x_dc_rank": [np.nan, np.nan, np.nan, 1.0, 1.0, np.nan], "e_x_team_games_cur": [0.0, 0.0, 0.0, 2.0, 6.0, 0.0]})
+    out = F.qb_heir(np.array([3.0] * n), R)
+    assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
+    assert 3.0 < out[3] < F.QB_HEIR
+    assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
