@@ -2157,7 +2157,8 @@ PRE_GAMES = 4
 #     receivers and tight ends already do in winter (WR:winter, TE:winter). Two thirds of it on January 1 and April 30 (it
 #     only cancels RB:winter there, so nothing jumps), the rest in over January and out over April. Star backs keep RB:winter:
 #     lifting them too put Bijan Robinson near $6,000 in February.
-#   WR:off 0.03 -> 0.05; WAIVER QB:qb_vet:c -0.5 -> -0.7 and WR:wr_young:ni 0.75 -> 0.65 keep c19, c45 and 10 where they were.
+#   WR:off 0.03 -> 0.05; WAIVER QB:qb_vet:c -0.5 -> -0.7 and WR:wr_young:ni 0.75 -> 0.65 keep c19, c45 and 10 where they were;
+#     RB:grown_role 0.16 -> 0.24 does the same for c117.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:winter_lo": 0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
@@ -2167,7 +2168,7 @@ READY: dict = {
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
     "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.17,
     "RB:fpoe_cheap": 0.3,
-    "WR:yelite_pre": 0.14, "RB:grown_role": 0.16,
+    "WR:yelite_pre": 0.14, "RB:grown_role": 0.24,
 }
 _RC = None
 
