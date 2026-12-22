@@ -1024,7 +1024,7 @@ def _attach(R, T_, pos, raw):
         T_["at_rb_empty"] = -AT_RB_EMPTY * ((pos == "RB") & (c_("exp") >= 1)) * np.clip((c_("e_x_gp_cur") - 3) / (RB_EMPTY_FULL - 3), 0, 1) ** RB_EMPTY_POW * le(c_("e_x_cur_fpoe_pg"), -1.5, 1.5, at=0.0) \
             * ge(c_("e_x_team_implied_cur"), 23, 2, at=0.0) * ge(lr_, np.log(300), 0.3, at=0.0) * under(1200)
     if AT_WON_JOB:
-        m = (pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2) & (raw < 100)
+        m = ((pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") <= 2) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2)) * under(100)   # (2026-12-22) was a step at $100: James Cook, base $100.3 -> $99.1 on 2024-09-19, went $435 -> $2,207
         for k in ("rookie_backup", "share_talent", "replacement line"): spare(k, m, 1.0)
         T_["at_won_job"] = AT_WON_JOB * m   # (rb_inj spared in final_terms)
 
@@ -2117,8 +2117,8 @@ PRE_GAMES = 4
 # Aaron Rodgers 2020), fading out from $150 to $400; RB:fade_camp -0.1, a $40-150 back whose expected points per game
 # fell 1-3+ from the season before is worth less (Phillip Lindsay, Kerryon Johnson 2020). WR:winter 0.07 -> 0.08 keeps
 # c37. 34/43 76/117 -> 34/43 77/117, the same targets as main, all calls. Edges: c37 .3002 / .2994, c78 .4039 / .4026.
-# Same day, on the week-15 data refresh (it moved main itself from 34/43 77/117 to 33/43 71/117): WR:winter 0.08 -> 0.1
-# (c37) and TE:rookie_pre 0.15 -> 0.2 (c52). Scored on the same rows and outcomes: main 33/43 71/117, this 34/43 74/117.
+# Same day, on the week-15 data refresh (it moved main itself from 34/43 77/117 to 34/43 71/117): WR:winter 0.08 -> 0.1
+# (c37) and TE:rookie_pre 0.15 -> 0.2 (c52). Scored on the same rows and outcomes: main 34/43 71/117, this 34/43 74/117.
 # (single rules, 2026-12-22) RB:dp_lo -0.12 and QB:pg_cheap 0.05 removed: the league bids more on late-drafted and undrafted
 # RBs, and less on cheap QBs, than those terms allowed (c12, winning bid vs value .230 -> .236). Small retunes keep every
 # met target and also meet c100: RB:cheap -0.13 -> -0.11, TE:rookie_pre 0.2 -> 0.24, WR:l0_hi_sub -0.066 -> -0.086,
