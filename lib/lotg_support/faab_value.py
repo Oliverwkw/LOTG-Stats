@@ -2111,12 +2111,19 @@ PRE_GAMES = 4
 # 0.5 -> 0.6 (Jalen McMillan), youth_role 0.083 -> 0.075, qb_opening 1.5 -> 1.875 (its bound 1.5 -> 2: young passers with
 # no real competition; metrics 16b and 34b). Rule rows of run 51089828705: 29/43 73/117 and 205/212 calls after the bare
 # refit -> 34/43 76/117 (c78 short), 212/212 calls.
+# c78 (vet / startup draft-day value vs career PPG, slot-adjusted), two preseason rules (new weight `camp`: ramps in over
+# July, fades out over the team's first PRE_GAMES games): QB:qb_vet_camp 0.9, a cheap QB with 4+ seasons who scored 14-17+
+# PPG last season is worth more going into a season (he starts, and the base prices him on age alone: Tom Brady and
+# Aaron Rodgers 2020), fading out from $150 to $400; RB:fade_camp -0.1, a $40-150 back whose expected points per game
+# fell 1-3+ from the season before is worth less (Phillip Lindsay, Kerryon Johnson 2020). WR:winter 0.07 -> 0.08 keeps
+# c37. 34/43 76/117 -> 34/43 77/117, the same targets as main, all calls. Edges: c37 .3002 / .2994, c78 .4039 / .4026.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:pg_cheap": 0.05, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.13, "RB:dc3": -0.2, "RB:off": 0.15, "RB:dp_lo": -0.12, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.066,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.15,
-    "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.07,
+    "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.08,
+    "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
 }
 _RC = None
 
@@ -2177,6 +2184,9 @@ def ready_terms(V, R):
     # (a missing team-games count in season falls back to the weeks since kickoff, so the fade can't stall)
     pre = np.clip(1 - _team_games_or_weeks(R) / PRE_GAMES, 0, 1)
     inj_ = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0 if "injury" in R else np.zeros(n)
+    # preseason weight for the 2026-12-22 terms: ramps in over July, fades out over the team's first PRE_GAMES games
+    camp = r(pd.to_datetime(R.date).dt.dayofyear.values, 182, 213) * pre
+    l0p = col(R, "e_x_ppg_l0")
     return {
         "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
         "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
@@ -2190,6 +2200,8 @@ def ready_terms(V, R):
         "z_l0": zl0, "z_l0_sub": zl0 * (1 - r(lv, np.log(2500), np.log(3500))), "l0_hi_sub": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8) * (1 - r(lv, np.log(2500), np.log(3500))), "z_cur": zcur, "z_l0_young": zl0 * ((exp_ >= 1) & (exp_ <= 4)), "z_cur_young": zcur * ((exp_ >= 1) & (exp_ <= 4)),
         "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
+        "qb_vet_camp": camp * (1 - np.nan_to_num(col(R, "e_x_career_over"))) * (exp_ >= 4) * r(l0p, 14, 17) * (1 - r(lv, np.log(150), np.log(400))),
+        "fade_camp": camp * r(col(R, "e_x_l1_xfp_pg") - col(R, "e_x_l0_xfp_pg"), 1, 3) * r(lv, np.log(20), np.log(40)) * (1 - r(lv, np.log(150), np.log(250))),
         "aug0": aug * (np.nan_to_num(gp) == 0) * np.where(np.isnan(dc), 1.0, r(dc, 2, 3)),
         "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pgin": pg * r(lv, np.log(60), np.log(15)) * ins, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins,
