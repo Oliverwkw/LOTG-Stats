@@ -1,6 +1,36 @@
 [
   {
     "adds": {
+      "11729": 3
+    },
+    "consenter_ids": [
+      3
+    ],
+    "created": 1797627601913,
+    "creator": "620863288632233984",
+    "draft_picks": [],
+    "drops": {
+      "8205": 3
+    },
+    "leg": 15,
+    "metadata": {
+      "notes": "Your waiver claim was processed successfully!"
+    },
+    "roster_ids": [
+      3
+    ],
+    "settings": {
+      "seq": 0,
+      "waiver_bid": 0
+    },
+    "status": "complete",
+    "status_updated": 1797635109583,
+    "transaction_id": "1439758150998704128",
+    "type": "waiver",
+    "waiver_budget": []
+  },
+  {
+    "adds": {
       "9506": 3
     },
     "consenter_ids": [
