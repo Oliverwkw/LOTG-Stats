@@ -1909,6 +1909,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = waiver_adjust(out, R)
     if SEASON_LEAN:
         out = season_lean(out, R)
+    if QB_HEIR > 0:
+        out = qb_heir(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
@@ -2143,6 +2145,12 @@ PRE_GAMES = 4
 # (single rules, 2026-12-22, waivers group) RB:fpoe_cheap 0.3: a cheap RB (full under $80, gone by $250) who scores more
 # than his chances are worth this season (0 -> 3 points a game over expected, in over his team's first 3 games) earns more
 # of them: the league's bids follow it (metric 18, bids above $0 vs value).
+# (single rules, 2026-12-22, column c117: does the price paid explain what a pickup produced)
+#   WR:yelite_pre 0.14: a receiver under about 27 with two or three top-12 seasons already has his best years left, and
+#     the offseason is when years are what is being bought. Out over his team's first PRE_GAMES games. (Ja'Marr Chase was
+#     $1,572 in June 2024, under A.J. Brown.) From $300-$900 up, out over $2,800-$4,000.
+#   RB:grown_role 0.16: a back whose share of his team's expected points is well over last season's (+3 -> +10 points of
+#     share) has won a role his base value has not caught up with. Out over the team's games 4-7, by when it has.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
@@ -2152,6 +2160,7 @@ READY: dict = {
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
     "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.17,
     "RB:fpoe_cheap": 0.3,
+    "WR:yelite_pre": 0.14, "RB:grown_role": 0.16,
 }
 _RC = None
 
@@ -2243,6 +2252,9 @@ def ready_terms(V, R):
         "fpoe_cheap": r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, 3) * r(lv, np.log(250), np.log(80)) * r(col(R, "e_x_cur_fpoe_pg"), 0, 3),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
         "zly_pre": zl0 * ((exp_ >= 1) & (exp_ <= 4)) * pre, "rookie_pre": (exp_ == 0) * pre, "pgy_pre": pg * ((exp_ >= 1) & (exp_ <= 4)) * pre,
+        "yelite_pre": r(age, 27.5, 25.5) * r(col(R, "e_x_top12_6y"), 1, 3) * pre * r(V, 300, 900) * (1 - r(V, 2800, 4000)),
+        "grown_role": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins * (1 - r(lv, np.log(2000), np.log(4000))) * r(np.nan_to_num(col(R, "e_x_cur_xfp_share")) - np.nan_to_num(col(R, "e_x_l0_xfp_share")), .03, .10)
+                      * r(np.nan_to_num(col(R, "e_x_team_games_cur")), 7, 4) * r(V, 150, 400),
     }
 
 
@@ -2349,6 +2361,30 @@ def season_lean(V, R):
         P, term = k.split(":")
         t += b * T[term] * (pos == P)
     return np.where(np.isnan(V), V, V * np.exp(when * cheap * np.clip(t, -SEASON_LEAN_CAP, SEASON_LEAN_CAP)))
+
+
+# (single rules, 2026-12-22; column c117: does the price paid explain what a pickup produced) A first-round QB in years
+# 2-5 who has barely played, and whose team let its starter go, is the starter. FAAB saw only that he had not played:
+# Jordan Love sat at $3 all summer 2023 after the Packers traded Aaron Rodgers, J.J. McCarthy at $26 in 2025 after Sam
+# Darnold left. A floor of $QB_HEIR (about a late second), times the weight:
+#   who     draft pick 32 (full) -> 64 (none), 17 (full) -> 25 (none) games on half the snaps
+#   summer  15% -> 21% of the team's expected points left at QB (e_x_vacated, net of arrivals). In over May 1 - June 1:
+#           the input reads week-1 rosters, and by then the QB moves are public
+#   season  first on the depth chart, in over August; out over his team's first PRE_GAMES games, when his play takes over
+QB_HEIR = 150.0
+
+
+def qb_heir(V, R):
+    """the floor for a first-round QB who has just been handed the job (see QB_HEIR)"""
+    if "e_x_vacated" not in R or "e_x_draft_pick" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    exp_ = np.nan_to_num(col(R, "exp"), nan=0); doy = pd.to_datetime(R.date).dt.dayofyear.values
+    who = (pos == "QB") * ((exp_ >= 1) & (exp_ <= 4)) * r(col(R, "e_x_draft_pick"), 64, 32) * (1 - r(np.nan_to_num(col(R, "e_x_big_games")), 17, 25))
+    summer = r(col(R, "e_x_vacated"), .15, .21) * r(doy, 121, 152)
+    season = (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) == 1) * r(doy, 213, 244) * (1 - np.clip(np.nan_to_num(col(R, "e_x_team_games_cur")) / PRE_GAMES, 0, 1))
+    w = who * np.maximum(summer, season) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
+    return np.where(np.isnan(V), V, np.maximum(V, w * QB_HEIR))
 
 
 # (readiness loop, rookie / pick group, 2026-12-14; columns c34 / c36 / c42 / c95 / c96: does a startup-draft pick's or
