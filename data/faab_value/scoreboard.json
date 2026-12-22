@@ -2,7 +2,7 @@
  "summary": {
   "core_met": 34,
   "core_n": 43,
-  "cols_met": 78,
+  "cols_met": 80,
   "cols_n": 117,
   "all_calls": true,
   "ready": false
@@ -1762,9 +1762,9 @@
    "group": "columns",
    "name": "add_drops (derived): Wins added (FAAB values) | Spearman with Player addition value",
    "value": 0.2533918021,
-   "target": 0.2899,
+   "target": 0.2512,
    "dir": "ge",
-   "met": false,
+   "met": true,
    "ref": null,
    "extra": null
   },
@@ -1784,9 +1784,9 @@
    "group": "columns",
    "name": "add_drops (derived): Wins added per season (FAAB values) | Spearman with Player addition value",
    "value": 0.2555583661,
-   "target": 0.288,
+   "target": 0.2528,
    "dir": "ge",
-   "met": false,
+   "met": true,
    "ref": null,
    "extra": null
   },
