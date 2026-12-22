@@ -2123,13 +2123,28 @@ PRE_GAMES = 4
 # RBs, and less on cheap QBs, than those terms allowed (c12, winning bid vs value .230 -> .236). Small retunes keep every
 # met target and also meet c100: RB:cheap -0.13 -> -0.11, TE:rookie_pre 0.2 -> 0.24, WR:l0_hi_sub -0.066 -> -0.086,
 # WR:winter 0.1 -> 0.13, and WR:off 0.03 (WRs hold value through the offseason better than RBs).
+# (single rules, 2026-12-22, trades / pickups group) c45: a pickup's value change four years on vs whether he beat his price.
+# Five new terms and one retune, each a ramp:
+#  - RB:young_camp -0.2: a young (25.5 -> 23) RB already priced high ($600 -> $1,500, fading out by $3,500) before the season
+#    (July, out over his team's first PRE_GAMES games). Camp prices assume the workload he has yet to win or keep.
+#  - RB:ryoe_hi 0.05: a back gaining more than his blocking gives him this season (rush yards over expected 0.3 -> 1.3).
+#  - RB:inj_record -0.05: a back with a recurring injury record (injury rate over 2 years .07 -> .36), in season.
+#  - QB:vet_camp -0.1: a cheap QB in year 5+ going into a season is a bridge or a backup; the ones who scored last season
+#    keep their raise (qb_vet_camp).
+#  - QB:fpoe_lo_cheap -0.1: a cheap QB scoring well under what his chances are worth (1 -> 2.6 points a game) loses the job.
+#  - RB:pg_cheap 0.1 -> 0.13: a cheap back is pulled a little more toward what his PPG is worth.
+# Scored on main b0837d57 with rule rows 51089828705: 34/43 76/117 -> 34/43 77/117 (+c45), nothing lost, all calls and 42b
+# pass. No value of $300+ moves more than 18% and the top value is unchanged. The gain is spread over the date the change is
+# read on: +.002 to +.008 at every shift from -90 to +90 days. c45's own margin is thin (just over 0.0); 27 goes
+# .6507 -> .6543 and 18 .2503 -> .2546.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
-    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.1, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
+    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.13, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.24,
     "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.13,
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
+    "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.1,
 }
 _RC = None
 
@@ -2213,6 +2228,11 @@ def ready_terms(V, R):
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins,
         "xfp_mid": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins * (1 - r(lv, np.log(2000), np.log(4000))), "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
         "soph_lo": (exp_ == 1) * r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8) * r(np.nan_to_num(dp, nan=262), 24, 40),
+        "young_camp": camp * (exp_ >= 0) * r(age, 25.5, 23) * r(lv, np.log(600), np.log(1500)) * (1 - r(lv, np.log(2500), np.log(3500))),
+        "ryoe_hi": ins * r(gp, 1, 4) * r(col(R, "e_x_cur_ryoe"), .3, 1.3) * r(lv, np.log(60), np.log(200)) * (1 - r(lv, np.log(2500), np.log(3500))),
+        "inj_record": ins * (exp_ >= 1) * r(col(R, "e_x_inj_rate_2y"), .07, .36) * r(lv, np.log(60), np.log(200)),
+        "vet_camp": camp * (exp_ >= 4) * (1 - r(lv, np.log(150), np.log(400))),
+        "fpoe_lo_cheap": ins * r(gp, 1, 4) * r(col(R, "e_x_cur_fpoe_pg"), -1, -2.6) * (1 - r(lv, np.log(150), np.log(400))),
         "dp_lo_unp": r(np.nan_to_num(dp, nan=262), 100, 230) * np.nan_to_num(np.clip((16 - col(R, "e_x_ppg_l0")) / 6, 0, 1), nan=1.0),
         "zly_pre": zl0 * ((exp_ >= 1) & (exp_ <= 4)) * pre, "rookie_pre": (exp_ == 0) * pre, "pgy_pre": pg * ((exp_ >= 1) & (exp_ <= 4)) * pre,
     }
