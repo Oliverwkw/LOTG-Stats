@@ -1,5 +1,5 @@
 ```
-FAAB readiness: 34/43 metric targets met, 79/117 column targets met; all calls pass: yes; ready: no
+FAAB readiness: 34/43 metric targets met, 81/117 column targets met; all calls pass: yes; ready: no
 
 [trades]
   ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.215  target <=0.225
@@ -67,8 +67,8 @@ FAAB readiness: 34/43 metric targets met, 79/117 column targets met; all calls p
   ok    45 Week-to-week rank stability (Spearman): 0.994  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.017  target <=0.0175
 
-[columns] 79/117 met; misses: c10 0.010 (target >=0.046); c15 0.525 (target >=0.572); c27 0.290 (target >=0.335); c30 0.479 (target >=0.541); c39 0.207 (target >=0.248); c43 0.058 (target >=0.108); c44 -0.093 (target >=-0.070); c46 -0.222 (target >=-0.210); c48 0.537 (target >=0.565); c50 0.193 (target <=0.172); c53 0.772 (target >=0.852); c54 0.808 (target >=0.849); c57 0.771 (target >=0.833); c58 0.822 (target >=0.878); c61 0.887 (target >=0.946); c62 0.853 (target >=0.900); c65 0.904 (target >=0.946); c66 0.790 (target >=0.815); c69 0.884 (target >=0.934); c70 0.635 (target >=0.714); c73 0.426 (target >=0.486); c74 0.632 (target >=0.728); c75 0.654 (target >=0.740); c79 0.776 (target >=0.826); c80 0.779 (target >=0.827); c83 0.756 (target >=0.825); c84 0.737 (target >=0.790); c87 0.806 (target >=0.863); c88 0.659 (target >=0.718); c103 0.314 (target >=0.318); c105 0.328 (target >=0.329); c107 0.519 (target >=0.547); c108 0.662 (target >=0.726); c110 0.253 (target >=0.290); c112 0.256 (target >=0.288); c113 0.805 (target >=0.884); c114 0.671 (target >=0.719); c116 0.582 (target >=0.641)
+[columns] 81/117 met; misses: c10 0.010 (target >=0.046); c15 0.525 (target >=0.572); c27 0.290 (target >=0.335); c30 0.479 (target >=0.541); c39 0.207 (target >=0.248); c43 0.058 (target >=0.108); c44 -0.093 (target >=-0.070); c46 -0.222 (target >=-0.210); c48 0.537 (target >=0.565); c50 0.193 (target <=0.172); c53 0.772 (target >=0.852); c54 0.808 (target >=0.849); c57 0.771 (target >=0.833); c58 0.822 (target >=0.878); c61 0.887 (target >=0.946); c62 0.853 (target >=0.900); c65 0.904 (target >=0.946); c66 0.790 (target >=0.815); c69 0.884 (target >=0.934); c70 0.635 (target >=0.714); c73 0.426 (target >=0.486); c74 0.632 (target >=0.728); c75 0.654 (target >=0.740); c79 0.776 (target >=0.826); c80 0.779 (target >=0.827); c83 0.756 (target >=0.825); c84 0.737 (target >=0.790); c87 0.806 (target >=0.863); c88 0.659 (target >=0.718); c103 0.314 (target >=0.318); c105 0.328 (target >=0.329); c107 0.519 (target >=0.547); c108 0.662 (target >=0.726); c113 0.805 (target >=0.884); c114 0.671 (target >=0.719); c116 0.582 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(17s)
+(28s)
 ```
