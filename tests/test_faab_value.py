@@ -720,3 +720,17 @@ def test_heir_qb_floor_fades_and_reaches_only_the_heir():
     assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
     assert 3.0 < out[3] < F.QB_HEIR
     assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
+def test_winter_lo_cancels_the_january_drop_for_cheap_backs_only():
+    import numpy as np, pandas as pd
+    from lotg_support import faab_value as F
+    days = ["2025-12-31", "2026-01-01", "2026-02-15", "2026-04-30", "2026-05-01"]
+    R = pd.DataFrame({"pos": ["RB"] * 5, "date": days})
+    for c in ("age", "exp"): R[c] = np.nan
+    def net(v):
+        t = F.ready_terms(np.full(5, float(v)), R)
+        return F.READY["RB:winter"] * t["winter"] + F.READY["RB:winter_lo"] * t["winter_lo"]
+    lo, hi = net(500), net(4000)
+    assert np.abs(lo[[0, 1, 3, 4]]).max() < 0.005 and 0.05 < lo[2] <= 0.1001      # no jump at either end, a small lift between
+    assert np.allclose(hi, F.READY["RB:winter"] * np.array([0, 1, 1, 1, 0]))      # stars unchanged
+
+
