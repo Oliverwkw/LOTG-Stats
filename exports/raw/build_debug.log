@@ -14631,3 +14631,214 @@ INFO league scoring settings changed in 2022: {'fum_ret_yd': (None, 0.1), 'st_td
 [2026-12-17T20:07:06.785017+00:00] INFO bolded comment verbs in cell history popups
 [2026-12-17T20:07:07.747607+00:00] ===== Build end =====
 [2026-12-17T20:07:10.475923+00:00] INFO data-quality sanity: 0 ERROR, 0 WARN across 0 findings
+[2026-12-22T15:44:34.505393+00:00] INFO snapshot: mode=both captured_at=2026-12-22T15:44:34.495318+00:00 age=0.00d auto_refreshed=False
+
+[2026-12-22T15:44:34.508807+00:00] ===== Build start =====
+formulas coverage: all non-obvious columns documented
+injury tracker rows loaded: 3793
+[2026-12-22T15:44:35.191109+00:00] INFO schedule: restored 1 struck game(s) (2022_17_BUF_CIN)
+[2026-12-22T15:44:36.681342+00:00] INFO gsis_correction sid=5133 name='Tyler Conklin' sleeper_gsis=00-0034439 -> 00-0034270
+[2026-12-22T15:44:36.708673+00:00] INFO gsis_correction sid=5094 name='Ryan Izzo' sleeper_gsis=00-0034270 -> 00-0034439
+[2026-12-22T15:44:36.900614+00:00] INFO Phase 13: injected ESPN 2020 season (8 teams, 152 draft picks, 222 transactions; 0 player-meta backfilled)
+[2026-12-22T15:44:36.910030+00:00] INFO position_pin sid=12530 name='Travis Hunter' 'DB' -> 'WR' (Sleeper map)
+[2026-12-22T15:44:38.242179+00:00] INFO commissioner pick-trade overlay: 52 pick-hops loaded
+[2026-12-22T15:44:38.250837+00:00] INFO pick swaps/protections: 5 loaded
+[2026-12-22T15:44:41.335083+00:00] INFO snap_appearances season=2020 added=7033 player-weeks the event file did not carry (bridge=8652 pfr->gsis)
+[2026-12-22T15:44:42.810493+00:00] INFO game_day_status season=2020 dressed=12 player-weeks read as active-did-not-play
+INFO league scoring settings changed in 2021: {'st_td': (6.0, 0.0), 'fum': (-2.0, -1.0), 'fum_lost': (None, -1.0)}
+[2026-12-22T15:44:45.781298+00:00] INFO snap_appearances season=2021 added=7158 player-weeks the event file did not carry (bridge=8652 pfr->gsis)
+[2026-12-22T15:44:46.996439+00:00] INFO game_day_status season=2021 dressed=27 player-weeks read as active-did-not-play
+[2026-12-22T15:44:47.046643+00:00] INFO late-listing 2021 wk6: undid moves completed after the week (+2410@r1)
+[2026-12-22T15:44:47.050390+00:00] INFO late-listing 2021 wk8: undid moves completed after the week (+6789@r1)
+[2026-12-22T15:44:47.058541+00:00] INFO late-listing 2021 wk13: undid moves completed after the week (+2359@r1)
+[2026-12-22T15:44:47.065074+00:00] INFO late-listing 2021 wk14: undid moves completed after the week (+1034@r4)
+[2026-12-22T15:44:47.072708+00:00] INFO merged the 2021 phantom Carter/Stevenson player swap into the pick trade
+INFO league scoring settings changed in 2022: {'st_td': (0.0, 6.0), 'fum_ret_yd': (None, 0.1)}
+[2026-12-22T15:44:50.015192+00:00] INFO snap_appearances season=2022 added=7205 player-weeks the event file did not carry (bridge=8727 pfr->gsis)
+[2026-12-22T15:44:51.125647+00:00] INFO game_day_status season=2022 dressed=54 player-weeks read as active-did-not-play
+[2026-12-22T15:44:51.174089+00:00] INFO late-listing 2022 wk6: undid moves completed after the week (-7569@r6)
+[2026-12-22T15:44:51.177741+00:00] INFO late-listing 2022 wk7: undid moves completed after the week (-3178@r4)
+[2026-12-22T15:44:51.185408+00:00] INFO late-listing 2022 wk9: undid moves completed after the week (-2078@r7)
+[2026-12-22T15:44:51.195155+00:00] INFO commissioner-wash 2022: excluded 11 no-op txns
+[2026-12-22T15:44:54.317707+00:00] INFO snap_appearances season=2023 added=7539 player-weeks the event file did not carry (bridge=8737 pfr->gsis)
+[2026-12-22T15:44:55.523021+00:00] INFO game_day_status season=2023 dressed=16 player-weeks read as active-did-not-play
+[2026-12-22T15:44:55.575413+00:00] INFO late-listing 2023 wk5: undid moves completed after the week (-8136@r1, +8136@r6)
+[2026-12-22T15:44:55.581989+00:00] INFO pick protection: dropped the 2025 R2 (stevenb123) leg from the 2023-01-14 07:11:02 trade — it moved in the protected trade
+[2026-12-22T15:44:55.587989+00:00] INFO commissioner-wash 2023: excluded 1 no-op txns
+[2026-12-22T15:44:58.670747+00:00] INFO snap_appearances season=2024 added=7284 player-weeks the event file did not carry (bridge=8752 pfr->gsis)
+[2026-12-22T15:45:00.028753+00:00] INFO game_day_status season=2024 dressed=64 player-weeks read as active-did-not-play
+[2026-12-22T15:45:00.085412+00:00] INFO commissioner-wash 2024: excluded 3 no-op txns
+[2026-12-22T15:45:00.089075+00:00] INFO draft-day synthetic picks 2024: 1 commish-add(s) -> picks, removed from transactions
+[2026-12-22T15:45:02.928160+00:00] INFO snap_appearances season=2025 added=6880 player-weeks the event file did not carry (bridge=8738 pfr->gsis)
+[2026-12-22T15:45:04.265525+00:00] INFO game_day_status season=2025 dressed=39 player-weeks read as active-did-not-play
+[2026-12-22T15:45:04.321343+00:00] INFO draft-day synthetic picks 2025: 8 commish-add(s) -> picks, removed from transactions
+[2026-12-22T15:45:06.834542+00:00] INFO snap_appearances season=2026 added=5416 player-weeks the event file did not carry (bridge=8762 pfr->gsis)
+[2026-12-22T15:45:07.934412+00:00] INFO game_day_status season=2026 dressed=0 player-weeks read as active-did-not-play
+[2026-12-22T15:45:09.970771+00:00] INFO commissioner-wash 2026: excluded 6 no-op txns
+[2026-12-22T15:45:09.974527+00:00] INFO draft-day synthetic picks 2026: 3 commish-add(s) -> picks, removed from transactions
+[2026-12-22T15:45:10.275410+00:00] INFO nfl_team_week_first: 68 player_week row(s) take this week's team over the season's (snap counts / on-team roster)
+[2026-12-22T15:45:10.279079+00:00] INFO nfl_team_week_first Le'Veon Bell (1408) 2020 wk2: KC -> NYJ
+[2026-12-22T15:45:10.286532+00:00] INFO nfl_team_week_first Le'Veon Bell (1408) 2020 wk3: KC -> NYJ
+[2026-12-22T15:45:10.294070+00:00] INFO nfl_team_week_first Le'Veon Bell (1408) 2020 wk4: KC -> NYJ
+[2026-12-22T15:45:10.301508+00:00] INFO nfl_team_week_first Odell Beckham Jr. (2078) 2021 wk1: LAR -> CLE
+[2026-12-22T15:45:10.308872+00:00] INFO nfl_team_week_first Odell Beckham Jr. (2078) 2021 wk2: LAR -> CLE
+[2026-12-22T15:45:10.316129+00:00] INFO nfl_team_week_first Odell Beckham Jr. (2078) 2021 wk9: LAR -> CLE
+[2026-12-22T15:45:10.323470+00:00] INFO nfl_team_week_first Mark Ingram (956) 2021 wk12: HOU -> NO
+[2026-12-22T15:45:10.330943+00:00] INFO nfl_team_week_first Mark Ingram (956) 2021 wk14: HOU -> NO
+[2026-12-22T15:45:10.338187+00:00] INFO nfl_team_week_first Mark Ingram (956) 2021 wk17: HOU -> NO
+[2026-12-22T15:45:10.345263+00:00] INFO nfl_team_week_first Kadarius Toney (7606) 2022 wk3: KC -> NYG
+[2026-12-22T15:45:10.352859+00:00] INFO nfl_team_week_first Kadarius Toney (7606) 2022 wk4: KC -> NYG
+[2026-12-22T15:45:10.360271+00:00] INFO nfl_team_week_first Kadarius Toney (7606) 2022 wk5: KC -> NYG
+[2026-12-22T15:45:10.370411+00:00] INFO nfl_team_week_first Nyheim Miller-Hines (5347) 2022 wk6: BUF -> IND
+[2026-12-22T15:45:10.377571+00:00] INFO nfl_team_week_first Kadarius Toney (7606) 2022 wk6: KC -> NYG
+[2026-12-22T15:45:10.385197+00:00] INFO nfl_team_week_first Kadarius Toney (7606) 2022 wk7: KC -> NYG
+[2026-12-22T15:45:10.392583+00:00] INFO nfl_team_week_first James Robinson (6955) 2022 wk12: JAX -> NYJ
+[2026-12-22T15:45:10.399995+00:00] INFO nfl_team_week_first Darrell Henderson (5916) 2022 wk12: LAR -> JAX
+[2026-12-22T15:45:10.407861+00:00] INFO nfl_team_week_first Darrell Henderson (5916) 2022 wk13: LAR -> JAX
+[2026-12-22T15:45:10.415147+00:00] INFO nfl_team_week_first James Robinson (6955) 2022 wk14: JAX -> NYJ
+[2026-12-22T15:45:10.422462+00:00] INFO nfl_team_week_first Chase Claypool (6886) 2022 wk15: PIT -> CHI
+[2026-12-22T15:45:10.429927+00:00] INFO nfl_team_week_first James Robinson (6955) 2022 wk15: JAX -> NYJ
+[2026-12-22T15:45:10.437906+00:00] INFO nfl_team_week_first Chase Claypool (6886) 2022 wk16: PIT -> CHI
+[2026-12-22T15:45:10.465071+00:00] INFO nfl_team_week_first James Robinson (6955) 2022 wk16: JAX -> NYJ
+[2026-12-22T15:45:10.472733+00:00] INFO nfl_team_week_first James Robinson (6955) 2022 wk17: JAX -> NYJ
+[2026-12-22T15:45:10.480116+00:00] INFO nfl_team_week_first Cam Akers (6938) 2023 wk2: MIN -> LAR
+[2026-12-22T15:45:10.487734+00:00] INFO nfl_team_week_first Michael Carter (7607) 2023 wk11: NYJ -> ARI
+[2026-12-22T15:45:10.495085+00:00] INFO nfl_team_week_first Khalil Herbert (7608) 2024 wk4: CIN -> CHI
+[2026-12-22T15:45:10.502550+00:00] INFO nfl_team_week_first Davante Adams (2133) 2024 wk4: NYJ -> LV
+[2026-12-22T15:45:10.509999+00:00] INFO nfl_team_week_first Davante Adams (2133) 2024 wk5: NYJ -> LV
+[2026-12-22T15:45:10.517664+00:00] INFO nfl_team_week_first Khalil Herbert (7608) 2024 wk6: CIN -> CHI
+[2026-12-22T15:45:10.524959+00:00] INFO nfl_team_week_first Davante Adams (2133) 2024 wk6: NYJ -> LV
+[2026-12-22T15:45:10.532456+00:00] INFO nfl_team_week_first Khalil Herbert (7608) 2024 wk8: CIN -> CHI
+[2026-12-22T15:45:10.539910+00:00] INFO nfl_team_week_first Diontae Johnson (5937) 2024 wk9: CAR -> BAL
+[2026-12-22T15:45:10.547325+00:00] INFO nfl_team_week_first Jonathan Mingo (10225) 2024 wk10: CAR -> DAL
+[2026-12-22T15:45:10.554360+00:00] INFO nfl_team_week_first Mike Williams (4068) 2024 wk11: NYJ -> PIT
+[2026-12-22T15:45:10.561668+00:00] INFO nfl_team_week_first Tyquan Thornton (8188) 2024 wk12: NE -> KC
+[2026-12-22T15:45:10.568958+00:00] INFO nfl_team_week_first Mike Williams (4068) 2024 wk12: NYJ -> PIT
+[2026-12-22T15:45:10.576490+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2024 wk13: NYG -> MIN
+[2026-12-22T15:45:10.583815+00:00] INFO nfl_team_week_first Diontae Johnson (5937) 2024 wk13: CAR -> BAL
+[2026-12-22T15:45:10.592858+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2024 wk14: NYG -> MIN
+[2026-12-22T15:45:10.600326+00:00] INFO nfl_team_week_first Jonathan Mingo (10225) 2024 wk15: CAR -> DAL
+[2026-12-22T15:45:10.607787+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2024 wk15: NYG -> MIN
+[2026-12-22T15:45:10.615296+00:00] INFO nfl_team_week_first K.J. Osborn (7066) 2024 wk15: NE -> WAS
+[2026-12-22T15:45:10.622764+00:00] INFO nfl_team_week_first Diontae Johnson (5937) 2024 wk15: CAR -> BAL
+[2026-12-22T15:45:10.630311+00:00] INFO nfl_team_week_first Jonathan Mingo (10225) 2024 wk16: CAR -> DAL
+[2026-12-22T15:45:10.637768+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2024 wk16: NYG -> MIN
+[2026-12-22T15:45:10.645236+00:00] INFO nfl_team_week_first K.J. Osborn (7066) 2024 wk16: NE -> WAS
+[2026-12-22T15:45:10.652740+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2024 wk17: NYG -> MIN
+[2026-12-22T15:45:10.660341+00:00] INFO nfl_team_week_first Diontae Johnson (5937) 2024 wk17: CAR -> HOU
+[2026-12-22T15:45:10.667773+00:00] INFO nfl_team_week_first Jakobi Meyers (5947) 2025 wk7: JAX -> LV
+[2026-12-22T15:45:10.675194+00:00] INFO nfl_team_week_first Adonai Mitchell (11625) 2025 wk10: IND -> NYJ
+[2026-12-22T15:45:10.682753+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk1: WAS -> SF
+[2026-12-22T15:45:10.690226+00:00] INFO nfl_team_week_first J.J. McCarthy (11565) 2026 wk1: NYG -> MIN
+[2026-12-22T15:45:10.697724+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk2: WAS -> SF
+[2026-12-22T15:45:10.705140+00:00] INFO nfl_team_week_first J.J. McCarthy (11565) 2026 wk2: NYG -> MIN
+[2026-12-22T15:45:10.712642+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk3: WAS -> SF
+[2026-12-22T15:45:10.720184+00:00] INFO nfl_team_week_first J.J. McCarthy (11565) 2026 wk3: NYG -> MIN
+[2026-12-22T15:45:10.746846+00:00] INFO nfl_team_week_first Kaytron Allen (13405) 2026 wk3: MIA -> WAS
+[2026-12-22T15:45:10.754570+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk4: WAS -> SF
+[2026-12-22T15:45:10.761813+00:00] INFO nfl_team_week_first Marvin Harrison Jr. (11628) 2026 wk5: HOU -> ARI
+[2026-12-22T15:45:10.769331+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk5: WAS -> SF
+[2026-12-22T15:45:10.777087+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk6: WAS -> SF
+[2026-12-22T15:45:10.784413+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk7: WAS -> SF
+[2026-12-22T15:45:10.791804+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk8: WAS -> SF
+[2026-12-22T15:45:10.799278+00:00] INFO nfl_team_week_first Brandon Aiyuk (6803) 2026 wk9: WAS -> SF
+[2026-12-22T15:45:10.806719+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2026 wk13: IND -> ATL
+[2026-12-22T15:45:10.814367+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2026 wk14: IND -> ATL
+[2026-12-22T15:45:10.821724+00:00] INFO nfl_team_week_first Daniel Jones (5870) 2026 wk15: IND -> ATL
+[2026-12-22T15:45:10.829289+00:00] INFO commissioner pick-trade overlay: all 52 pick-hops injected
+[2026-12-22T15:45:10.853957+00:00] INFO 2020 startup draft: emitted 152 picks into pick_history
+[2026-12-22T15:45:11.425017+00:00] INFO merged 1 manual transaction(s) from data/manual_transactions.csv
+[2026-12-22T15:45:11.600371+00:00] INFO synthesized 2 terminal roster-diff departures (dead-end cuts, never re-acquired)
+[2026-12-22T15:45:11.646034+00:00] INFO synthesized 1 terminal roster-diff arrivals (snapshot-only pickups, no recorded add)
+[2026-12-22T15:45:12.035897+00:00] INFO commissioner-correction cleanup: removed 8 rows (5 commissioner corrections + 3 fully-reverted mistakes), cancelled 5 mistake leg(s) (commissioner add/drop reverses a same-player move within 24h)
+[2026-12-22T15:45:12.488938+00:00] INFO player_week Number of Add/Drops rebuilt from add_drop_rows on the Tuesday-Monday league week: 1132 -> 1110
+[2026-12-22T15:45:13.046417+00:00] INFO team_week Number of Add/Drops rebuilt from add_drop_rows on the Tuesday-Monday league week: 1628 -> 1433
+[2026-12-22T15:45:13.052286+00:00] INFO team_week Amount of FAAB spent rebuilt from add_drop_rows on the Tuesday-Monday league week: $3,349 -> $3,328
+[2026-12-22T15:45:13.059198+00:00] INFO team_week Number of trades rebuilt from trades_rows on the Tuesday-Monday league week: 276 -> 276
+[2026-12-22T15:45:13.065720+00:00] INFO synthesized 72 missing departures + 19 missing arrivals as transactions rows to close orphaned roster lineage
+[2026-12-22T15:45:18.037780+00:00] INFO FAAB history: 720 players, 1353 dates 2020-09-09 .. 2026-12-21, 7 pick-price draft days
+[2026-12-22T15:45:18.058512+00:00] INFO ktc value column: sf_trade_value (superflex, always)
+[2026-12-22T15:46:03.982666+00:00] INFO pick KTC estimated: 2021 4.?? on 2020-10-29 = 1822 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.084494+00:00] INFO pick KTC estimated: 2021 3.?? on 2020-10-29 = 3015 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.200672+00:00] INFO pick KTC estimated: 2021 1.?? on 2020-11-29 = 5509 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.315225+00:00] INFO pick KTC estimated: 2021 2.?? on 2020-11-29 = 4040 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.433235+00:00] INFO pick KTC estimated: 2021 4.?? on 2020-11-29 = 1900 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.452620+00:00] INFO pick KTC estimated: 2022 1.?? on 2020-11-29 = 5112 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.474144+00:00] INFO pick KTC estimated: 2022 3.?? on 2020-11-29 = 2857 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.481856+00:00] INFO pick KTC estimated: 2023 1.?? on 2020-11-29 = 4728 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.489780+00:00] INFO pick KTC estimated: 2024 1.?? on 2020-11-29 = 4728 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.515419+00:00] INFO pick KTC estimated: 2024 3.?? on 2020-11-29 = 2612 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.523113+00:00] INFO pick KTC estimated: 2025 1.?? on 2020-11-29 = 4728 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.530479+00:00] INFO pick KTC estimated: 2025 3.?? on 2020-11-29 = 2612 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.538769+00:00] INFO pick KTC estimated: 2021 1.?? on 2020-12-01 = 5542 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.546181+00:00] INFO pick KTC estimated: 2021 2.?? on 2020-12-16 = 4079 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.629857+00:00] INFO KTC per $1 FAAB = 100 (fixed; data-derived median 297.0 from 80 FAAB-for-asset trades)
+[2026-12-22T15:46:04.647071+00:00] INFO pick KTC estimated: 2021 4.01 on 2020-10-29 = 1889 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.650847+00:00] INFO pick KTC estimated: 2021 3.03 on 2020-10-29 = 3236 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.659345+00:00] INFO pick KTC estimated: 2021 4.01 on 2021-01-04 = 2023 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.666513+00:00] INFO pick KTC estimated: 2021 3.03 on 2021-01-04 = 3158 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.677316+00:00] INFO pick KTC estimated: 2021 1.06 on 2020-11-29 = 4964 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.681761+00:00] INFO pick KTC estimated: 2021 2.03 on 2020-11-29 = 4522 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.689297+00:00] INFO pick KTC estimated: 2021 4.03 on 2020-11-29 = 1942 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.701839+00:00] INFO pick KTC estimated: 2021 1.06 on 2021-01-04 = 5132 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.705333+00:00] INFO pick KTC estimated: 2021 2.03 on 2021-01-04 = 4467 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.712915+00:00] INFO pick KTC estimated: 2021 4.03 on 2021-01-04 = 2023 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.722937+00:00] INFO pick KTC estimated: 2022 1.?? on 2021-01-04 = 5198 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.730838+00:00] INFO pick KTC estimated: 2022 3.?? on 2021-01-04 = 2818 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.738315+00:00] INFO pick KTC estimated: 2023 1.?? on 2021-01-04 = 4771 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.745881+00:00] INFO pick KTC estimated: 2024 1.?? on 2021-01-04 = 4771 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.753375+00:00] INFO pick KTC estimated: 2024 3.?? on 2021-01-04 = 2593 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.761347+00:00] INFO pick KTC estimated: 2025 1.?? on 2021-01-04 = 4771 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.768791+00:00] INFO pick KTC estimated: 2025 3.?? on 2021-01-04 = 2593 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.799663+00:00] INFO pick KTC estimated: 2021 1.05 on 2020-12-01 = 4980 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.803536+00:00] INFO pick KTC estimated: 2021 1.05 on 2021-01-04 = 5132 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.816643+00:00] INFO pick KTC estimated: 2021 2.08 on 2020-12-16 = 3614 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:04.820505+00:00] INFO pick KTC estimated: 2021 2.08 on 2021-01-04 = 3634 (the same pick in 3 later class(es) at the same lead time)
+[2026-12-22T15:46:09.864374+00:00] INFO FAAB Value trade differences filled: 1962
+[2026-12-22T15:46:09.908539+00:00] WARN ktc fetch: info: merged KTC backfill for 373 players
+[2026-12-22T15:47:23.239286+00:00] INFO projections: 121125 Claude projections; 21022/25132 rows with an outside source; 159 Sleeper fallbacks; 401 did-not-play weeks zeroed; 44 unprojected backup-QB weeks zeroed in 73s
+[2026-12-22T15:47:23.373927+00:00] INFO cuff: 85 no-games pickups re-judged on projections, 0 flag(s) changed
+[2026-12-22T15:47:23.461855+00:00] pick_to_drafted: 344 made picks, 160 unmade ('Unknown') skipped
+[2026-12-22T15:48:17.728488+00:00] INFO wins added (FAAB values, side output): 221 trades and 54 add/drops differ from KTC
+[2026-12-22T15:48:17.735131+00:00] INFO wins added: 2295 rows over 116 weeks; 11500 lineups searched; 573 entries blocked as unproven (<3 prior games); 0 guard warnings; unresolved names: ['Pick better of: 2029 4th(stevenb123) or 2029 4th(LWebs53)', 'Pick protection removed: 2025 2nd(stevenb123) top 4', 'Pick swap: 2027 4ths, JacobRosenzweig gets the better (Ekeler trade)', 'Pick swap: 2027 4ths, Oliverwkw gets the better ($9 FAAB swap)']
+[2026-12-22T15:48:35.861717+00:00] tenure as-of clock = 2026-12-22T08:00:00+00:00 (wall clock 2026-12-22T15:48:35.860186+00:00)
+[2026-12-22T15:48:36.857090+00:00] INFO seeded 234 player_year rows for tx-only player×year combos
+[2026-12-22T15:48:37.159705+00:00] INFO seeded 30 player_all_time rows for tx-only players
+[2026-12-22T15:49:13.750557+00:00] INFO boldness: 8731 starts, 928 lineups, 4453 did-not-play rows passed as dnp dead starts in 16s (caches carried over from the projection pass)
+[2026-12-22T15:49:13.829884+00:00] INFO sleeper boldness: 8731 starts, 928 lineups in 16s (caches shared with the first pass)
+[2026-12-22T15:49:21.788134+00:00] INFO gametime: 14480 team-games; 0 scoring starter(s) with no game on the schedule; 8731 Claude projections for 8731 starts
+[2026-12-22T15:49:25.335522+00:00] INFO built asset history: 548 picks, 721 players
+[2026-12-22T15:49:27.573837+00:00] INFO non-rookie O-Score de-trend: {'rows': 184, 'lambda': 0.75, 'intercept': 74.1337, 'slope': -5.9401, 'mean_expected': 48.9826, 'max_abs_shift': 18.9}
+[2026-12-22T15:49:27.591953+00:00] INFO pure-drop O-Score: 515 drop-only txns detected (cols: _added_pid=True, Player Added=True)
+[2026-12-22T15:49:27.599922+00:00] INFO pure-drop O-Score: scored 515 drop-only transactions (ceiling 50)
+[2026-12-22T15:49:27.759554+00:00] INFO FAAB-derived side output: O-Scores and skills for trades 582, add_drops 1713, picks 548, team_year 56, team_all_time 8
+[2026-12-22T15:49:27.893856+00:00] INFO 2020 startup picks: relabeled Year='startup' on 152 rows
+[2026-12-22T15:49:30.214961+00:00] INFO player_additions: dropped 3 duplicate arrival(s) sharing an earlier stint's departure
+[2026-12-22T15:49:46.314438+00:00] INFO FAAB-derived side output: 2071 additions repriced, 1881 with a FAAB-values price
+[2026-12-22T15:49:46.643953+00:00] INFO points above expectation: 2071 additions, 0 unpriced, 0 trade sides off the exported KTC margin
+[2026-12-22T15:49:46.685143+00:00] INFO player_additions: 2071 addition events (488 trade, 388 draft, 1195 add/drop)
+[2026-12-22T15:49:46.763531+00:00] INFO FAAB-derived side output written: ['add_drops', 'picks', 'player_additions', 'team_all_time', 'team_year', 'trades']
+[2026-12-22T15:49:46.848823+00:00] ktc provenance: 29398 lookups -> {'mirror': 23773, 'off-rolls': 3532, 'backfill-carry': 2093}
+[2026-12-22T15:49:47.723902+00:00] team variance: 928 team-weeks in 0.8s
+[2026-12-22T15:49:47.848309+00:00] INFO rostered counts: 258 tenure(s) with no player_week row
+[2026-12-22T15:50:00.955124+00:00] INFO usage/xFP: 171300 nflverse player-weeks, 19273 player_week rows matched, 3 rostered players with no gsis (0 ids filled from nflverse rosters' sleeper_id), 13.0s
+[2026-12-22T15:50:00.960172+00:00] INFO usage match 2020: rows=2632 matched=2099 did-not-play=533 no-gsis=0
+[2026-12-22T15:50:00.967210+00:00] INFO usage match 2021: rows=3328 matched=2473 did-not-play=855 no-gsis=0
+[2026-12-22T15:50:00.974536+00:00] INFO usage match 2022: rows=3368 matched=2595 did-not-play=773 no-gsis=0
+[2026-12-22T15:50:00.982136+00:00] INFO usage match 2023: rows=3695 matched=2974 did-not-play=721 no-gsis=0
+[2026-12-22T15:50:00.989517+00:00] INFO usage match 2024: rows=4101 matched=3167 did-not-play=934 no-gsis=0
+[2026-12-22T15:50:00.997121+00:00] INFO usage match 2025: rows=4253 matched=3264 did-not-play=989 no-gsis=0
+[2026-12-22T15:50:01.004409+00:00] INFO usage match 2026: rows=3755 matched=2701 did-not-play=1036 no-gsis=18
+[2026-12-22T15:50:02.814771+00:00] INFO injury status 2020: Healthy=2264, Out=167, IR=201
+[2026-12-22T15:50:02.818653+00:00] INFO injury status 2021: Healthy=2694, Out=240, IR=394
+[2026-12-22T15:50:02.826118+00:00] INFO injury status 2022: Healthy=2871, Out=281, IR=216
+[2026-12-22T15:50:02.833472+00:00] INFO injury status 2023: Healthy=3210, Out=243, IR=242
+[2026-12-22T15:50:02.840786+00:00] INFO injury status 2024: Healthy=3468, Out=283, IR=350
+[2026-12-22T15:50:02.847977+00:00] INFO injury status 2025: Healthy=3558, Out=344, IR=351
+[2026-12-22T15:50:02.855229+00:00] INFO injury status 2026: Healthy=3061, Out=331, IR=363
+[2026-12-22T15:50:04.924845+00:00] INFO FAAB week value player_week.csv: FAAB Value 25131/25132, FAAB Value change from previous week 24975/25132
+[2026-12-22T15:50:12.377458+00:00] INFO FAAB week value team_week.csv: Roster FAAB Value 928/928, Roster FAAB Value change from previous week 872/928, FAAB Value of picks held 928/928, Team FAAB Value 928/928, Team FAAB Value change from previous week 872/928
+[2026-12-22T15:50:14.481231+00:00] INFO pick ref index: 548 PH# refs -> raw/pick_ref_index.csv
+[2026-12-22T15:51:12.404469+00:00] INFO bolded comment verbs in cell history popups
+[2026-12-22T15:51:13.487039+00:00] ===== Build end =====
+[2026-12-22T15:51:16.572352+00:00] INFO data-quality sanity: 0 ERROR, 0 WARN across 0 findings

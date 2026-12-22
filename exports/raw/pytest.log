@@ -9,20 +9,20 @@ created: 4/4 workers
 
 scheduling tests via WorkStealingScheduling
 
-tests/test_faab_frozen.py::test_role_this_season_weighted_by_games 
 tests/test_in_season_freshness.py::test_merge_dedup_on_rerun 
-tests/test_projections.py::test_exports_did_not_play_projects_zero 
-[gw1] [  0%] PASSED tests/test_faab_frozen.py::test_role_this_season_weighted_by_games 
-tests/test_faab_frozen.py::test_committed_manifest_passes_the_audit 
-[gw2] [  0%] PASSED tests/test_in_season_freshness.py::test_merge_dedup_on_rerun 
 tests/test_2020_starter_slots.py::test_slot_order_is_stable_within_a_repeated_slot 
-tests/test_in_season_freshness.py::test_overlay_resolution 
-[gw1] [  0%] PASSED tests/test_faab_frozen.py::test_committed_manifest_passes_the_audit 
-tests/test_faab_history.py::test_player_lookup_rules 
 [gw0] [  0%] PASSED tests/test_2020_starter_slots.py::test_slot_order_is_stable_within_a_repeated_slot 
 tests/test_2020_starter_slots.py::test_an_unknown_slot_sorts_last_rather_than_displacing_a_known_one 
+tests/test_faab_frozen.py::test_role_this_season_weighted_by_games 
+[gw1] [  0%] PASSED tests/test_faab_frozen.py::test_role_this_season_weighted_by_games 
+tests/test_faab_frozen.py::test_committed_manifest_passes_the_audit 
 [gw0] [  0%] PASSED tests/test_2020_starter_slots.py::test_an_unknown_slot_sorts_last_rather_than_displacing_a_known_one 
 tests/test_2020_starter_slots.py::test_the_template_order_has_one_source 
+tests/test_projections.py::test_exports_did_not_play_projects_zero 
+[gw1] [  0%] PASSED tests/test_faab_frozen.py::test_committed_manifest_passes_the_audit 
+tests/test_faab_history.py::test_player_lookup_rules 
+[gw2] [  0%] PASSED tests/test_in_season_freshness.py::test_merge_dedup_on_rerun 
+tests/test_in_season_freshness.py::test_overlay_resolution 
 [gw0] [  0%] PASSED tests/test_2020_starter_slots.py::test_the_template_order_has_one_source 
 tests/test_2020_starter_slots.py::test_every_emitted_lineup_follows_the_roster_position_template 
 [gw2] [  0%] PASSED tests/test_in_season_freshness.py::test_overlay_resolution 
@@ -111,12 +111,12 @@ tests/test_replay.py::test_unknown_model_is_refused
 tests/test_replay.py::test_every_real_lineup_is_legal 
 [gw0] [  4%] PASSED tests/test_acquisition.py::test_expectation_keeps_working_as_history_grows 
 tests/test_acquisition.py::test_long_held_rb_is_the_surprise_not_the_qb 
-[gw3] [  4%] PASSED tests/test_replay.py::test_every_real_lineup_is_legal 
-tests/test_replay.py::test_ceiling_model_reproduces_the_built_max_pf 
 [gw0] [  4%] PASSED tests/test_acquisition.py::test_long_held_rb_is_the_surprise_not_the_qb 
 tests/test_acquisition.py::test_season_scale_and_calendar 
 [gw0] [  4%] PASSED tests/test_acquisition.py::test_season_scale_and_calendar 
 tests/test_acquisition.py::test_export_prices_follow_the_channel_rules 
+[gw3] [  4%] PASSED tests/test_replay.py::test_every_real_lineup_is_legal 
+tests/test_replay.py::test_ceiling_model_reproduces_the_built_max_pf 
 [gw0] [  4%] PASSED tests/test_acquisition.py::test_export_prices_follow_the_channel_rules 
 tests/test_acquisition.py::test_export_no_pick_costs_more_than_the_pick_before_it 
 [gw0] [  4%] PASSED tests/test_acquisition.py::test_export_no_pick_costs_more_than_the_pick_before_it 
@@ -129,18 +129,18 @@ tests/test_acquisition.py::test_export_rate_is_total_over_tenure
 tests/test_acquisition.py::test_export_never_cut_expectation_is_centred_on_short_holds 
 [gw0] [  5%] PASSED tests/test_acquisition.py::test_export_never_cut_expectation_is_centred_on_short_holds 
 tests/test_add_drop_breakdown.py::test_add_drop_breakdown 
-[gw3] [  5%] PASSED tests/test_replay.py::test_ceiling_model_reproduces_the_built_max_pf 
-tests/test_replay.py::test_no_move_replay_reproduces_every_season 
 [gw1] [  5%] PASSED tests/test_faab_history.py::test_committed_pick_table_matches_faab_inputs 
 tests/test_faab_history.py::test_rookies_have_a_draft_day_faab_value 
 [gw1] [  5%] PASSED tests/test_faab_history.py::test_rookies_have_a_draft_day_faab_value 
 tests/test_faab_history.py::test_committed_history_matches_the_inputs 
+[gw3] [  5%] PASSED tests/test_replay.py::test_ceiling_model_reproduces_the_built_max_pf 
+tests/test_replay.py::test_no_move_replay_reproduces_every_season 
 [gw0] [  5%] PASSED tests/test_add_drop_breakdown.py::test_add_drop_breakdown 
 tests/test_advise.py::test_scored_stats_equal_sleeper_matchup_points 
 [gw1] [  5%] FAILED tests/test_faab_history.py::test_committed_history_matches_the_inputs 
+tests/test_faab_history.py::test_history_path_values_rows_like_load_inputs 
 [gw0] [  5%] PASSED tests/test_advise.py::test_scored_stats_equal_sleeper_matchup_points 
 tests/test_advise.py::test_best_lineup_matches_the_build_optimiser 
-tests/test_faab_history.py::test_history_path_values_rows_like_load_inputs 
 [gw0] [  5%] PASSED tests/test_advise.py::test_best_lineup_matches_the_build_optimiser 
 tests/test_alltime_draft_capital.py::test_alltime_draft_capital 
 [gw0] [  5%] PASSED tests/test_alltime_draft_capital.py::test_alltime_draft_capital 
@@ -211,11 +211,13 @@ tests/test_injury_status.py::test_sanity_flags_a_disagreement
 tests/test_injury_status.py::test_build_adds_the_column_and_keeps_injury_flag_boolean 
 [gw2] [  8%] PASSED tests/test_injury_status.py::test_build_adds_the_column_and_keeps_injury_flag_boolean 
 tests/test_injury_status.py::test_injury_status_agrees_with_injury_flag 
+[gw2] [  8%] PASSED tests/test_injury_status.py::test_injury_status_agrees_with_injury_flag 
+tests/test_injury_status.py::test_ir_is_exactly_the_reserve_weeks 
 [gw1] [  8%] PASSED tests/test_faab_pipeline.py::test_pick_prices_fall_with_distance_and_slot 
 tests/test_faab_pipeline.py::test_unsigned_only_off_the_week1_roster_offseason_for_everyone 
 [gw1] [  8%] PASSED tests/test_faab_pipeline.py::test_unsigned_only_off_the_week1_roster_offseason_for_everyone 
 tests/test_faab_pipeline.py::test_rostered_players_have_a_team 
-[gw1] [  8%] PASSED tests/test_faab_pipeline.py::test_rostered_players_have_a_team 
+[gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_rostered_players_have_a_team 
 tests/test_faab_pipeline.py::test_lag_rows_find_the_row_four_weeks_earlier 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_lag_rows_find_the_row_four_weeks_earlier 
 tests/test_faab_pipeline.py::test_game_form_counts_full_role_duds_and_crosses_seasons 
@@ -223,16 +225,14 @@ tests/test_faab_pipeline.py::test_game_form_counts_full_role_duds_and_crosses_se
 tests/test_faab_pipeline.py::test_coach_follow_needs_a_move_and_the_same_head_coach 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_coach_follow_needs_a_move_and_the_same_head_coach 
 tests/test_faab_pipeline.py::test_rookie_backup_spend_counts_same_team_same_position_rookies 
-[gw2] [  9%] PASSED tests/test_injury_status.py::test_injury_status_agrees_with_injury_flag 
-tests/test_injury_status.py::test_ir_is_exactly_the_reserve_weeks 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_rookie_backup_spend_counts_same_team_same_position_rookies 
 tests/test_faab_pipeline.py::test_nfl_draft_comp_counts_early_round_rookies_from_draft_day 
+[gw0] [  9%] PASSED tests/test_analysis.py::test_stack_counts_match_the_build 
+tests/test_analysis.py::test_every_named_player_gets_a_position 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_nfl_draft_comp_counts_early_round_rookies_from_draft_day 
 tests/test_faab_pipeline.py::test_departed_starter_means_the_rookie_replaced_him 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_departed_starter_means_the_rookie_replaced_him 
 tests/test_faab_pipeline.py::test_game_form_counts_15_point_games_and_best_game 
-[gw0] [  9%] PASSED tests/test_analysis.py::test_stack_counts_match_the_build 
-tests/test_analysis.py::test_every_named_player_gets_a_position 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_game_form_counts_15_point_games_and_best_game 
 tests/test_faab_pipeline.py::test_offseason_move_from_free_agency_to_kickoff 
 [gw1] [  9%] PASSED tests/test_faab_pipeline.py::test_offseason_move_from_free_agency_to_kickoff 
@@ -278,41 +278,41 @@ tests/test_faab_pipeline.py::test_team_on_no_late_signing_hindsight
 [gw1] [ 11%] PASSED tests/test_faab_pipeline.py::test_team_on_no_late_signing_hindsight 
 tests/test_faab_player_info.py::test_dp_xx_position_falls_back_to_sleeper 
 [gw1] [ 11%] PASSED tests/test_faab_player_info.py::test_dp_xx_position_falls_back_to_sleeper 
+[gw0] [ 11%] PASSED tests/test_analysis.py::test_every_named_player_gets_a_position 
 tests/test_faab_scoreboard.py::test_targets_well_formed 
 [gw1] [ 11%] PASSED tests/test_faab_scoreboard.py::test_targets_well_formed 
 tests/test_faab_scoreboard.py::test_met_directions 
 [gw1] [ 11%] PASSED tests/test_faab_scoreboard.py::test_met_directions 
 tests/test_faab_scoreboard.py::test_rule_rows_value_like_the_inputs 
-[gw0] [ 11%] PASSED tests/test_analysis.py::test_every_named_player_gets_a_position 
 tests/test_analysis.py::test_positions_are_per_season_from_the_build 
 [gw0] [ 12%] PASSED tests/test_analysis.py::test_positions_are_per_season_from_the_build 
 tests/test_analysis.py::test_position_group_measures_depth_not_just_total 
 [gw0] [ 12%] PASSED tests/test_analysis.py::test_position_group_measures_depth_not_just_total 
 tests/test_analysis.py::test_lineup_stacks_carry_the_ceiling_columns 
-[gw1] [ 12%] PASSED tests/test_faab_scoreboard.py::test_rule_rows_value_like_the_inputs 
-tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data 
 [gw0] [ 12%] PASSED tests/test_analysis.py::test_lineup_stacks_carry_the_ceiling_columns 
 tests/test_analysis.py::test_replacement_level_comes_from_what_the_league_starts 
+[gw1] [ 12%] PASSED tests/test_faab_scoreboard.py::test_rule_rows_value_like_the_inputs 
+tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data 
 [gw0] [ 12%] PASSED tests/test_analysis.py::test_replacement_level_comes_from_what_the_league_starts 
 tests/test_analysis.py::test_value_curve_ranks_within_position 
+[gw0] [ 12%] PASSED tests/test_analysis.py::test_value_curve_ranks_within_position 
+tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap 
 [gw3] [ 12%] PASSED tests/test_replay.py::test_no_move_replay_reproduces_every_season 
 tests/test_replay.py::test_2020_cannot_be_replayed_and_says_so 
 [gw3] [ 12%] PASSED tests/test_replay.py::test_2020_cannot_be_replayed_and_says_so 
 tests/test_replay.py::test_bracket_applies_the_home_field_bonus_to_the_higher_seed_only 
-[gw0] [ 12%] PASSED tests/test_analysis.py::test_value_curve_ranks_within_position 
-tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap 
 [gw3] [ 12%] PASSED tests/test_replay.py::test_bracket_applies_the_home_field_bonus_to_the_higher_seed_only 
 tests/test_replay.py::test_undo_trade_finds_the_2025_herbert_deal 
 [gw3] [ 12%] PASSED tests/test_replay.py::test_undo_trade_finds_the_2025_herbert_deal 
 tests/test_replay.py::test_herbert_counterfactual_matches_the_documented_answer 
-[gw3] [ 12%] PASSED tests/test_replay.py::test_herbert_counterfactual_matches_the_documented_answer 
-tests/test_replay.py::test_plausible_no_move_replay_reproduces_every_season 
-[gw3] [ 13%] PASSED tests/test_replay.py::test_plausible_no_move_replay_reproduces_every_season 
-tests/test_replay.py::test_a_three_team_trade_routes_each_player_home 
-[gw0] [ 13%] PASSED tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap 
+[gw0] [ 12%] PASSED tests/test_analysis.py::test_spend_by_position_covers_every_team_and_flags_its_gap 
 tests/test_analysis.py::test_fdr_q_values_control_the_family 
 [gw0] [ 13%] PASSED tests/test_analysis.py::test_fdr_q_values_control_the_family 
 tests/test_analysis.py::test_compare_all_tests_every_column_and_reports_the_family 
+[gw3] [ 13%] PASSED tests/test_replay.py::test_herbert_counterfactual_matches_the_documented_answer 
+tests/test_replay.py::test_plausible_no_move_replay_reproduces_every_season 
+[gw3] [ 13%] PASSED tests/test_replay.py::test_plausible_no_move_replay_reproduces_every_season 
+tests/test_replay.py::test_a_three_team_trade_routes_each_player_home 
 [gw3] [ 13%] PASSED tests/test_replay.py::test_a_three_team_trade_routes_each_player_home 
 tests/test_replay.py::test_a_player_on_nobody_s_roster_scores_his_nflverse_line 
 [gw3] [ 13%] PASSED tests/test_replay.py::test_a_player_on_nobody_s_roster_scores_his_nflverse_line 
@@ -337,16 +337,16 @@ tests/test_replay_compose.py::test_seasons_may_not_be_mixed
 tests/test_replay_compose.py::test_undo_trades_needs_a_selector 
 [gw3] [ 14%] PASSED tests/test_replay_compose.py::test_undo_trades_needs_a_selector 
 tests/test_replay_compose.py::test_compose_guard_passes_for_every_completed_season 
-[gw3] [ 14%] PASSED tests/test_replay_compose.py::test_compose_guard_passes_for_every_completed_season 
-tests/test_replay_compose.py::test_three_way_trades_route_each_player_to_his_sender 
 [gw2] [ 14%] PASSED tests/test_injury_status.py::test_ir_is_exactly_the_reserve_weeks 
 tests/test_injury_status.py::test_spot_checks 
+[gw0] [ 14%] PASSED tests/test_analysis.py::test_compare_all_tests_every_column_and_reports_the_family 
+tests/test_analysis.py::test_correlate_all_ranks_by_strength_and_is_symmetric 
+[gw3] [ 14%] PASSED tests/test_replay_compose.py::test_compose_guard_passes_for_every_completed_season 
+tests/test_replay_compose.py::test_three_way_trades_route_each_player_to_his_sender 
 [gw3] [ 14%] PASSED tests/test_replay_compose.py::test_three_way_trades_route_each_player_to_his_sender 
 tests/test_replay_compose.py::test_one_trade_composed_equals_undo_trade 
 [gw3] [ 14%] PASSED tests/test_replay_compose.py::test_one_trade_composed_equals_undo_trade 
 tests/test_replay_compose.py::test_the_teardown_composes_to_every_players_real_move 
-[gw0] [ 14%] PASSED tests/test_analysis.py::test_compare_all_tests_every_column_and_reports_the_family 
-tests/test_analysis.py::test_correlate_all_ranks_by_strength_and_is_symmetric 
 [gw3] [ 14%] PASSED tests/test_replay_compose.py::test_the_teardown_composes_to_every_players_real_move 
 tests/test_replay_compose.py::test_composing_the_teardown_beats_undoing_the_big_trade_alone 
 [gw3] [ 14%] PASSED tests/test_replay_compose.py::test_composing_the_teardown_beats_undoing_the_big_trade_alone 
@@ -373,15 +373,7 @@ tests/test_rules.py::test_median_game_adds_a_result_every_week
 tests/test_rules.py::test_six_team_bracket_gives_the_top_two_byes_and_the_bonus_in_the_semis 
 [gw3] [ 15%] PASSED tests/test_rules.py::test_six_team_bracket_gives_the_top_two_byes_and_the_bonus_in_the_semis 
 tests/test_rules.py::test_best_lineup_is_exact_against_brute_force 
-[gw3] [ 15%] PASSED tests/test_rules.py::test_best_lineup_is_exact_against_brute_force 
-tests/test_rules.py::test_best_lineup_matches_the_max_pf_routine_on_the_real_template 
-[gw3] [ 16%] PASSED tests/test_rules.py::test_best_lineup_matches_the_max_pf_routine_on_the_real_template 
-tests/test_rules.py::test_an_added_slot_is_filled_by_the_plausible_rule_and_never_by_a_rookie 
-[gw3] [ 16%] PASSED tests/test_rules.py::test_an_added_slot_is_filled_by_the_plausible_rule_and_never_by_a_rookie 
-tests/test_rules.py::test_a_removed_slot_benches_a_plausible_starter_and_absorbs_empties_first 
-[gw3] [ 16%] PASSED tests/test_rules.py::test_a_removed_slot_benches_a_plausible_starter_and_absorbs_empties_first 
-tests/test_rules.py::test_empty_spec_reproduces_every_completed_season 
-[gw2] [ 16%] PASSED tests/test_injury_status.py::test_spot_checks 
+[gw2] [ 15%] PASSED tests/test_injury_status.py::test_spot_checks 
 tests/test_injury_tracker.py::test_synthetic_week_flags 
 [gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_synthetic_week_flags 
 tests/test_injury_tracker.py::test_synthetic_bye_week_flags 
@@ -397,13 +389,13 @@ tests/test_injury_tracker.py::test_designations
 tests/test_injury_tracker.py::test_a_teamless_na_pickup_is_a_bye_not_a_suspension 
 [gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_a_teamless_na_pickup_is_a_bye_not_a_suspension 
 tests/test_injury_tracker.py::test_an_exempt_list_week_is_a_suspension_not_an_injury 
-[gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_an_exempt_list_week_is_a_suspension_not_an_injury 
+[gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_an_exempt_list_week_is_a_suspension_not_an_injury 
 tests/test_injury_tracker.py::test_a_real_bye_survives_an_injury_designation 
-[gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_a_real_bye_survives_an_injury_designation 
+[gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_a_real_bye_survives_an_injury_designation 
 tests/test_injury_tracker.py::test_team_normalization 
-[gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_team_normalization 
+[gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_team_normalization 
 tests/test_injury_tracker.py::test_week_is_derived_from_the_schedule_not_sleeper_state 
-[gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_week_is_derived_from_the_schedule_not_sleeper_state 
+[gw2] [ 16%] PASSED tests/test_injury_tracker.py::test_week_is_derived_from_the_schedule_not_sleeper_state 
 tests/test_injury_tracker.py::test_missing_weeks_and_dedup 
 [gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_missing_weeks_and_dedup 
 tests/test_injury_tracker.py::test_season_from_date 
@@ -421,8 +413,16 @@ tests/test_injury_tracker.py::test_sleepers_empty_roster_slot_is_not_a_player
 tests/test_injury_tracker.py::test_a_coachs_decision_inactive_is_an_injury_miss 
 [gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_a_coachs_decision_inactive_is_an_injury_miss 
 tests/test_injury_tracker.py::test_the_capture_resolves_a_gsis_id 
-[gw2] [ 18%] PASSED tests/test_injury_tracker.py::test_the_capture_resolves_a_gsis_id 
+[gw2] [ 17%] PASSED tests/test_injury_tracker.py::test_the_capture_resolves_a_gsis_id 
 tests/test_injury_tracker.py::test_a_placeholder_id_is_not_recorded_as_a_gsis 
+[gw3] [ 17%] PASSED tests/test_rules.py::test_best_lineup_is_exact_against_brute_force 
+tests/test_rules.py::test_best_lineup_matches_the_max_pf_routine_on_the_real_template 
+[gw3] [ 17%] PASSED tests/test_rules.py::test_best_lineup_matches_the_max_pf_routine_on_the_real_template 
+tests/test_rules.py::test_an_added_slot_is_filled_by_the_plausible_rule_and_never_by_a_rookie 
+[gw3] [ 17%] PASSED tests/test_rules.py::test_an_added_slot_is_filled_by_the_plausible_rule_and_never_by_a_rookie 
+tests/test_rules.py::test_a_removed_slot_benches_a_plausible_starter_and_absorbs_empties_first 
+[gw3] [ 18%] PASSED tests/test_rules.py::test_a_removed_slot_benches_a_plausible_starter_and_absorbs_empties_first 
+tests/test_rules.py::test_empty_spec_reproduces_every_completed_season 
 [gw2] [ 18%] PASSED tests/test_injury_tracker.py::test_a_placeholder_id_is_not_recorded_as_a_gsis 
 tests/test_injury_tracker.py::test_every_id_in_the_committed_tracker_is_gsis_shaped 
 [gw2] [ 18%] PASSED tests/test_injury_tracker.py::test_every_id_in_the_committed_tracker_is_gsis_shaped 
@@ -547,8 +547,6 @@ tests/test_inquiry.py::test_reads_are_pure
 tests/test_inquiry.py::test_played_weeks_never_include_the_week_in_progress 
 [gw2] [ 23%] PASSED tests/test_inquiry.py::test_played_weeks_never_include_the_week_in_progress 
 tests/test_inquiry_formula.py::test_formula_gives_words_and_equation 
-[gw0] [ 23%] PASSED tests/test_audit_weekly.py::test_audit_weekly 
-tests/test_bench_health_columns.py::test_player_year_recomputes_from_player_week 
 [gw2] [ 23%] PASSED tests/test_inquiry_formula.py::test_formula_gives_words_and_equation 
 tests/test_inquiry_formula.py::test_formula_is_case_insensitive_and_lists_every_documenting_row 
 [gw2] [ 23%] PASSED tests/test_inquiry_formula.py::test_formula_is_case_insensitive_and_lists_every_documenting_row 
@@ -557,7 +555,7 @@ tests/test_inquiry_formula.py::test_model_rows_carry_their_math_in_cell
 tests/test_inquiry_formula.py::test_unknown_column_suggests 
 [gw2] [ 23%] PASSED tests/test_inquiry_formula.py::test_unknown_column_suggests 
 tests/test_inquiry_formula.py::test_formula_keys_expand_multi_sheet_rows 
-[gw2] [ 24%] PASSED tests/test_inquiry_formula.py::test_formula_keys_expand_multi_sheet_rows 
+[gw2] [ 23%] PASSED tests/test_inquiry_formula.py::test_formula_keys_expand_multi_sheet_rows 
 tests/test_inquiry_formula.py::test_describe_finds_multi_sheet_formulas 
 [gw2] [ 24%] PASSED tests/test_inquiry_formula.py::test_describe_finds_multi_sheet_formulas 
 tests/test_ir_status.py::test_the_minimum_is_three_games_in_2021_and_four_after 
@@ -575,6 +573,8 @@ tests/test_ir_status.py::test_runs_are_read_from_weekly_rosters
 tests/test_ir_status.py::test_the_history_obeys_the_minimum 
 [gw2] [ 24%] PASSED tests/test_ir_status.py::test_the_history_obeys_the_minimum 
 tests/test_ir_status.py::test_the_ir_curve_is_fitted_and_leaves_the_season_out 
+[gw0] [ 24%] PASSED tests/test_audit_weekly.py::test_audit_weekly 
+tests/test_bench_health_columns.py::test_player_year_recomputes_from_player_week 
 [gw2] [ 24%] PASSED tests/test_ir_status.py::test_the_ir_curve_is_fitted_and_leaves_the_season_out 
 tests/test_ir_status.py::test_the_ir_rule_predicts_ir_players_better 
 [gw0] [ 24%] PASSED tests/test_bench_health_columns.py::test_player_year_recomputes_from_player_week 
@@ -605,12 +605,12 @@ tests/test_bench_points.py::test_team_week_matches_player_week_recount
 tests/test_bench_points.py::test_most_bench_points_flags_the_weeks_max 
 [gw0] [ 26%] PASSED tests/test_bench_points.py::test_most_bench_points_flags_the_weeks_max 
 tests/test_bench_points.py::test_combined_columns_add_the_two_teams 
-[gw1] [ 26%] FAILED tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data 
+[gw0] [ 26%] PASSED tests/test_bench_points.py::test_combined_columns_add_the_two_teams 
+tests/test_bench_points.py::test_rollups_equal_team_week_sums 
+[gw1] [ 26%] PASSED tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data 
 tests/test_faab_speed.py::test_pd_mean_matches_pandas 
 [gw1] [ 26%] PASSED tests/test_faab_speed.py::test_pd_mean_matches_pandas 
 tests/test_faab_speed.py::test_parallel_fit_takes_the_same_steps 
-[gw0] [ 26%] PASSED tests/test_bench_points.py::test_combined_columns_add_the_two_teams 
-tests/test_bench_points.py::test_rollups_equal_team_week_sums 
 [gw0] [ 26%] PASSED tests/test_bench_points.py::test_rollups_equal_team_week_sums 
 tests/test_boldness.py::test_draft_rounds_bucket_as_documented 
 [gw0] [ 26%] PASSED tests/test_boldness.py::test_draft_rounds_bucket_as_documented 
@@ -721,6 +721,8 @@ tests/test_faab_speed.py::test_run_jobs_parallel_equals_serial
 tests/test_faab_speed.py::test_game_form_memo_equals_row_alone 
 [gw1] [ 31%] PASSED tests/test_faab_speed.py::test_game_form_memo_equals_row_alone 
 tests/test_faab_speed.py::test_since_injury_memo_equals_row_alone 
+[gw3] [ 31%] PASSED tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing 
+tests/test_sanity_ranges.py::test_sanity_ranges 
 [gw1] [ 31%] PASSED tests/test_faab_speed.py::test_since_injury_memo_equals_row_alone 
 tests/test_faab_speed.py::test_quarter_chunks_come_back_in_year_chunk_order 
 [gw1] [ 31%] PASSED tests/test_faab_speed.py::test_quarter_chunks_come_back_in_year_chunk_order 
@@ -733,8 +735,6 @@ tests/test_faab_speed.py::test_frames_split_by_player_equal_one_process
 tests/test_faab_value.py::test_sign_locks_hold_for_bounds_and_params 
 [gw1] [ 31%] PASSED tests/test_faab_value.py::test_sign_locks_hold_for_bounds_and_params 
 tests/test_faab_value.py::test_board_reproduces_and_beats_rules_off_on_trades_and_cuts 
-[gw3] [ 31%] PASSED tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing 
-tests/test_sanity_ranges.py::test_sanity_ranges 
 [gw0] [ 31%] PASSED tests/test_boldness.py::test_lineup_boldness_covers_every_single_start 
 tests/test_boldness.py::test_filled_slots_drops_empty_markers_and_an_unlisted_tail 
 [gw0] [ 31%] PASSED tests/test_boldness.py::test_filled_slots_drops_empty_markers_and_an_unlisted_tail 
@@ -755,16 +755,16 @@ tests/test_boldness.py::test_rescored_log_reproduces_the_builds_points
 tests/test_faab_value.py::test_calls_regression_floor 
 [gw0] [ 32%] PASSED tests/test_boldness.py::test_rescored_log_reproduces_the_builds_points 
 tests/test_boldness.py::test_team_boldness_is_never_negative_and_the_lineup_search_matches_max_pf 
+[gw1] [ 32%] PASSED tests/test_faab_value.py::test_calls_regression_floor 
+tests/test_faab_value.py::test_every_call_names_a_board_player 
 [gw0] [ 32%] PASSED tests/test_boldness.py::test_team_boldness_is_never_negative_and_the_lineup_search_matches_max_pf 
 tests/test_boldness.py::test_boldness_is_the_positive_part_of_edge 
 [gw0] [ 32%] PASSED tests/test_boldness.py::test_boldness_is_the_positive_part_of_edge 
 tests/test_boldness.py::test_the_reference_could_legally_have_started 
-[gw0] [ 32%] PASSED tests/test_boldness.py::test_the_reference_could_legally_have_started 
+[gw0] [ 33%] PASSED tests/test_boldness.py::test_the_reference_could_legally_have_started 
 tests/test_boldness.py::test_rookie_slot_prior_learns_only_from_earlier_drafts 
 [gw0] [ 33%] PASSED tests/test_boldness.py::test_rookie_slot_prior_learns_only_from_earlier_drafts 
 tests/test_boldness.py::test_2020_runs_from_the_espn_backfill 
-[gw1] [ 33%] PASSED tests/test_faab_value.py::test_calls_regression_floor 
-tests/test_faab_value.py::test_every_call_names_a_board_player 
 [gw3] [ 33%] PASSED tests/test_sanity_ranges.py::test_sanity_ranges 
 tests/test_schedule_watch.py::test_the_schedule_is_read_from_the_workflow_not_restated 
 [gw3] [ 33%] PASSED tests/test_schedule_watch.py::test_the_schedule_is_read_from_the_workflow_not_restated 
@@ -803,15 +803,9 @@ tests/test_schedule_watch.py::test_a_primary_that_died_before_rotating_does_not_
 tests/test_schedule_watch.py::test_the_guard_fails_open_on_every_unknown 
 [gw3] [ 34%] PASSED tests/test_schedule_watch.py::test_the_guard_fails_open_on_every_unknown 
 tests/test_schedule_watch.py::test_the_cli_prints_a_bare_boolean_and_never_raises 
-[gw1] [ 34%] PASSED tests/test_faab_value.py::test_every_call_names_a_board_player 
-tests/test_faab_value.py::test_evidence_resolves_to_inputs 
-[gw1] [ 34%] PASSED tests/test_faab_value.py::test_evidence_resolves_to_inputs 
-tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap 
-[gw1] [ 35%] PASSED tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap 
-tests/test_faab_value.py::test_vote_strength_grows_needs_teams_and_is_capped 
-[gw3] [ 35%] PASSED tests/test_schedule_watch.py::test_the_cli_prints_a_bare_boolean_and_never_raises 
+[gw3] [ 34%] PASSED tests/test_schedule_watch.py::test_the_cli_prints_a_bare_boolean_and_never_raises 
 tests/test_schedule_watch.py::test_an_unswept_week_is_a_finding 
-[gw3] [ 35%] PASSED tests/test_schedule_watch.py::test_an_unswept_week_is_a_finding 
+[gw3] [ 34%] PASSED tests/test_schedule_watch.py::test_an_unswept_week_is_a_finding 
 tests/test_schedule_watch.py::test_an_unfinalized_week_is_a_finding 
 [gw3] [ 35%] PASSED tests/test_schedule_watch.py::test_an_unfinalized_week_is_a_finding 
 tests/test_schedule_watch.py::test_a_healthy_injury_week_is_not_a_finding 
@@ -829,56 +823,62 @@ tests/test_schedule_watch.py::test_uncovered_player_weeks_follows_a_rename_by_pl
 tests/test_scoring_events.py::test_a_passing_touchdown_is_not_a_scored_one 
 [gw3] [ 35%] PASSED tests/test_scoring_events.py::test_a_passing_touchdown_is_not_a_scored_one 
 tests/test_scoring_events.py::test_qb_rule_rejects_junk_rather_than_guessing 
-[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_qb_rule_rejects_junk_rather_than_guessing 
+[gw3] [ 35%] PASSED tests/test_scoring_events.py::test_qb_rule_rejects_junk_rather_than_guessing 
 tests/test_scoring_events.py::test_slot_names_follow_the_snapshots_own_pools 
-[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_slot_names_follow_the_snapshots_own_pools 
+[gw3] [ 35%] PASSED tests/test_scoring_events.py::test_slot_names_follow_the_snapshots_own_pools 
 tests/test_scoring_events.py::test_weekly_stats_are_regular_season_only 
+[gw3] [ 35%] PASSED tests/test_scoring_events.py::test_weekly_stats_are_regular_season_only 
+tests/test_scoring_events.py::test_touchdown_total_is_the_sum_of_its_kinds 
+[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_touchdown_total_is_the_sum_of_its_kinds 
+tests/test_scoring_events.py::test_the_join_reproduces_the_builds_own_starter_points 
+[gw1] [ 36%] PASSED tests/test_faab_value.py::test_every_call_names_a_board_player 
+tests/test_faab_value.py::test_evidence_resolves_to_inputs 
+[gw1] [ 36%] PASSED tests/test_faab_value.py::test_evidence_resolves_to_inputs 
+tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap 
+[gw1] [ 36%] PASSED tests/test_faab_value.py::test_votes_dedupe_own_guest_and_team_cap 
+tests/test_faab_value.py::test_vote_strength_grows_needs_teams_and_is_capped 
 [gw1] [ 36%] PASSED tests/test_faab_value.py::test_vote_strength_grows_needs_teams_and_is_capped 
 tests/test_faab_value.py::test_vote_loss_direction 
 [gw1] [ 36%] PASSED tests/test_faab_value.py::test_vote_loss_direction 
 tests/test_faab_value.py::test_price_verdicts_are_directions_amounts_are_targets 
 [gw1] [ 36%] PASSED tests/test_faab_value.py::test_price_verdicts_are_directions_amounts_are_targets 
 tests/test_faab_value.py::test_qb_rules_reach_only_their_players 
-[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_weekly_stats_are_regular_season_only 
-tests/test_scoring_events.py::test_touchdown_total_is_the_sum_of_its_kinds 
-[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_touchdown_total_is_the_sum_of_its_kinds 
-tests/test_scoring_events.py::test_the_join_reproduces_the_builds_own_starter_points 
 [gw1] [ 36%] PASSED tests/test_faab_value.py::test_qb_rules_reach_only_their_players 
 tests/test_faab_value.py::test_trade_note_rules_reach_only_their_players 
 [gw3] [ 36%] PASSED tests/test_scoring_events.py::test_the_join_reproduces_the_builds_own_starter_points 
 tests/test_scoring_events.py::test_every_lineup_slot_gets_a_starter_row 
 [gw3] [ 36%] PASSED tests/test_scoring_events.py::test_every_lineup_slot_gets_a_starter_row 
 tests/test_scoring_events.py::test_a_starter_with_no_stat_line_is_reported_not_counted_as_zero 
-[gw1] [ 36%] PASSED tests/test_faab_value.py::test_trade_note_rules_reach_only_their_players 
-tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload 
-[gw3] [ 37%] PASSED tests/test_scoring_events.py::test_a_starter_with_no_stat_line_is_reported_not_counted_as_zero 
+[gw3] [ 36%] PASSED tests/test_scoring_events.py::test_a_starter_with_no_stat_line_is_reported_not_counted_as_zero 
 tests/test_scoring_events.py::test_the_slot_rule_is_stricter_than_the_position_rule 
-[gw1] [ 37%] PASSED tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload 
-tests/test_faab_value.py::test_draft_comp_reaches_mid_priced_players_from_their_third_season 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_the_slot_rule_is_stricter_than_the_position_rule 
 tests/test_scoring_events.py::test_the_scan_finds_only_lineups_that_really_scored_nothing 
-[gw1] [ 37%] PASSED tests/test_faab_value.py::test_draft_comp_reaches_mid_priced_players_from_their_third_season 
-tests/test_faab_value.py::test_cheap_deal_reaches_moved_vets_on_cheap_new_deals 
+[gw1] [ 37%] PASSED tests/test_faab_value.py::test_trade_note_rules_reach_only_their_players 
+tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_the_scan_finds_only_lineups_that_really_scored_nothing 
 tests/test_scoring_events.py::test_every_2020_starter_name_reaches_a_gsis_id 
+[gw1] [ 37%] PASSED tests/test_faab_value.py::test_rookie_backup_reaches_vet_rbs_and_follows_the_workload 
+tests/test_faab_value.py::test_draft_comp_reaches_mid_priced_players_from_their_third_season 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_every_2020_starter_name_reaches_a_gsis_id 
 tests/test_scoring_events.py::test_2020_rows_come_from_the_sheet_and_snapshot_seasons_do_not 
-[gw1] [ 37%] PASSED tests/test_faab_value.py::test_cheap_deal_reaches_moved_vets_on_cheap_new_deals 
-tests/test_faab_value.py::test_older_wr_team_share_is_capped 
-[gw1] [ 37%] PASSED tests/test_faab_value.py::test_older_wr_team_share_is_capped 
-tests/test_faab_value.py::test_undrafted_rookie_fades_out_as_he_plays 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_2020_rows_come_from_the_sheet_and_snapshot_seasons_do_not 
 tests/test_scoring_events.py::test_basis_measure_and_years_rule_reject_junk 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_basis_measure_and_years_rule_reject_junk 
 tests/test_scoring_events.py::test_the_default_tenure_rule_follows_the_career_measure 
 [gw3] [ 37%] PASSED tests/test_scoring_events.py::test_the_default_tenure_rule_follows_the_career_measure 
 tests/test_scoring_events.py::test_a_seasonal_file_carries_reg_post_rows_and_they_are_never_summed 
-[gw1] [ 37%] PASSED tests/test_faab_value.py::test_undrafted_rookie_fades_out_as_he_plays 
+[gw1] [ 37%] PASSED tests/test_faab_value.py::test_draft_comp_reaches_mid_priced_players_from_their_third_season 
+tests/test_faab_value.py::test_cheap_deal_reaches_moved_vets_on_cheap_new_deals 
+[gw3] [ 37%] PASSED tests/test_scoring_events.py::test_a_seasonal_file_carries_reg_post_rows_and_they_are_never_summed 
+tests/test_scoring_events.py::test_career_totals_equal_the_rows_the_basis_names 
+[gw1] [ 37%] PASSED tests/test_faab_value.py::test_cheap_deal_reaches_moved_vets_on_cheap_new_deals 
+tests/test_faab_value.py::test_older_wr_team_share_is_capped 
+[gw1] [ 37%] PASSED tests/test_faab_value.py::test_older_wr_team_share_is_capped 
+tests/test_faab_value.py::test_undrafted_rookie_fades_out_as_he_plays 
+[gw1] [ 38%] PASSED tests/test_faab_value.py::test_undrafted_rookie_fades_out_as_he_plays 
 tests/test_faab_value.py::test_te_one_off_needs_a_move_and_fades_as_he_plays 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_te_one_off_needs_a_move_and_fades_as_he_plays 
 tests/test_faab_value.py::test_team_q_lo_only_lowers_cheap_players_on_bad_teams 
-[gw3] [ 38%] PASSED tests/test_scoring_events.py::test_a_seasonal_file_carries_reg_post_rows_and_they_are_never_summed 
-tests/test_scoring_events.py::test_career_totals_equal_the_rows_the_basis_names 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_team_q_lo_only_lowers_cheap_players_on_bad_teams 
 tests/test_faab_value.py::test_qb_paid_is_a_moved_qb_on_a_big_new_deal_until_he_plays 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_qb_paid_is_a_moved_qb_on_a_big_new_deal_until_he_plays 
@@ -889,16 +889,16 @@ tests/test_faab_value.py::test_ypc_bad_starts_in_the_third_season
 tests/test_faab_value.py::test_current_usage_fades_in_over_four_games 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_current_usage_fades_in_over_four_games 
 tests/test_faab_value.py::test_page_files_in_sync_with_inputs_and_params 
-[gw0] [ 38%] PASSED tests/test_boldness.py::test_2020_runs_from_the_espn_backfill 
-tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_page_files_in_sync_with_inputs_and_params 
 tests/test_faab_value.py::test_one_submission_gives_pair_and_two_price_signals 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_one_submission_gives_pair_and_two_price_signals 
 tests/test_faab_value.py::test_normalise_reads_form_headers 
 [gw1] [ 38%] PASSED tests/test_faab_value.py::test_normalise_reads_form_headers 
 tests/test_faab_value.py::test_match_names_finds_near_misses 
-[gw1] [ 39%] PASSED tests/test_faab_value.py::test_match_names_finds_near_misses 
+[gw1] [ 38%] PASSED tests/test_faab_value.py::test_match_names_finds_near_misses 
 tests/test_faab_value.py::test_each_call_group_is_judged_on_the_board_of_its_day 
+[gw0] [ 39%] PASSED tests/test_boldness.py::test_2020_runs_from_the_espn_backfill 
+tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path 
 [gw1] [ 39%] PASSED tests/test_faab_value.py::test_each_call_group_is_judged_on_the_board_of_its_day 
 tests/test_faab_value.py::test_overtaken_reaches_aging_players_and_fades_as_he_plays 
 [gw1] [ 39%] PASSED tests/test_faab_value.py::test_overtaken_reaches_aging_players_and_fades_as_he_plays 
@@ -971,6 +971,8 @@ tests/test_fast.py::test_place_ranks_and_ties
 tests/test_fast.py::test_stage_aliases 
 [gw1] [ 42%] PASSED tests/test_fast.py::test_stage_aliases 
 tests/test_fast.py::test_live_build_reproduces_the_export_week 
+[gw3] [ 42%] PASSED tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total 
+tests/test_scoring_events.py::test_lowest_careers_is_sorted_and_keeps_ties_at_the_cutoff 
 [gw1] [ 42%] PASSED tests/test_fast.py::test_live_build_reproduces_the_export_week 
 tests/test_fast.py::test_live_rows_carry_the_export_slot_labels 
 [gw1] [ 42%] PASSED tests/test_fast.py::test_live_rows_carry_the_export_slot_labels 
@@ -987,12 +989,10 @@ tests/test_fast.py::test_typed_sheet_keeps_every_value
 tests/test_fast.py::test_q_runs_statements_and_sees_frames_inside_lambdas 
 [gw1] [ 42%] PASSED tests/test_fast.py::test_q_runs_statements_and_sees_frames_inside_lambdas 
 tests/test_fast.py::test_t_pvalue_and_corr_match_reference_values 
-[gw1] [ 42%] PASSED tests/test_fast.py::test_t_pvalue_and_corr_match_reference_values 
+[gw1] [ 43%] PASSED tests/test_fast.py::test_t_pvalue_and_corr_match_reference_values 
 tests/test_fast.py::test_acquisition_columns_cover_every_finished_row 
-[gw3] [ 43%] PASSED tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total 
 [gw1] [ 43%] PASSED tests/test_fast.py::test_acquisition_columns_cover_every_finished_row 
 tests/test_fast.py::test_live_rows_get_the_same_acquisition_columns 
-tests/test_scoring_events.py::test_lowest_careers_is_sorted_and_keeps_ties_at_the_cutoff 
 [gw1] [ 43%] PASSED tests/test_fast.py::test_live_rows_get_the_same_acquisition_columns 
 tests/test_fast.py::test_waiver_share_reconciles_with_the_waiver_inquiry 
 [gw1] [ 43%] PASSED tests/test_fast.py::test_waiver_share_reconciles_with_the_waiver_inquiry 
@@ -1081,8 +1081,6 @@ tests/test_season_window.py::test_first_season_roster_turnover_is_still_na
 tests/test_season_window.py::test_no_trade_is_filed_against_the_wrong_side_of_a_boundary 
 [gw3] [ 47%] PASSED tests/test_season_window.py::test_no_trade_is_filed_against_the_wrong_side_of_a_boundary 
 tests/test_send_audit_email.py::test_send_audit_email 
-[gw0] [ 47%] PASSED tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move 
-tests/test_boldness.py::test_the_next_man_up_is_a_backup_the_team_has_used 
 [gw3] [ 47%] PASSED tests/test_send_audit_email.py::test_send_audit_email 
 tests/test_sleeper_phantom_drops.py::test_only_transactions_that_did_not_happen_lose_their_drops 
 [gw3] [ 47%] PASSED tests/test_sleeper_phantom_drops.py::test_only_transactions_that_did_not_happen_lose_their_drops 
@@ -1097,6 +1095,8 @@ tests/test_snapshot_canonical.py::test_two_shuffled_fetches_write_the_same_bytes
 tests/test_snapshot_canonical.py::test_not_a_dict_passes_through 
 [gw3] [ 47%] PASSED tests/test_snapshot_canonical.py::test_not_a_dict_passes_through 
 tests/test_snapshot_canonical.py::test_committed_dictionary_parses_to_the_same_values_canonicalised 
+[gw0] [ 47%] PASSED tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move 
+tests/test_boldness.py::test_the_next_man_up_is_a_backup_the_team_has_used 
 [gw3] [ 47%] PASSED tests/test_snapshot_canonical.py::test_committed_dictionary_parses_to_the_same_values_canonicalised 
 tests/test_snapshot_canonical.py::test_every_snapshot_json_is_written_key_sorted 
 [gw3] [ 47%] PASSED tests/test_snapshot_canonical.py::test_every_snapshot_json_is_written_key_sorted 
@@ -1195,10 +1195,6 @@ tests/test_team_variance.py::test_attach_is_dtype_blind_and_leaves_na
 tests/test_team_variance.py::test_names_are_one_topic_block 
 [gw3] [ 52%] PASSED tests/test_team_variance.py::test_names_are_one_topic_block 
 tests/test_team_variance.py::test_pair_rho_still_fits_the_league 
-[gw0] [ 52%] PASSED tests/test_boldness.py::test_the_next_man_up_is_a_backup_the_team_has_used 
-tests/test_boldness.py::test_the_next_man_up_is_who_got_the_ball_when_both_played 
-[gw0] [ 52%] PASSED tests/test_boldness.py::test_the_next_man_up_is_who_got_the_ball_when_both_played 
-tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record 
 [gw3] [ 52%] PASSED tests/test_team_variance.py::test_pair_rho_still_fits_the_league 
 tests/test_team_variance.py::test_reproduces_acematthews_charts 
 [gw3] [ 52%] PASSED tests/test_team_variance.py::test_reproduces_acematthews_charts 
@@ -1215,9 +1211,9 @@ tests/test_tenure_as_of_clock.py::test_a_rebuild_with_no_new_data_gets_the_same_
 tests/test_tenure_as_of_clock.py::test_the_latest_event_wins_when_it_is_the_newer_fact 
 [gw3] [ 52%] PASSED tests/test_tenure_as_of_clock.py::test_the_latest_event_wins_when_it_is_the_newer_fact 
 tests/test_tenure_as_of_clock.py::test_a_quiet_week_still_advances_with_the_football 
-[gw3] [ 53%] PASSED tests/test_tenure_as_of_clock.py::test_a_quiet_week_still_advances_with_the_football 
+[gw3] [ 52%] PASSED tests/test_tenure_as_of_clock.py::test_a_quiet_week_still_advances_with_the_football 
 tests/test_tenure_as_of_clock.py::test_the_clock_is_never_in_the_future_and_falls_back_to_now 
-[gw3] [ 53%] PASSED tests/test_tenure_as_of_clock.py::test_the_clock_is_never_in_the_future_and_falls_back_to_now 
+[gw3] [ 52%] PASSED tests/test_tenure_as_of_clock.py::test_the_clock_is_never_in_the_future_and_falls_back_to_now 
 tests/test_tenure_as_of_clock.py::test_the_wall_clock_really_did_flip_the_ranking 
 [gw3] [ 53%] PASSED tests/test_tenure_as_of_clock.py::test_the_wall_clock_really_did_flip_the_ranking 
 tests/test_tenure_as_of_clock.py::test_the_as_of_clock_holds_it_still 
@@ -1227,17 +1223,19 @@ tests/test_tenure_as_of_clock.py::test_the_ranking_is_not_frozen_forever
 tests/test_top_team_played_week.py::test_top_team_played_week 
 [gw3] [ 53%] PASSED tests/test_top_team_played_week.py::test_top_team_played_week 
 tests/test_trade.py::test_no_trade_is_the_plain_forecast 
+[gw0] [ 53%] PASSED tests/test_boldness.py::test_the_next_man_up_is_a_backup_the_team_has_used 
+tests/test_boldness.py::test_the_next_man_up_is_who_got_the_ball_when_both_played 
+[gw0] [ 53%] PASSED tests/test_boldness.py::test_the_next_man_up_is_who_got_the_ball_when_both_played 
+tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record 
 [gw3] [ 53%] PASSED tests/test_trade.py::test_no_trade_is_the_plain_forecast 
 tests/test_trade.py::test_swap_touches_only_the_roster_week 
 [gw3] [ 53%] PASSED tests/test_trade.py::test_swap_touches_only_the_roster_week 
 tests/test_trade.py::test_resolve_refuses_the_wrong_side 
 [gw3] [ 53%] PASSED tests/test_trade.py::test_resolve_refuses_the_wrong_side 
 tests/test_trade.py::test_depth_rate_matches_player_table 
-[gw0] [ 53%] PASSED tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record 
-tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block 
 [gw3] [ 53%] PASSED tests/test_trade.py::test_depth_rate_matches_player_table 
 tests/test_trade_sent_window.py::test_trade_sent_window 
-[gw3] [ 54%] PASSED tests/test_trade_sent_window.py::test_trade_sent_window 
+[gw3] [ 53%] PASSED tests/test_trade_sent_window.py::test_trade_sent_window 
 tests/test_two_week_final.py::test_constant_is_2026 
 [gw3] [ 54%] PASSED tests/test_two_week_final.py::test_constant_is_2026 
 tests/test_two_week_final.py::test_finals_weeks_pre_2026_single_week 
@@ -1261,7 +1259,7 @@ tests/test_unique_players.py::test_team_year_counts_each_player_once
 tests/test_unique_players.py::test_two_positions_is_one_player_not_two 
 [gw3] [ 54%] PASSED tests/test_unique_players.py::test_two_positions_is_one_player_not_two 
 tests/test_unique_players.py::test_all_time_and_league_keys 
-[gw3] [ 55%] PASSED tests/test_unique_players.py::test_all_time_and_league_keys 
+[gw3] [ 54%] PASSED tests/test_unique_players.py::test_all_time_and_league_keys 
 tests/test_unique_players.py::test_empty_input 
 [gw3] [ 55%] PASSED tests/test_unique_players.py::test_empty_input 
 tests/test_unique_players.py::test_tenure_rows_add_only_missing_tenures 
@@ -1283,7 +1281,7 @@ tests/test_usage.py::test_season_usage_bridges_snaps_and_drops_the_postseason
 tests/test_usage.py::test_attach_blanks_did_not_play_and_reports_unbridged 
 [gw3] [ 55%] PASSED tests/test_usage.py::test_attach_blanks_did_not_play_and_reports_unbridged 
 tests/test_usage.py::test_rollups_sum_over_weeks_with_data 
-[gw3] [ 56%] PASSED tests/test_usage.py::test_rollups_sum_over_weeks_with_data 
+[gw3] [ 55%] PASSED tests/test_usage.py::test_rollups_sum_over_weeks_with_data 
 tests/test_usage.py::test_tool_table_and_flags 
 [gw3] [ 56%] PASSED tests/test_usage.py::test_tool_table_and_flags 
 tests/test_usage.py::test_topic_and_number_formats 
@@ -1305,7 +1303,7 @@ tests/test_weekly_awards.py::test_roster_dud_spans_starters_and_bench
 tests/test_weekly_awards.py::test_ties_all_win_except_at_zero 
 [gw3] [ 56%] PASSED tests/test_weekly_awards.py::test_ties_all_win_except_at_zero 
 tests/test_weekly_awards.py::test_float_noise_is_still_a_tie 
-[gw3] [ 57%] PASSED tests/test_weekly_awards.py::test_float_noise_is_still_a_tie 
+[gw3] [ 56%] PASSED tests/test_weekly_awards.py::test_float_noise_is_still_a_tie 
 tests/test_weekly_awards.py::test_injured_and_suspended_are_exempt_but_bye_is_not 
 [gw3] [ 57%] PASSED tests/test_weekly_awards.py::test_injured_and_suspended_are_exempt_but_bye_is_not 
 tests/test_weekly_awards.py::test_bench_by_position_and_weeks_are_separate 
@@ -1317,6 +1315,8 @@ tests/test_weekly_awards.py::test_projection_awards_share_the_tie_rule
 tests/test_weekly_awards.py::test_digest_snapshot_moves_old_benchwarmer_boards_to_dud 
 [gw3] [ 57%] PASSED tests/test_weekly_awards.py::test_digest_snapshot_moves_old_benchwarmer_boards_to_dud 
 tests/test_weekly_awards.py::test_exports_match_the_rules 
+[gw0] [ 57%] PASSED tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record 
+tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block 
 [gw3] [ 57%] PASSED tests/test_weekly_awards.py::test_exports_match_the_rules 
 tests/test_win_pct.py::test_app_win_pct_reproduces_the_app 
 [gw3] [ 57%] PASSED tests/test_win_pct.py::test_app_win_pct_reproduces_the_app 
@@ -1379,63 +1379,45 @@ tests/test_wins_added.py::test_the_rate_waits_a_season_on_the_email_boards
 tests/test_wins_added.py::test_real_lineups_are_legal_and_pf_is_starters_plus_bonus 
 [gw3] [ 60%] PASSED tests/test_wins_added.py::test_real_lineups_are_legal_and_pf_is_starters_plus_bonus 
 tests/test_wins_added.py::test_counterfactual_lineups_keep_the_rules_on_real_moves 
-[gw1] [ 60%] FAILED tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent 
-tests/test_forecast.py::test_validate_runs_every_guard_over_every_completed_season 
-[gw3] [ 60%] PASSED tests/test_wins_added.py::test_counterfactual_lineups_keep_the_rules_on_real_moves 
-tests/test_wins_added.py::test_sample_recomputes_to_the_exported_column 
 [gw2] [ 60%] PASSED tests/test_league_site.py::test_built_site_reconciles 
 tests/test_league_site.py::test_replay_sims_follows_the_rules 
 [gw2] [ 60%] PASSED tests/test_league_site.py::test_replay_sims_follows_the_rules 
 tests/test_league_site.py::test_site_forecast_is_its_own_odds 
+[gw3] [ 60%] PASSED tests/test_wins_added.py::test_counterfactual_lineups_keep_the_rules_on_real_moves 
+tests/test_wins_added.py::test_sample_recomputes_to_the_exported_column 
+[gw1] [ 60%] FAILED tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent 
+tests/test_forecast.py::test_validate_runs_every_guard_over_every_completed_season 
 [gw1] [ 60%] FAILED tests/test_forecast.py::test_validate_runs_every_guard_over_every_completed_season 
 tests/test_forecast.py::test_schedule_balance_is_reported_not_assumed 
 [gw1] [ 60%] PASSED tests/test_forecast.py::test_schedule_balance_is_reported_not_assumed 
 tests/test_forecast.py::test_strength_of_schedule_is_zero_when_the_schedule_is_balanced 
+[gw3] [ 60%] PASSED tests/test_wins_added.py::test_sample_recomputes_to_the_exported_column 
+tests/test_workbook_comments.py::test_reads_column_a_histories_by_row 
 [gw1] [ 60%] PASSED tests/test_forecast.py::test_strength_of_schedule_is_zero_when_the_schedule_is_balanced 
 tests/test_forecast.py::test_rates_only_ever_look_backwards 
-[gw1] [ 60%] PASSED tests/test_forecast.py::test_rates_only_ever_look_backwards 
+[gw3] [ 60%] PASSED tests/test_workbook_comments.py::test_reads_column_a_histories_by_row 
+tests/test_workbook_comments.py::test_no_workbook_is_none 
+[gw3] [ 61%] PASSED tests/test_workbook_comments.py::test_no_workbook_is_none 
+tests/test_workflow_schedules.py::test_no_cron_fires_on_the_hour 
+[gw1] [ 61%] PASSED tests/test_forecast.py::test_rates_only_ever_look_backwards 
 tests/test_forecast.py::test_the_age_curve_says_players_decline 
-[gw1] [ 60%] PASSED tests/test_forecast.py::test_the_age_curve_says_players_decline 
+[gw1] [ 61%] PASSED tests/test_forecast.py::test_the_age_curve_says_players_decline 
 tests/test_forecast.py::test_rookies_are_priced_by_the_market_and_the_fit_is_real 
 [gw1] [ 61%] PASSED tests/test_forecast.py::test_rookies_are_priced_by_the_market_and_the_fit_is_real 
+[gw3] [ 61%] PASSED tests/test_workflow_schedules.py::test_no_cron_fires_on_the_hour 
+tests/test_workflow_schedules.py::test_tuesday_send_list_matches_the_tuesday_crons 
 tests/test_forecast.py::test_rookie_class_strength_compares_like_for_like 
 [gw1] [ 61%] PASSED tests/test_forecast.py::test_rookie_class_strength_compares_like_for_like 
 tests/test_forecast.py::test_taxi_players_are_not_startable 
 [gw1] [ 61%] PASSED tests/test_forecast.py::test_taxi_players_are_not_startable 
 tests/test_forecast.py::test_injuries_cost_points_and_depth_decides_how_many 
-[gw1] [ 61%] PASSED tests/test_forecast.py::test_injuries_cost_points_and_depth_decides_how_many 
-tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed 
-[gw1] [ 61%] SKIPPED tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed 
-tests/test_forecast.py::test_the_backtest_may_not_see_the_present 
-[gw1] [ 61%] PASSED tests/test_forecast.py::test_the_backtest_may_not_see_the_present 
-tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players 
-[gw1] [ 61%] PASSED tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players 
-tests/test_forecast.py::test_research_moves_the_players_it_names 
-[gw1] [ 61%] SKIPPED tests/test_forecast.py::test_research_moves_the_players_it_names 
-tests/test_forecast.py::test_an_unsigned_player_cannot_score 
-[gw1] [ 61%] SKIPPED tests/test_forecast.py::test_an_unsigned_player_cannot_score 
-tests/test_forecast.py::test_every_roster_gets_a_projection_and_unplaced_players_are_counted 
-[gw1] [ 61%] PASSED tests/test_forecast.py::test_every_roster_gets_a_projection_and_unplaced_players_are_counted 
-tests/test_forecast.py::test_calibration_says_the_projection_beats_a_coin_flip 
-[gw1] [ 61%] PASSED tests/test_forecast.py::test_calibration_says_the_projection_beats_a_coin_flip 
-tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform 
-[gw1] [ 62%] SKIPPED tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform 
-tests/test_forecast.py::test_probabilities_close 
-[gw3] [ 62%] PASSED tests/test_wins_added.py::test_sample_recomputes_to_the_exported_column 
-tests/test_workbook_comments.py::test_reads_column_a_histories_by_row 
-[gw3] [ 62%] PASSED tests/test_workbook_comments.py::test_reads_column_a_histories_by_row 
-tests/test_workbook_comments.py::test_no_workbook_is_none 
-[gw3] [ 62%] PASSED tests/test_workbook_comments.py::test_no_workbook_is_none 
-tests/test_workflow_schedules.py::test_no_cron_fires_on_the_hour 
-[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_no_cron_fires_on_the_hour 
-tests/test_workflow_schedules.py::test_tuesday_send_list_matches_the_tuesday_crons 
-[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_tuesday_send_list_matches_the_tuesday_crons 
+[gw3] [ 61%] PASSED tests/test_workflow_schedules.py::test_tuesday_send_list_matches_the_tuesday_crons 
 tests/test_workflow_schedules.py::test_no_gate_hardcodes_a_cron_string 
-[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_no_gate_hardcodes_a_cron_string 
+[gw3] [ 61%] PASSED tests/test_workflow_schedules.py::test_no_gate_hardcodes_a_cron_string 
 tests/test_workflow_schedules.py::test_the_send_and_rotation_gates_use_the_shared_flag 
-[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_send_and_rotation_gates_use_the_shared_flag 
+[gw3] [ 61%] PASSED tests/test_workflow_schedules.py::test_the_send_and_rotation_gates_use_the_shared_flag 
 tests/test_workflow_schedules.py::test_the_weekly_send_never_fires_before_the_week_is_final 
-[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_weekly_send_never_fires_before_the_week_is_final 
+[gw3] [ 61%] PASSED tests/test_workflow_schedules.py::test_the_weekly_send_never_fires_before_the_week_is_final 
 tests/test_workflow_schedules.py::test_week_final_gate_matches_the_build 
 [gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_week_final_gate_matches_the_build 
 tests/test_workflow_schedules.py::test_injury_capture_lands_between_the_monday_game_and_the_build 
@@ -1443,56 +1425,68 @@ tests/test_workflow_schedules.py::test_injury_capture_lands_between_the_monday_g
 tests/test_workflow_schedules.py::test_every_sweep_can_reach_an_inactive_report_window 
 [gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_every_sweep_can_reach_an_inactive_report_window 
 tests/test_workflow_schedules.py::test_every_window_has_a_fire_that_survives_the_delay 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_every_window_has_a_fire_that_survives_the_delay 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_every_window_has_a_fire_that_survives_the_delay 
 tests/test_workflow_schedules.py::test_the_night_game_window_is_swept 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_the_night_game_window_is_swept 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_night_game_window_is_swept 
 tests/test_workflow_schedules.py::test_the_sweep_is_redundant_and_has_delay_headroom 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_the_sweep_is_redundant_and_has_delay_headroom 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_sweep_is_redundant_and_has_delay_headroom 
 tests/test_workflow_schedules.py::test_unrecoverable_work_has_a_catch_up_fire 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_unrecoverable_work_has_a_catch_up_fire 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_unrecoverable_work_has_a_catch_up_fire 
 tests/test_workflow_schedules.py::test_recoverable_work_does_not_get_one 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_recoverable_work_does_not_get_one 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_recoverable_work_does_not_get_one 
 tests/test_workflow_schedules.py::test_the_catch_up_is_guarded_and_the_guard_can_only_gate_the_build 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_the_catch_up_is_guarded_and_the_guard_can_only_gate_the_build 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_catch_up_is_guarded_and_the_guard_can_only_gate_the_build 
 tests/test_workflow_schedules.py::test_the_health_baseline_carries_what_the_audit_reads_from_it 
-[gw3] [ 63%] PASSED tests/test_workflow_schedules.py::test_the_health_baseline_carries_what_the_audit_reads_from_it 
+[gw3] [ 62%] PASSED tests/test_workflow_schedules.py::test_the_health_baseline_carries_what_the_audit_reads_from_it 
 tests/test_digest_attribution_1128.py::test_idle_player_rows_dropped_on_relative_columns 
-[gw3] [ 63%] PASSED tests/test_digest_attribution_1128.py::test_idle_player_rows_dropped_on_relative_columns 
+[gw3] [ 62%] PASSED tests/test_digest_attribution_1128.py::test_idle_player_rows_dropped_on_relative_columns 
 tests/test_digest_attribution_refine.py::test_closed_event_keys 
-[gw3] [ 63%] PASSED tests/test_digest_attribution_refine.py::test_closed_event_keys 
+[gw3] [ 62%] PASSED tests/test_digest_attribution_refine.py::test_closed_event_keys 
 tests/test_digest_attribution_refine.py::test_closed_old_move_is_an_edit_even_when_its_team_moved 
 [gw3] [ 63%] PASSED tests/test_digest_attribution_refine.py::test_closed_old_move_is_an_edit_even_when_its_team_moved 
 tests/test_digest_attribution_refine.py::test_alltime_sum_needs_new_rows_behind_it 
 [gw3] [ 63%] PASSED tests/test_digest_attribution_refine.py::test_alltime_sum_needs_new_rows_behind_it 
 tests/test_digest_attribution_refine.py::test_additivity_detection 
-[gw3] [ 64%] PASSED tests/test_digest_attribution_refine.py::test_additivity_detection 
+[gw3] [ 63%] PASSED tests/test_digest_attribution_refine.py::test_additivity_detection 
 tests/test_digest_missed_week.py::test_the_ordinary_week_is_untouched 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_ordinary_week_is_untouched 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_the_ordinary_week_is_untouched 
 tests/test_digest_missed_week.py::test_a_missed_week_is_made_up 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_a_missed_week_is_made_up 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_a_missed_week_is_made_up 
 tests/test_digest_missed_week.py::test_the_backfill_is_capped_and_says_what_it_dropped 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_backfill_is_capped_and_says_what_it_dropped 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_the_backfill_is_capped_and_says_what_it_dropped 
 tests/test_digest_missed_week.py::test_a_new_season_does_not_backfill_the_old_one 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_a_new_season_does_not_backfill_the_old_one 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_a_new_season_does_not_backfill_the_old_one 
 tests/test_digest_missed_week.py::test_a_baseline_run_covers_only_the_latest_week 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_a_baseline_run_covers_only_the_latest_week 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_a_baseline_run_covers_only_the_latest_week 
 tests/test_digest_missed_week.py::test_the_offseason_covers_nothing 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_offseason_covers_nothing 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_the_offseason_covers_nothing 
 tests/test_digest_missed_week.py::test_a_rebuild_with_no_new_week_covers_nothing 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_a_rebuild_with_no_new_week_covers_nothing 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_a_rebuild_with_no_new_week_covers_nothing 
 tests/test_digest_missed_week.py::test_the_anchor_is_the_max_week_not_the_count 
-[gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_anchor_is_the_max_week_not_the_count 
+[gw3] [ 63%] PASSED tests/test_digest_missed_week.py::test_the_anchor_is_the_max_week_not_the_count 
 tests/test_digest_missed_week.py::test_the_week_is_named_only_when_more_than_one_is_covered 
 [gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_week_is_named_only_when_more_than_one_is_covered 
 tests/test_digest_missed_week.py::test_the_section_title_names_the_span_it_covers 
 [gw3] [ 64%] PASSED tests/test_digest_missed_week.py::test_the_section_title_names_the_span_it_covers 
 tests/test_digest_missed_week.py::test_a_real_missed_week_is_recovered_from_the_committed_exports 
-[gw1] [ 65%] PASSED tests/test_forecast.py::test_probabilities_close 
-tests/test_forecast.py::test_odds_track_strength 
-[gw1] [ 65%] SKIPPED tests/test_forecast.py::test_odds_track_strength 
-tests/test_forecast.py::test_simulated_weekly_spread_matches_history 
-[gw1] [ 65%] PASSED tests/test_forecast.py::test_simulated_weekly_spread_matches_history 
-tests/test_forecast.py::test_the_same_seed_gives_the_same_answer 
+[gw1] [ 64%] PASSED tests/test_forecast.py::test_injuries_cost_points_and_depth_decides_how_many 
+tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed 
+[gw1] [ 64%] SKIPPED tests/test_forecast.py::test_preseason_injury_flags_are_stale_and_are_not_believed 
+tests/test_forecast.py::test_the_backtest_may_not_see_the_present 
+[gw1] [ 64%] PASSED tests/test_forecast.py::test_the_backtest_may_not_see_the_present 
+tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players 
+[gw1] [ 64%] PASSED tests/test_forecast.py::test_the_research_file_is_sourced_dated_and_lands_on_real_players 
+tests/test_forecast.py::test_research_moves_the_players_it_names 
+[gw1] [ 64%] SKIPPED tests/test_forecast.py::test_research_moves_the_players_it_names 
+tests/test_forecast.py::test_an_unsigned_player_cannot_score 
+[gw1] [ 64%] SKIPPED tests/test_forecast.py::test_an_unsigned_player_cannot_score 
+tests/test_forecast.py::test_every_roster_gets_a_projection_and_unplaced_players_are_counted 
+[gw1] [ 64%] PASSED tests/test_forecast.py::test_every_roster_gets_a_projection_and_unplaced_players_are_counted 
+tests/test_forecast.py::test_calibration_says_the_projection_beats_a_coin_flip 
+[gw1] [ 64%] PASSED tests/test_forecast.py::test_calibration_says_the_projection_beats_a_coin_flip 
+tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform 
+[gw1] [ 64%] SKIPPED tests/test_forecast.py::test_a_league_of_identical_teams_comes_out_uniform 
+tests/test_forecast.py::test_probabilities_close 
 [gw2] [ 65%] PASSED tests/test_league_site.py::test_site_forecast_is_its_own_odds 
 tests/test_league_site.py::test_shell_assets_are_versioned 
 [gw2] [ 65%] PASSED tests/test_league_site.py::test_shell_assets_are_versioned 
@@ -1511,11 +1505,11 @@ tests/test_live_season_outcomes.py::test_season_outcome_columns_keep_na
 tests/test_live_season_outcomes.py::test_a_live_elimination_week_stays_na_and_a_bracket_zero_stays_zero 
 [gw2] [ 65%] PASSED tests/test_live_season_outcomes.py::test_a_live_elimination_week_stays_na_and_a_bracket_zero_stays_zero 
 tests/test_live_season_outcomes.py::test_a_live_champion_flag_is_na_not_false 
-[gw2] [ 66%] PASSED tests/test_live_season_outcomes.py::test_a_live_champion_flag_is_na_not_false 
+[gw2] [ 65%] PASSED tests/test_live_season_outcomes.py::test_a_live_champion_flag_is_na_not_false 
 tests/test_live_season_outcomes.py::test_other_booleans_still_default_to_false 
-[gw2] [ 66%] PASSED tests/test_live_season_outcomes.py::test_other_booleans_still_default_to_false 
+[gw2] [ 65%] PASSED tests/test_live_season_outcomes.py::test_other_booleans_still_default_to_false 
 tests/test_live_status_scope.py::test_live_status_scope 
-[gw2] [ 66%] PASSED tests/test_live_status_scope.py::test_live_status_scope 
+[gw2] [ 65%] PASSED tests/test_live_status_scope.py::test_live_status_scope 
 tests/test_max_pf_pins.py::test_pin_lookup_by_season 
 [gw2] [ 66%] PASSED tests/test_max_pf_pins.py::test_pin_lookup_by_season 
 tests/test_max_pf_pins.py::test_pins_apply_only_with_a_week_and_dual_takes_the_better_slot 
@@ -1533,11 +1527,11 @@ tests/test_move_season.py::test_past_every_known_championship_it_falls_forward_n
 tests/test_move_season.py::test_it_reads_the_league_clock_not_utc 
 [gw2] [ 66%] PASSED tests/test_move_season.py::test_it_reads_the_league_clock_not_utc 
 tests/test_move_season.py::test_a_naive_timestamp_is_read_as_utc_not_rejected 
-[gw2] [ 67%] PASSED tests/test_move_season.py::test_a_naive_timestamp_is_read_as_utc_not_rejected 
+[gw2] [ 66%] PASSED tests/test_move_season.py::test_a_naive_timestamp_is_read_as_utc_not_rejected 
 tests/test_move_season.py::test_no_timestamp_falls_back_rather_than_guessing 
-[gw2] [ 67%] PASSED tests/test_move_season.py::test_no_timestamp_falls_back_rather_than_guessing 
+[gw2] [ 66%] PASSED tests/test_move_season.py::test_no_timestamp_falls_back_rather_than_guessing 
 tests/test_move_season.py::test_every_dated_move_agrees_with_its_own_date 
-[gw2] [ 67%] PASSED tests/test_move_season.py::test_every_dated_move_agrees_with_its_own_date 
+[gw2] [ 66%] PASSED tests/test_move_season.py::test_every_dated_move_agrees_with_its_own_date 
 tests/test_move_season.py::test_every_year_mismatch_straddles_a_championship 
 [gw2] [ 67%] PASSED tests/test_move_season.py::test_every_year_mismatch_straddles_a_championship 
 tests/test_move_season.py::test_player_year_transaction_counts_follow_the_same_seasons 
@@ -1555,8 +1549,12 @@ tests/test_move_season.py::test_a_post_championship_move_is_in_no_week_of_the_se
 tests/test_multi_stint_tenure.py::test_the_lifetime_family_left_player_week_for_player_additions 
 [gw2] [ 67%] PASSED tests/test_multi_stint_tenure.py::test_the_lifetime_family_left_player_week_for_player_additions 
 tests/test_multi_stint_tenure.py::test_each_recomputes_from_player_week_on_the_latest_stint 
-[gw2] [ 68%] PASSED tests/test_multi_stint_tenure.py::test_each_recomputes_from_player_week_on_the_latest_stint 
+[gw2] [ 67%] PASSED tests/test_multi_stint_tenure.py::test_each_recomputes_from_player_week_on_the_latest_stint 
 tests/test_multi_stint_tenure.py::test_the_adjusted_twin_is_blank_exactly_where_its_base_is 
+[gw1] [ 67%] PASSED tests/test_forecast.py::test_probabilities_close 
+tests/test_forecast.py::test_odds_track_strength 
+[gw1] [ 67%] SKIPPED tests/test_forecast.py::test_odds_track_strength 
+tests/test_forecast.py::test_simulated_weekly_spread_matches_history 
 [gw2] [ 68%] PASSED tests/test_multi_stint_tenure.py::test_the_adjusted_twin_is_blank_exactly_where_its_base_is 
 tests/test_multi_stint_tenure.py::test_the_per_stint_shares_add_up_and_recompute 
 [gw3] [ 68%] PASSED tests/test_digest_missed_week.py::test_a_real_missed_week_is_recovered_from_the_committed_exports 
@@ -1579,27 +1577,33 @@ tests/test_draft_cache_bypass.py::test_empty_registry_caches_all_drafts
 tests/test_draft_cache_bypass.py::test_current_league_and_players_still_never_cache 
 [gw3] [ 68%] PASSED tests/test_draft_cache_bypass.py::test_current_league_and_players_still_never_cache 
 tests/test_draft_cache_bypass.py::test_no_cache_dir_never_caches 
-[gw3] [ 69%] PASSED tests/test_draft_cache_bypass.py::test_no_cache_dir_never_caches 
+[gw3] [ 68%] PASSED tests/test_draft_cache_bypass.py::test_no_cache_dir_never_caches 
 tests/test_draft_capital.py::test_max_pf_matches_build 
+[gw2] [ 69%] PASSED tests/test_multi_stint_tenure.py::test_the_per_stint_shares_add_up_and_recompute 
+tests/test_nfl_team_week.py::test_traded_players_read_the_weeks_team 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_max_pf_matches_build 
 tests/test_draft_capital.py::test_bottom_four_order_matches_picks 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_bottom_four_order_matches_picks 
 tests/test_draft_capital.py::test_rule_actually_changed 
-[gw2] [ 69%] PASSED tests/test_multi_stint_tenure.py::test_the_per_stint_shares_add_up_and_recompute 
-tests/test_nfl_team_week.py::test_traded_players_read_the_weeks_team 
+[gw2] [ 69%] PASSED tests/test_nfl_team_week.py::test_traded_players_read_the_weeks_team 
+tests/test_nfl_team_week.py::test_no_bye_week_shows_the_player_on_the_field 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_rule_actually_changed 
 tests/test_draft_capital.py::test_haul_table_reconciles 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_haul_table_reconciles 
 tests/test_draft_capital.py::test_validate_runs_clean 
-[gw2] [ 69%] PASSED tests/test_nfl_team_week.py::test_traded_players_read_the_weeks_team 
-tests/test_nfl_team_week.py::test_no_bye_week_shows_the_player_on_the_field 
+[gw1] [ 69%] PASSED tests/test_forecast.py::test_simulated_weekly_spread_matches_history 
+tests/test_forecast.py::test_the_same_seed_gives_the_same_answer 
+[gw2] [ 69%] PASSED tests/test_nfl_team_week.py::test_no_bye_week_shows_the_player_on_the_field 
+tests/test_nfl_team_week.py::test_no_roster_week_reads_the_nearest_roster_week_not_the_mode 
+[gw2] [ 69%] PASSED tests/test_nfl_team_week.py::test_no_roster_week_reads_the_nearest_roster_week_not_the_mode 
+tests/test_nflverse_drift.py::test_nflverse_drift 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_validate_runs_clean 
 tests/test_draft_capital.py::test_startup_and_unmade_picks_are_excluded_and_counted 
 [gw3] [ 69%] PASSED tests/test_draft_capital.py::test_startup_and_unmade_picks_are_excluded_and_counted 
 tests/test_draft_capital.py::test_unplayed_draft_is_excluded_by_default 
-[gw3] [ 69%] PASSED tests/test_draft_capital.py::test_unplayed_draft_is_excluded_by_default 
+[gw3] [ 70%] PASSED tests/test_draft_capital.py::test_unplayed_draft_is_excluded_by_default 
 tests/test_draft_capital.py::test_reward_picks_are_flagged_not_silently_dropped 
-[gw3] [ 69%] PASSED tests/test_draft_capital.py::test_reward_picks_are_flagged_not_silently_dropped 
+[gw3] [ 70%] PASSED tests/test_draft_capital.py::test_reward_picks_are_flagged_not_silently_dropped 
 tests/test_draft_capital.py::test_haul_total_is_the_sum_of_its_rounds 
 [gw3] [ 70%] PASSED tests/test_draft_capital.py::test_haul_total_is_the_sum_of_its_rounds 
 tests/test_draft_capital.py::test_bust_rate_is_a_share 
@@ -1609,10 +1613,6 @@ tests/test_draft_capital.py::test_rate_metric_is_never_summed_across_rounds
 tests/test_draft_capital.py::test_cohorts_report_both_sides_and_a_breakdown 
 [gw3] [ 70%] PASSED tests/test_draft_capital.py::test_cohorts_report_both_sides_and_a_breakdown 
 tests/test_draft_capital.py::test_stripping_nobody_reproduces_the_baseline 
-[gw2] [ 70%] PASSED tests/test_nfl_team_week.py::test_no_bye_week_shows_the_player_on_the_field 
-tests/test_nfl_team_week.py::test_no_roster_week_reads_the_nearest_roster_week_not_the_mode 
-[gw2] [ 70%] PASSED tests/test_nfl_team_week.py::test_no_roster_week_reads_the_nearest_roster_week_not_the_mode 
-tests/test_nflverse_drift.py::test_nflverse_drift 
 [gw3] [ 70%] PASSED tests/test_draft_capital.py::test_stripping_nobody_reproduces_the_baseline 
 tests/test_draft_capital.py::test_stripping_lowers_the_ceiling_monotonically 
 [gw3] [ 70%] PASSED tests/test_draft_capital.py::test_stripping_lowers_the_ceiling_monotonically 
@@ -1633,20 +1633,20 @@ tests/test_dropped_points_sign.py::test_dropped_points_sign
 tests/test_dtype_checks.py::test_no_new_object_dtype_checks 
 [gw3] [ 71%] PASSED tests/test_dtype_checks.py::test_no_new_object_dtype_checks 
 tests/test_dtype_checks.py::test_the_allowlist_has_no_stale_entries 
+[gw2] [ 71%] PASSED tests/test_nflverse_drift.py::test_nflverse_drift 
+tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed 
+[gw2] [ 71%] PASSED tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed 
+tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large 
+[gw2] [ 71%] PASSED tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large 
+tests/test_no_public_emails.py::test_no_personal_email_addresses_are_committed 
 [gw3] [ 71%] PASSED tests/test_dtype_checks.py::test_the_allowlist_has_no_stale_entries 
 tests/test_dtype_checks.py::test_the_pattern_catches_the_spellings 
 [gw3] [ 71%] PASSED tests/test_dtype_checks.py::test_the_pattern_catches_the_spellings 
 tests/test_early_season_windows.py::test_early_season_windows 
 [gw3] [ 71%] PASSED tests/test_early_season_windows.py::test_early_season_windows 
 tests/test_email_summary.py::test_email_summary 
-[gw2] [ 71%] PASSED tests/test_nflverse_drift.py::test_nflverse_drift 
-tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed 
 [gw3] [ 71%] PASSED tests/test_email_summary.py::test_email_summary 
 tests/test_empty_slot_reference.py::test_empty_slot_reference 
-[gw2] [ 71%] PASSED tests/test_no_binary_blobs_committed.py::test_no_compressed_or_binary_file_is_committed 
-tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large 
-[gw2] [ 71%] PASSED tests/test_no_binary_blobs_committed.py::test_no_tracked_file_is_pathologically_large 
-tests/test_no_public_emails.py::test_no_personal_email_addresses_are_committed 
 [gw3] [ 72%] PASSED tests/test_empty_slot_reference.py::test_empty_slot_reference 
 tests/test_environment.py::test_the_lock_is_exact_pins_only 
 [gw3] [ 72%] PASSED tests/test_environment.py::test_the_lock_is_exact_pins_only 
@@ -1681,19 +1681,15 @@ tests/test_expectation_recheck.py::test_inputs_round_trip
 tests/test_expectation_recheck.py::test_as_of_keeps_only_what_was_known 
 [gw3] [ 73%] PASSED tests/test_expectation_recheck.py::test_as_of_keeps_only_what_was_known 
 tests/test_expectation_recheck.py::test_replay_is_calibrated_on_a_league_the_model_fits 
-[gw1] [ 73%] PASSED tests/test_forecast.py::test_the_same_seed_gives_the_same_answer 
-tests/test_forecast.py::test_an_unknown_strength_model_is_refused 
 [gw3] [ 73%] PASSED tests/test_expectation_recheck.py::test_replay_is_calibrated_on_a_league_the_model_fits 
 tests/test_expectation_recheck.py::test_verdict_names_what_to_retune 
 [gw3] [ 73%] PASSED tests/test_expectation_recheck.py::test_verdict_names_what_to_retune 
 tests/test_expectation_recheck.py::test_latest_season_inside_the_retune_limits 
-[gw1] [ 73%] PASSED tests/test_forecast.py::test_an_unknown_strength_model_is_refused 
-tests/test_forecast.py::test_as_of_week_rewinds_the_clock 
-[gw1] [ 73%] FAILED tests/test_forecast.py::test_as_of_week_rewinds_the_clock 
-tests/test_forecast.py::test_the_projection_prices_the_rosters_still_to_play 
-[gw2] [ 74%] PASSED tests/test_no_public_emails.py::test_no_personal_email_addresses_are_committed 
+[gw1] [ 73%] PASSED tests/test_forecast.py::test_the_same_seed_gives_the_same_answer 
+tests/test_forecast.py::test_an_unknown_strength_model_is_refused 
+[gw2] [ 73%] PASSED tests/test_no_public_emails.py::test_no_personal_email_addresses_are_committed 
 tests/test_no_public_emails.py::test_digest_yaml_recipient_lists_are_empty 
-[gw2] [ 74%] PASSED tests/test_no_public_emails.py::test_digest_yaml_recipient_lists_are_empty 
+[gw2] [ 73%] PASSED tests/test_no_public_emails.py::test_digest_yaml_recipient_lists_are_empty 
 tests/test_offline_scope.py::test_harness_targets_the_last_offline_season 
 [gw2] [ 74%] PASSED tests/test_offline_scope.py::test_harness_targets_the_last_offline_season 
 tests/test_offline_scope.py::test_every_in_scope_sleeper_endpoint_is_cached 
@@ -1715,33 +1711,31 @@ tests/test_ownership.py::test_the_documented_duplicate_is_the_only_one
 tests/test_ownership.py::test_the_count_guard_catches_a_phantom_player 
 [gw2] [ 74%] PASSED tests/test_ownership.py::test_the_count_guard_catches_a_phantom_player 
 tests/test_ownership.py::test_every_trade_hands_off_from_where_the_player_was 
-[gw2] [ 75%] PASSED tests/test_ownership.py::test_every_trade_hands_off_from_where_the_player_was 
+[gw1] [ 74%] PASSED tests/test_forecast.py::test_an_unknown_strength_model_is_refused 
+tests/test_forecast.py::test_as_of_week_rewinds_the_clock 
+[gw2] [ 74%] PASSED tests/test_ownership.py::test_every_trade_hands_off_from_where_the_player_was 
 tests/test_ownership.py::test_sheet_timestamps_are_read_on_the_export_clock 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_sheet_timestamps_are_read_on_the_export_clock 
 tests/test_ownership.py::test_the_startup_draft_belongs_to_the_inaugural_season 
-[gw0] [ 75%] PASSED tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block 
-tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees 
-[gw1] [ 75%] PASSED tests/test_forecast.py::test_the_projection_prices_the_rosters_still_to_play 
-tests/test_forecast.py::test_in_season_games_move_the_rate_and_only_up_to_the_cutoff 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_the_startup_draft_belongs_to_the_inaugural_season 
 tests/test_ownership.py::test_ledger_covers_every_season_including_the_snapshotless_one 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_ledger_covers_every_season_including_the_snapshotless_one 
 tests/test_ownership.py::test_ledger_is_one_row_per_acquisition_in_order 
-[gw1] [ 75%] PASSED tests/test_forecast.py::test_in_season_games_move_the_rate_and_only_up_to_the_cutoff 
-tests/test_forecast.py::test_the_injury_curve_is_fitted_from_this_league_and_left_out_when_scored 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_ledger_is_one_row_per_acquisition_in_order 
 tests/test_ownership.py::test_summary_separates_spells_from_teams 
+[gw1] [ 75%] FAILED tests/test_forecast.py::test_as_of_week_rewinds_the_clock 
+tests/test_forecast.py::test_the_projection_prices_the_rosters_still_to_play 
+[gw0] [ 75%] PASSED tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block 
+tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_summary_separates_spells_from_teams 
 tests/test_ownership.py::test_summary_totals_agree_with_the_ledger 
-[gw1] [ 75%] PASSED tests/test_forecast.py::test_the_injury_curve_is_fitted_from_this_league_and_left_out_when_scored 
-tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap 
 [gw2] [ 75%] PASSED tests/test_ownership.py::test_summary_totals_agree_with_the_ledger 
 tests/test_ownership.py::test_reads_are_pure 
-[gw2] [ 76%] PASSED tests/test_ownership.py::test_reads_are_pure 
+[gw2] [ 75%] PASSED tests/test_ownership.py::test_reads_are_pure 
 tests/test_ownership.py::test_the_count_guard_stops_at_the_last_built_week 
-[gw2] [ 76%] PASSED tests/test_ownership.py::test_the_count_guard_stops_at_the_last_built_week 
+[gw2] [ 75%] PASSED tests/test_ownership.py::test_the_count_guard_stops_at_the_last_built_week 
 tests/test_pace.py::test_each_flagged_column_gets_its_rule 
-[gw2] [ 76%] PASSED tests/test_pace.py::test_each_flagged_column_gets_its_rule 
+[gw2] [ 75%] PASSED tests/test_pace.py::test_each_flagged_column_gets_its_rule 
 tests/test_pace.py::test_a_bye_is_neither_a_game_nor_a_suspended_week 
 [gw2] [ 76%] PASSED tests/test_pace.py::test_a_bye_is_neither_a_game_nor_a_suspended_week 
 tests/test_pace.py::test_change_from_a_baseline_projects_the_points_not_the_difference 
@@ -1759,16 +1753,14 @@ tests/test_pace.py::test_no_longer_on_pace
 tests/test_pace.py::test_a_pace_rule_change_is_told_as_an_edit 
 [gw2] [ 76%] PASSED tests/test_pace.py::test_a_pace_rule_change_is_told_as_an_edit 
 tests/test_pace.py::test_player_team_season_columns_ride_on_pace_and_lock_when_he_leaves 
-[gw2] [ 77%] PASSED tests/test_pace.py::test_player_team_season_columns_ride_on_pace_and_lock_when_he_leaves 
+[gw2] [ 76%] PASSED tests/test_pace.py::test_player_team_season_columns_ride_on_pace_and_lock_when_he_leaves 
 tests/test_pace.py::test_a_faller_names_only_who_holds_its_place 
-[gw2] [ 77%] PASSED tests/test_pace.py::test_a_faller_names_only_who_holds_its_place 
+[gw2] [ 76%] PASSED tests/test_pace.py::test_a_faller_names_only_who_holds_its_place 
 tests/test_pace.py::test_an_idle_row_on_a_relative_column_moved_nobody 
-[gw2] [ 77%] PASSED tests/test_pace.py::test_an_idle_row_on_a_relative_column_moved_nobody 
+[gw2] [ 76%] PASSED tests/test_pace.py::test_an_idle_row_on_a_relative_column_moved_nobody 
 tests/test_pace.py::test_the_rookie_class_addition_rows_wait_for_week_8 
 [gw2] [ 77%] PASSED tests/test_pace.py::test_the_rookie_class_addition_rows_wait_for_week_8 
 tests/test_pace.py::test_on_completed_seasons_the_league_shares_reach_one 
-[gw1] [ 77%] PASSED tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap 
-tests/test_forecast.py::test_a_rewound_forecast_runs_whole_injury_paths 
 [gw2] [ 77%] PASSED tests/test_pace.py::test_on_completed_seasons_the_league_shares_reach_one 
 tests/test_pace.py::test_no_longer_on_pace_sits_above_the_edits 
 [gw2] [ 77%] PASSED tests/test_pace.py::test_no_longer_on_pace_sits_above_the_edits 
@@ -1783,13 +1775,13 @@ tests/test_pick_conditions.py::test_protection_parts_sum_to_the_whole_pick
 tests/test_pick_conditions.py::test_protection_resolves_once_drafted 
 [gw2] [ 77%] PASSED tests/test_pick_conditions.py::test_protection_resolves_once_drafted 
 tests/test_pick_conditions.py::test_two_pick_swap_is_two_sevenths_of_the_quarter_gap 
-[gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_two_pick_swap_is_two_sevenths_of_the_quarter_gap 
+[gw2] [ 77%] PASSED tests/test_pick_conditions.py::test_two_pick_swap_is_two_sevenths_of_the_quarter_gap 
 tests/test_pick_conditions.py::test_chained_swap_matches_brute_force 
-[gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_chained_swap_matches_brute_force 
+[gw2] [ 77%] PASSED tests/test_pick_conditions.py::test_chained_swap_matches_brute_force 
 tests/test_pick_conditions.py::test_chained_swap_on_the_receivers_side 
-[gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_chained_swap_on_the_receivers_side 
+[gw2] [ 77%] PASSED tests/test_pick_conditions.py::test_chained_swap_on_the_receivers_side 
 tests/test_pick_conditions.py::test_better_of_two_picks 
-[gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_better_of_two_picks 
+[gw2] [ 77%] PASSED tests/test_pick_conditions.py::test_better_of_two_picks 
 tests/test_pick_conditions.py::test_slot_curve_keeps_the_round_average 
 [gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_slot_curve_keeps_the_round_average 
 tests/test_pick_conditions.py::test_faab_value_goes_through_faab_history_pick_value 
@@ -1801,16 +1793,18 @@ tests/test_pick_conditions.py::test_dobbins_and_trade_68_restated
 tests/test_pick_conditions.py::test_fourth_round_swaps_on_their_trades 
 [gw2] [ 78%] PASSED tests/test_pick_conditions.py::test_fourth_round_swaps_on_their_trades 
 tests/test_pick_sheets_split.py::test_pick_sheets_split 
-[gw1] [ 78%] PASSED tests/test_forecast.py::test_a_rewound_forecast_runs_whole_injury_paths 
-tests/test_forecast.py::test_the_forecast_beats_guessing_on_seasons_that_happened 
 [gw2] [ 78%] PASSED tests/test_pick_sheets_split.py::test_pick_sheets_split 
 tests/test_player_history_continuity.py::test_no_player_history_continuity_breaks 
-[gw2] [ 79%] PASSED tests/test_player_history_continuity.py::test_no_player_history_continuity_breaks 
+[gw1] [ 78%] PASSED tests/test_forecast.py::test_the_projection_prices_the_rosters_still_to_play 
+tests/test_forecast.py::test_in_season_games_move_the_rate_and_only_up_to_the_cutoff 
+[gw2] [ 78%] PASSED tests/test_player_history_continuity.py::test_no_player_history_continuity_breaks 
 tests/test_player_history_continuity.py::test_the_xml_comment_reader_matches_openpyxl 
-[gw2] [ 79%] PASSED tests/test_player_history_continuity.py::test_the_xml_comment_reader_matches_openpyxl 
+[gw2] [ 78%] PASSED tests/test_player_history_continuity.py::test_the_xml_comment_reader_matches_openpyxl 
 tests/test_player_history_coverage.py::test_every_rostered_week_has_a_player_additions_tenure 
-[gw2] [ 79%] PASSED tests/test_player_history_coverage.py::test_every_rostered_week_has_a_player_additions_tenure 
+[gw2] [ 78%] PASSED tests/test_player_history_coverage.py::test_every_rostered_week_has_a_player_additions_tenure 
 tests/test_player_history_coverage.py::test_no_two_tenures_claim_the_same_weeks 
+[gw1] [ 78%] PASSED tests/test_forecast.py::test_in_season_games_move_the_rate_and_only_up_to_the_cutoff 
+tests/test_forecast.py::test_the_injury_curve_is_fitted_from_this_league_and_left_out_when_scored 
 [gw2] [ 79%] PASSED tests/test_player_history_coverage.py::test_no_two_tenures_claim_the_same_weeks 
 tests/test_player_history_coverage.py::test_no_player_on_two_rosters_in_one_week 
 [gw2] [ 79%] PASSED tests/test_player_history_coverage.py::test_no_player_on_two_rosters_in_one_week 
@@ -1827,10 +1821,12 @@ tests/test_player_ids.py::test_unmapped_rows_flags_both_directions
 tests/test_player_ids.py::test_every_named_player_has_an_id 
 [gw2] [ 79%] PASSED tests/test_player_ids.py::test_every_named_player_has_an_id 
 tests/test_player_ids.py::test_ids_are_bare_strings 
-[gw2] [ 80%] PASSED tests/test_player_ids.py::test_ids_are_bare_strings 
+[gw2] [ 79%] PASSED tests/test_player_ids.py::test_ids_are_bare_strings 
 tests/test_player_ids.py::test_one_id_one_player_per_week 
-[gw2] [ 80%] PASSED tests/test_player_ids.py::test_one_id_one_player_per_week 
+[gw2] [ 79%] PASSED tests/test_player_ids.py::test_one_id_one_player_per_week 
 tests/test_player_ids.py::test_trade_ids_are_the_listed_players 
+[gw1] [ 79%] PASSED tests/test_forecast.py::test_the_injury_curve_is_fitted_from_this_league_and_left_out_when_scored 
+tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap 
 [gw2] [ 80%] PASSED tests/test_player_ids.py::test_trade_ids_are_the_listed_players 
 tests/test_podium_columns.py::test_podium_flag_is_top_three_by_pf 
 [gw2] [ 80%] PASSED tests/test_podium_columns.py::test_podium_flag_is_top_three_by_pf 
@@ -1851,9 +1847,9 @@ tests/test_position_factor.py::test_a_season_not_yet_kicked_off_uses_the_latest
 tests/test_position_factor.py::test_the_first_season_on_record_keeps_its_own_even_when_short 
 [gw2] [ 80%] PASSED tests/test_position_factor.py::test_the_first_season_on_record_keeps_its_own_even_when_short 
 tests/test_position_factor.py::test_unknown_position_or_season_is_neutral 
-[gw2] [ 81%] PASSED tests/test_position_factor.py::test_unknown_position_or_season_is_neutral 
+[gw2] [ 80%] PASSED tests/test_position_factor.py::test_unknown_position_or_season_is_neutral 
 tests/test_position_pins.py::test_position_pins 
-[gw2] [ 81%] PASSED tests/test_position_pins.py::test_position_pins 
+[gw2] [ 80%] PASSED tests/test_position_pins.py::test_position_pins 
 tests/test_ppg_consistency.py::test_ppg_consistency 
 [gw2] [ 81%] PASSED tests/test_ppg_consistency.py::test_ppg_consistency 
 tests/test_ppg_position_adjusted.py::test_player_year_recomputes_from_player_week 
@@ -1865,10 +1861,14 @@ tests/test_ppg_position_adjusted.py::test_all_time_pools_the_seasons
 tests/test_ppg_position_adjusted.py::test_blank_exactly_where_base_is 
 [gw2] [ 81%] PASSED tests/test_ppg_position_adjusted.py::test_blank_exactly_where_base_is 
 tests/test_ppg_position_adjusted.py::test_player_additions_grid 
+[gw1] [ 81%] PASSED tests/test_forecast.py::test_injury_spells_predict_who_is_back_better_than_a_flat_cap 
+tests/test_forecast.py::test_a_rewound_forecast_runs_whole_injury_paths 
 [gw2] [ 81%] PASSED tests/test_ppg_position_adjusted.py::test_player_additions_grid 
 tests/test_ppg_position_adjusted.py::test_difference_columns_split_into_their_twins 
 [gw2] [ 81%] PASSED tests/test_ppg_position_adjusted.py::test_difference_columns_split_into_their_twins 
 tests/test_ppg_position_adjusted.py::test_add_drops_twins_use_each_players_factor 
+[gw1] [ 81%] PASSED tests/test_forecast.py::test_a_rewound_forecast_runs_whole_injury_paths 
+tests/test_forecast.py::test_the_forecast_beats_guessing_on_seasons_that_happened 
 [gw2] [ 81%] PASSED tests/test_ppg_position_adjusted.py::test_add_drops_twins_use_each_players_factor 
 tests/test_ppg_position_adjusted.py::test_playoff_split_recomputes_from_player_week 
 [gw2] [ 81%] PASSED tests/test_ppg_position_adjusted.py::test_playoff_split_recomputes_from_player_week 
@@ -1919,88 +1919,86 @@ tests/test_contracts.py::test_the_contracts_file_is_the_maintained_one
 tests/test_cross_sheet_reconciliation.py::test_cross_sheet_reconciliation 
 [gw2] [ 83%] PASSED tests/test_cross_sheet_reconciliation.py::test_cross_sheet_reconciliation 
 tests/test_cross_source_and_pad.py::test_cross_source_and_pad 
-[gw3] [ 84%] PASSED tests/test_expectation_recheck.py::test_latest_season_inside_the_retune_limits 
+[gw2] [ 84%] PASSED tests/test_cross_source_and_pad.py::test_cross_source_and_pad 
+tests/test_cuff_activation.py::test_every_activation_is_a_start_with_an_injured_teammate 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_every_activation_is_a_start_with_an_injured_teammate 
+tests/test_cuff_activation.py::test_cuffs_started_counts_distinct_activated_players 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_cuffs_started_counts_distinct_activated_players 
+tests/test_cuff_activation.py::test_a_cuff_stays_activated_for_the_whole_absence 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_a_cuff_stays_activated_for_the_whole_absence 
+tests/test_cuff_activation.py::test_a_teammate_two_offseasons_out_backs_nobody_up 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_a_teammate_two_offseasons_out_backs_nobody_up 
+tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection 
+tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff 
+[gw2] [ 84%] PASSED tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff 
+tests/test_cuff_consistency.py::test_cuff_consistency 
+[gw2] [ 84%] PASSED tests/test_cuff_consistency.py::test_cuff_consistency 
+tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree 
+[gw2] [ 84%] PASSED tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree 
+tests/test_db.py::test_normalize_types_frames_for_sql 
+[gw2] [ 84%] PASSED tests/test_db.py::test_normalize_types_frames_for_sql 
+tests/test_db.py::test_sql_typing_follows_typed_sheet_rules 
+[gw2] [ 84%] PASSED tests/test_db.py::test_sql_typing_follows_typed_sheet_rules 
+tests/test_db.py::test_every_sheet_holds_typed_sheets_values 
+[gw3] [ 85%] PASSED tests/test_expectation_recheck.py::test_latest_season_inside_the_retune_limits 
 tests/test_faab_byes.py::test_bye_weeks 
-[gw3] [ 84%] PASSED tests/test_faab_byes.py::test_bye_weeks 
+[gw3] [ 85%] PASSED tests/test_faab_byes.py::test_bye_weeks 
 tests/test_faab_byes.py::test_status_carried_through_bye 
-[gw3] [ 84%] PASSED tests/test_faab_byes.py::test_status_carried_through_bye 
+[gw3] [ 85%] PASSED tests/test_faab_byes.py::test_status_carried_through_bye 
 tests/test_faab_byes.py::test_no_carry_without_bye 
-[gw3] [ 84%] PASSED tests/test_faab_byes.py::test_no_carry_without_bye 
+[gw3] [ 85%] PASSED tests/test_faab_byes.py::test_no_carry_without_bye 
 tests/test_faab_college_ids.py::test_float_int_and_text_ids_meet 
-[gw3] [ 84%] PASSED tests/test_faab_college_ids.py::test_float_int_and_text_ids_meet 
+[gw3] [ 85%] PASSED tests/test_faab_college_ids.py::test_float_int_and_text_ids_meet 
 tests/test_faab_college_ids.py::test_a_float_usage_id_maps_to_its_gsis 
-[gw3] [ 84%] PASSED tests/test_faab_college_ids.py::test_a_float_usage_id_maps_to_its_gsis 
+[gw3] [ 85%] PASSED tests/test_faab_college_ids.py::test_a_float_usage_id_maps_to_its_gsis 
 tests/test_faab_derived.py::test_transform 
-[gw3] [ 84%] PASSED tests/test_faab_derived.py::test_transform 
+[gw3] [ 85%] PASSED tests/test_faab_derived.py::test_transform 
 tests/test_faab_derived.py::test_asset_parsing 
-[gw3] [ 84%] PASSED tests/test_faab_derived.py::test_asset_parsing 
+[gw3] [ 85%] PASSED tests/test_faab_derived.py::test_asset_parsing 
 tests/test_faab_derived.py::test_pick_specs_override_the_text 
-[gw3] [ 84%] PASSED tests/test_faab_derived.py::test_pick_specs_override_the_text 
+[gw3] [ 85%] PASSED tests/test_faab_derived.py::test_pick_specs_override_the_text 
 tests/test_faab_derived.py::test_oscore_rules 
-[gw3] [ 84%] PASSED tests/test_faab_derived.py::test_oscore_rules 
+[gw3] [ 85%] PASSED tests/test_faab_derived.py::test_oscore_rules 
 tests/test_faab_derived.py::test_pick_adjust_window 
-[gw3] [ 84%] PASSED tests/test_faab_derived.py::test_pick_adjust_window 
+[gw3] [ 85%] PASSED tests/test_faab_derived.py::test_pick_adjust_window 
 tests/test_faab_derived.py::test_side_output_reproduces_the_build 
 [gw3] [ 85%] PASSED tests/test_faab_derived.py::test_side_output_reproduces_the_build 
 tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output 
-[gw2] [ 85%] PASSED tests/test_cross_source_and_pad.py::test_cross_source_and_pad 
-tests/test_cuff_activation.py::test_every_activation_is_a_start_with_an_injured_teammate 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_every_activation_is_a_start_with_an_injured_teammate 
-tests/test_cuff_activation.py::test_cuffs_started_counts_distinct_activated_players 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_cuffs_started_counts_distinct_activated_players 
-tests/test_cuff_activation.py::test_a_cuff_stays_activated_for_the_whole_absence 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_a_cuff_stays_activated_for_the_whole_absence 
-tests/test_cuff_activation.py::test_a_teammate_two_offseasons_out_backs_nobody_up 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_a_teammate_two_offseasons_out_backs_nobody_up 
-tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_a_rookie_is_judged_on_his_projection 
-tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff 
-[gw2] [ 85%] PASSED tests/test_cuff_activation.py::test_a_backup_qb_with_no_games_is_still_a_cuff 
-tests/test_cuff_consistency.py::test_cuff_consistency 
-[gw0] [ 85%] PASSED tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees 
+[gw0] [ 86%] PASSED tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees 
 tests/test_boldness.py::test_the_column_wise_scorer_is_the_row_scorer 
-[gw2] [ 85%] PASSED tests/test_cuff_consistency.py::test_cuff_consistency 
-tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree 
-[gw2] [ 85%] PASSED tests/test_cuff_weekly.py::test_weekly_cuff_columns_agree 
-tests/test_db.py::test_normalize_types_frames_for_sql 
-[gw2] [ 85%] PASSED tests/test_db.py::test_normalize_types_frames_for_sql 
-tests/test_db.py::test_sql_typing_follows_typed_sheet_rules 
-[gw2] [ 86%] PASSED tests/test_db.py::test_sql_typing_follows_typed_sheet_rules 
-tests/test_db.py::test_every_sheet_holds_typed_sheets_values 
 [gw0] [ 86%] PASSED tests/test_boldness.py::test_the_column_wise_scorer_is_the_row_scorer 
 tests/test_boldness.py::test_the_inquiry_path_never_scores_a_week_the_build_has_not_finalized 
 [gw0] [ 86%] PASSED tests/test_boldness.py::test_the_inquiry_path_never_scores_a_week_the_build_has_not_finalized 
 tests/test_boldness.py::test_expected_points_mean_something 
 [gw0] [ 86%] PASSED tests/test_boldness.py::test_expected_points_mean_something 
 tests/test_build_digest.py::test_year_round_build 
+[gw2] [ 86%] PASSED tests/test_db.py::test_every_sheet_holds_typed_sheets_values 
+tests/test_db.py::test_pw_is_fast_player_weeks_and_ts_is_team_seasons 
+[gw2] [ 86%] PASSED tests/test_db.py::test_pw_is_fast_player_weeks_and_ts_is_team_seasons 
+tests/test_db.py::test_types_and_keys 
+[gw2] [ 86%] PASSED tests/test_db.py::test_types_and_keys 
+tests/test_db.py::test_snapshot_tables_reconcile_with_the_build 
+[gw2] [ 86%] PASSED tests/test_db.py::test_snapshot_tables_reconcile_with_the_build 
+tests/test_db.py::test_new_columns_are_picked_up_and_inputs_make_it_stale 
 [gw1] [ 86%] PASSED tests/test_forecast.py::test_the_forecast_beats_guessing_on_seasons_that_happened 
 tests/test_forecast.py::test_the_backtest_is_actually_out_of_sample 
 [gw3] [ 86%] PASSED tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output 
 tests/test_faab_frozen.py::test_feature_audit 
 [gw3] [ 86%] PASSED tests/test_faab_frozen.py::test_feature_audit 
 tests/test_faab_frozen.py::test_identical_player_same_value_five_years_later 
-[gw3] [ 86%] PASSED tests/test_faab_frozen.py::test_identical_player_same_value_five_years_later 
+[gw3] [ 87%] PASSED tests/test_faab_frozen.py::test_identical_player_same_value_five_years_later 
 tests/test_faab_frozen.py::test_ktc_removed_changes_nothing 
-[gw3] [ 86%] PASSED tests/test_faab_frozen.py::test_ktc_removed_changes_nothing 
+[gw3] [ 87%] PASSED tests/test_faab_frozen.py::test_ktc_removed_changes_nothing 
 tests/test_faab_frozen.py::test_freeze_is_stable 
-[gw3] [ 86%] PASSED tests/test_faab_frozen.py::test_freeze_is_stable 
+[gw3] [ 87%] PASSED tests/test_faab_frozen.py::test_freeze_is_stable 
 tests/test_faab_frozen.py::test_supply_context_counts_and_classes 
-[gw3] [ 86%] PASSED tests/test_faab_frozen.py::test_supply_context_counts_and_classes 
+[gw3] [ 87%] PASSED tests/test_faab_frozen.py::test_supply_context_counts_and_classes 
 tests/test_grade.py::test_value_rules_match_advise 
 [gw3] [ 87%] PASSED tests/test_grade.py::test_value_rules_match_advise 
 tests/test_grade.py::test_known_reads_only_earlier_weeks 
 [gw3] [ 87%] PASSED tests/test_grade.py::test_known_reads_only_earlier_weeks 
 tests/test_grade.py::test_replay_reconciles_with_pf_and_hindsight_bound 
-[gw2] [ 87%] PASSED tests/test_db.py::test_every_sheet_holds_typed_sheets_values 
-tests/test_db.py::test_pw_is_fast_player_weeks_and_ts_is_team_seasons 
-[gw2] [ 87%] PASSED tests/test_db.py::test_pw_is_fast_player_weeks_and_ts_is_team_seasons 
-tests/test_db.py::test_types_and_keys 
-[gw2] [ 87%] PASSED tests/test_db.py::test_types_and_keys 
-tests/test_db.py::test_snapshot_tables_reconcile_with_the_build 
-[gw2] [ 87%] PASSED tests/test_db.py::test_snapshot_tables_reconcile_with_the_build 
-tests/test_db.py::test_new_columns_are_picked_up_and_inputs_make_it_stale 
-[gw1] [ 87%] PASSED tests/test_forecast.py::test_the_backtest_is_actually_out_of_sample 
-tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be 
 [gw3] [ 87%] PASSED tests/test_grade.py::test_replay_reconciles_with_pf_and_hindsight_bound 
 tests/test_grade.py::test_helpers 
 [gw3] [ 87%] PASSED tests/test_grade.py::test_helpers 
@@ -2009,7 +2007,7 @@ tests/test_grade.py::test_track_record_never_empty
 tests/test_guide.py::test_topics_print_their_files_once_without_frontmatter 
 [gw3] [ 87%] PASSED tests/test_guide.py::test_topics_print_their_files_once_without_frontmatter 
 tests/test_guide.py::test_edits_show_up_on_the_next_render 
-[gw3] [ 88%] PASSED tests/test_guide.py::test_edits_show_up_on_the_next_render 
+[gw3] [ 87%] PASSED tests/test_guide.py::test_edits_show_up_on_the_next_render 
 tests/test_guide.py::test_missing_memory_says_so 
 [gw3] [ 88%] PASSED tests/test_guide.py::test_missing_memory_says_so 
 tests/test_header_topics.py::test_unknown_names_take_their_blocks_topic 
@@ -2017,11 +2015,15 @@ tests/test_header_topics.py::test_unknown_names_take_their_blocks_topic
 tests/test_header_topics.py::test_topic_rules_the_grouping_leans_on 
 [gw3] [ 88%] PASSED tests/test_header_topics.py::test_topic_rules_the_grouping_leans_on 
 tests/test_header_topics.py::test_the_plan_lists_every_sheet_in_blocks 
+[gw2] [ 88%] PASSED tests/test_db.py::test_new_columns_are_picked_up_and_inputs_make_it_stale 
+tests/test_db.py::test_footer_prints_the_caveats_a_query_touches 
 [gw3] [ 88%] PASSED tests/test_header_topics.py::test_the_plan_lists_every_sheet_in_blocks 
 tests/test_header_topics.py::test_every_exported_sheet_is_in_blocks 
 [gw3] [ 88%] PASSED tests/test_header_topics.py::test_every_exported_sheet_is_in_blocks 
 tests/test_health_email_history.py::test_health_workflow_checks_out_full_history 
+[gw2] [ 88%] PASSED tests/test_db.py::test_footer_prints_the_caveats_a_query_touches 
 [gw3] [ 88%] PASSED tests/test_health_email_history.py::test_health_workflow_checks_out_full_history 
+tests/test_db.py::test_clis_run 
 tests/test_health_email_history.py::test_code_changes_since_lists_commits_and_warns_on_a_missing_range 
 [gw3] [ 88%] PASSED tests/test_health_email_history.py::test_code_changes_since_lists_commits_and_warns_on_a_missing_range 
 tests/test_health_email_history.py::test_built_from_reads_the_baseline_copy_first 
@@ -2031,7 +2033,7 @@ tests/test_health_signal.py::test_a_gzip_body_is_cached_as_plain_csv
 tests/test_health_signal.py::test_a_gzip_bodied_csv_already_on_disk_still_reads 
 [gw3] [ 88%] PASSED tests/test_health_signal.py::test_a_gzip_bodied_csv_already_on_disk_still_reads 
 tests/test_health_signal.py::test_an_unreadable_nflverse_file_is_reported_not_skipped 
-[gw3] [ 88%] PASSED tests/test_health_signal.py::test_an_unreadable_nflverse_file_is_reported_not_skipped 
+[gw3] [ 89%] PASSED tests/test_health_signal.py::test_an_unreadable_nflverse_file_is_reported_not_skipped 
 tests/test_health_signal.py::test_an_unexpected_skip_is_a_flag_and_an_expected_one_a_note 
 [gw3] [ 89%] PASSED tests/test_health_signal.py::test_an_unexpected_skip_is_a_flag_and_an_expected_one_a_note 
 tests/test_health_signal.py::test_failures_are_named 
@@ -2053,7 +2055,7 @@ tests/test_history_reconcile.py::test_top_team_agreement_unchanged
 tests/test_history_reconcile.py::test_last_team_stale_tenure_loses_to_pw 
 [gw3] [ 89%] PASSED tests/test_history_reconcile.py::test_last_team_stale_tenure_loses_to_pw 
 tests/test_history_reconcile.py::test_last_team_recent_tenure_wins 
-[gw3] [ 89%] PASSED tests/test_history_reconcile.py::test_last_team_recent_tenure_wins 
+[gw3] [ 90%] PASSED tests/test_history_reconcile.py::test_last_team_recent_tenure_wins 
 tests/test_history_reconcile.py::test_week_scale_constant 
 [gw3] [ 90%] PASSED tests/test_history_reconcile.py::test_week_scale_constant 
 tests/test_in_season_freshness.py::test_kickoff_thursday_2026 
@@ -2073,9 +2075,11 @@ tests/test_in_season_freshness.py::test_capture_state_and_count
 tests/test_in_season_freshness.py::test_capture_bye_and_traded_team 
 [gw3] [ 90%] PASSED tests/test_in_season_freshness.py::test_capture_bye_and_traded_team 
 tests/test_contracts.py::test_scoring_reconciles_with_the_build 
-[gw3] [ 90%] PASSED tests/test_contracts.py::test_scoring_reconciles_with_the_build 
+[gw2] [ 90%] PASSED tests/test_db.py::test_clis_run 
+tests/test_db.py::test_a_snapshot_week_attached_as_live 
+[gw3] [ 91%] PASSED tests/test_contracts.py::test_scoring_reconciles_with_the_build 
 tests/test_contracts.py::test_lotg_points_charge_the_fumbles_a_player_got_back 
-[gw3] [ 90%] PASSED tests/test_contracts.py::test_lotg_points_charge_the_fumbles_a_player_got_back 
+[gw3] [ 91%] PASSED tests/test_contracts.py::test_lotg_points_charge_the_fumbles_a_player_got_back 
 tests/test_contracts.py::test_rookie_deals_are_not_signings 
 [gw3] [ 91%] PASSED tests/test_contracts.py::test_rookie_deals_are_not_signings 
 tests/test_contracts.py::test_big_is_ranked_within_position_and_year 
@@ -2085,50 +2089,46 @@ tests/test_contracts.py::test_a_season_never_played_is_zero_points_but_no_rate
 tests/test_contracts.py::test_controls_come_from_the_same_position_and_season 
 [gw3] [ 91%] PASSED tests/test_contracts.py::test_controls_come_from_the_same_position_and_season 
 tests/test_contracts.py::test_a_signer_with_nobody_close_is_dropped_not_stretched 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_a_signer_with_nobody_close_is_dropped_not_stretched 
-tests/test_contracts.py::test_control_pool_excludes_the_other_notable_signings 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_control_pool_excludes_the_other_notable_signings 
-tests/test_contracts.py::test_cost_panel_does_not_double_count_a_career 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_cost_panel_does_not_double_count_a_career 
-tests/test_contracts.py::test_cost_panel_respects_the_year_window 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_cost_panel_respects_the_year_window 
-tests/test_contracts.py::test_cost_units_guard_catches_a_rescaled_column 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_cost_units_guard_catches_a_rescaled_column 
-tests/test_contracts.py::test_rank_persistence_separates_a_stable_metric_from_a_shuffled_one 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_rank_persistence_separates_a_stable_metric_from_a_shuffled_one 
-tests/test_contracts.py::test_cost_curve_applies_the_games_floor_and_the_price_bands 
-[gw3] [ 91%] PASSED tests/test_contracts.py::test_cost_curve_applies_the_games_floor_and_the_price_bands 
-tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games 
-[gw2] [ 91%] PASSED tests/test_db.py::test_new_columns_are_picked_up_and_inputs_make_it_stale 
-tests/test_db.py::test_footer_prints_the_caveats_a_query_touches 
-[gw2] [ 92%] PASSED tests/test_db.py::test_footer_prints_the_caveats_a_query_touches 
-tests/test_db.py::test_clis_run 
-[gw2] [ 92%] PASSED tests/test_db.py::test_clis_run 
-tests/test_db.py::test_a_snapshot_week_attached_as_live 
-[gw2] [ 92%] PASSED tests/test_db.py::test_a_snapshot_week_attached_as_live 
+[gw2] [ 91%] PASSED tests/test_db.py::test_a_snapshot_week_attached_as_live 
 tests/test_digest.py::test_a_tie_with_own_last_week_is_not_reported 
-[gw2] [ 92%] PASSED tests/test_digest.py::test_a_tie_with_own_last_week_is_not_reported 
+[gw2] [ 91%] PASSED tests/test_digest.py::test_a_tie_with_own_last_week_is_not_reported 
 tests/test_digest.py::test_breaking_a_tie_one_held_is_an_overtake 
-[gw2] [ 92%] PASSED tests/test_digest.py::test_breaking_a_tie_one_held_is_an_overtake 
+[gw2] [ 91%] PASSED tests/test_digest.py::test_breaking_a_tie_one_held_is_an_overtake 
 tests/test_digest.py::test_overflowing_tie_is_snapshotted_and_named_as_passed 
-[gw2] [ 92%] PASSED tests/test_digest.py::test_overflowing_tie_is_snapshotted_and_named_as_passed 
+[gw2] [ 91%] PASSED tests/test_digest.py::test_overflowing_tie_is_snapshotted_and_named_as_passed 
 tests/test_digest.py::test_a_row_that_falls_off_the_board_is_reported 
-[gw2] [ 92%] PASSED tests/test_digest.py::test_a_row_that_falls_off_the_board_is_reported 
+[gw2] [ 91%] PASSED tests/test_digest.py::test_a_row_that_falls_off_the_board_is_reported 
 tests/test_digest.py::test_a_streak_falls_off_though_its_team_holds_another 
-[gw2] [ 92%] PASSED tests/test_digest.py::test_a_streak_falls_off_though_its_team_holds_another 
+[gw2] [ 91%] PASSED tests/test_digest.py::test_a_streak_falls_off_though_its_team_holds_another 
 tests/test_digest.py::test_a_streak_carried_onto_the_board_passes_nobody 
+[gw3] [ 92%] PASSED tests/test_contracts.py::test_a_signer_with_nobody_close_is_dropped_not_stretched 
 [gw2] [ 92%] PASSED tests/test_digest.py::test_a_streak_carried_onto_the_board_passes_nobody 
 tests/test_digest.py::test_overflow_ties_are_stored_beside_the_board 
 [gw2] [ 92%] PASSED tests/test_digest.py::test_overflow_ties_are_stored_beside_the_board 
 tests/test_digest.py::test_passed_by_on_a_lowest_board_rises 
 [gw2] [ 92%] PASSED tests/test_digest.py::test_passed_by_on_a_lowest_board_rises 
 tests/test_digest.py::test_a_row_that_falls_out_of_a_tie_is_reported 
-[gw2] [ 93%] PASSED tests/test_digest.py::test_a_row_that_falls_out_of_a_tie_is_reported 
+tests/test_contracts.py::test_control_pool_excludes_the_other_notable_signings 
+[gw2] [ 92%] PASSED tests/test_digest.py::test_a_row_that_falls_out_of_a_tie_is_reported 
 tests/test_digest.py::test_breaking_a_tie_on_the_all_time_boards 
-[gw2] [ 93%] PASSED tests/test_digest.py::test_breaking_a_tie_on_the_all_time_boards 
+[gw2] [ 92%] PASSED tests/test_digest.py::test_breaking_a_tie_on_the_all_time_boards 
 tests/test_digest.py::test_numbers_print_to_the_spreadsheets_decimal_places 
-[gw2] [ 93%] PASSED tests/test_digest.py::test_numbers_print_to_the_spreadsheets_decimal_places 
+[gw2] [ 92%] PASSED tests/test_digest.py::test_numbers_print_to_the_spreadsheets_decimal_places 
 tests/test_digest.py::test_digest_engine 
+[gw3] [ 92%] PASSED tests/test_contracts.py::test_control_pool_excludes_the_other_notable_signings 
+tests/test_contracts.py::test_cost_panel_does_not_double_count_a_career 
+[gw3] [ 92%] PASSED tests/test_contracts.py::test_cost_panel_does_not_double_count_a_career 
+tests/test_contracts.py::test_cost_panel_respects_the_year_window 
+[gw3] [ 92%] PASSED tests/test_contracts.py::test_cost_panel_respects_the_year_window 
+tests/test_contracts.py::test_cost_units_guard_catches_a_rescaled_column 
+[gw3] [ 92%] PASSED tests/test_contracts.py::test_cost_units_guard_catches_a_rescaled_column 
+tests/test_contracts.py::test_rank_persistence_separates_a_stable_metric_from_a_shuffled_one 
+[gw3] [ 93%] PASSED tests/test_contracts.py::test_rank_persistence_separates_a_stable_metric_from_a_shuffled_one 
+tests/test_contracts.py::test_cost_curve_applies_the_games_floor_and_the_price_bands 
+[gw3] [ 93%] PASSED tests/test_contracts.py::test_cost_curve_applies_the_games_floor_and_the_price_bands 
+tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games 
+[gw1] [ 93%] PASSED tests/test_forecast.py::test_the_backtest_is_actually_out_of_sample 
+tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be 
 [gw2] [ 93%] PASSED tests/test_digest.py::test_digest_engine 
 tests/test_digest.py::test_redated_rows_carry_their_snapshot_across 
 [gw2] [ 93%] PASSED tests/test_digest.py::test_redated_rows_carry_their_snapshot_across 
@@ -2179,17 +2179,27 @@ tests/test_gametime.py::test_last_game_needs_sunday_night_or_later
 tests/test_gametime.py::test_every_scoring_starter_has_a_game 
 [gw2] [ 95%] PASSED tests/test_gametime.py::test_every_scoring_starter_has_a_game 
 tests/test_gametime.py::test_points_going_in_are_ordered 
-[gw1] [ 95%] PASSED tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be 
-tests/test_forecast.py::test_reads_are_pure 
 [gw2] [ 95%] PASSED tests/test_gametime.py::test_points_going_in_are_ordered 
 tests/test_gametime.py::test_known_monday_comeback 
-[gw3] [ 95%] PASSED tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games 
-tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap 
 [gw2] [ 95%] PASSED tests/test_gametime.py::test_known_monday_comeback 
 tests/test_gametime.py::test_exports_match_the_recompute 
-[gw1] [ 95%] PASSED tests/test_forecast.py::test_reads_are_pure 
+[gw3] [ 95%] PASSED tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games 
+tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap 
+[gw1] [ 95%] PASSED tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be 
+tests/test_forecast.py::test_reads_are_pure 
+[gw3] [ 95%] PASSED tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap 
+tests/test_contracts.py::test_the_cost_guards_pass_on_real_data 
+[gw3] [ 95%] PASSED tests/test_contracts.py::test_the_cost_guards_pass_on_real_data 
+tests/test_contracts.py::test_summary_reports_fdr_q_values_over_the_whole_family 
+[gw3] [ 96%] PASSED tests/test_contracts.py::test_summary_reports_fdr_q_values_over_the_whole_family 
+tests/test_contracts.py::test_the_permutation_p_is_deterministic_and_two_sided 
+[gw3] [ 96%] PASSED tests/test_contracts.py::test_the_permutation_p_is_deterministic_and_two_sided 
+tests/test_contracts.py::test_big_signings_join_to_real_seasons 
+[gw2] [ 96%] PASSED tests/test_gametime.py::test_exports_match_the_recompute 
+tests/test_gametime.py::test_win_chance_is_calibrated 
+[gw1] [ 96%] PASSED tests/test_forecast.py::test_reads_are_pure 
 tests/test_forecast.py::test_the_build_does_not_import_the_forecast 
-[gw1] [ 95%] PASSED tests/test_forecast.py::test_the_build_does_not_import_the_forecast 
+[gw1] [ 96%] PASSED tests/test_forecast.py::test_the_build_does_not_import_the_forecast 
 tests/test_formula_equations.py::test_every_stat_has_one_equation 
 [gw1] [ 96%] PASSED tests/test_formula_equations.py::test_every_stat_has_one_equation 
 tests/test_formula_equations.py::test_cross_references_resolve 
@@ -2197,21 +2207,21 @@ tests/test_formula_equations.py::test_cross_references_resolve
 tests/test_formula_equations.py::test_glossary_cross_references_resolve 
 [gw1] [ 96%] PASSED tests/test_formula_equations.py::test_glossary_cross_references_resolve 
 tests/test_formula_equations.py::test_glossary_rows_are_the_5_use_symbols 
+[gw2] [ 96%] PASSED tests/test_gametime.py::test_win_chance_is_calibrated 
+tests/test_gametime.py::test_comeback_size_bounds 
 [gw1] [ 96%] PASSED tests/test_formula_equations.py::test_glossary_rows_are_the_5_use_symbols 
 tests/test_formula_equations.py::test_output_leads_with_glossary_and_matches_plan 
-[gw3] [ 96%] PASSED tests/test_contracts.py::test_derived_league_cap_tracks_the_published_cap 
-tests/test_contracts.py::test_the_cost_guards_pass_on_real_data 
 [gw1] [ 96%] PASSED tests/test_formula_equations.py::test_output_leads_with_glossary_and_matches_plan 
 tests/test_formula_equations.py::test_in_cell_clauses_keep_symbol_case 
-[gw1] [ 96%] PASSED tests/test_formula_equations.py::test_in_cell_clauses_keep_symbol_case 
+[gw1] [ 97%] PASSED tests/test_formula_equations.py::test_in_cell_clauses_keep_symbol_case 
 tests/test_formulas_coverage.py::test_no_entry_names_a_sheet_that_does_not_exist 
-[gw1] [ 96%] PASSED tests/test_formulas_coverage.py::test_no_entry_names_a_sheet_that_does_not_exist 
+[gw1] [ 97%] PASSED tests/test_formulas_coverage.py::test_no_entry_names_a_sheet_that_does_not_exist 
 tests/test_formulas_coverage.py::test_every_nonobvious_column_is_documented 
-[gw1] [ 96%] PASSED tests/test_formulas_coverage.py::test_every_nonobvious_column_is_documented 
+[gw1] [ 97%] PASSED tests/test_formulas_coverage.py::test_every_nonobvious_column_is_documented 
 tests/test_formulas_coverage.py::test_stats_catalog_matches_the_plan 
-[gw1] [ 96%] PASSED tests/test_formulas_coverage.py::test_stats_catalog_matches_the_plan 
+[gw1] [ 97%] PASSED tests/test_formulas_coverage.py::test_stats_catalog_matches_the_plan 
 tests/test_game_day_status.py::test_the_file_is_well_formed 
-[gw1] [ 96%] PASSED tests/test_game_day_status.py::test_the_file_is_well_formed 
+[gw1] [ 97%] PASSED tests/test_game_day_status.py::test_the_file_is_well_formed 
 tests/test_game_day_status.py::test_validate_catches_what_it_should 
 [gw1] [ 97%] PASSED tests/test_game_day_status.py::test_validate_catches_what_it_should 
 tests/test_game_day_status.py::test_only_active_rows_veto_and_never_in_a_tracker_season 
@@ -2224,28 +2234,8 @@ tests/test_gametime.py::test_game_slots
 [gw1] [ 97%] PASSED tests/test_gametime.py::test_game_slots 
 tests/test_gametime.py::test_stage_starts 
 [gw1] [ 97%] PASSED tests/test_gametime.py::test_stage_starts 
-tests/test_combined_matchup.py::test_league_per_started_is_a_rate_in_the_digest 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_league_per_started_is_a_rate_in_the_digest 
-tests/test_combined_matchup.py::test_winner_follows_win_flag_not_pf 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_winner_follows_win_flag_not_pf 
-tests/test_combined_matchup.py::test_tie_puts_value_in_both_rows 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_tie_puts_value_in_both_rows 
-tests/test_combined_matchup.py::test_missing_base_blanks_both_rows 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_missing_base_blanks_both_rows 
-tests/test_combined_matchup.py::test_no_opponent_row_is_blank_and_frame_untouched 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_no_opponent_row_is_blank_and_frame_untouched 
-tests/test_combined_matchup.py::test_workbook_topic_and_formats_follow_the_base 
-[gw1] [ 97%] PASSED tests/test_combined_matchup.py::test_workbook_topic_and_formats_follow_the_base 
-tests/test_combined_matchup.py::test_plan_and_formulas_carry_the_block_last 
-[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_plan_and_formulas_carry_the_block_last 
-tests/test_combined_matchup.py::test_email_names_both_teams_on_a_combined_stat 
-[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_email_names_both_teams_on_a_combined_stat 
-tests/test_combined_matchup.py::test_committed_exports_one_value_per_game 
-[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_committed_exports_one_value_per_game 
-tests/test_commissioner_overlay_match.py::test_every_sleeper_overlay_row_names_a_completed_trade 
-[gw1] [ 98%] PASSED tests/test_commissioner_overlay_match.py::test_every_sleeper_overlay_row_names_a_completed_trade 
 tests/test_cache_completeness.py::test_committed_nflverse_cache_files_nonempty 
-[gw1] [ 98%] PASSED tests/test_cache_completeness.py::test_committed_nflverse_cache_files_nonempty 
+[gw1] [ 97%] PASSED tests/test_cache_completeness.py::test_committed_nflverse_cache_files_nonempty 
 tests/test_combined_matchup.py::test_value_in_winner_row_and_winner_text_in_loser_row 
 [gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_value_in_winner_row_and_winner_text_in_loser_row 
 tests/test_combined_matchup.py::test_efficiency_and_boom_average_each_teams_own_value 
@@ -2254,30 +2244,40 @@ tests/test_combined_matchup.py::test_starters_and_points_per_starter_are_pooled
 [gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_starters_and_points_per_starter_are_pooled 
 tests/test_combined_matchup.py::test_league_points_per_started_divides_by_summed_starts 
 [gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_league_points_per_started_divides_by_summed_starts 
+tests/test_combined_matchup.py::test_workbook_topic_and_formats_follow_the_base 
+[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_workbook_topic_and_formats_follow_the_base 
+tests/test_combined_matchup.py::test_plan_and_formulas_carry_the_block_last 
+[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_plan_and_formulas_carry_the_block_last 
+tests/test_combined_matchup.py::test_email_names_both_teams_on_a_combined_stat 
+[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_email_names_both_teams_on_a_combined_stat 
+tests/test_combined_matchup.py::test_committed_exports_one_value_per_game 
+[gw1] [ 98%] PASSED tests/test_combined_matchup.py::test_committed_exports_one_value_per_game 
+tests/test_commissioner_overlay_match.py::test_every_sleeper_overlay_row_names_a_completed_trade 
+[gw1] [ 98%] PASSED tests/test_commissioner_overlay_match.py::test_every_sleeper_overlay_row_names_a_completed_trade 
 tests/test_build_digest.py::test_manual_run_addresses_the_maintainer 
 [gw1] [ 98%] PASSED tests/test_build_digest.py::test_manual_run_addresses_the_maintainer 
 tests/test_build_scope.py::test_no_helper_name_is_defined_twice_in_build_all 
-[gw3] [ 98%] PASSED tests/test_contracts.py::test_the_cost_guards_pass_on_real_data 
-tests/test_contracts.py::test_summary_reports_fdr_q_values_over_the_whole_family 
-[gw3] [ 99%] PASSED tests/test_contracts.py::test_summary_reports_fdr_q_values_over_the_whole_family 
-tests/test_contracts.py::test_the_permutation_p_is_deterministic_and_two_sided 
-[gw3] [ 99%] PASSED tests/test_contracts.py::test_the_permutation_p_is_deterministic_and_two_sided 
-tests/test_contracts.py::test_big_signings_join_to_real_seasons 
+[gw2] [ 98%] PASSED tests/test_gametime.py::test_comeback_size_bounds 
+tests/test_combined_matchup.py::test_league_per_started_is_a_rate_in_the_digest 
+[gw2] [ 99%] PASSED tests/test_combined_matchup.py::test_league_per_started_is_a_rate_in_the_digest 
+tests/test_combined_matchup.py::test_winner_follows_win_flag_not_pf 
+[gw2] [ 99%] PASSED tests/test_combined_matchup.py::test_winner_follows_win_flag_not_pf 
+tests/test_combined_matchup.py::test_tie_puts_value_in_both_rows 
+[gw2] [ 99%] PASSED tests/test_combined_matchup.py::test_tie_puts_value_in_both_rows 
+tests/test_combined_matchup.py::test_missing_base_blanks_both_rows 
+[gw2] [ 99%] PASSED tests/test_combined_matchup.py::test_missing_base_blanks_both_rows 
+tests/test_combined_matchup.py::test_no_opponent_row_is_blank_and_frame_untouched 
+[gw2] [ 99%] PASSED tests/test_combined_matchup.py::test_no_opponent_row_is_blank_and_frame_untouched 
+tests/test_build_digest.py::test_legacy_snapshot_rebaselines 
 [gw1] [ 99%] PASSED tests/test_build_scope.py::test_no_helper_name_is_defined_twice_in_build_all 
 tests/test_cache_completeness.py::test_committed_nflverse_cache_is_complete 
 [gw1] [ 99%] PASSED tests/test_cache_completeness.py::test_committed_nflverse_cache_is_complete 
-tests/test_build_digest.py::test_legacy_snapshot_rebaselines 
-[gw2] [ 99%] PASSED tests/test_gametime.py::test_exports_match_the_recompute 
-tests/test_gametime.py::test_win_chance_is_calibrated 
-[gw2] [ 99%] PASSED tests/test_gametime.py::test_win_chance_is_calibrated 
-[gw3] [ 99%] PASSED tests/test_contracts.py::test_big_signings_join_to_real_seasons 
-tests/test_contracts.py::test_matched_cohorts_start_level 
 [gw0] [ 99%] PASSED tests/test_build_digest.py::test_year_round_build 
 tests/test_build_digest.py::test_movement_makes_nonempty 
+[gw3] [ 99%] PASSED tests/test_contracts.py::test_big_signings_join_to_real_seasons 
+tests/test_contracts.py::test_matched_cohorts_start_level 
 [gw3] [ 99%] PASSED tests/test_contracts.py::test_matched_cohorts_start_level 
-[gw1] [ 99%] PASSED tests/test_build_digest.py::test_legacy_snapshot_rebaselines 
-tests/test_gametime.py::test_comeback_size_bounds 
-[gw1] [ 99%] PASSED tests/test_gametime.py::test_comeback_size_bounds 
+[gw2] [ 99%] PASSED tests/test_build_digest.py::test_legacy_snapshot_rebaselines 
 [gw0] [100%] PASSED tests/test_build_digest.py::test_movement_makes_nonempty 
 
 =================================== FAILURES ===================================
@@ -2299,40 +2299,21 @@ __________________ test_committed_history_matches_the_inputs ___________________
         bad = m[(m.v.round(1) - m.value).abs() > 0.15]
 >       assert len(bad) <= 0.01 * len(m), bad.head(10)
 E       AssertionError:      sid        date            v  value
-E         16  6068  2020-09-11    22.035733   29.5
-E         21  6007  2020-09-12    14.300770   14.5
-E         22  6804  2020-09-14     8.393127   56.6
-E         34  3868  2020-09-16    16.572808   28.4
-E         35  6694  2020-09-16     3.545492    5.3
-E         53  5889  2020-09-18     5.111369   11.5
-E         56  6059  2020-09-19     4.603626    4.9
-E         66  4037  2020-09-23  1755.553008  950.8
-E         67  4082  2020-09-23    29.678638   30.1
+E         16  6068  2020-09-11    20.817211   29.2
+E         21  6007  2020-09-12    10.813099   11.1
+E         22  6804  2020-09-14     7.037170   50.9
+E         34  3868  2020-09-16    15.222884   26.9
+E         35  6694  2020-09-16     3.113281    4.6
+E         53  5889  2020-09-18     4.215789    9.3
+E         56  6059  2020-09-19     4.165533    4.4
+E         66  4037  2020-09-23  1643.427355  890.0
+E         67  4082  2020-09-23    29.437691   29.8
 E         72  5347  2020-09-23    12.468789   13.5
-E       assert 3196 <= (0.01 * 20593)
-E        +  where 3196 = len(        sid        date          v  value\n16     6068  2020-09-11  22.035733   29.5\n21     6007  2020-09-12  14.300770   14.5\n22     6804  2020-09-14   8.393127   56.6\n34     3868  2020-09-16  16.572808   28.4\n35     6694  2020-09-16   3.545492    5.3\n...     ...         ...        ...    ...\n20566  9486  2026-12-16  39.707494   45.6\n20574  9501  2026-12-16  21.126016   20.7\n20575  9502  2026-12-16  17.732058   16.4\n20576  9504  2026-12-16   5.831421    6.7\n20586  9754  2026-12-16   5.593781    6.9\n\n[3196 rows x 4 columns])
-E        +  and   20593 = len(        sid        date            v   value\n0      2133  2020-09-09  1783.425187  1783.4\n1      2197  2020-09-09   151.383366   151.4\n2      2319  2020-09-09   185.865567   185.9\n3      3157  2020-09-09   105.673782   105.7\n4       333  2020-09-09    29.640110    29.6\n...     ...         ...          ...     ...\n20588  9757  2026-12-16     5.123686     5.1\n20589  9758  2026-12-16  1901.116655  1901.1\n20590  9997  2026-12-16  1561.715184  1561.7\n20591  9998  2026-12-16     2.449579     2.4\n20592  9999  2026-12-16     4.496850     4.5\n\n[20593 rows x 4 columns])
+E       assert 3174 <= (0.01 * 20595)
+E        +  where 3174 = len(        sid        date          v  value\n16     6068  2020-09-11  20.817211   29.2\n21     6007  2020-09-12  10.813099   11.1\n22     6804  2020-09-14   7.037170   50.9\n34     3868  2020-09-16  15.222884   26.9\n35     6694  2020-09-16   3.113281    4.6\n...     ...         ...        ...    ...\n20568  9486  2026-12-21  30.856776   44.7\n20576  9501  2026-12-21  20.916076   20.3\n20577  9502  2026-12-21  16.370589   14.0\n20578  9504  2026-12-21   5.751287    6.4\n20588  9754  2026-12-21   3.597913    4.0\n\n[3174 rows x 4 columns])
+E        +  and   20595 = len(        sid        date            v   value\n0      2133  2020-09-09  1514.074752  1514.1\n1      2197  2020-09-09   136.977334   137.0\n2      2319  2020-09-09   160.866814   160.9\n3      3157  2020-09-09    93.911872    93.9\n4       333  2020-09-09    29.305349    29.3\n...     ...         ...          ...     ...\n20590  9757  2026-12-21     4.789396     4.8\n20591  9758  2026-12-21  1986.521484  1986.5\n20592  9997  2026-12-21  1512.716490  1512.7\n20593  9998  2026-12-21     2.250000     2.3\n20594  9999  2026-12-21     4.496850     4.5\n\n[20595 rows x 4 columns])
 
 tests/test_faab_history.py:187: AssertionError
-______________________ test_scoreboard_on_committed_data _______________________
-[gw1] linux -- Python 3.11.18 /opt/hostedtoolcache/Python/3.11.18/x64/bin/python
-
-    def test_scoreboard_on_committed_data():
-        if not _HAVE:
-            print("  SKIP - no committed data"); return
-        from lotg_support import faab_history as FH, faab_value as V
-        ctx = S.Context.load()
-        p = V.load_params()
-        Sb = S.scoreboard(ctx, FH.FaabIndex.load(), p, columns=False)
-        core = Sb[(Sb.group != "columns") & (Sb.id != "42b")]
-        missing = core[core.value.isna()].id.tolist()
-        assert not missing, f"metrics not computed: {missing}"
-        calls = Sb[Sb.id == "42_all"].met.iloc[0]
->       assert calls, f"failing calls: {Sb.attrs['details'].get('42_fails')}"
-E       AssertionError: failing calls: ['Baker Mayfield just under a first']
-E       assert False
-
-tests/test_faab_scoreboard.py:73: AssertionError
 _____________ test_bracket_pipeline_reproduces_every_built_season ______________
 [gw1] linux -- Python 3.11.18 /opt/hostedtoolcache/Python/3.11.18/x64/bin/python
 
@@ -2449,58 +2430,56 @@ ______________________ test_as_of_week_rewinds_the_clock _______________________
         full = F.forecast(year, sims=200)
 >       assert full.by_champion()[0].champion == 100.0, "a played-out season should be certain"
 E       AssertionError: a played-out season should be certain
-E       assert 48.5 == 100.0
-E        +  where 48.5 = TeamOdds(roster_id=4, team='BROsenzweig', projection=164.64113646520477, healthy=167.75734206589806, depth_cost=3.1162056006932914, availability_sd=4.1376454688157045, strength=167.95170148833967, champion=48.5, finals=74.5, playoffs=100.0, expected_wins=10.0, expected_pf=170.64000000000058, seed_pct=(np.float64(0.0), np.float64(100.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0)), rookies=0, sidelined=4, unsigned=0, researched=0, next_week=165.75201309540847, playoff_weeks=164.64113646520823).champion
+E       assert 63.5 == 100.0
+E        +  where 63.5 = TeamOdds(roster_id=4, team='BROsenzweig', projection=168.0781385730561, healthy=171.57344776262036, depth_cost=3.495309189564267, availability_sd=4.543093808794318, strength=169.64169415516986, champion=63.5, finals=100.0, playoffs=100.0, expected_wins=10.0, expected_pf=170.64000000000058, seed_pct=(np.float64(0.0), np.float64(100.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0)), rookies=0, sidelined=5, unsigned=0, researched=0, next_week=168.86498885853243, playoff_weeks=168.078138573059).champion
 
 tests/test_forecast.py:560: AssertionError
 ============================= slowest 30 durations =============================
-82.14s call     tests/test_league_site.py::test_built_site_reconciles
-42.64s call     tests/test_build_digest.py::test_year_round_build
-42.55s call     tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent
-41.29s call     tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block
-31.30s call     tests/test_expectation_recheck.py::test_latest_season_inside_the_retune_limits
-29.85s call     tests/test_forecast.py::test_the_forecast_beats_guessing_on_seasons_that_happened
-25.54s call     tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees
-25.45s call     tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move
-18.57s call     tests/test_db.py::test_every_sheet_holds_typed_sheets_values
-18.35s call     tests/test_build_digest.py::test_movement_makes_nonempty
-18.20s call     tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing
-17.95s call     tests/test_build_digest.py::test_legacy_snapshot_rebaselines
-17.92s call     tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output
-12.16s call     tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data
-12.00s call     tests/test_league_site.py::test_site_forecast_is_its_own_odds
-11.11s call     tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be
-11.04s call     tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games
-10.53s call     tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path
-10.06s call     tests/test_scoring_events.py::test_career_totals_equal_the_rows_the_basis_names
-10.03s call     tests/test_forecast.py::test_the_backtest_is_actually_out_of_sample
-9.61s call     tests/test_boldness.py::test_lineup_boldness_covers_every_single_start
-8.92s call     tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total
-8.91s call     tests/test_gametime.py::test_exports_match_the_recompute
-8.85s call     tests/test_replay.py::test_no_move_replay_reproduces_every_season
-8.74s call     tests/test_forecast.py::test_the_same_seed_gives_the_same_answer
-8.72s call     tests/test_injury_gap_fill.py::test_no_injury_flag_coincides_with_snaps_played
-8.00s call     tests/test_faab_value.py::test_try_rule_scores_a_change_against_the_current_params
-7.98s call     tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record
-7.92s call     tests/test_boldness.py::test_2020_runs_from_the_espn_backfill
-7.79s call     tests/test_boldness.py::test_the_next_man_up_is_a_backup_the_team_has_used
+91.20s call     tests/test_league_site.py::test_built_site_reconciles
+49.74s call     tests/test_build_digest.py::test_year_round_build
+49.61s call     tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent
+46.63s call     tests/test_boldness.py::test_a_swapped_override_equals_a_fresh_block
+39.77s call     tests/test_expectation_recheck.py::test_latest_season_inside_the_retune_limits
+34.53s call     tests/test_forecast.py::test_the_forecast_beats_guessing_on_seasons_that_happened
+29.87s call     tests/test_boldness.py::test_a_block_with_the_same_inputs_starts_warm_and_agrees
+29.20s call     tests/test_boldness.py::test_beta_is_an_nfl_fit_the_league_rosters_cannot_move
+21.82s call     tests/test_faab_derived.py::test_search_without_a_transform_reproduces_the_side_output
+20.90s call     tests/test_rules.py::test_forecast_hook_with_the_real_rules_changes_nothing
+20.80s call     tests/test_db.py::test_every_sheet_holds_typed_sheets_values
+20.77s call     tests/test_build_digest.py::test_movement_makes_nonempty
+18.03s call     tests/test_build_digest.py::test_legacy_snapshot_rebaselines
+14.14s call     tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data
+13.86s call     tests/test_league_site.py::test_site_forecast_is_its_own_odds
+12.40s call     tests/test_forecast.py::test_a_uniform_forecast_is_exactly_as_confident_as_it_should_be
+12.32s call     tests/test_faab_value.py::test_try_rule_scores_a_change_against_the_current_params
+11.90s call     tests/test_scoring_events.py::test_career_totals_equal_the_rows_the_basis_names
+11.84s call     tests/test_contracts.py::test_weekly_value_is_the_season_value_divided_by_games
+11.69s call     tests/test_boldness.py::test_the_build_path_matches_the_inquiry_path
+11.62s call     tests/test_forecast.py::test_the_backtest_is_actually_out_of_sample
+11.49s call     tests/test_boldness.py::test_lineup_boldness_covers_every_single_start
+10.18s call     tests/test_replay.py::test_no_move_replay_reproduces_every_season
+9.95s call     tests/test_gametime.py::test_exports_match_the_recompute
+9.84s call     tests/test_injury_gap_fill.py::test_no_injury_flag_coincides_with_snaps_played
+9.61s call     tests/test_boldness.py::test_2020_runs_from_the_espn_backfill
+9.25s call     tests/test_db.py::test_new_columns_are_picked_up_and_inputs_make_it_stale
+9.24s call     tests/test_scoring_events.py::test_career_to_date_never_exceeds_the_lifetime_total
+9.15s call     tests/test_forecast.py::test_the_same_seed_gives_the_same_answer
+8.81s call     tests/test_boldness.py::test_the_lift_weighs_the_backups_own_record
 =========================== short test summary info ============================
 FAILED tests/test_faab_history.py::test_committed_history_matches_the_inputs - AssertionError:      sid        date            v  value
-  16  6068  2020-09-11    22.035733   29.5
-  21  6007  2020-09-12    14.300770   14.5
-  22  6804  2020-09-14     8.393127   56.6
-  34  3868  2020-09-16    16.572808   28.4
-  35  6694  2020-09-16     3.545492    5.3
-  53  5889  2020-09-18     5.111369   11.5
-  56  6059  2020-09-19     4.603626    4.9
-  66  4037  2020-09-23  1755.553008  950.8
-  67  4082  2020-09-23    29.678638   30.1
+  16  6068  2020-09-11    20.817211   29.2
+  21  6007  2020-09-12    10.813099   11.1
+  22  6804  2020-09-14     7.037170   50.9
+  34  3868  2020-09-16    15.222884   26.9
+  35  6694  2020-09-16     3.113281    4.6
+  53  5889  2020-09-18     4.215789    9.3
+  56  6059  2020-09-19     4.165533    4.4
+  66  4037  2020-09-23  1643.427355  890.0
+  67  4082  2020-09-23    29.437691   29.8
   72  5347  2020-09-23    12.468789   13.5
-assert 3196 <= (0.01 * 20593)
- +  where 3196 = len(        sid        date          v  value\n16     6068  2020-09-11  22.035733   29.5\n21     6007  2020-09-12  14.300770   14.5\n22     6804  2020-09-14   8.393127   56.6\n34     3868  2020-09-16  16.572808   28.4\n35     6694  2020-09-16   3.545492    5.3\n...     ...         ...        ...    ...\n20566  9486  2026-12-16  39.707494   45.6\n20574  9501  2026-12-16  21.126016   20.7\n20575  9502  2026-12-16  17.732058   16.4\n20576  9504  2026-12-16   5.831421    6.7\n20586  9754  2026-12-16   5.593781    6.9\n\n[3196 rows x 4 columns])
- +  and   20593 = len(        sid        date            v   value\n0      2133  2020-09-09  1783.425187  1783.4\n1      2197  2020-09-09   151.383366   151.4\n2      2319  2020-09-09   185.865567   185.9\n3      3157  2020-09-09   105.673782   105.7\n4       333  2020-09-09    29.640110    29.6\n...     ...         ...          ...     ...\n20588  9757  2026-12-16     5.123686     5.1\n20589  9758  2026-12-16  1901.116655  1901.1\n20590  9997  2026-12-16  1561.715184  1561.7\n20591  9998  2026-12-16     2.449579     2.4\n20592  9999  2026-12-16     4.496850     4.5\n\n[20593 rows x 4 columns])
-FAILED tests/test_faab_scoreboard.py::test_scoreboard_on_committed_data - AssertionError: failing calls: ['Baker Mayfield just under a first']
-assert False
+assert 3174 <= (0.01 * 20595)
+ +  where 3174 = len(        sid        date          v  value\n16     6068  2020-09-11  20.817211   29.2\n21     6007  2020-09-12  10.813099   11.1\n22     6804  2020-09-14   7.037170   50.9\n34     3868  2020-09-16  15.222884   26.9\n35     6694  2020-09-16   3.113281    4.6\n...     ...         ...        ...    ...\n20568  9486  2026-12-21  30.856776   44.7\n20576  9501  2026-12-21  20.916076   20.3\n20577  9502  2026-12-21  16.370589   14.0\n20578  9504  2026-12-21   5.751287    6.4\n20588  9754  2026-12-21   3.597913    4.0\n\n[3174 rows x 4 columns])
+ +  and   20595 = len(        sid        date            v   value\n0      2133  2020-09-09  1514.074752  1514.1\n1      2197  2020-09-09   136.977334   137.0\n2      2319  2020-09-09   160.866814   160.9\n3      3157  2020-09-09    93.911872    93.9\n4       333  2020-09-09    29.305349    29.3\n...     ...         ...          ...     ...\n20590  9757  2026-12-21     4.789396     4.8\n20591  9758  2026-12-21  1986.521484  1986.5\n20592  9997  2026-12-21  1512.716490  1512.7\n20593  9998  2026-12-21     2.250000     2.3\n20594  9999  2026-12-21     4.496850     4.5\n\n[20595 rows x 4 columns])
 FAILED tests/test_forecast.py::test_bracket_pipeline_reproduces_every_built_season - AssertionError: 2026: ['2026: expected exactly one champion in team_year, found 0']
 assert not ['2026: expected exactly one champion in team_year, found 0']
 FAILED tests/test_forecast.py::test_a_finished_season_forecasts_at_one_hundred_percent - AssertionError: 2026: ['2026: expected exactly one champion in team_year, found 0']
@@ -2519,13 +2498,13 @@ FAILED tests/test_draft_capital.py::test_exchange_rate_exceeds_one - IndexError:
 FAILED tests/test_draft_capital.py::test_cost_target_and_baseline_share_a_weeks_basis - IndexError: list index out of range
 FAILED tests/test_draft_capital.py::test_cost_warns_that_it_is_a_floor - IndexError: list index out of range
 FAILED tests/test_forecast.py::test_as_of_week_rewinds_the_clock - AssertionError: a played-out season should be certain
-assert 48.5 == 100.0
- +  where 48.5 = TeamOdds(roster_id=4, team='BROsenzweig', projection=164.64113646520477, healthy=167.75734206589806, depth_cost=3.1162056006932914, availability_sd=4.1376454688157045, strength=167.95170148833967, champion=48.5, finals=74.5, playoffs=100.0, expected_wins=10.0, expected_pf=170.64000000000058, seed_pct=(np.float64(0.0), np.float64(100.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0)), rookies=0, sidelined=4, unsigned=0, researched=0, next_week=165.75201309540847, playoff_weeks=164.64113646520823).champion
+assert 63.5 == 100.0
+ +  where 63.5 = TeamOdds(roster_id=4, team='BROsenzweig', projection=168.0781385730561, healthy=171.57344776262036, depth_cost=3.495309189564267, availability_sd=4.543093808794318, strength=169.64169415516986, champion=63.5, finals=100.0, playoffs=100.0, expected_wins=10.0, expected_pf=170.64000000000058, seed_pct=(np.float64(0.0), np.float64(100.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0), np.float64(0.0)), rookies=0, sidelined=5, unsigned=0, researched=0, next_week=168.86498885853243, playoff_weeks=168.078138573059).champion
 SKIPPED [2] tests/conftest.py:53: no live season with a research file
 SKIPPED [2] tests/conftest.py:53: no live season under way
 SKIPPED [1] tests/conftest.py:53: no un-started live season to check
 SKIPPED [1] tests/conftest.py:53: no live season
 SKIPPED [1] tests/conftest.py:53: no live season to simulate
-SKIPPED [1] tests/conftest.py:53: a finished season has no spread to rank
 SKIPPED [1] tests/conftest.py:53: no season in progress
-============ 9 failed, 1117 passed, 9 skipped in 232.89s (0:03:52) =============
+SKIPPED [1] tests/conftest.py:53: a finished season has no spread to rank
+============ 8 failed, 1118 passed, 9 skipped in 267.90s (0:04:27) =============
