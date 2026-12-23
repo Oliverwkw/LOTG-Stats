@@ -896,7 +896,17 @@ def test_sit_qb_floor_reaches_only_a_first_rounder_behind_an_mvp():
                       "e_x_big_games": [0.0, 0.0, 0.0, 0.0, 20.0, 0.0], "e_x_qb_ahead": [3.0, 0.0, 3.0, 3.0, 3.0, 1.0]})
     out = F.sit_qb(np.array([5.0] * n), R)
     assert out[0] == F.SIT_QB and list(out[1:5]) == [5.0] * 4 and 5.0 < out[5] < F.SIT_QB
-    assert F.sit_qb(np.array([900.0] * n), R).tolist() == [900.0] * n       # a floor, never a cut
+    assert F.sit_qb(np.array([200.0] * n), R).tolist() == [200.0] * n       # no cut below SIT_CUT's floor
+
+
+def test_sit_cut_needs_a_producing_mvp_ahead():
+    """a rookie first-round QB behind an MVP (Ty Simpson) is cut toward $230, by 20% at most; not as the starter, behind a
+    faded MVP, with none ahead, or drafted late"""
+    b = dict(pos="QB", age=23.0, exp=0.0, injury="", e_x_draft_pick=13.0, e_x_big_games=0.0, e_x_qb_ahead=1.0, e_x_dc_rank=3.0, e_x_room_best=20.9)
+    rows = [b, dict(b, e_x_dc_rank=1.0), dict(b, e_x_room_best=17.0), dict(b, e_x_qb_ahead=0.0), dict(b, e_x_draft_pick=80.0), dict(b, e_x_room_best=np.nan)]
+    R = pd.DataFrame(rows); lo = F.SIT_CUT[1]
+    assert F.sit_qb(np.full(6, 276.0), R).tolist() == [lo, 276.0, 276.0, 276.0, 276.0, lo]
+    assert np.isclose(F.sit_qb(np.full(6, 1000.0), R)[0], 1000 * (1 - F.SIT_CUT[0]))
 
 
 def test_qb_ahead_counts_mvps_known_that_day_and_reads_no_later_trade():
@@ -919,6 +929,64 @@ def test_few_row_ready_terms_reach_the_profiles_they_describe():
     assert T["te_share"][0] == 1 and T["te_share"][1] == 0
     assert T["aw_r1"][2] == 1 and T["aw_r1"][3] == 0
     assert T["bk_boom"][4] == 1 and T["bk_boom"][5] == 0
+
+
+def test_step_in_floor_needs_a_lead_on_reserve_and_a_kept_role():
+    """a back or receiver next in line behind a lead who opens on IR or PUP gets a floor; not a newcomer, a bigger man than
+    the lead, one in a crowded room, or one hurt himself; gone by the team's fourth game"""
+    b = dict(pos="RB", age=26.0, exp=3.0, injury="", e_x_lead_down=.132, e_x_lead_rest=.10, e_x_l0_xfp_share=.107, e_x_new_team=0.0, e_x_team_run=.35, e_x_max_2y=18.0, e_x_team_games_cur=0.0)
+    w = dict(b, pos="WR", age=23.0, exp=1.0, e_x_lead_down=.176, e_x_lead_rest=.085, e_x_l0_xfp_share=.084, e_x_max_2y=15.5)
+    rows = [b, dict(b, e_x_team_run=.25), w, dict(w, e_x_max_2y=10.0, e_x_lead_rest=.10), dict(b, e_x_lead_down=np.nan), dict(b, e_x_new_team=1.0),
+            dict(b, e_x_l0_xfp_share=.14), dict(b, e_x_lead_rest=.16), dict(b, injury="IR"), dict(b, e_x_team_games_cur=4.0)]
+    out = F.step_in(np.full(len(rows), 10.0), pd.DataFrame(rows))
+    assert out[0] > out[1] > 40 and out[2] > out[3] > 50 and np.isclose(out[0], 2 * F.STEP_IN["RB"], atol=1)
+    assert list(out[4:]) == [10.0] * 6
+    assert F.step_in(np.full(len(rows), 900.0), pd.DataFrame(rows)).tolist() == [900.0] * len(rows)      # a floor, never a cut
+
+
+def _room_cache(tmp):
+    """two seasons of a small league: BAL's lead back opens 2021 on IR, NO's rookie class arrives"""
+    ro, ep = [], []
+    men = [("lead", "RB", "BAL", 2021, "RES", "1998-01-01", 30.0), ("next", "RB", "BAL", 2021, "ACT", "1995-01-01", 20.0), ("third", "RB", "BAL", 2021, "ACT", "1991-01-01", 10.0),
+           ("mover", "RB", "BAL", 2021, "ACT", "1995-01-01", 25.0), ("kid", "RB", "BAL", 2021, "ACT", "2000-01-01", None), ("ace", "WR", "BAL", 2021, "ACT", "1995-01-01", 22.0)]
+    for g, q, t, y, st, b, x in men:
+        ro.append(dict(season=y, week=1, team=t, position=q, gsis_id=g, game_type="REG", status=st, birth_date=b))
+        if x is not None:
+            for w in range(8): ep.append(dict(season=2020, game_id=f"2020_{w:02d}", player_id=g, posteam="KC" if g == "mover" else "BAL", position=q, total_fantasy_points_exp=x, total_fantasy_points_exp_team=100.0))
+    pd.DataFrame(ro).to_parquet(tmp / "roster_weekly_2021.parquet"); pd.DataFrame(ep).to_parquet(tmp / "ep_weekly_2020.parquet")
+
+
+def test_lead_down_and_rookie_room_read_the_week_one_room():
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    with tempfile.TemporaryDirectory() as t:
+        t = Path(t); _room_cache(t)
+        rows = pd.DataFrame(dict(gsis=["next", "next", "mover", "lead", "kid", "next"], pos=["RB"] * 6, exp=[3.0, 3.0, 3.0, 2.0, 0.0, 3.0],
+                                 date=pd.to_datetime(["2021-08-28", "2021-08-20", "2021-08-28", "2021-08-28", "2021-08-28", "2021-11-20"])))
+        down, rest = X.lead_down(rows, t)
+        assert np.isclose(down[0], .30) and np.isclose(rest[0], .25)            # the lead is out; the best of the others
+        assert np.isnan(down[1]) and np.isnan(down[5])                          # before the last preseason weekend, and a month in
+        assert np.isnan(down[2]) and np.isnan(down[3])                          # came from another team; nobody else is down
+        best, age, no1 = X.rookie_room(rows, t)
+        assert np.isclose(best[4], .30) and np.isclose(no1[4], .22) and 24 < age[4] < 28 and np.isnan(best[0])
+
+
+def test_rookie_open_floor_reads_the_room():
+    """rookies drafted into an open room (Achane, Rice, Shough): each position's floor and its near misses"""
+    b = dict(age=22.0, exp=0.0, injury="", e_x_team_games_cur=0.0)
+    rb = dict(b, pos="RB", e_x_draft_pick=84.0, e_x_c_last_tgt_share=.134, e_x_room_best=.148, e_x_room_age=28.9, e_x_room_no1=.22, e_x_tnow_implied_l0=23.0)
+    wr = dict(b, pos="WR", e_x_draft_pick=55.0, e_x_c_last_tgt_share=.24, e_x_room_best=.1226, e_x_room_age=26.7, e_x_room_no1=.2006, e_x_tnow_implied_l0=28.3)
+    qb = dict(b, pos="QB", e_x_draft_pick=40.0, e_x_c_last_tgt_share=np.nan, e_x_room_best=12.2, e_x_room_age=25.0, e_x_room_no1=.2, e_x_tnow_implied_l0=20.0)
+    rows = [rb, wr, qb, dict(rb, e_x_c_last_tgt_share=.06), dict(rb, e_x_room_best=.23), dict(wr, e_x_room_best=.20), dict(wr, e_x_tnow_implied_l0=20.0),
+            dict(qb, e_x_room_best=17.0), dict(qb, e_x_draft_pick=5.0), dict(rb, exp=1.0), dict(wr, e_x_team_games_cur=4.0)]
+    out = F.rookie_open(np.full(len(rows), 10.0), pd.DataFrame(rows))
+    assert np.allclose(out[:3], [F.ROOKIE_OPEN["RB"], F.ROOKIE_OPEN["WR"], F.ROOKIE_OPEN["QB"]], rtol=.01)
+    assert list(out[3:]) == [10.0] * 8
+    first = dict(qb, e_x_draft_pick=1.0, e_x_room_best=10.9); burks = dict(wr, e_x_draft_pick=18.0, e_x_room_best=.18, e_x_vac_open=.237)
+    rows = [first, dict(first, e_x_draft_pick=3.0), dict(first, e_x_room_best=15.0), burks, dict(burks, e_x_vac_open=.15), dict(burks, e_x_draft_pick=45.0), dict(burks, e_x_team_games_cur=4.0)]
+    out = F.rookie_open(np.full(7, 700.0), pd.DataFrame(rows))
+    assert np.allclose(out, [F.ROOKIE_OPEN["QB1"], 700, 700, 700 * (1 + F.ROOKIE_OPEN["WR1"]), 700, 700, 700])
 
 
 def test_early_exit_dock_fades_within_days():

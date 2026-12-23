@@ -69,7 +69,7 @@ def test_pick_price_rules():
     assert f.pick("2025 1.05", "2025-08-01") is None                 # its draft was held: value the player
     # one standard in every year (Oliver, 2026-11-11): the same slot at the same point of its cycle costs the same
     assert f.pick("2024 1.05", "2024-03-01") == f.pick("2026 1.05", "2026-03-01")
-    assert f.pick("2024 1.??", "2024-06-01") == (2200 + 1000) / 2
+    assert f.pick("2024 1.??", "2024-06-01") == (2200 * PS.top_pick_factor("1.01", 2024, "2024-06-01") + 1000) / 2
 
 
 def test_trade_diff_twins_the_ktc_rules():
@@ -173,8 +173,8 @@ def test_rookies_have_a_draft_day_faab_value():
 
 def test_committed_history_matches_the_inputs():
     """the history's rows equal the committed inputs' values (same rules, same params) on shared (sid, date) rows.
-    Rows backup_smooth, tiny_smooth or winter_smooth can touch (deep backups under BACKUP_SMOOTH_MAX; anyone under
-    TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX) are left out: they carry a value over from the player's previous row, which
+    Rows backup_smooth, tiny_smooth, winter_smooth or jump_ramp can touch (deep backups under BACKUP_SMOOTH_MAX; anyone under
+    TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
     is the day before in the history but can be weeks earlier in the sparse inputs."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
@@ -188,10 +188,12 @@ def test_committed_history_matches_the_inputs():
     deep = (dc >= 3) | ((dc >= 2) & R.pos.isin(["WR", "TE"]).values)
     winter = pd.to_datetime(R.date).dt.month.values <= 3         # winter_smooth carries over the same way
     a["smoothed"] = (deep & (v < V.BACKUP_SMOOTH_MAX)) | (v < V.TINY_SMOOTH_MAX) | (winter & (v < V.WINTER_SMOOTH_MAX))
+    tg = np.nan_to_num(V.col(R, "e_x_team_games_cur")); a["jump"] = (tg >= 1) & (tg <= 17)
     m = a.merge(h, on=["sid", "date"])
     assert len(m) > 0.5 * len(a), (len(m), len(a))
-    n = len(m); m = m[~m.smoothed]
-    assert len(m) > 0.25 * len(a), (len(m), len(a))
+    n = len(m); m = m[~(m.smoothed | (m.jump & (m[["v", "value"]].min(axis=1) < V.JUMP_MAX)))]
+    print(len(m), "of", n, "rows compared")
+    assert len(m) > 0.15 * len(a), (len(m), len(a))
     bad = m[(m.v.round(1) - m.value).abs() > 0.15]
     assert len(bad) <= 0.01 * n, (len(bad), bad.head(10))
 

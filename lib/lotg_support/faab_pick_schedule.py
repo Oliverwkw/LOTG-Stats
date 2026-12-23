@@ -100,6 +100,23 @@ DRAFT_DAY_FUTURE = 0.83
 DRAFT_DAY_DAYS = (2.0, 10.0)
 
 
+# (Oliver 2026-12-23) "play with a more valuable 1.01 (& potentially 1.02) esp around draft day". The team on the clock at 1.01
+# picks whoever it wants from the whole class, and at 1.02 all but one, so in the weeks around the league's own draft those
+# two picks trade above the usual price of the player taken there. Counted from the league's usual draft week (NFL draft
+# + LEAGUE_DRAFT_WEEK), so it is the same in every year: full within TOP_DAYS[0] days of it, gone by TOP_DAYS[1] (a ramp). A year-round 1.01 premium makes c10 worse at every size tried (x1.1 to x1.35); a year-round 1.02
+# x1.2 costs c100.
+TOP_PEAK: dict = {"1.01": 1.15, "1.02": 1.2}
+TOP_DAYS = (14.0, 60.0)
+
+
+def top_pick_factor(slot: str, year: int, d) -> float:
+    """price factor for a pick at the top of the board around the usual league draft week (see TOP_PEAK); 1 for every other pick"""
+    if slot not in TOP_PEAK:
+        return 1.0
+    dd = abs((pd.Timestamp(d).normalize() - nfl_draft(year)).days - 7 * LEAGUE_DRAFT_WEEK)
+    return 1.0 + (TOP_PEAK[slot] - 1.0) * min(max((TOP_DAYS[1] - dd) / (TOP_DAYS[1] - TOP_DAYS[0]), 0.0), 1.0)
+
+
 def draft_day_factor(year: int, d) -> float:
     """price factor for class `year` on date d: < 1 for a later class around that season's league draft, else 1"""
     t = pd.Timestamp(d).normalize(); cy = t.year
@@ -157,7 +174,7 @@ class Schedule:
             ov = overall(s)
             if ov is None or int(s[0]) >= 5:
                 continue
-            out[s] = p * math.exp(self.shape(ov, w)) * ROUND_MULT.get(int(s[0]), 1.0) * lag
+            out[s] = p * math.exp(self.shape(ov, w)) * ROUND_MULT.get(int(s[0]), 1.0) * lag * top_pick_factor(s, year, d)
         return out
 
 
