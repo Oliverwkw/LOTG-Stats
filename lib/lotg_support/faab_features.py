@@ -1844,6 +1844,30 @@ def ended_ir(rows, cache=None):
     return a, b
 
 
+def signed_week(rows, cache=None):
+    """the week of the row's season (August on) in which the player first appears on an NFL roster, practice squads
+    included (1 = there from the start), from three days before that week's Sunday slate (the day `unsigned` ends) to
+    the end of January; NaN before then, out of season and for a player on no roster. Leonard Fournette 2023: week 9,
+    signed to Buffalo's practice squad. The new team in e_x_new_team is only known from a player's first game there,
+    so it says nothing about a man who has not played. rows: gsis, date. All NaN without data."""
+    import glob
+    out = np.full(len(rows), np.nan); fs = sorted(glob.glob(str(Path(cache or D.CACHE) / "roster_weekly_*.parquet")))
+    if not fs: return out
+    R = []
+    for f in fs:
+        r = pd.read_parquet(f)
+        if "game_type" in r: r = r[r.game_type == "REG"]
+        if "status" in r: r = r[~r.status.isin(["RET", "CUT"])]      # listed, but on no team
+        R.append(r[["gsis_id", "season", "week"]])
+    R = pd.concat(R, ignore_index=True).dropna()
+    first = R.assign(gsis_id=R.gsis_id.astype(str), season=R.season.astype(int)).groupby(["gsis_id", "season"]).week.min().astype(float)
+    d = pd.to_datetime(rows.date); mo = d.dt.month.values; s = np.where(mo >= 8, d.dt.year, d.dt.year - 1)
+    fw = first.reindex(pd.MultiIndex.from_arrays([rows.gsis.astype(str).values, s])).values
+    ko = pd.to_datetime([str(KO_ALL.get(int(y), f"{int(y)}-09-08")) for y in s]).values
+    known = d.values >= ko + ((np.nan_to_num(fw) - 1) * 7 - 3).astype("timedelta64[D]")
+    return np.where(~np.isnan(fw) & known & ((mo >= 8) | (mo == 1)), fw, np.nan)
+
+
 def lead_down(rows, cache=None, days=12, last=28, min_games=6):
     """per row, from `days` before kickoff (the last preseason weekend) to `last` days after it: (down, rest). down = the
     share of a team's expected fantasy points a game (ffopportunity, last season, in the games he played) of the best

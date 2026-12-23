@@ -975,6 +975,7 @@ most any mix reached with c21, c32, c40, c42 and c45 given up was 59.0%. New sta
   back's points a game.
 - **`jump_ramp`**: only the extreme part of a cheap player's weekly move waits, about a week. This is what pays for the rest: every
   signal that follows last week's game moves more players 10+ rank points (metric 46), and slows c21, c40 and c42.
-- **`idle_cap`** $5: a back 27 or older signed in midseason who has not played (Leonard Fournette was $102 in November 2023).
+- **`idle_cap`** $5: a back 27 or older signed in midseason who has not played, or played a little and done nothing (Leonard Fournette was $102 in November 2023).
+  "Signed in midseason" reads `e_x_signed_week`, the week he first joins a roster: `e_x_new_team` is blank until his first game there.
 - Lessons: gains of single rules do not add up, so a linear solve over all of them is noise; re-measure every step. KTC gets 385 of the 819
   swaps right, fewer than FAAB. Trusting a back's last game against the experts (`RB:su`) costs c40 and c42, so it is left out.

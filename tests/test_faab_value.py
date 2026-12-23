@@ -792,6 +792,24 @@ def test_idle_cap_only_for_aging_backs_signed_in_midseason():
     assert abs(cap() - F.IDLE_CAP) < 1e-9 and cap(V=2.0) == 2.0
     assert F.IDLE_CAP < cap(e_x_team_games_cur=6.5) < 100 and F.IDLE_CAP < cap(age=26.0) < 100 and F.IDLE_CAP < cap(e_x_gp_cur=1.0) < 100
     for kw in (dict(pos="WR"), dict(injury="IR"), dict(e_x_dc_rank=2.0), dict(e_x_new_team=0.0), dict(e_x_gp_cur=2.0), dict(age=24.0), dict(e_x_suspended=1.0), dict(e_x_team_games_cur=4.0)): assert cap(**kw) == 100.0, kw
+    new = lambda w: cap(e_x_new_team=np.nan, e_x_signed_week=w)          # no game for the new team yet: the week he joined a roster counts
+    assert abs(new(9.0) - F.IDLE_CAP) < 1e-9 and new(1.0) == new(2.0) == new(np.nan) == 100.0 and F.IDLE_CAP < new(3.5) < 100
+    fresh = cap(e_x_new_team=np.nan, e_x_signed_week=9.0, e_x_team_games_cur=np.nan)     # signed, his team has not played since: half the cap
+    assert abs(fresh - np.sqrt(100.0 * F.IDLE_CAP)) < 1e-9
+    two = lambda ppg: cap(e_x_gp_cur=2.0, e_x_ppg_cur=ppg)
+    assert F.IDLE_CAP < two(2.0) < two(7.0) < two(17.0) == 100.0 == cap(e_x_gp_cur=4.0, e_x_ppg_cur=2.0)
+
+
+def test_signed_week_shows_from_the_week_he_joins_a_roster():
+    import tempfile
+    from lotg_support import faab_features as X
+    with tempfile.TemporaryDirectory() as t:
+        pd.DataFrame([("a", 2023, 9, "DEV"), ("a", 2023, 10, "ACT"), ("a", 2023, 3, "RET"), ("b", 2023, 1, "ACT")],
+                     columns=["gsis_id", "season", "week", "status"]).to_parquet(Path(t) / "roster_weekly_2023.parquet")
+        f = lambda g, *d: list(X.signed_week(pd.DataFrame(dict(gsis=g, date=list(d))), cache=t))
+        early, on, jan, feb, nxt = f("a", "2023-10-25", "2023-11-10", "2024-01-10", "2024-02-10", "2024-10-01")
+        assert np.isnan([early, feb, nxt]).all() and on == jan == 9.0
+        assert f("b", "2023-09-10") == [1.0] and np.isnan(f("c", "2023-11-10")).all()
 
 
 def test_open_job_raises_a_back_who_takes_an_open_job_early():

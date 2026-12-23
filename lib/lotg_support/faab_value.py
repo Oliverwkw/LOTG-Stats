@@ -2196,18 +2196,27 @@ def last_game_adjust(V, R):
 # (2026-12-23) A running back 27 or older whom a new team signs in midseason, who has not played a game and is on no depth
 # chart, is a practice-squad arm; last season's points say nothing any more. Leonard Fournette was $102 in November 2023
 # (14.1 points a game for Tampa Bay in 2022), on Buffalo's practice squad. His value fades to at most IDLE_CAP $ between the team's 5th
-# and 8th game and ages 25 -> 27, and the cap is gone once he has played twice. Not for the hurt or suspended. 0 = off.
+# and 8th game and ages 25 -> 27, and the cap is gone once he has played twice, or later (IDLE_QUIET) if he did little. Not for the hurt or suspended. 0 = off.
+# "Signed in midseason": first on a roster this season in week 2 (no weight) to 5 (full), or a new team by e_x_new_team, which is
+# only known from his first game there and so missed Leonard Fournette himself (2026-12-23).
 IDLE_CAP = 5.0
+IDLE_SIGNED = (2.0, 5.0)
+IDLE_QUIET = ((4.0, 1.0), (10.0, 4.0))     # games played and points a game (cap gone at, full at): two 2-point cameos in January had
+#                                            put him back at $100; Dontrell Hilliard, 17 a game in his first two for Tennessee (2021), is free
 
 
 def idle_cap(V, R):
     """the cap on an aging back signed in midseason who has not played (see IDLE_CAP)"""
     V = np.asarray(V, dtype=float)
-    if "e_x_new_team" not in R or "pos" not in R: return V
+    if "pos" not in R or not ("e_x_signed_week" in R or "e_x_new_team" in R): return V
     r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda n, d=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=d)
-    idle = (R.pos.values == "RB") & np.isnan(np.asarray(col(R, "e_x_dc_rank"), dtype=float)) & (z("e_x_new_team") > 0) & (z("e_x_suspended") <= 0) & (z("e_x_unsigned") < 0.5) \
+    idle = (R.pos.values == "RB") & np.isnan(np.asarray(col(R, "e_x_dc_rank"), dtype=float)) & (z("e_x_suspended") <= 0) & (z("e_x_unsigned") < 0.5) \
         & ~np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
-    w = idle * r(z("e_x_team_games_cur"), 5, 8) * r(z("e_x_gp_cur"), 2, 0) * r(z("age", 25), 25, 27)
+    late = np.maximum(z("e_x_new_team") > 0, r(z("e_x_signed_week"), *IDLE_SIGNED))
+    tg = np.asarray(col(R, "e_x_team_games_cur"), dtype=float)          # blank until the team's first game with him: half weight, he may
+    games = np.where(np.isnan(tg), 0.5 * r(z("e_x_signed_week") - 1, 5, 8), r(tg, 5, 8))   # be there to play (Darrell Henderson 2023)
+    gp = z("e_x_gp_cur"); quiet = np.maximum(r(gp, 2, 0), r(gp, *IDLE_QUIET[0]) * r(z("e_x_ppg_cur", 99), *IDLE_QUIET[1]))
+    w = idle * late * games * quiet * r(z("age", 25), 25, 27)
     return np.where(V > IDLE_CAP, IDLE_CAP * (np.maximum(V, 1e-9) / IDLE_CAP) ** (1 - w), V)
 
 
