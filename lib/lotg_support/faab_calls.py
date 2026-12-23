@@ -254,7 +254,11 @@ def vet_bubble(v, exp):
 # calls on one player's row on a past date (the inputs keep every trade side's row): (date, name, lo, hi, label). A row
 # dated on or up to 7 days before the date stands in (a trade's row is the day before it). Oliver 2026-11-22: Jefferson
 # was at his peak at the 2022-09-27 trade ("Chase is worth like 3800 today ... at least 3500 at the time")
-ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,500 at the 2022-09-27 trade (Oliver 2026-11-22)"),)
+ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,500 at the 2022-09-27 trade (Oliver 2026-11-22)"),
+             # Oliver 2026-12-23: "Make Brady <100 in Jan 2022 a call" (44, "clearly a one year aging 40+ vet"). Judged after the
+             # season ended and again on the day his retirement was reported
+             ("2022-01-08", "Tom Brady", 1, 100, "Tom Brady under $100 in January 2022 (Oliver 2026-12-23; judged 01-08)"),
+             ("2022-01-29", "Tom Brady", 1, 100, "Tom Brady under $100 in January 2022 (Oliver 2026-12-23; judged 01-29)"))
 
 
 def row_calls(R, V):
