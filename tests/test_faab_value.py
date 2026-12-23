@@ -819,3 +819,18 @@ def test_heir_qb_floor_fades_and_reaches_only_the_heir():
     assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
     assert 3.0 < out[3] < F.QB_HEIR
     assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
+
+
+def test_early_exit_dock_fades_within_days():
+    """a player who left his last game early is docked right after it, and no longer once five days bring no tag"""
+    R0 = F.load_inputs(); p = F.load_params()
+    i = int(np.where((R0.pos == "WR") & (R0.V_raw > 800) & (R0.injury.fillna("") == ""))[0][0])
+    R = pd.concat([R0.iloc[[i]]] * 5, ignore_index=True)
+    R["e_x_last_opp_ratio"] = [0.0, 0.0, 0.0, 0.0, 1.0]; R["e_x_last_opp_days"] = [0.0, 3.0, 5.0, 40.0, 0.0]
+    t = F.apply_rules(R, p, explain=True)
+    d = next(np.asarray(x["exit_early"]) for x in t if isinstance(x, dict) and "exit_early" in x)
+    assert d[0] == F.EXIT and np.isclose(d[1], F.EXIT / 2) and not d[2:].any()
+    R["e_x_last_opp_ratio"] = [F.EXIT_R - .06, F.EXIT_R, F.EXIT_R + .06, np.nan, 1.0]; R["e_x_last_opp_days"] = 0.0      # a ramp around EXIT_R, not a step
+    t = F.apply_rules(R, p, explain=True)
+    d = next(np.asarray(x["exit_early"]) for x in t if isinstance(x, dict) and "exit_early" in x)
+    assert d[0] == F.EXIT and np.isclose(d[1], F.EXIT / 2) and not d[2:].any()

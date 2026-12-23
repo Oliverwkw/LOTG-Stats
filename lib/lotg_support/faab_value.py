@@ -676,6 +676,11 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # no injury tag yet): a skill player with no tag whose last game's touches + targets fell under EXIT_R of his recent
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
 EXIT, EXIT_R = -1.25, 0.25     # was -1.5 (x0.22); -1.25 (x0.29) is free on trades, cuts, calls and far-off (2026-12-04)
+# the exit is news only until the next one: practice reports start about three days after a game and the last comes on the
+# fifth, so by then he is tagged (Out / IR price it) or he is fine. Without the fade it stayed until his next game (CeeDee
+# Lamb, rested in week 18 of 2025: $3,019 -> $1,000 for 44 days) and came back when an Out tag cleared (2026-12-23).
+EXIT_DAYS = (1.0, 5.0)     # days since the game was known: full until, gone by. Missing = full (rows built before the input)
+EXIT_RAMP = 0.05           # EXIT_R's own ramp: full at EXIT_R - this, none at EXIT_R + this
 EXIT_AS_OUT = False      # True: exit_early docked like an Out tag (costs the Brooks 2024-12-09 trade)
 # far-off #7 / #24 (Dobbins: "run-first offense, no competition"): a young RB's missed-games dock fades (RUN_AVAIL = how
 # much) when the carries are his once healthy: a run-first team (team_run 0.25 none -> 0.30 full) whose other RBs are older (28+)
@@ -1334,7 +1339,8 @@ def apply_rules(R, p, X=None, explain=False):
     # took him to x0.72) eased to x0.29 (EXIT): the gentlest dock that costs no trade. Docking it like an Out tag
     # (EXIT_AS_OUT) moved Jonathon Brooks 2024-12-09 (sold for Burton + a 3rd the day after his ACL) far off.
     _ex = p.get("inj_out", 0.0) * X["out_w"] if EXIT_AS_OUT else EXIT
-    T_["exit_early"] = _ex * (np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9) < EXIT_R) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
+    T_["exit_early"] = _ex * np.clip((EXIT_R + EXIT_RAMP - np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9)) / max(2 * EXIT_RAMP, 1e-9), 0, 1) \
+        * np.clip((EXIT_DAYS[1] - np.nan_to_num(col(R, "e_x_last_opp_days"), nan=0)) / (EXIT_DAYS[1] - EXIT_DAYS[0]), 0, 1) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
     # an Out tag on a player scoring like a star this season (OUT_STAR_PPG+ PPR/g over 5+ games) is a week-to-week
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))

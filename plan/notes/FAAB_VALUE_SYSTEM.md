@@ -563,6 +563,8 @@ base (or on V_raw, or on the final value via lag_cap) only fought real breakouts
 - **exit_early** (Loveland): an untagged early exit was docked x0.22, harder than the Out tag (x0.72) that replaced it
   four days later. Eased to x0.29 (EXIT -1.25), the gentlest free dock: an Out-sized dock moves the Jonathon Brooks
   2024-12-09 trade (sold the day after his ACL) far off, so the league does price an early exit that hard.
+  2026-12-23: the dock now fades from one to five days after the game is known (`EXIT_DAYS`, new input `e_x_last_opp_days`).
+  It used to stay until his next game (CeeDee Lamb $1,000 for 44 days after week 18 of 2025) and return when an Out tag cleared.
 - **Production floor steps** (Hubbard): his PPG rank lifts the floor $251 -> $500 -> $750 -> $1,000 -> $1,125 in weekly
   steps and the rules multiply each step. Still open: floor-after-rules (with or without the negative rules) and a
   floor growth cap each cost calls or trades.
