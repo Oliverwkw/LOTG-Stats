@@ -1919,6 +1919,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = top_wr_cheap(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
+    if WINTER_SMOOTH_DAYS > 0:
+        out = winter_smooth(out, R)
     return out
 
 
@@ -1970,6 +1972,41 @@ def backup_smooth(V, R):
             ys[k] = fs[k] * sm + (1 - fs[k]) * xs[k]
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V), V, np.expm1(y))
+
+
+# (readiness loop, 2026-12-23: c103, stability 46) No games are played between the end of the fantasy season and free
+# agency, but the stat windows roll over (last season's points per game, games played, role shares), and a mid-priced
+# player could lose or gain most of his price overnight: Keon Coleman $402 -> $100 on 2025-01-20, Odell Beckham Jr.
+# $602 -> $203 on 2021-01-12. A roll-over is not news, so the league would not reprice him that day. From
+# WINTER_SMOOTH_FROM (day of the year: the week after the fantasy championship; full 3 days later) his value moves toward
+# the new one with time constant WINTER_SMOOTH_DAYS, up or down, and the smoothing fades out over WINTER_SMOOTH_OUT, when
+# free agency brings real news. Full up to a quarter of WINTER_SMOOTH_MAX $, gone at it (log scale). Uses only earlier
+# rows of the same winter (at most 31 days back). 0 = off.
+WINTER_SMOOTH_DAYS = 30.0
+WINTER_SMOOTH_MAX = 500.0
+WINTER_SMOOTH_FROM = 7
+WINTER_SMOOTH_OUT = (70, 90)
+
+
+def winter_smooth(V, R):
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R: return V
+    dt = pd.to_datetime(R.date); ix = np.nonzero(dt.dt.month.values <= 3)[0]
+    if not len(ix): return V
+    sid = R.sid.astype(str).values; d = dt.values.astype("datetime64[D]").astype(np.int64); doy = dt.dt.dayofyear.values
+    o = ix[np.lexsort((d[ix], sid[ix]))]
+    v = np.maximum(np.nan_to_num(V[o]), 0); lo, hi = WINTER_SMOOTH_OUT
+    f = (np.clip((np.log(WINTER_SMOOTH_MAX) - np.log(np.maximum(v, 1e-3))) / np.log(4), 0, 1)
+         * np.clip((doy[o] - WINTER_SMOOTH_FROM) / 3, 0, 1) * np.clip((hi - doy[o]) / (hi - lo), 0, 1))
+    xs, ds, ss, fs = np.log1p(v).tolist(), d[o].tolist(), sid[o].tolist(), f.tolist()
+    ys = list(xs)
+    for k in range(1, len(xs)):
+        g = ds[k] - ds[k - 1]
+        if fs[k] > 0 and ss[k] == ss[k - 1] and g <= 31:
+            a = np.exp(-g / WINTER_SMOOTH_DAYS) * fs[k]
+            ys[k] = a * ys[k - 1] + (1 - a) * xs[k]
+    out = V.copy(); out[o] = np.where(np.isnan(V[o]), V[o], np.expm1(ys))
+    return out
 
 
 # (step 2 class D, Oliver 2026-12-13: "Unsigned in season by week 5 is worth very little, even if likely to sign. $4
@@ -2151,24 +2188,16 @@ PRE_GAMES = 4
 #     $1,572 in June 2024, under A.J. Brown.) From $300-$900 up, out over $2,800-$4,000.
 #   RB:grown_role 0.16: a back whose share of his team's expected points is well over last season's (+3 -> +10 points of
 #     share) has won a role his base value has not caught up with. Out over the team's games 4-7, by when it has.
-# (single rules, 2026-12-22, column c103: Wins added vs what the trade went on to produce)
-#   RB:winter_lo 0.3: RB:winter marked every back down 18% overnight on January 1 (and back up on May 1), with no news behind
-#     it. For backs under $1,100 (fading out by $2,200) that markdown is gone, and by February they hold about 10% more, as
-#     receivers and tight ends already do in winter (WR:winter, TE:winter). Two thirds of it on January 1 and April 30 (it
-#     only cancels RB:winter there, so nothing jumps), the rest in over January and out over April. Star backs keep RB:winter:
-#     lifting them too put Bijan Robinson near $6,000 in February.
-#   WR:off 0.03 -> 0.05; WAIVER QB:qb_vet:c -0.5 -> -0.7 and WR:wr_young:ni 0.75 -> 0.65 keep c19, c45 and 10 where they were;
-#     RB:grown_role 0.16 -> 0.24 does the same for c117.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
-    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:winter_lo": 0.3, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.05,
+    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.24,
     "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.13,
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
     "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.17,
     "RB:fpoe_cheap": 0.3,
-    "WR:yelite_pre": 0.14, "RB:grown_role": 0.24,
+    "WR:yelite_pre": 0.14, "RB:grown_role": 0.16,
 }
 _RC = None
 
@@ -2225,8 +2254,6 @@ def ready_terms(V, R):
         m = ok & (pos == P); lp[m] = np.interp(ppg[m], g, cv)
     pg = np.where(ok, np.clip(lp - lv, -3, 3), 0.0)
     aug = np.isin(mon, (8, 9)) * 1.0
-    doy = pd.to_datetime(R.date).dt.dayofyear.values
-    wlo = np.isin(mon, (1, 2, 3, 4)) * (2 + r(doy, 1, 31) * r(doy, 120, 91)) / 3 * r(lv, np.log(2200), np.log(1100))
     # before the season (and fading out over his team's first PRE_GAMES games of it, as this season's output takes over)
     # (a missing team-games count in season falls back to the weeks since kickoff, so the fade can't stall)
     pre = np.clip(1 - _team_games_or_weeks(R) / PRE_GAMES, 0, 1)
@@ -2245,7 +2272,7 @@ def ready_terms(V, R):
         "dp_hi": r(dp, 64, 5), "dp_lo": r(np.nan_to_num(dp, nan=262), 100, 230), "ctr0": np.nan_to_num(col(R, "e_x_contract_left") <= 0) * 1.0,
         "newteam": np.nan_to_num(col(R, "e_x_new_team")), "all": np.ones(n),
         "z_l0": zl0, "z_l0_sub": zl0 * (1 - r(lv, np.log(2500), np.log(3500))), "l0_hi_sub": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8) * (1 - r(lv, np.log(2500), np.log(3500))), "z_cur": zcur, "z_l0_young": zl0 * ((exp_ >= 1) & (exp_ <= 4)), "z_cur_young": zcur * ((exp_ >= 1) & (exp_ <= 4)),
-        "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "winter_lo": wlo, "z_l0_vet": zl0 * (exp_ >= 5),
+        "z_xfp": zx, "aug": aug, "winter": np.isin(mon, (1, 2, 3, 4)) * 1.0, "z_l0_vet": zl0 * (exp_ >= 5),
         "unsigned": np.nan_to_num(col(R, "e_x_unsigned")), "nodc": ins * np.isnan(dc),
         "qb_vet_camp": camp * (1 - np.nan_to_num(col(R, "e_x_career_over"))) * (exp_ >= 4) * r(l0p, 14, 17) * (1 - r(lv, np.log(150), np.log(400))),
         "fade_camp": camp * r(col(R, "e_x_l1_xfp_pg") - col(R, "e_x_l0_xfp_pg"), 1, 3) * r(lv, np.log(20), np.log(40)) * (1 - r(lv, np.log(150), np.log(250))),
@@ -2301,7 +2328,7 @@ def ready_adjust(V, R):
 # rows after PRs 704 + 707: 24/47 + 18/117 -> 26/47 + 19/117 (+17, 20, c12, c37; c20 0.2528 -> 0.2454, target 0.2519,
 # a loss Oliver accepted 2026-12-14), all calls and the O-Score must pass. Empty dict = off.
 WAIVER: dict = {
-    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.65, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.7,
+    "ALL:big:ni": -1.0, "WR:wr_young:ni": 0.75, "WR:wr_snaps_lo:n": -0.5, "TE:te_vet:ci": -0.25, "QB:qb_vet:c": -0.5,
     "QB:qb2:ni": 1.5, "TE:spike:ni": 1.5, "RB:spike:c": 0.5,
     "RB:rb_big_l0:sum": -0.1,
     "QB:qb_prime_slump:a": 0.4, "WR:wr_ir_fade:a": -0.35, "TE:te_avail:a": -0.05, "TE:te_set_qb:a": 0.7,

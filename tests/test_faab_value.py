@@ -205,6 +205,21 @@ def test_trade_note_rules_reach_only_their_players():
     assert (terms["boom_week"][X["boom_week"] == 0] == 0).all()
 
 
+def test_winter_smooth_spreads_a_january_rollover():
+    """after the fantasy season a mid-priced player's overnight reset is spread over weeks; expensive players, other
+    months and the days from the end of March on are untouched, and no row uses a later one"""
+    d = pd.date_range("2025-01-05", "2025-04-05"); n = len(d); roll = d >= pd.Timestamp("2025-01-20")
+    R = pd.DataFrame(dict(sid=["a"] * n + ["b"] * n, date=list(d) * 2))
+    V = np.r_[np.where(roll, 100.0, 120.0 * 3), np.where(roll, 2000.0, 3000.0)]
+    out = F.winter_smooth(V, R); a, b = out[:n], out[n:]
+    k = int(np.argmax(roll))
+    assert a[k] > 250 and np.all(np.diff(a[k:]) <= 1e-9)          # no overnight crash, then a steady slide
+    assert abs(a[-1] - 100) < 1e-6 and np.allclose(a[:3], V[:3])   # April = the plain value; before Jan 8 too
+    assert np.allclose(b, V[n:])                                   # over $500: untouched
+    cut = R.iloc[: k + 10]; assert np.allclose(F.winter_smooth(V[: k + 10], cut), out[: k + 10])
+    S = R.assign(date=R.date + pd.DateOffset(months=8)); assert np.allclose(F.winter_smooth(V, S), V)
+
+
 def test_rookie_backup_reaches_vet_rbs_and_follows_the_workload():
     """non-rookie RBs with a paid same-team rookie only; an early workload drop raises it, a kept workload late fades it,
     a rookie's low usage never matters (the rule reads the vet's own usage)"""
@@ -720,17 +735,3 @@ def test_heir_qb_floor_fades_and_reaches_only_the_heir():
     assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
     assert 3.0 < out[3] < F.QB_HEIR
     assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
-def test_winter_lo_cancels_the_january_drop_for_cheap_backs_only():
-    import numpy as np, pandas as pd
-    from lotg_support import faab_value as F
-    days = ["2025-12-31", "2026-01-01", "2026-02-15", "2026-04-30", "2026-05-01"]
-    R = pd.DataFrame({"pos": ["RB"] * 5, "date": days})
-    for c in ("age", "exp"): R[c] = np.nan
-    def net(v):
-        t = F.ready_terms(np.full(5, float(v)), R)
-        return F.READY["RB:winter"] * t["winter"] + F.READY["RB:winter_lo"] * t["winter_lo"]
-    lo, hi = net(500), net(4000)
-    assert np.abs(lo[[0, 1, 3, 4]]).max() < 0.005 and 0.05 < lo[2] <= 0.1001      # no jump at either end, a small lift between
-    assert np.allclose(hi, F.READY["RB:winter"] * np.array([0, 1, 1, 1, 0]))      # stars unchanged
-
-

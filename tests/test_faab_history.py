@@ -173,8 +173,9 @@ def test_rookies_have_a_draft_day_faab_value():
 
 def test_committed_history_matches_the_inputs():
     """the history's rows equal the committed inputs' values (same rules, same params) on shared (sid, date) rows.
-    Rows backup_smooth can touch (deep backups under BACKUP_SMOOTH_MAX) are left out: it carries a value over from the
-    player's previous row, which is the day before in the history but can be weeks earlier in the sparse inputs."""
+    Rows backup_smooth or winter_smooth can touch (deep backups under BACKUP_SMOOTH_MAX; January to March under
+    WINTER_SMOOTH_MAX) are left out: they carry a value over from the player's previous row, which
+    is the day before in the history but can be weeks earlier in the sparse inputs."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
         return
@@ -185,7 +186,8 @@ def test_committed_history_matches_the_inputs():
     h = pd.read_csv(FH.HISTORY, dtype={"sid": str, "date": str})
     dc = np.nan_to_num(V.col(R, "e_x_dc_rank"), nan=9)
     deep = (dc >= 3) | ((dc >= 2) & R.pos.isin(["WR", "TE"]).values)
-    a["smoothed"] = deep & (v < V.BACKUP_SMOOTH_MAX)
+    winter = pd.to_datetime(R.date).dt.month.values <= 3         # winter_smooth carries over the same way
+    a["smoothed"] = (deep & (v < V.BACKUP_SMOOTH_MAX)) | (winter & (v < V.WINTER_SMOOTH_MAX))
     m = a.merge(h, on=["sid", "date"])
     assert len(m) > 0.5 * len(a), (len(m), len(a))
     n = len(m); m = m[~m.smoothed]
