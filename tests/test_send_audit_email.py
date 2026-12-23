@@ -477,6 +477,14 @@ def run_all() -> bool:
     return all_ok
 
 
+def test_a_rename_is_reported_but_never_flagged():
+    renames = [("13603", "Greg Jones Jr.", "Greg Jones")]
+    subject, html, issues = E.render_email([], {}, True, renames=renames)
+    assert not issues and "all clear" in subject
+    assert "Greg Jones Jr. → Greg Jones" in html
+    assert "re-spelled" not in E.render_email([], {}, True)[1]
+
+
 def test_send_audit_email():
     assert run_all()
 

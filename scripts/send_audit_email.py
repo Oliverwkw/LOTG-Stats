@@ -397,11 +397,22 @@ def _lede_html(intro: str) -> str:
             f'{_esc(intro)}</p>')
 
 
+def _renames_html(renames) -> str:
+    """Players re-spelled upstream under the same Sleeper id. Said, not flagged:
+    their rows were still compared (audit_weekly.align_renames)."""
+    if not renames:
+        return ""
+    who = ", ".join(f"{_esc(old)} → {_esc(new)}" for _pid, old, new in renames)
+    return (f'<p style="margin:8px 0 0;color:#5a4a00;">ℹ️ Sleeper re-spelled '
+            f'{len(renames)} player(s): {who}. Same Sleeper id, so their rows were '
+            'matched and compared as usual. Not a breakage.</p>')
+
+
 def render_email(flags, gaps: dict, captures_present: bool, drift=None,
                  attributed: int = 0, attributed_sheets=None, attributed_columns=None,
                  attributed_cells: int = 0, missed=(), now=None, injury_incomplete=(),
                  position_conflicts=None, ktc_attributed: int = 0,
-                 ktc_sheets=None, ktc_columns=None, tests=None):
+                 ktc_sheets=None, ktc_columns=None, tests=None, renames=()):
     """Return (subject, html, has_issues)."""
     n_break = len(flags)
     n_gap = sum(len(v) for v in gaps.values())
@@ -425,6 +436,7 @@ def render_email(flags, gaps: dict, captures_present: bool, drift=None,
   </div>
   {_upstream_only_html(drift, attributed_cells)}
   {_ktc_html(ktc_attributed, ktc_sheets, ktc_columns)}
+  {_renames_html(renames)}
   {_tests_html(tests) if tests else ""}
 </div>"""
         return f"✅ LOTG dataset health — all clear ({today})", html, False
@@ -469,6 +481,7 @@ def render_email(flags, gaps: dict, captures_present: bool, drift=None,
   <h2 style="font:600 17px/1.3 system-ui,sans-serif;color:#1a2b3c;margin:22px 0 6px;">NFLverse changes</h2>
   {_nflverse_html(drift, attributed, attributed_sheets, attributed_columns, n_break)}
   {_ktc_html(ktc_attributed, ktc_sheets, ktc_columns)}
+  {_renames_html(renames)}
   <h2 style="font:600 17px/1.3 system-ui,sans-serif;color:#1a2b3c;margin:22px 0 6px;">Missed injuries</h2>
   {_injury_html(gaps, captures_present, injury_incomplete)}
   <h2 style="font:600 17px/1.3 system-ui,sans-serif;color:#1a2b3c;margin:22px 0 6px;">Missed scheduled runs</h2>
@@ -597,7 +610,8 @@ def main(argv=None) -> int:
         rep.attributed_sheets, rep.attributed_columns, rep.attributed_cells,
         missed=missed, now=now, injury_incomplete=injury_incomplete,
         position_conflicts=conflicts, ktc_attributed=rep.ktc_attributed,
-        ktc_sheets=rep.ktc_sheets, ktc_columns=rep.ktc_columns, tests=rep.tests)
+        ktc_sheets=rep.ktc_sheets, ktc_columns=rep.ktc_columns, tests=rep.tests,
+        renames=rep.renames)
     print(f"[audit-email] {subject}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
