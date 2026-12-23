@@ -1949,7 +1949,8 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 a game, a third of it at 13, x QB_MID_HI at 17.2 and no real cap from 18; lower by QB_MID_AGE a year from 33;
 #                 x exp(QB_MID_LEFT) with the season ahead, easing to 1 by its end and back up over the winter (managers paid a
 #                 2nd for him in June 2022 and more in Oct 2021). Not under QB_MID_MIN (falling QB_MID_FADE a year from 33). MVPs
-#                 and QBs with 4+ top-12 seasons (until 36-39) are left alone
+#                 and QBs with 4+ top-12 seasons (until 36-39) are left alone. Gone from 40 to 41,
+#                 where qb_last_year's cap is full (Joe Flacco, traded in Nov 2025 at 40)
 #  UNSIGNED_PRE $ a free agent as the season arrives (from UNSIGNED_FROM days out; Leonard Fournette Sept 2023 vs rookie Tank Dell);
 #                 UNSIGNED_CAP takes over from kickoff
 # RB_*, QB_BACKUP, QB_JOURNEY and UNSIGNED_PRE only touch cheap players: full under $175, gone at $350, so a hurt starter keeps
@@ -1962,12 +1963,13 @@ RB_STALLED = 16.5
 RB_FILLIN = 6.5
 QB_BACKUP = 40.0
 QB_JOURNEY = 30.0
-QB_MID = 70.0
+QB_MID = 60.0
 QB_MID_AGE = 0.33
 QB_MID_HI = 10.0
-QB_MID_LEFT = 1.5
+QB_MID_LEFT = 1.8
 QB_MID_MIN = 45.0
 QB_MID_FADE = 0.13
+QB_MID_END = (41.0, 40.0)
 UNSIGNED_PRE = 40.0
 UNSIGNED_FROM = -30.0
 SWAP_CHEAP = (175.0, 350.0)
@@ -2010,7 +2012,7 @@ def swap_review(V, R):
     if QB_MID:
         ahead = np.maximum(np.clip(1 - days / 120.0, 0, 1), np.clip((days - 125) / 45.0, 0, 1)); old = np.clip(age - 33, 0, 8)
         at = QB_MID * np.exp(np.interp(ppg, [13, 16.3, 17.2, 18], np.log([0.33, 1.0, QB_MID_HI, 6 * QB_MID_HI])) - QB_MID_AGE * old + QB_MID_LEFT * ahead)
-        w = qb * ramp(age, 31.8, 33.4) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)) * (1 - ramp(top12, 2, 4) * ramp(age, 39, 36))
+        w = qb * ramp(age, 31.8, 33.4) * ramp(age, *QB_MID_END) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)) * (1 - ramp(top12, 2, 4) * ramp(age, 39, 36))
         out = cap(out, np.maximum(at, QB_MID_MIN * np.exp(-QB_MID_FADE * old)), w)
     late = ramp(c("e_x_draft_pick", 250), 20, 64)
     if QB_BACKUP:
