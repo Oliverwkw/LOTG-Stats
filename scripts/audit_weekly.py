@@ -792,6 +792,9 @@ class Report:
         self.ktc_attributed = 0
         self.ktc_sheets: Dict[str, int] = {}
         self.ktc_columns: Counter = Counter()
+        # Players whose name changed under an unchanged Sleeper id — see
+        # align_renames. [(id, old name, new name)], for the email.
+        self.renames: List[Tuple[str, str, str]] = []
         # parse_test_log() of the suite's log, for the email's test section.
         self.tests: Optional[dict] = None
 
@@ -1401,6 +1404,77 @@ def _fmt(v: str) -> str:
     return "∅" if v == "" else str(v)
 
 
+def _names_by_id(frames: Dict[str, pd.DataFrame]) -> Dict[str, Set[str]]:
+    """{Sleeper id: every name it is shipped under}, off the `<name col>` /
+    `<name col> ID` column pairs of the player sheets."""
+    out: Dict[str, Set[str]] = defaultdict(set)
+    for sheet, cols in ID_COLS.items():
+        df = frames.get(sheet)
+        if df is None or df.empty:
+            continue
+        for c in cols:
+            if c not in df.columns or f"{c} ID" not in df.columns:
+                continue
+            pairs = df[[c, f"{c} ID"]].drop_duplicates()
+            for name, pid in pairs.itertuples(index=False, name=None):
+                if name and pid:
+                    out[str(pid)].add(str(name))
+    return out
+
+
+def align_renames(cur: Dict[str, pd.DataFrame], base: Dict[str, pd.DataFrame]
+                  ) -> Tuple[Dict[str, pd.DataFrame], List[Tuple[str, str, str]]]:
+    """Re-spell the baseline's player names the way the current build does.
+
+    Sleeper re-spells players ("Gregory Desrosiers Jr." -> "Gregory Desrosiers",
+    2026-12-16). The sheets are paired on names, so every row he had read as
+    removed. His id did not move, so the id says it is the same player: the
+    baseline is re-spelled and his rows are then diffed cell by cell like
+    anyone else's — a rename never hides a value that moved with it.
+
+    Only an unambiguous rename counts: the id carries exactly one name on each
+    side, the new name belonged to nobody in the baseline, and the old name
+    belongs to nobody now. An id that lands on another player's name is a broken
+    join, not a rename, and stays in the diff.
+
+    Returns (baseline frames, [(id, old name, new name), ...]). The caller's
+    frames are not modified."""
+    was, now = _names_by_id(base), _names_by_id(cur)
+    old_names = {n for names in was.values() for n in names}
+    new_names = {n for names in now.values() for n in names}
+    renames = []
+    for pid in sorted(set(was) & set(now)):
+        if len(was[pid]) != 1 or len(now[pid]) != 1:
+            continue
+        (old,), (new,) = was[pid], now[pid]
+        if old != new and new not in old_names and old not in new_names:
+            renames.append((pid, old, new))
+    # Two ids taking one new name would merge two players into one.
+    taken = Counter(new for _p, _o, new in renames)
+    renames = [r for r in renames if taken[r[2]] == 1]
+    if not renames:
+        return base, []
+    # Names also sit inside free text (a trade's asset list), so match the name
+    # as a whole word anywhere in a cell; longest first, in a single pass, so one
+    # rename is never applied to another's output.
+    to = {old: new for _p, old, new in renames}
+    # A longer name that contains a renamed one is somebody else: keep it whole.
+    to.update({n: n for n in old_names - set(to) if any(o in n for _p, o, _n in renames)})
+    pat = re.compile(r"(?<!\w)(?:" + "|".join(
+        re.escape(o) for o in sorted(to, key=len, reverse=True)) + r")(?!\w)")
+    out = {}
+    for sheet, df in base.items():
+        df = df.copy()
+        for col in df.columns:
+            uniq = {v: pat.sub(lambda m: to[m.group(0)], v)
+                    for v in df[col].unique() if isinstance(v, str)}
+            uniq = {v: n for v, n in uniq.items() if v != n}
+            if uniq:
+                df[col] = df[col].map(lambda v: uniq.get(v, v))
+        out[sheet] = df
+    return out, renames
+
+
 def classify_diff(shared: List[str], idcols: List[str],
                   base_rows: List[tuple], cur_rows: List[tuple]) -> Tuple[list, list, list]:
     """Split a past-season multiset diff into (changed, added, removed).
@@ -1412,6 +1486,9 @@ def classify_diff(shared: List[str], idcols: List[str],
     never said WHAT moved. So we re-pair the two sides on the sheet's
     identifying columns: keys present on both sides are modifications (returned
     with their per-column old → new deltas), leftovers are genuine adds/removes.
+
+    Where several rows share a key (two players with one name), rows with the
+    same Sleeper id are paired first.
 
     Returns ([(key, [(col, old, new), …], new_row_tuple), …],
              [added key], [removed key]).
@@ -1432,6 +1509,22 @@ def classify_diff(shared: List[str], idcols: List[str],
     def key(t: tuple) -> tuple:
         return tuple(t[i] for i in kpos)
 
+    pid_pos = [pos[f"{c} ID"] for c in idcols if f"{c} ID" in pos]
+
+    def by_player(a: List[tuple], r: List[tuple]) -> Tuple[list, list]:
+        """Both lists, same-id rows first and in the same order."""
+        left, a_hit, r_hit = list(a), [], []
+        for t in r:
+            hit = next((x for x in left if all(x[i] == t[i] for i in pid_pos)), None)
+            if hit is not None:
+                left.remove(hit)
+                a_hit.append(hit)
+                r_hit.append(t)
+        r_left = list(r)
+        for t in r_hit:
+            r_left.remove(t)
+        return a_hit + left, r_hit + r_left
+
     by_added: Dict[tuple, List[tuple]] = defaultdict(list)
     by_removed: Dict[tuple, List[tuple]] = defaultdict(list)
     for t in cur_rows:
@@ -1444,6 +1537,8 @@ def classify_diff(shared: List[str], idcols: List[str],
     removed: List[tuple] = []
     for k in sorted(set(by_added) | set(by_removed)):
         a, r = by_added.get(k, []), by_removed.get(k, [])
+        if pid_pos and a and r and len(a) + len(r) > 2:
+            a, r = by_player(a, r)
         paired = min(len(a), len(r))
         for i in range(paired):
             deltas = [(shared[j], r[i][j], a[i][j])
@@ -1474,6 +1569,12 @@ def audit_diffs(cur: Dict[str, pd.DataFrame], base: Dict[str, pd.DataFrame],
     if current_season is not None:
         rep.note(f"In-progress season = **{current_season}** — named for context only. "
                  "Nothing is exempt: a moved row is flagged whichever season it is in.")
+
+    base, rep.renames = align_renames(cur, base)
+    if rep.renames:
+        rep.note(f"{len(rep.renames)} player(s) re-spelled since these exports were built, "
+                 "same Sleeper id — matched by id, not flagged: "
+                 + ", ".join(f"{o} → {n} ({pid})" for pid, o, n in rep.renames) + ".")
 
     any_change = False
     flagged_any = False

@@ -754,9 +754,82 @@ def check_ktc_attribution_absorbs_a_carry_and_nothing_else(tmp):
     return ok
 
 
+def _frames(**sheets):
+    out = {n: pd.DataFrame() for n in A.SHEETS}
+    out.update({n: pd.DataFrame(d, dtype=str) for n, d in sheets.items()})
+    return out
+
+
+def _diff(cur, base):
+    rep = A.Report()
+    A.audit_diffs(cur, base, 2026, rep)
+    return rep
+
+
+def test_a_rename_under_the_same_id_is_not_a_removed_row():
+    """2026-12-16: 'Gregory Desrosiers Jr.' lost his suffix and three sheets
+    read as having lost a player."""
+    def side(name, pts):
+        return _frames(
+            player_year={"Player": [name, "B"], "Year": ["2026"] * 2,
+                         "Player ID": ["13603", "2"], "Points": [pts, "5"]},
+            trades={"Team": ["T"], "Team's traded with 1": ["U"], "Date": ["2025-01-01"],
+                    "Assets received": [f"{name}; 2027 2nd"]})
+    base = side("Greg Jones Jr.", "3.7")
+    rep = _diff(side("Greg Jones", "3.7"), base)
+    assert rep.confirmed == 0, rep.render()
+    assert rep.renames == [("13603", "Greg Jones Jr.", "Greg Jones")]
+    assert "Greg Jones Jr. → Greg Jones" in rep.render()
+    assert base["player_year"].Player[0] == "Greg Jones Jr.", "caller's frame was modified"
+    # Gaining a suffix is the same thing the other way round.
+    assert _diff(side("Greg Jones Jr.", "3.7"), side("Greg Jones", "3.7")).confirmed == 0
+    # A value that moved along with the name is still flagged, as a change.
+    rep = _diff(side("Greg Jones", "9.9"), base)
+    assert rep.confirmed == 1 and "3.7 → 9.9" in rep.render(), rep.render()
+    assert "removed" not in rep.render(), rep.render()
+
+
+def test_an_id_on_another_players_name_is_not_a_rename():
+    base = _frames(player_year={"Player": ["A", "B"], "Year": ["2026"] * 2,
+                                "Player ID": ["1", "2"], "Points": ["3", "5"]})
+    broken = _frames(player_year={"Player": ["B", "B"], "Year": ["2026"] * 2,
+                                  "Player ID": ["1", "2"], "Points": ["3", "5"]})
+    rep = _diff(broken, base)
+    assert rep.renames == [] and rep.confirmed == 1, rep.render()
+
+
+def test_a_really_removed_player_still_flags():
+    base = _frames(player_year={"Player": ["A", "B"], "Year": ["2026"] * 2,
+                                "Player ID": ["1", "2"], "Points": ["3", "5"]})
+    cur = _frames(player_year={"Player": ["B"], "Year": ["2026"],
+                               "Player ID": ["2"], "Points": ["5"]})
+    rep = _diff(cur, base)
+    assert rep.confirmed == 1 and "removed: Player=A" in rep.render(), rep.render()
+
+
+def test_a_longer_name_containing_the_renamed_one_is_left_alone():
+    def side(name):
+        return _frames(player_year={"Player": [name, "Al Smith Jr."], "Year": ["2026"] * 2,
+                                    "Player ID": ["1", "2"], "Points": ["3", "5"]})
+    rep = _diff(side("Albert Smith"), side("Al Smith"))
+    assert rep.confirmed == 0 and len(rep.renames) == 1, rep.render()
+
+
+def test_two_players_with_one_name_pair_by_id():
+    cols = ["Player", "Year", "Player ID", "Points"]
+    old = [("Josh Allen", "2026", "1", "20"), ("Josh Allen", "2026", "2", "0")]
+    new = [("Josh Allen", "2026", "2", "1"), ("Josh Allen", "2026", "1", "21")]
+    changed, added, removed = A.classify_diff(cols, ["Player", "Year"], old, new)
+    assert not added and not removed
+    assert sorted(d for _k, d, _r in changed) == [[("Points", "0", "1")], [("Points", "20", "21")]]
+
+
 def test_audit_weekly():
     assert run_all()
 
 
 if __name__ == "__main__":
+    for _n, _f in sorted(globals().items()):
+        if _n.startswith("test_") and _n != "test_audit_weekly":
+            _f()
     sys.exit(0 if run_all() else 1)
