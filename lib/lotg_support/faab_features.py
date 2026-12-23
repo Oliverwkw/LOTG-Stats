@@ -868,16 +868,49 @@ def game_ceiling(rows, cache=None):
     return {k: np.round(v, 5) for k, v in out.items()}
 
 
-def last_game(rows, gl=None, cache=None):
+PREGAME_CURVE = {"QB": (42.0, 8.8), "RB": (37.0, 7.7), "WR": (33.0, 6.2), "TE": (23.7, 5.2)}   # a - b ln(rank + 4), fitted once on ESPN's 2020-26 projections
+
+
+def pregame_points(games, dp, cache=None):
+    """what a player was expected to score in a week, before it was played: FantasyPros' weekly consensus rank at his
+    position turned into PPR points (PREGAME_CURVE; not ranked = 0). Only ranks scraped between two days before the week's
+    first game and its last game day count (Fridays, as a rule). A Friday scrape comes after Thursday's game, so the caller
+    must drop a player whose game was not after the scrape. Sleeper's own projections can't be used here, since it
+    revises them after the games. games: season, week, gameday. dp: DynastyProcess' id table.
+    Returns (Series by (gsis, season, week), {(season, week): the day its ranks were scraped})."""
+    fs = [Path(cache or D.CACHE) / "db_fpecr.parquet", ROOT / ".cache" / "projections" / "fantasypros_weekly_ecr.csv"]   # the full archive, the build's slim copy
+    P = []
+    if fs[0].exists():
+        a = pd.read_parquet(fs[0], columns=["id", "pos", "ecr", "ecr_type", "scrape_date"]); P.append(a[a.ecr_type == "wp"].rename(columns={"id": "fantasypros_id"}))
+    if cache is None and fs[1].exists(): P.append(pd.read_csv(fs[1]))
+    empty = pd.Series(dtype=float, index=pd.MultiIndex.from_arrays([[], [], []], names=["gsis", "season", "week"]))
+    if not P: return empty, {}
+    num = lambda v: pd.to_numeric(v, errors="coerce").astype("Int64").astype(str)
+    ids = dp.dropna(subset=["gsis_id", "fantasypros_id"]); ids = pd.Series(ids.gsis_id.astype(str).values, index=num(ids.fantasypros_id)); ids = ids[~ids.index.duplicated()]
+    f = pd.concat([p[["fantasypros_id", "pos", "ecr", "scrape_date"]].assign(scrape_date=pd.to_datetime(p.scrape_date.astype(str)).astype("datetime64[ns]")) for p in P])
+    f = f[f.pos.isin(PREGAME_CURVE) & f.ecr.notna()].assign(gsis=num(f.fantasypros_id).map(ids)).dropna(subset=["gsis"])
+    f = f.sort_values("ecr", kind="mergesort").drop_duplicates(["gsis", "scrape_date"])
+    w = pd.to_datetime(games.gameday).astype("datetime64[ns]").groupby([games.season.astype(int), games.week.astype(int)]).agg(["min", "max"]).reset_index()
+    s = np.sort(f.scrape_date.unique()); i = np.searchsorted(s, w["max"].values, side="right") - 1; w = w[i >= 0].assign(scrape_date=s[i[i >= 0]])
+    w = w[w.scrape_date >= w["min"] - pd.Timedelta(days=2)]
+    m = w[["season", "week", "scrape_date"]].merge(f, on="scrape_date")
+    if not len(m): return empty, {}
+    a, b = (m.pos.map({k: v[i] for k, v in PREGAME_CURVE.items()}).to_numpy(dtype=float) for i in (0, 1))
+    m["pts"] = np.maximum(a - b * np.log(m.ecr.to_numpy(dtype=float) + 4), 0)
+    return m.set_index(["gsis", "season", "week"]).pts, dict(zip(zip(w.season, w.week), w.scrape_date))
+
+
+def last_game(rows, gl=None, cache=None, dp=None):
     """per row, his team's latest game this season against his season before it (known the day after, blank more than 60
     days later or in a season he has not played yet). Counts from his first game of the season; a team game he missed
     counts 0, so a two-game cameo and a benching both show. The team is that of his last game played. Points and expected
     points (PPR) come from ffopportunity's weekly file, games played without a touch from gl (the game log, any
     snaps). Returns {name: array}: lg_pts / lg_xfp = that game, lg_avg / lg_xavg = his average before it, lg_pts2 = the
     average of the last two, lg_n = team games before it since his first, lg_days = days since it was known, lg_left =
-    weeks from it to January 6. rows: gsis, date."""
-    cache = Path(cache or D.CACHE); N = len(rows)
-    names = ("lg_pts", "lg_xfp", "lg_avg", "lg_xavg", "lg_pts2", "lg_n", "lg_days", "lg_left"); out = {k: np.full(N, np.nan) for k in names}
+    weeks from it to January 6. With dp (DynastyProcess' id table) also lg_exp = what he was expected to score in that
+    game, from ranks scraped before its day (pregame_points; blank without them, so for most Thursday games). rows: gsis, date."""
+    own = cache; cache = Path(cache or D.CACHE); N = len(rows)
+    names = ("lg_pts", "lg_xfp", "lg_avg", "lg_xavg", "lg_pts2", "lg_n", "lg_days", "lg_left") + (("lg_exp",) if dp is not None else ()); out = {k: np.full(N, np.nan) for k in names}
     fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); gp = cache / "games.parquet"
     if not fs or not gp.exists() or not N: return out
     fix = {**TEAM_FIX, "JAC": "JAX"}
@@ -908,9 +941,13 @@ def last_game(rows, gl=None, cache=None):
     A["lg_pts2"] = (A.pts + G.pts.shift(1).fillna(0)) / np.minimum(n + 1, 2)
     A["lg_left"] = (pd.to_datetime((A.season + 1).astype(str) + "-01-06") + pd.Timedelta(days=1) - A.known).dt.days / 7
     x = pd.DataFrame({"gsis": rows.gsis.astype(str).values, "known": pd.to_datetime(rows.date).values.astype("datetime64[ns]"), "o": np.arange(N)}).sort_values("known", kind="mergesort")
-    A["k"] = A.known; keep = ["gsis", "known", "k"] + [c for c in names if c != "lg_days"]
+    A["k"] = A.known; keep = ["gsis", "known", "k", "season", "week"] + [c for c in names if c not in ("lg_days", "lg_exp")]
     x = pd.merge_asof(x, A.sort_values("known", kind="mergesort")[keep], on="known", by="gsis", tolerance=pd.Timedelta(days=60)).sort_values("o")
     x["lg_days"] = (x.known - x.k).dt.days
+    if dp is not None:
+        pre, day = pregame_points(g[g.week <= 18], dp, own); wk, se = x.week.fillna(-9).to_numpy(dtype=int), x.season.fillna(-9).to_numpy(dtype=int)
+        scraped = pd.to_datetime(pd.Series([day.get(k) for k in zip(se.tolist(), wk.tolist())], dtype="datetime64[ns]")).values; played = (x.k - pd.Timedelta(days=1)).values
+        x["lg_exp"] = np.where(scraped < played, pre.reindex(pd.MultiIndex.from_arrays([x.gsis, se, wk])).fillna(0).to_numpy(dtype=float), np.nan)
     return {c: np.round(x[c].to_numpy(dtype=float), 4) for c in names}
 
 
