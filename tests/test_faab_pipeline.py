@@ -368,6 +368,22 @@ def test_target_lead_fades_over_17_games_after_the_lead_is_lost():
     assert w[3] == 0.0 and np.isnan(sh[3])                          # never led
 
 
+def test_last_game_reads_the_latest_team_game_against_the_season_before():
+    import tempfile
+    tmp_path = Path(tempfile.mkdtemp())
+    days = ["2025-09-07", "2025-09-14", "2025-09-21", "2025-09-28"]
+    pd.DataFrame(dict(game_id=[f"g{i}" for i in range(4)], season=2025, week=[1, 2, 3, 4], gameday=days, home_team="KC", away_team="LV")).to_parquet(tmp_path / "games.parquet")
+    pd.DataFrame(dict(game_id=["g0", "g1", "g3"], player_id="a", posteam="KC", total_fantasy_points=[10.0, 6.0, 2.0], total_fantasy_points_exp=[8.0, 8.0, 1.0])).to_parquet(tmp_path / "ep_weekly_2025.parquet")
+    gl = pd.DataFrame(dict(gsis=["b"], season=[2025], week=[2], team=["LV"]))                    # b: on the field in week 2, no touch
+    rows = pd.DataFrame(dict(gsis=["a", "a", "a", "a", "b", "b", "c"], date=["2025-09-07", "2025-09-08", "2025-09-22", "2025-09-29", "2025-09-08", "2025-09-22", "2025-09-22"]))
+    L = X.last_game(rows, gl, tmp_path)
+    eq = lambda k, v: np.testing.assert_allclose(L[k], v)
+    eq("lg_pts", [np.nan, 10.0, 0.0, 2.0, np.nan, 0.0, np.nan])          # known the day after; a missed game counts 0
+    eq("lg_avg", [np.nan, np.nan, 8.0, round(16 / 3, 4), np.nan, 0.0, np.nan])
+    eq("lg_n", [np.nan, 0, 2, 3, np.nan, 1, np.nan]); eq("lg_pts2", [np.nan, 10.0, 3.0, 1.0, np.nan, 0.0, np.nan])
+    eq("lg_days", [np.nan, 0, 0, 0, np.nan, 0, np.nan])
+
+
 def test_recent_max_touch_games_big_games():
     gl = _gl([("a", 2025, 1, "T", 5, 33.8, 0.84, 1, 6, 0), ("a", 2025, 2, "T", 5, 14.6, 0.76, 2, 5, 0), ("a", 2025, 3, "T", 4, 3.8, 0.36, 0, 2, 0),
               ("a", 2025, 6, "T", 9, 15.7, 0.75, 18, 4, 0), ("a", 2025, 7, "T", 4, 1.9, 0.66, 20, 3, 0)])

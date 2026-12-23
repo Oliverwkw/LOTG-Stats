@@ -1919,6 +1919,10 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = top_wr_cheap(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
+    if LAST_GAME:
+        out = last_game_adjust(out, R)
+    if TINY_SMOOTH_DAYS > 0:
+        out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
         out = winter_smooth(out, R)
     return out
@@ -1949,8 +1953,8 @@ def top_wr_cheap(V, R):
     return V * np.exp(TOP_WR_CHEAP * w)
 
 
-BACKUP_SMOOTH_DAYS = 21.0
-BACKUP_SMOOTH_MAX = 40.0
+BACKUP_SMOOTH_DAYS = 34.0
+BACKUP_SMOOTH_MAX = 48.0
 
 
 def backup_smooth(V, R):
@@ -1972,6 +1976,81 @@ def backup_smooth(V, R):
             ys[k] = fs[k] * sm + (1 - fs[k]) * xs[k]
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V), V, np.expm1(y))
+
+
+# (readiness loop, 2026-12-23; columns c15 / c26 and metric 26: was the player added worth more than the one dropped, and
+# did the swap pay off?) Under $120 the league reprices a player on his last game: owners cut the one who just went
+# quiet and add the one who just broke out, while his season averages (all the model read) hardly move. LAST_GAME reads
+# his team's latest game (faab_features.last_game; a missed game counts 0). Everything is full under $40 and gone at
+# $120, fades out below $8, fades from 12 to 35 days after his last game and over the last three weeks to January 6, and
+# together moves a value by at most exp(LAST_GAME_CAP), 2.2x. Terms, each scaled 0 -> 1 ("not hurt" = not Out / IR / PUP):
+#   drop   0 -> 7 points under his average before that game, not hurt, and not just back from a long layoff (3 -> 6
+#          missed weeks, first 6 -> 3 games back: he is being eased in)
+#   xdrop  the same for a QB's expected points, 0 -> 4.9: he lost the job or left the game
+#   dud    6 -> 0 points in that game, not hurt
+#   pop    0 -> 10 points over his average before it, for a player in his first three years (gone by the third):
+#          a young player's breakout is more often a new role than a hot hand
+#   low    no game over 15.7 -> 12.5 points among his recent ones, 0 -> 3 games in: no sign of a ceiling
+#   two    6.5 -> 12.5 points a game over the last two
+#   games  4 -> 8 games played this season
+#   idle   a young QB (full through his 2nd year, gone by his 4th), second or higher on the depth chart (gone at third),
+#          who has hardly played this season (full at 1 game, gone at 4): teams keep him as the next man up. It needs no
+#          recent game, and fades out over team games 14 -> 17
+# The share of 819 swaps whose added player was worth more than the dropped one the day before rose in every season,
+# 2020-2026 (0.526 -> 0.564 overall). Young RBs get the biggest pop: Kyren Williams $46 -> $101 in September 2023.
+LAST_GAME: dict = {"WR:drop": -0.6, "WR:pop": 0.45, "WR:low": -0.25, "TE:drop": -0.6, "TE:low": -0.2, "TE:games": 0.24, "RB:pop": 0.9,
+                   "QB:xdrop": -0.4, "QB:pop": 0.25, "QB:two": 0.15, "QB:idle": 0.7}
+LAST_GAME_CAP = 0.8
+
+
+def last_game_adjust(V, R):
+    """cheap players' values moved by the last game, in season (see LAST_GAME)"""
+    V = np.asarray(V, dtype=float)
+    if "e_x_lg_pts" not in R: return V
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    c = lambda n: np.asarray(col(R, n), dtype=float)
+    lv = np.log(np.maximum(np.where(np.isnan(V), 1.0, V), .5)); cheap = r(lv, np.log(120), np.log(40)) * r(lv, np.log(2), np.log(8))
+    pts, avg, n = c("e_x_lg_pts"), np.nan_to_num(c("e_x_lg_avg")), c("e_x_lg_n"); tg = np.nan_to_num(c("e_x_team_games_cur"))
+    on = cheap * r(c("e_x_lg_days"), 35, 12) * r(c("e_x_lg_left"), 0, 3) * ~np.isnan(pts)
+    fit = 1.0 - np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+    back = r(tg - 1 - n, 3, 6) * r(n, 6, 3); high = c("e_x_recent_max3")
+    T = {
+        "drop": on * r(avg - pts, 0, 7) * fit * (1 - back), "xdrop": on * r(np.nan_to_num(c("e_x_lg_xavg")) - c("e_x_lg_xfp"), 0, 4.9) * fit,
+        "dud": on * r(pts, 6, 0) * fit, "pop": on * r(pts - avg, 0, 10) * r(c("exp"), 3, 1),
+        "low": on * r(high, 15.7, 12.5) * r(n, 0, 3), "two": on * r(c("e_x_lg_pts2"), 6.5, 12.5),
+        "games": on * r(c("e_x_gp_cur"), 4, 8),
+        "idle": cheap * (tg >= 1) * r(tg, 17, 14) * r(np.nan_to_num(c("e_x_cur_games")), 4, 1) * r(c("exp"), 4, 2) * r(np.nan_to_num(c("e_x_dc_rank"), nan=1), 3, 2),
+    }
+    t = np.zeros(len(V))
+    for k, b in LAST_GAME.items():
+        P, term = k.split(":")
+        t += b * T[term] * (pos == P)
+    return np.where(np.isnan(V), V, V * np.exp(np.clip(t, -LAST_GAME_CAP, LAST_GAME_CAP)))
+
+
+# (readiness loop, 2026-12-23; stability 46) Under a few dollars every price is roster filler, and a cent-sized change
+# moves a player 10+ rank points. Below TINY_SMOOTH_MAX $ (full at a third of it, on the larger of the two values, log
+# scale) rises and drops are spread over TINY_SMOOTH_DAYS. Uses only his earlier rows, at most 31 days back. 0 = off.
+TINY_SMOOTH_DAYS = 14.0
+TINY_SMOOTH_MAX = 5.5
+
+
+def tiny_smooth(V, R):
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid))
+    x = np.log1p(np.maximum(np.nan_to_num(V), 0)); hi, lo = np.log1p(TINY_SMOOTH_MAX), np.log1p(TINY_SMOOTH_MAX / 3)
+    xs, ds, ss = x[o].tolist(), d[o].tolist(), sid[o].tolist(); ys = list(xs)
+    for k in range(1, len(xs)):
+        g = ds[k] - ds[k - 1]
+        if ss[k] == ss[k - 1] and g <= 31 and xs[k] != ys[k - 1]:
+            f = min(max((hi - max(xs[k], ys[k - 1])) / (hi - lo), 0.0), 1.0)
+            if f > 0:
+                a = np.exp(-g / TINY_SMOOTH_DAYS) * f
+                ys[k] = a * ys[k - 1] + (1 - a) * xs[k]
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (y == x), V, np.expm1(y))
 
 
 # (readiness loop, 2026-12-23: c103, stability 46) No games are played between the end of the fantasy season and free

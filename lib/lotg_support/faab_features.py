@@ -866,6 +866,52 @@ def game_ceiling(rows, cache=None):
     return {k: np.round(v, 5) for k, v in out.items()}
 
 
+def last_game(rows, gl=None, cache=None):
+    """per row, his team's latest game this season against his season before it (known the day after, blank more than 60
+    days later or in a season he has not played yet). Counts from his first game of the season; a team game he missed
+    counts 0, so a two-game cameo and a benching both show. The team is that of his last game played. Points and expected
+    points (PPR) come from ffopportunity's weekly file, games played without a touch from gl (the game log, any
+    snaps). Returns {name: array}: lg_pts / lg_xfp = that game, lg_avg / lg_xavg = his average before it, lg_pts2 = the
+    average of the last two, lg_n = team games before it since his first, lg_days = days since it was known, lg_left =
+    weeks from it to January 6. rows: gsis, date."""
+    cache = Path(cache or D.CACHE); N = len(rows)
+    names = ("lg_pts", "lg_xfp", "lg_avg", "lg_xavg", "lg_pts2", "lg_n", "lg_days", "lg_left"); out = {k: np.full(N, np.nan) for k in names}
+    fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); gp = cache / "games.parquet"
+    if not fs or not gp.exists() or not N: return out
+    fix = {**TEAM_FIX, "JAC": "JAX"}
+    g = pd.read_parquet(gp, columns=["game_id", "season", "week", "gameday", "home_team", "away_team"]); g = g[g.gameday.notna()]
+    g["known"] = pd.to_datetime(g.gameday).astype("datetime64[ns]") + pd.Timedelta(days=1)
+    T = pd.concat([g[["game_id", "season", "week", "known", c]].rename(columns={c: "team"}) for c in ("home_team", "away_team")])
+    T["season"] = T.season.astype(int); T["week"] = T.week.astype(int); T["team"] = T.team.replace(fix)
+    P = pd.concat([pd.read_parquet(f, columns=["game_id", "player_id", "posteam", "total_fantasy_points", "total_fantasy_points_exp"]) for f in fs])
+    P = P.rename(columns={"player_id": "gsis", "posteam": "team", "total_fantasy_points": "pts", "total_fantasy_points_exp": "xfp"}).dropna(subset=["gsis"])
+    P["team"] = P.team.replace(fix); P = P.drop_duplicates(["gsis", "game_id"]).merge(T, on=["game_id", "team"])
+    if gl is not None and "team" in gl:
+        s = gl.loc[gl.team.notna(), ["gsis", "season", "week", "team"]].copy()
+        s["season"] = s.season.astype(int); s["week"] = s.week.astype(int); s["team"] = s.team.replace(fix)
+        s = s[s.season.isin(P.season.unique())].merge(T, on=["season", "week", "team"])
+        P = pd.concat([P, s]).drop_duplicates(["gsis", "game_id"])            # the touch row wins: it is first
+    P["gsis"] = P.gsis.astype(str); P[["pts", "xfp"]] = P[["pts", "xfp"]].fillna(0.0)
+    P = P[P.gsis.isin(set(rows.gsis.astype(str)))]
+    if not len(P): return out
+    # every game of each team he played for from his first game on, kept while that is the team of his last game played
+    first = P.groupby(["gsis", "season"]).known.min().rename("k0").reset_index()
+    A = first.merge(P[["gsis", "season", "team"]].drop_duplicates()).merge(T, on=["season", "team"]); A = A[A.known >= A.k0]
+    A = pd.merge_asof(A.sort_values("known", kind="mergesort"), P[["gsis", "season", "known", "team"]].rename(columns={"team": "now"}).sort_values("known", kind="mergesort"),
+                      on="known", by=["gsis", "season"])
+    A = A[A.team == A.now].merge(P[["gsis", "game_id", "pts", "xfp"]], on=["gsis", "game_id"], how="left").sort_values(["gsis", "season", "known"], kind="mergesort").reset_index(drop=True)
+    A[["pts", "xfp"]] = A[["pts", "xfp"]].fillna(0.0); G = A.groupby(["gsis", "season"]); n = G.cumcount()
+    A["lg_n"] = n.astype(float); A["lg_pts"], A["lg_xfp"] = A.pts, A.xfp
+    for a, b in (("pts", "lg_avg"), ("xfp", "lg_xavg")): A[b] = np.where(n > 0, (G[a].cumsum() - A[a]) / n.clip(lower=1), np.nan)
+    A["lg_pts2"] = (A.pts + G.pts.shift(1).fillna(0)) / np.minimum(n + 1, 2)
+    A["lg_left"] = (pd.to_datetime((A.season + 1).astype(str) + "-01-06") + pd.Timedelta(days=1) - A.known).dt.days / 7
+    x = pd.DataFrame({"gsis": rows.gsis.astype(str).values, "known": pd.to_datetime(rows.date).values.astype("datetime64[ns]"), "o": np.arange(N)}).sort_values("known", kind="mergesort")
+    A["k"] = A.known; keep = ["gsis", "known", "k"] + [c for c in names if c != "lg_days"]
+    x = pd.merge_asof(x, A.sort_values("known", kind="mergesort")[keep], on="known", by="gsis", tolerance=pd.Timedelta(days=60)).sort_values("o")
+    x["lg_days"] = (x.known - x.k).dt.days
+    return {c: np.round(x[c].to_numpy(dtype=float), 4) for c in names}
+
+
 def qb_change_form(rows, cache=None):
     """per row: a receiver's PPR per game in games his team's usual QB did not start (the passer with the most attempts
     that game was not the one with the most attempts that season), and his PPR per game in the other games, over the
