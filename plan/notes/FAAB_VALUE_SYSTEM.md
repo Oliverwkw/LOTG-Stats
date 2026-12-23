@@ -904,12 +904,16 @@ by every "why" note. Those are the leads for a missing characteristic. Uneven pa
 ## Swap review rules (2026-12-23)
 
 Oliver judged the 50 widest add-for-drop swaps since 2021: in 43 FAAB's order was right (some gaps too wide), in 7 the added
-player was worth more. `swap_review` (after the smoothers, before `qb_last_year`) holds nine narrow rules from his notes, each
-documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`, `RB_STOPGAP`, `QB_BACKUP`, `QB_JOURNEY`, `QB_MID`, `UNSIGNED_PRE`.
+player was worth more. `swap_review` (after the smoothers, before `qb_last_year`) holds eleven narrow rules from his notes, each
+documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`, `RB_STOPGAP`, `QB_BACKUP`, `QB_JOURNEY`, `QB_MID`,
+`QB_IR`, `JAILED`, `UNSIGNED_PRE`.
 
 - New inputs `e_x_line` and `e_x_lead_out` (`faab_pipeline.rb_line`): a back's place in line, and whether the best other back is out.
 - His verdicts are soft pair calls (`faab_calls.PAIR_CALLS`, 20% leeway). `PAIR_OPEN` holds the ones no rule reaches; they are
   listed by `faab_value.py calls` but not counted.
+- His review of every drop over $250 the same day: 19 of the 21 are acceptable. Scoreboard metric 29b (at most 19 drops over $250
+  on the drop day) holds that line; `QB_IR` (Carson Wentz Nov 2022) and `JAILED` (Henry Ruggs, new input `e_x_jailed` from
+  `offfield_events.csv` kind "legal") price the other two. Six of the 19 are rows the build infers from the ESPN-to-Sleeper move.
 - Tried and dropped: a floor for the next back up behind a good or injury-prone lead. Managers drop those backs about as often
   as they add them (94 vs 111 of 819 swaps); it cost metric 26 twelve swaps, and c15, c21, c40, c42, c45 and 46.
 - Tried and dropped: a floor for a tight end who runs the ball and has 20-point games (Taysom Hill); it lost c15.

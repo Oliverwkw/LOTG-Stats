@@ -268,6 +268,15 @@
    "baseline": 0.0513761468
   },
   {
+   "group": "cuts",
+   "id": "29b",
+   "name": "Drops valued over $250 on the drop day (count, 2020+, every drop)",
+   "target": 19,
+   "dir": "le",
+   "study": null,
+   "baseline": 21
+  },
+  {
    "group": "drafts",
    "id": "30",
    "name": "Rookie drafts: Spearman of league order with value the day before (mean of years)",

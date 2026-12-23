@@ -262,7 +262,10 @@ ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,50
              # "way more than what [Sam] Darnold is worth" now ($169) for "a worse version" of him, at 15.5 points a game
              ("2021-12-05", "Ryan Tannehill", 1, 169, "Ryan Tannehill under Sam Darnold's $169 in December 2021 (Oliver 2026-12-23)"),
              # "Pierce was not worth very much (like $10 max roughly. Call at under 25)": two games as a fill-in
-             ("2026-10-22", "Dameon Pierce", 1, 25, "Dameon Pierce under $25 on 2026-10-22 (Oliver 2026-12-23)"))
+             ("2026-10-22", "Dameon Pierce", 1, 25, "Dameon Pierce under $25 on 2026-10-22 (Oliver 2026-12-23)"),
+             # From his list of drops over $250: "28+ journeyman on IR on bad team <30" and "it's <5, so lower is ok" (arrested)
+             ("2022-11-06", "Carson Wentz", 1, 30, "Carson Wentz under $30 on 2022-11-06, on IR (Oliver 2026-12-23)"),
+             ("2021-11-03", "Henry Ruggs", 0.01, 5, "Henry Ruggs under $5 on 2021-11-03 (Oliver 2026-12-23)"))
 # Oliver's review (2026-12-23) of the 50 widest add-for-drop swaps since 2021: (date, the player worth more, the other). "Soft
 # calls, not hard calls (off by 15-20% is probably fine but aim for correct player higher)": a pair passes until the first is
 # more than PAIR_TOL below the second. Will Shipley is judged the day after the swap: Saquon Barkley and Tank Bigsby were

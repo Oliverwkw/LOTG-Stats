@@ -525,6 +525,9 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
     return out
 
 
+BIG_DROP = 250.0     # Oliver 2026-12-23: the number of drops over $250 must not grow past the 19 he accepted (29b)
+
+
 def cut_metrics(ctx: Context, V: Vals) -> dict:
     inb, pct, over, over_all = [], [], [], []
     hurt = getattr(ctx, "nfl_hurt", {}) or {}
@@ -542,7 +545,9 @@ def cut_metrics(ctx: Context, V: Vals) -> dict:
         pct.append(float((w * ((m < v) + 0.5 * (m == v))).sum() / w.sum()))
         over_all.append(v > 100)
         if c["season"] >= FAAB_FROM: over.append(v > 100)
-    return {"27": float(np.mean(inb)), "28": float(np.mean(pct)), "29": float(np.mean(over)), "29_all": float(np.mean(over_all)), "n_cuts": len(inb)}
+    # every drop, also one with nobody added and one the build infers from a roster that changed; priced on the drop day
+    big = [v for v in (V.player(r.dropped, r.d) for r in ctx.adds[ctx.adds.dropped.notna()].itertuples()) if v is not None and v > BIG_DROP]
+    return {"29b": float(len(big)), "27": float(np.mean(inb)), "28": float(np.mean(pct)), "29": float(np.mean(over)), "29_all": float(np.mean(over_all)), "n_cuts": len(inb)}
 
 
 def draft_metrics(ctx: Context, V: Vals) -> dict:

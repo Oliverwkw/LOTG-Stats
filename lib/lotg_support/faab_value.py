@@ -1925,14 +1925,14 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
         out = winter_smooth(out, R)
-    if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, RB_STOPGAP, QB_MID, QB_BACKUP, QB_JOURNEY, UNSIGNED_PRE)):
+    if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, RB_STOPGAP, QB_MID, QB_BACKUP, QB_JOURNEY, QB_IR, JAILED, UNSIGNED_PRE)):
         out = swap_review(out, R)
     if QB_OLD_CAP > 0:
         out = qb_last_year(out, R)
     return out
 
 
-# (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Nine narrow rules from his notes. Soft: aim for
+# (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Eleven narrow rules from his notes. Soft: aim for
 # the right player higher, 15-20% off is fine. All ramps; the caps lower on a log scale, the floors only raise, and nothing
 # reads a name. Any one = 0 turns it off. They run after the smoothers (which would hold an old price up) and before qb_last_year.
 #  TE_ROPE $      a tight end 25 or younger in his first two seasons, NFL pick inside ~120 (gone by 180), first on the depth
@@ -1954,6 +1954,11 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 2nd for him in June 2022 and more in Oct 2021). Not under QB_MID_MIN (falling QB_MID_FADE a year from 33). MVPs
 #                 and QBs with 4+ top-12 seasons (until 36-39) are left alone. Gone from 40 to 41,
 #                 where qb_last_year's cap is full (Joe Flacco, traded in Nov 2025 at 40)
+#  QB_IR $        a 28+ journeyman quarterback on injured reserve on a bad team: in his first season there, under ~22.3 -> 21.3
+#                 implied points a game, at most one top-12 season in six years, never an MVP (Carson Wentz Nov 2022, "under
+#                 $30"; also Marcus Mariota that winter). Daniel Jones 2025 stays up: the Colts were good
+#  JAILED $       arrested and let go by his team (Henry Ruggs, Nov 2 2021: under $5). From the dated events in
+#                 data/faab_value/offfield_events.csv, kind "legal"
 #  UNSIGNED_PRE $ a free agent as the season arrives (from UNSIGNED_FROM days out; Leonard Fournette Sept 2023 vs rookie Tank Dell);
 #                 UNSIGNED_CAP takes over from kickoff
 # RB_*, QB_BACKUP, QB_JOURNEY and UNSIGNED_PRE only touch cheap players: full under $175, gone at $350, so a hurt starter keeps
@@ -1967,6 +1972,8 @@ RB_FILLIN = 6.5
 RB_STOPGAP = 10.0
 QB_BACKUP = 40.0
 QB_JOURNEY = 30.0
+QB_IR = 24.0
+JAILED = 3.0
 QB_MID = 60.0
 QB_MID_AGE = 0.33
 QB_MID_HI = 10.0
@@ -2026,6 +2033,11 @@ def swap_review(V, R):
         out = cap(out, QB_BACKUP, cheap * qb * late * fit * ramp(exp, 1, 2) * ramp(tg, 4, 8) * ramp(gp / np.maximum(tg, 1), 0.5, 0.25))
     if QB_JOURNEY:
         out = cap(out, QB_JOURNEY, cheap * qb * late * ramp(age, 28, 31) * (1 - ramp(top12, 0, 1)) * ramp(ppg, 18, 16.3))
+    if QB_IR and "injury" in R:
+        w = qb * np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * c("e_x_new_team") * ramp(age, 27, 28.5) * ramp(c("e_x_team_implied_cur", 99), 22.3, 21.3)
+        out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
+    if JAILED:
+        out = cap(out, JAILED, np.clip(c("e_x_jailed"), 0, 1))
     if UNSIGNED_PRE:
         out = cap(out, UNSIGNED_PRE, cheap * np.clip(c("e_x_unsigned") - c("e_x_suspended"), 0, 1) * ramp(days, UNSIGNED_FROM, -4) * ramp(days, 150, 130))
     return np.where(np.isnan(V), V, out)
