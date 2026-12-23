@@ -841,7 +841,17 @@ def test_sit_qb_floor_reaches_only_a_first_rounder_behind_an_mvp():
                       "e_x_big_games": [0.0, 0.0, 0.0, 0.0, 20.0, 0.0], "e_x_qb_ahead": [3.0, 0.0, 3.0, 3.0, 3.0, 1.0]})
     out = F.sit_qb(np.array([5.0] * n), R)
     assert out[0] == F.SIT_QB and list(out[1:5]) == [5.0] * 4 and 5.0 < out[5] < F.SIT_QB
-    assert F.sit_qb(np.array([900.0] * n), R).tolist() == [900.0] * n       # a floor, never a cut
+    assert F.sit_qb(np.array([200.0] * n), R).tolist() == [200.0] * n       # no cut below SIT_CUT's floor
+
+
+def test_sit_cut_needs_a_producing_mvp_ahead():
+    """a rookie first-round QB behind an MVP (Ty Simpson) is cut toward $230, by 20% at most; not as the starter, behind a
+    faded MVP, with none ahead, or drafted late"""
+    b = dict(pos="QB", age=23.0, exp=0.0, injury="", e_x_draft_pick=13.0, e_x_big_games=0.0, e_x_qb_ahead=1.0, e_x_dc_rank=3.0, e_x_room_best=20.9)
+    rows = [b, dict(b, e_x_dc_rank=1.0), dict(b, e_x_room_best=17.0), dict(b, e_x_qb_ahead=0.0), dict(b, e_x_draft_pick=80.0), dict(b, e_x_room_best=np.nan)]
+    R = pd.DataFrame(rows); lo = F.SIT_CUT[1]
+    assert F.sit_qb(np.full(6, 276.0), R).tolist() == [lo, 276.0, 276.0, 276.0, 276.0, lo]
+    assert np.isclose(F.sit_qb(np.full(6, 1000.0), R)[0], 1000 * (1 - F.SIT_CUT[0]))
 
 
 def test_qb_ahead_counts_mvps_known_that_day_and_reads_no_later_trade():
@@ -874,7 +884,7 @@ def test_step_in_floor_needs_a_lead_on_reserve_and_a_kept_role():
     rows = [b, dict(b, e_x_team_run=.25), w, dict(w, e_x_max_2y=10.0, e_x_lead_rest=.10), dict(b, e_x_lead_down=np.nan), dict(b, e_x_new_team=1.0),
             dict(b, e_x_l0_xfp_share=.14), dict(b, e_x_lead_rest=.16), dict(b, injury="IR"), dict(b, e_x_team_games_cur=4.0)]
     out = F.step_in(np.full(len(rows), 10.0), pd.DataFrame(rows))
-    assert out[0] > out[1] > 90 and out[2] > out[3] > 50 and np.isclose(out[0], 200, atol=1)
+    assert out[0] > out[1] > 40 and out[2] > out[3] > 50 and np.isclose(out[0], 2 * F.STEP_IN["RB"], atol=1)
     assert list(out[4:]) == [10.0] * 6
     assert F.step_in(np.full(len(rows), 900.0), pd.DataFrame(rows)).tolist() == [900.0] * len(rows)      # a floor, never a cut
 
@@ -918,6 +928,10 @@ def test_rookie_open_floor_reads_the_room():
     out = F.rookie_open(np.full(len(rows), 10.0), pd.DataFrame(rows))
     assert np.allclose(out[:3], [F.ROOKIE_OPEN["RB"], F.ROOKIE_OPEN["WR"], F.ROOKIE_OPEN["QB"]], rtol=.01)
     assert list(out[3:]) == [10.0] * 8
+    first = dict(qb, e_x_draft_pick=1.0, e_x_room_best=10.9); burks = dict(wr, e_x_draft_pick=18.0, e_x_room_best=.18, e_x_vac_open=.237)
+    rows = [first, dict(first, e_x_draft_pick=3.0), dict(first, e_x_room_best=15.0), burks, dict(burks, e_x_vac_open=.15), dict(burks, e_x_draft_pick=45.0), dict(burks, e_x_team_games_cur=4.0)]
+    out = F.rookie_open(np.full(7, 700.0), pd.DataFrame(rows))
+    assert np.allclose(out, [F.ROOKIE_OPEN["QB1"], 700, 700, 700 * (1 + F.ROOKIE_OPEN["WR1"]), 700, 700, 700])
 
 
 def test_early_exit_dock_fades_within_days():

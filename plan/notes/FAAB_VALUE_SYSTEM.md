@@ -943,13 +943,17 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
 ### Oliver's targeted fixes (same day)
 
 - **`STEP_IN`** (metric 33, c46): a floor for a back or receiver who kept a real role on the same team and is next in line when
-  the lead ahead of him opens the season on IR or PUP. RB $100, up to double on a run-heavy team (Gus Edwards 2021, J.K. Dobbins
-  hurt on 2021-08-28: $10 -> $200). WR $60, +40% each for a 15-point game and for weak competition (Marquez Callaway 2021, Michael Thomas
-  on PUP: $4.50 -> $108). New inputs `e_x_lead_down`, `e_x_lead_rest` (`faab_features.lead_down`), read from the week-1 roster from 12
-  days before kickoff. Without the "same team" and "weak competition" gates it lost 10, 15 and c78 (Sony Michel, Denzel Mims).
-- **`ROOKIE_OPEN`** (c10, c48): floors for a rookie drafted into an open room. RB $550 (De'Von Achane), WR $200 (Rashee Rice), QB $60
-  (Tyler Shough, above the unplayed-QB cap). New inputs `e_x_room_best`, `e_x_room_age`, `e_x_room_no1` (`faab_features.rookie_room`)
-  and `e_x_c_last_tgt_share` (college target share). Oliver's "expected offensive improvement" for Achane has no input here.
-- **`TOP_PEAK`** (`faab_pick_schedule`): the 1.01 x1.15 and the 1.02 x1.2 in the weeks around the league draft. Without it the rookie floors
-  lose metric 10. All year, a 1.01 premium makes c10 worse at every size tried, and a 1.02 premium meets c10 but costs c100.
-- c10 is .036 of .046 after all of it. What is left is one trade's pick changing sign (2023-08-24 or 2025-07-30), not a pattern.
+  the lead ahead of him opens the season on IR or PUP. RB $46, up to double on a run-heavy team (Gus Edwards 2021, J.K. Dobbins
+  hurt on 2021-08-28: $10 -> $92). WR $60, +40% each for a 15-point game and for weak competition (Marquez Callaway 2021, Michael Thomas
+  on PUP: $4.50 -> $108). Oliver found $200 for Gus Edwards too high; metric 33 passes from about $87 and fails at $50 (.578 of .6).
+  New inputs `e_x_lead_down`, `e_x_lead_rest` (`faab_features.lead_down`), read from the week-1 roster from 12 days before kickoff.
+  Without the "same team" and "weak competition" gates it lost 10, 15 and c78 (Sony Michel, Denzel Mims).
+- **`ROOKIE_OPEN`** (c10, c48): a rookie drafted into an open room. RB $675 (De'Von Achane), WR $150 (Rashee Rice, Oliver's maximum),
+  QB $63 (Tyler Shough, Will Levis; from $64 metric 4 is lost on the 2025-08-11 Cam Skattebo trade), first-overall QB $1,000 (Cam Ward),
+  first-round WR +12% where the #1 receiver left unreplaced (Treylon Burks). New inputs `e_x_room_best`, `e_x_room_age`,
+  `e_x_room_no1` (`rookie_room`), `e_x_vac_open` (`vacated_open`) and `e_x_c_last_tgt_share` (college target share). The passer gate
+  on the $1,000 keeps Joe Burrow out (a 13th-round startup pick in 2020; without it c76 is lost). Oliver's "expected offensive
+  improvement" for Achane has no input here.
+- **`SIT_CUT`**: a young first-round QB behind an MVP loses up to 20%, never below $230 (Ty Simpson $276 -> $230; Oliver: above $225).
+- **`TOP_PEAK`** (`faab_pick_schedule`): the 1.01 x1.15 and the 1.02 x1.2 in the weeks around the league draft, so the rookie floors do not
+  cost metric 10. All year, a 1.01 premium makes c10 worse at every size tried, and a 1.02 premium costs c100.

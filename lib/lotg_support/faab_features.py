@@ -1844,6 +1844,17 @@ def lead_down(rows, cache=None, days=12, last=28, min_games=6):
     return down, rest
 
 
+def vacated_open(rows, cache=None):
+    """vacated_role for rookies, kept through the early season: from September on, a row reads his value of August 31
+    (vacated_role itself is empty after kickoff). NaN for everyone else. rows: gsis, date, pos, exp."""
+    d = pd.to_datetime(pd.Series(rows["date"]).values); out = np.full(len(rows), np.nan)
+    i = np.where((np.nan_to_num(np.asarray(rows["exp"], float), nan=9) == 0) & (d.month >= 5))[0]
+    if not len(i): return out
+    r = pd.DataFrame(dict(gsis=pd.Series(rows["gsis"]).values[i], pos=pd.Series(rows["pos"]).values[i], date=np.minimum(d[i], pd.to_datetime(d[i].year.astype(str) + "-08-31"))))
+    out[i] = vacated_role(r, cache)
+    return out
+
+
 def rookie_room(rows, cache=None, min_games=6):
     """per rookie row (exp 0; RB, WR, QB), May through December: (room, age, no1). room = the best returning player at
     his position on his week-1 team: his share of a team's expected fantasy points a game last season (ffopportunity,
