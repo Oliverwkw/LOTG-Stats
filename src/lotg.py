@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Any, Tuple, Optional, Set
+from typing import Dict, Iterable, List, Any, Tuple, Optional, Set
 from datetime import datetime, timezone, timedelta, date
 from zoneinfo import ZoneInfo
 from bisect import bisect_left
@@ -2538,6 +2538,9 @@ def _preserve_na(col: str) -> bool:
         "rostered by champion?",
         "started by champion?",
         "started in championship game?",
+        # A 2026+ two-week final with a leg still to play has no result yet
+        # (_final_round_pending): N/A, never False.
+        "win?",
     }:
         return True
     return False
@@ -2941,6 +2944,19 @@ def _is_second_finals_week(year: Any, week: Any,
         return len(fw) >= 2 and int(week) == fw[-1]
     except Exception:
         return False
+
+
+def _final_round_pending(playoff_start: Optional[int], season: Optional[int],
+                         loaded_weeks: Iterable[int]) -> bool:
+    """True while a 2026+ two-week final is only partly played: its first leg
+    is loaded (final) but not every leg is. The round is decided by combined
+    points-for, so until the last leg is final no team has won or lost it and
+    the loaded legs' Win? is left blank (records skip a blank result)."""
+    fw = _finals_weeks(playoff_start, season)
+    if len(fw) < 2 or season is None or int(season) < FIRST_TWO_WEEK_FINAL_SEASON:
+        return False
+    loaded = {int(w) for w in loaded_weeks}
+    return fw[0] in loaded and not all(w in loaded for w in fw)
 
 
 def _regular_season_games(playoff_start: Optional[int]) -> Optional[int]:
@@ -6721,6 +6737,12 @@ def build_all(repo_root: Path) -> None:
         # stamp the same result onto BOTH weeks' Win? in the team_week build
         # below. games_df de-dups this to a single game so records count it once.
         finals_combined_win: Dict[Tuple[int, int], float] = {}
+        # Only part of a 2026+ two-week final is in (leg 1 final, leg 2 not yet):
+        # the round has no result, so those weeks' Win? stays blank rather than
+        # crowning the leg-1 leader for a week (see _final_round_pending).
+        final_round_pending = _final_round_pending(
+            playoff_start, season,
+            [w for w in matchups_by_week if week_allowed(w)])
         try:
             _fweeks = [w for w in _finals_weeks(playoff_start, season)
                        if week_allowed(w) and w in matchups_by_week]
@@ -6973,6 +6995,8 @@ def build_all(repo_root: Path) -> None:
                         _cw = finals_combined_win.get((season, rid))
                         if _cw is not None:
                             win = _cw
+                        elif final_round_pending:
+                            win = None
 
                     starters = [str(x) for x in (m.get("starters") or []) if x]
                     players = [str(x) for x in (m.get("players") or []) if x]
@@ -16380,7 +16404,14 @@ def build_all(repo_root: Path) -> None:
                 # the same value (the two-week final is one win/loss). Per-week
                 # award / PF streaks below still process normally.
                 _dup_final = _is_second_finals_week(row["Year"], row["Week"], playoff_start_by_season)
-                if _dup_final:
+                # A two-week final still in progress (leg 1 in, Win? blank) has
+                # no result yet: hold the streaks rather than reset them.
+                _pending_final = (
+                    not _dup_final and (result is None or pd.isna(result))
+                    and int(row["Year"]) >= FIRST_TWO_WEEK_FINAL_SEASON
+                    and int(row["Week"]) in _finals_weeks(
+                        playoff_start_by_season.get(int(row["Year"])), int(row["Year"])))
+                if _dup_final or _pending_final:
                     pass
                 elif result == 1:
                     win_streak_season += 1

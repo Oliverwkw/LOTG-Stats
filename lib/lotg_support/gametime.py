@@ -515,6 +515,84 @@ def _num(v) -> Optional[float]:
     return None if f != f else f
 
 
+# ---------------------------------------------------------------------------
+# The 2026+ two-week final [per user, 2026-12-23]: weeks 16 & 17 are ONE game
+# decided by combined points-for, so its win % / comeback / choke / margin
+# columns are judged on the whole round: "chance of winning the whole matchup",
+# with the stages (SNF, Monday, last game) only week 17's — being down entering
+# week 16's Monday night is not a comeback stage. The legs are folded into one
+# matchup (both legs' starters, each at his own kickoff) written on the LAST
+# leg's row; the first leg's row keeps only the pre-round win %. A round with a
+# leg still to play (its Win? blank) gets nothing until it is decided.
+# ---------------------------------------------------------------------------
+TWO_WEEK_FINAL_FROM = 2026
+_FINAL_ROUND_NAMES = frozenset({"final", "3rd place", "toilet final", "toilet trash"})
+
+
+def _final_round_legs(team_week: pd.DataFrame) -> Dict[Tuple[str, int], List[int]]:
+    """(Team, Year) -> its two-week-final legs (weeks, in order), 2026+ only:
+    the weeks labelled with a finals-round name (Final / 3rd Place / Toilet
+    Final / Toilet Trash)."""
+    out: Dict[Tuple[str, int], List[int]] = {}
+    if team_week is None or team_week.empty or "Week Name" not in team_week.columns:
+        return out
+    for t, y, w, n in team_week[["Team", "Year", "Week", "Week Name"]].itertuples(index=False, name=None):
+        y_, w_ = _num(y), _num(w)
+        if y_ is None or w_ is None or int(y_) < TWO_WEEK_FINAL_FROM:
+            continue
+        if str(n).strip().lower() in _FINAL_ROUND_NAMES:
+            out.setdefault((str(t), int(y_)), []).append(int(w_))
+    return {k: sorted(set(v)) for k, v in out.items()}
+
+
+def fold_two_week_finals(team_week: pd.DataFrame, plays: Dict) -> Tuple[pd.DataFrame, Dict]:
+    """`team_week` and `plays` with each 2026+ two-week final folded into one
+    matchup. The last leg's row carries the round: PF and points against summed
+    over the legs, its Win? (the round's result, stamped by the build), and
+    `_round_pre` = the last leg's first kickoff (where its pre-week win % is
+    taken; "none" without one). The first leg's row stays only for the pre-round win % (`_round_pre`
+    = "round"). Both keys' plays = every leg's starters at their own kickoffs.
+    A round not fully played (one leg, or a blank Win?) is dropped."""
+    legs = _final_round_legs(team_week)
+    if not legs:
+        return team_week, plays
+    orig, plays = plays, dict(plays)
+    tw = team_week.copy()
+    tw["_round_pre"] = None
+    yrs = pd.to_numeric(tw["Year"], errors="coerce")
+    wks = pd.to_numeric(tw["Week"], errors="coerce")
+    drop = []
+    for (team, y), ws in legs.items():
+        rows = tw[(tw["Team"].astype(str) == team) & (yrs == y) & wks.isin(ws)]
+        decided = rows["Win?"].map(lambda v: str(v).strip().lower() in
+                                   ("true", "false", "1", "0", "1.0", "0.0", "0.5")).all()
+        if len(ws) < 2 or not decided:
+            drop.extend(rows.index)
+            continue
+        last = rows.index[wks[rows.index].argmax()]
+        first = rows.index[wks[rows.index].argmin()]
+        pf = sum(_num(v) or 0.0 for v in rows["PF"])
+        pa = sum(_num(v) or 0.0 for v in rows["Points against"])
+        tw.loc[last, "PF"] = round(pf, 2)
+        tw.loc[last, "Points against"] = round(pa, 2)
+        tw.loc[first, "PF"] = round(pf, 2)
+        tw.loc[first, "Points against"] = round(pa, 2)
+        combined = [p for w in ws for p in orig.get((team, y, w), [])]
+        for w in ws:
+            plays[(team, y, w)] = combined
+        opp = str(tw.at[last, "Opponent"])
+        leg2 = kickoffs(orig.get((team, y, ws[-1]), []), orig.get((opp, y, ws[-1]), []))
+        tw.at[last, "_round_pre"] = leg2[0] if leg2 else "none"
+        tw.at[first, "_round_pre"] = "round"
+        drop.extend(i for i in rows.index if i not in (first, last))
+    return tw.drop(index=drop), plays
+
+
+def _round_first_leg(rec: Dict) -> bool:
+    """The first leg of a folded two-week final: pre-round win % only."""
+    return rec.get("_round_pre") == "round"
+
+
 def expected_points(player_week: pd.DataFrame, schedule: Schedule) -> pd.Series:
     """Each starter row's expected points (NaN elsewhere), from games before
     that week only: his points per game this season, padded with
@@ -668,6 +746,8 @@ def stage_rows(team_week: pd.DataFrame, player_week: pd.DataFrame, schedule: Sch
     cols = list(team_week.columns)
     for vals in team_week.itertuples(index=False, name=None):
         rec = dict(zip(cols, vals))
+        if _round_first_leg(rec):        # a two-week final is judged on its last leg's row
+            continue
         y, w = _num(rec.get("Year")), _num(rec.get("Week"))
         pf, pa = _num(rec.get("PF")), _num(rec.get("Points against"))
         if y is None or w is None or pf is None or pa is None:
@@ -729,6 +809,8 @@ def week_comeback_size(team_week: pd.DataFrame, player_week: pd.DataFrame, sched
     cols = list(team_week.columns)
     for vals in team_week.itertuples(index=False, name=None):
         rec = dict(zip(cols, vals))
+        if _round_first_leg(rec):        # a two-week final is judged on its last leg's row
+            continue
         y, w = _num(rec.get("Year")), _num(rec.get("Week"))
         pf, pa = _num(rec.get("PF")), _num(rec.get("Points against"))
         if y is None or w is None or pf is None or pa is None:
@@ -763,6 +845,7 @@ def team_week_columns(team_week: pd.DataFrame, player_week: pd.DataFrame,
     the stage did not happen or there was no comeback. `expected`: see
     `starter_plays`."""
     plays = starter_plays(player_week, schedule, expected)
+    team_week, plays = fold_two_week_finals(team_week, plays)
     base = None
     chokes = []
     for stage in STAGES:
@@ -900,11 +983,25 @@ def win_pct_rows(team_week: pd.DataFrame, plays: Dict, schedule: Schedule) -> pd
         if not own or not opp:
             continue
         won = _won(rec.get("Win?"))
-        p_pre = app_win_pct(_live_final(own, pf, None), _live_final(opp, pa, None))
-        r = {"Team": rec["Team"], "Year": y, "Week": w, "pre": p_pre, "diff": 2 * p_pre - 1.0}
-        over = lambda p: (1.0 - p) if (won and p < 0.5) else None
+        p_round = app_win_pct(_live_final(own, pf, None), _live_final(opp, pa, None))
+        p_pre = p_round
+        rp = rec.get("_round_pre")
+        if rp == "round":
+            # first leg of a two-week final: the chance of winning the whole
+            # round before it starts; every overcome column is the last leg's
+            rows.append({"Team": rec["Team"], "Year": y, "Week": w, "pre": p_pre,
+                         "diff": 2 * p_pre - 1.0})
+            continue
+        if isinstance(rp, datetime):
+            # last leg: entering its first kickoff, with the first leg banked
+            p_pre = _live_pct(own, opp, pf, pa, rp)
+        elif rp == "none":
+            p_pre = None
+        r = {"Team": rec["Team"], "Year": y, "Week": w, "pre": p_pre,
+             "diff": None if p_pre is None else 2 * p_pre - 1.0}
+        over = lambda p: (1.0 - p) if (won and p is not None and p < 0.5) else None
         r["pre_over"] = over(p_pre)
-        live = [p_pre] + [_live_pct(own, opp, pf, pa, k) for k in windows(own, opp)[1:]]
+        live = [p_round] + [_live_pct(own, opp, pf, pa, k) for k in windows(own, opp)[1:]]
         lows = [1.0 - p for p in live if p < 0.5]
         r["largest"] = max(lows) if (won and lows) else None
         for stage, key in (("SNF", "snf"), ("Monday", "mon"), ("last game", "last")):
@@ -929,7 +1026,7 @@ def win_pct_columns(team_week: pd.DataFrame, player_week: pd.DataFrame,
             for n in names:
                 base[n] = np.nan
             continue
-        r = win_pct_rows(team_week, starter_plays(player_week, schedule, exp), schedule)
+        r = win_pct_rows(*fold_two_week_finals(team_week, starter_plays(player_week, schedule, exp)), schedule)
         if r.empty:
             for n in names:
                 base[n] = np.nan
@@ -980,6 +1077,7 @@ def projection_comeback_columns(team_week: pd.DataFrame, player_week: pd.DataFra
     if exp.empty:
         return pd.DataFrame(columns=cols)
     plays = starter_plays(player_week, schedule, exp)
+    team_week, plays = fold_two_week_finals(team_week, plays)
     week = week_comeback_size(team_week, player_week, schedule, plays, model=x)
     base = week[["Team", "Year", "Week", COMEBACK_SIZE_COLUMN]].rename(columns={COMEBACK_SIZE_COLUMN: names[0]})
     base = base.merge(choke_on_loser(week, cnames[0]), on=["Team", "Year", "Week"], how="left")
