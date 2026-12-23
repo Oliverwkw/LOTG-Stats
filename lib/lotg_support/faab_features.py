@@ -825,10 +825,11 @@ def game_ceiling(rows, cache=None):
     his team's (that of his last game) share of expected fantasy points from runs (rush / (rush + rec)) this season (4+
     games), else last season: a pass-first offense reads low; last_opp_ratio = his touches + targets in his last game this
     season over his average in the (up to) 3 games this season before it (2+ such games averaging 4+; an early exit or a
-    benching reads near 0). rows: gsis, date. Returns {name: array}; NaN without data."""
+    benching reads near 0); last_opp_days = days since that game was known (0 = the day after it). rows: gsis, date.
+    Returns {name: array}; NaN without data."""
     import glob
     cache = Path(cache or D.CACHE)
-    N = len(rows); out = {k: np.full(N, np.nan) for k in ("g20_2y", "g30_2y", "ng_2y", "sd_streak_2y", "sd_share_2y", "team_run", "last_opp_ratio")}
+    N = len(rows); out = {k: np.full(N, np.nan) for k in ("g20_2y", "g30_2y", "ng_2y", "sd_streak_2y", "sd_share_2y", "team_run", "last_opp_ratio", "last_opp_days")}
     fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); gp = cache / "games.parquet"
     if not fs or not gp.exists(): return out
     cols = ["season", "week", "game_id", "player_id", "posteam", "total_fantasy_points", "rush_fantasy_points_exp_team", "rec_fantasy_points_exp_team", "rush_attempt", "rec_attempt"]
@@ -856,6 +857,7 @@ def game_ceiling(rows, cache=None):
         if len(cs) >= 3:
             pr = t[4][cs[-4:-1]]
             if pr.mean() >= 4: out["last_opp_ratio"][i] = t[4][cs[-1]] / pr.mean()
+        if len(cs): out["last_opp_days"][i] = (d[i] - t[0][cs[-1]]) / np.timedelta64(1, "D")
         u = tb.get(t[3][k - 1])
         if u is not None:
             kk = int(np.searchsorted(u[0], d[i], side="right")); ww = u[1][:kk] == s[i]
