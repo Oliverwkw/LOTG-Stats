@@ -367,6 +367,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_vacated=J["vacated"], e_x_cuff_act=J["cuff"][0], e_x_cuff_lead_ppg=J["cuff"][1][0], e_x_cuff_lead_ypc=J["cuff"][1][1], e_x_cuff_lead_eff=J["cuff"][1][2], e_x_rookie_qb_pick=J["rqb"], e_x_nyg=J["nyg"], e_x_susp_last=J["susp"], e_x_dc_rank=J["dch"][0], e_x_dc_prev=J["dch"][1], e_x_tnow_win_l0=J["tnow"][0], e_x_tnow_implied_l0=J["tnow"][1], e_x_new_coach=J["ncoach"], e_x_best_rank_4y=J["frk"][0], e_x_team_rank_l0=J["frk"][1], e_x_dc_team=J["dmates"][0], e_x_dc_won2=J["dmates"][1])
     E = E.assign(e_x_ended_ir=J["eir"][0], e_x_pup_open=J["eir"][1])
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
+    E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:

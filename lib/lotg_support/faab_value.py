@@ -2589,7 +2589,7 @@ WAIVER_FADE = 1
 #   snaps   a TE on 40% -> 80% of the snaps: playing time carries over from year to year better than a TE's points
 #   exp     a QB with 2 -> 6 years of experience: teams sign experienced QBs as starters and bridges (fades out by age 41)
 # The gain holds on other dates (March 15, May 1, July 1, August 15), so it is not fitted to February 1.
-SEASON_LEAN: dict = {"WR:ppg": 0.8, "RB:ppg": 0.3, "RB:main_qb": 0.8, "RB:big": 0.8, "TE:snaps": 0.5, "QB:ppg": 0.6, "QB:exp": 0.4}
+SEASON_LEAN: dict = {"WR:ppg": 0.8, "RB:ppg": 0.3, "RB:main_qb": 0.8, "RB:big": 0.8, "TE:snaps": 0.7, "QB:ppg": 0.6, "QB:exp": 0.4}
 SEASON_LEAN_CAP, SEASON_LEAN_IN, SEASON_LEAN_END, SEASON_LEAN_CHEAP = 0.8, (5, 25), 250, (60.0, 250.0)
 
 

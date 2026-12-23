@@ -1517,7 +1517,6 @@ def add_x(df):
         b = np.datetime64(r.end) if pd.notna(r.end) else np.datetime64("2100-01-01")
         off = np.maximum(off, ((g_ == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < b)).astype(float))
     out["e_x_offfield"] = off
-    out["e_x_jailed"] = jailed(g_, date_v, OFF)
     # full seasons as a starting QB (300+ dropbacks) in the last four complete seasons
     fs = np.zeros(len(d))
     for k in range(4):
