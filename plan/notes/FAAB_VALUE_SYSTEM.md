@@ -939,3 +939,23 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
 - Tried and left out: a Pollard/Dillon mark-up strong enough to matter (0.8 loses 10, 15 and 29b, and c88 wants them lower, not higher); a
   college-award lift for receivers (loses c52); a cut for backs in a contract year (costs c44 and c66 for 2% of c88); a floor for former first-round QBs
   handed a new job (helps c73, 33 and 44 get worse); a larger tight end lift (2.0+ loses 4, 6, 9b and 10).
+
+## Swaps, third round: form, workload and jumps (2026-12-23)
+
+Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
+most any mix reached with c21, c32, c40, c42 and c45 given up was 59.0%. New stages after `last_game_adjust`, cheap players only:
+
+- **`fringe_form`**: `FRINGE_FORM` (role and last game: work above or below his average, snaps up, luck, age, hurt, new team) and
+  `EXPECTED_FORM` (his expected points against what the experts expected of him that week). In season, gone at $200 / $120.
+- **New inputs** `e_x_lg_exp`, `e_x_lg_exp3` (`faab_features.pregame_points`): FantasyPros' weekly rank, as dated before the game, turned
+  into points by a fixed curve per position. From DynastyProcess's `db_fpecr.parquet`. Never Sleeper's archived projections: they are
+  revised after the games.
+- **`open_job`** (Oliver: "a big spike in opportunity and production at the beginning of the season for a team without an entrenched
+  starter at the position is worth a lot"): raises such a back up to 60% and lets the whole rise through at once. Malcolm Brown after
+  week 1 of 2020, Devin Singletary 2022, David Montgomery 2023, Chuba Hubbard 2024. New input `e_x_lead_ppg`: the team's best other
+  back's points a game.
+- **`jump_ramp`**: only the extreme part of a cheap player's weekly move waits, about a week. This is what pays for the rest: every
+  signal that follows last week's game moves more players 10+ rank points (metric 46), and slows c21, c40 and c42.
+- **`idle_cap`** $5: a back 27 or older signed in midseason who has not played (Leonard Fournette was $102 in November 2023).
+- Lessons: gains of single rules do not add up, so a linear solve over all of them is noise; re-measure every step. KTC gets 385 of the 819
+  swaps right, fewer than FAAB. Trusting a back's last game against the experts (`RB:su`) costs c40 and c42, so it is left out.

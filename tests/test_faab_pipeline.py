@@ -391,6 +391,18 @@ def test_last_game_reads_the_latest_team_game_against_the_season_before():
     eq("lg_days", [np.nan, 0, 0, 0, np.nan, 0, np.nan])
 
 
+def test_pregame_points_uses_only_ranks_dated_before_the_games_end():
+    import tempfile
+    t = Path(tempfile.mkdtemp())
+    pd.DataFrame(dict(id=["1", "2", "1", "1"], pos=["WR", "QB", "WR", "WR"], ecr=[1.0, 1.0, 50.0, 2.0], ecr_type=["wp", "wp", "wp", "ros"],
+                      scrape_date=["2025-09-05", "2025-09-05", "2025-09-09", "2025-09-05"])).to_parquet(t / "db_fpecr.parquet")
+    games = pd.DataFrame(dict(season=2025, week=[1, 1, 2, 2], gameday=["2025-09-04", "2025-09-08", "2025-09-18", "2025-09-22"]))
+    dp = pd.DataFrame(dict(gsis_id=["a", "b"], fantasypros_id=["1", "2"]))
+    pts, have = X.pregame_points(games, dp, t)
+    assert have == {(2025, 1)}                                   # the 9-09 scrape is after week 1 and too old for week 2
+    assert abs(pts[("a", 2025, 1)] - (33 - 6.2 * np.log(5))) < 1e-9 and pts[("b", 2025, 1)] > pts[("a", 2025, 1)]
+
+
 def test_recent_max_touch_games_big_games():
     gl = _gl([("a", 2025, 1, "T", 5, 33.8, 0.84, 1, 6, 0), ("a", 2025, 2, "T", 5, 14.6, 0.76, 2, 5, 0), ("a", 2025, 3, "T", 4, 3.8, 0.36, 0, 2, 0),
               ("a", 2025, 6, "T", 9, 15.7, 0.75, 18, 4, 0), ("a", 2025, 7, "T", 4, 1.9, 0.66, 20, 3, 0)])
