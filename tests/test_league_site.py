@@ -223,6 +223,12 @@ def _every_trade_row_is_one_side():
 def _head_to_head_matches_team_week():
     m = _load("h2h.json")
     tw = pd.read_csv(_ROOT / "exports" / "team_week.csv", low_memory=False).dropna(subset=["Opponent"])
+    # a 2026+ two-week final is ONE game (its legs carry the round's result):
+    # count its first leg only, and a round with no result yet not at all
+    res = tw["Win?"].astype(str).str.lower()
+    leg = (pd.to_numeric(tw.Year) >= 2026) & tw["Week Name"].isin(["Final", "3rd Place", "Toilet Final", "Toilet Trash"])
+    first = pd.to_numeric(tw.Week) == pd.to_numeric(tw.Week).where(leg).groupby([tw.Team, tw.Year]).transform("min")
+    tw = tw[res.isin(["true", "false"]) & (~leg | first)]
     win = tw["Win?"].astype(str).str.lower().eq("true")
     for key, c in m["cells"].items():
         a, b = key.split("|")

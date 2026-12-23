@@ -204,7 +204,13 @@ def test_typed_sheet_keeps_every_value():
         assert pd.api.types.is_numeric_dtype(t[col]), col
         ref = pd.to_numeric(raw[col], errors="coerce")
         assert ((ref - t[col]).abs().fillna(0) < 1e-9).all() and (ref.isna() == t[col].isna()).all(), col
-    assert t["Win?"].dtype == bool
+    w = t["Win?"]
+    if w.dtype != bool:
+        # nullable only while a 2026+ two-week final's leg 1 waits on leg 2
+        assert str(w.dtype) == "boolean", w.dtype
+        na = t[w.isna()]
+        assert (na["Year"] >= 2026).all() and na["Week Name"].isin(
+            ["Final", "3rd Place", "Toilet Final", "Toilet Trash"]).all(), na[["Team", "Year", "Week"]]
     assert not fast.find_columns("margin entering monday").empty
 
 

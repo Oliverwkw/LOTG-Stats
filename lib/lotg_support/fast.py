@@ -58,6 +58,7 @@ from typing import Iterable, Optional, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 
+from lotg_support import gametime as G
 from lotg_support import inquiry as Q
 from lotg_support import player_ids
 
@@ -105,7 +106,19 @@ def typed_sheet(name: str) -> pd.DataFrame:
         low = v[~blank].str.lower()
         if len(low) and low.isin(["true", "false", "yes", "no"]).all():
             df[c] = v.str.lower().map({"true": True, "yes": True, "false": False, "no": False})
+            if blank.any():   # e.g. Win? on a two-week final's leg 1 before leg 2 is played
+                df[c] = df[c].astype("boolean")
     return df
+
+
+def _win_flag(s: pd.Series) -> pd.Series:
+    """Win? as bool; nullable (`boolean`, NA = no result yet) only when a
+    2026+ two-week final's leg 1 is in and leg 2 is not. A mask on it treats
+    NA as False, so `pw[pw['Win?']]` and `pw[~pw['Win?']]` both leave it out."""
+    v = s.astype(str).str.strip().str.lower()
+    out = v.eq("true")
+    pending = ~v.isin(["true", "false"])
+    return out.astype("boolean").mask(pending) if pending.any() else out
 
 
 def find_columns(regex: str) -> pd.DataFrame:
@@ -147,7 +160,7 @@ def _player_weeks_cached(root: str) -> pd.DataFrame:
     t["Week"] = pd.to_numeric(t["Week"], errors="coerce").astype("Int64")
     for c in ("Margin", "PF", "Points against"):
         t[c] = pd.to_numeric(t[c], errors="coerce")
-    t["Win?"] = t["Win?"].astype(str).str.lower().eq("true")
+    t["Win?"] = _win_flag(t["Win?"])
     out = out.merge(t, on=["Team", "Year", "Week"], how="left")
     out["Live"] = False
     if ID in pw.columns:
@@ -418,6 +431,18 @@ def _at_stage(df: pd.DataFrame, tw: pd.DataFrame, pool: pd.DataFrame, stage: str
     opp_after = after.reindex(opp_idx).fillna(0.0).values
     tw["PA in"] = (tw["Points against"] - opp_after).round(2)
     no_stage = pd.Series([starts.get((y, w)) is None for _, y, w in tw.index], index=tw.index)
+    # A 2026+ two-week final is one game judged on the round, with the last
+    # leg's stages only (as the build's Margin entering columns): its last leg
+    # carries the earlier legs' points in, its earlier legs have no stage.
+    for (team, y), ws in G._final_round_legs(tw.reset_index()).items():
+        keys = [(team, y, w) for w in ws if (team, y, w) in tw.index]
+        if len(ws) < 2:
+            no_stage.loc[keys] = True
+            continue
+        last, earlier = keys[-1], keys[:-1]
+        no_stage.loc[earlier] = True
+        tw.loc[last, "PF in"] = round(tw.loc[last, "PF in"] + tw.loc[earlier, "PF"].sum(), 2)
+        tw.loc[last, "PA in"] = round(tw.loc[last, "PA in"] + tw.loc[earlier, "Points against"].sum(), 2)
     tw["Margin"] = (tw["PF in"] - tw["PA in"]).round(2).where(~no_stage)
     tw["Stage kickoff"] = [starts.get((y, w)) for _, y, w in tw.index]
     pool = pool[~later.reindex(pool.index).fillna(False)]

@@ -741,7 +741,10 @@ class SeasonMeta:
         not written to `exports/` yet, and comparing the two mid-week would
         compare a partial week against nothing.
         """
-        return str(self.status).lower() in ("complete", "post_season")
+        # "post_season" is Sleeper's playoffs-in-progress status, not a
+        # finished season: counting it put a half-played 2026 bracket (and its
+        # missing champion) in front of every completed-season guard.
+        return str(self.status).lower() == "complete"
 
     @property
     def semifinal_week(self) -> int:
