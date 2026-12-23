@@ -2216,8 +2216,8 @@ def idle_cap(V, R):
 #   lo         6 -> 4 points a game this season;  lucky  0 -> 3 points a game more than his chances were worth
 #   snup       5 -> 20% more of the snaps than before;  newtm  on a new team;  rook  a rookie
 #   old        turns 29 -> 31;  hurt  listed Out, IR or PUP
-FRINGE_FORM: dict = {"QB:lo": -0.18, "QB:pop": 0.17, "QB:rook": 0.12, "QB:xup": 0.17, "RB:big": 0.28, "RB:hurt": -0.38, "RB:xup": 0.05,
-                     "WR:big": 0.13, "WR:lucky": -0.31, "WR:newtm": -0.16, "WR:old": -0.05, "WR:pop": 0.13, "WR:rook": 0.41, "WR:xdn": -0.13,
+FRINGE_FORM: dict = {"QB:lo": -0.18, "QB:pop": 0.1, "QB:rook": 0.12, "QB:xup": 0.17, "RB:big": 0.28, "RB:hurt": -0.38, "RB:xup": 0.05,
+                     "WR:big": 0.13, "WR:lucky": -0.31, "WR:newtm": -0.16, "WR:old": -0.05, "WR:pop": 0.13, "WR:rook": 0.45, "WR:xdn": -0.13,
                      "WR:xdn_lo": -0.18, "TE:big": 0.17, "TE:hurt": -0.33, "TE:pop": 0.27, "TE:snup": 0.33, "TE:xup": 0.27}
 FORM_TOP, FORM_CAP = 200.0, 1.2
 FORM_UP = {"TE": (15.0, 40.0), "QB": (25.0, 80.0)}
@@ -2575,7 +2575,7 @@ PRE_GAMES = 4
 #     such summers 5 went on to 10+ points a game (26%, against 13% of the other backups), and their own PPG already says most of it.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
-    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.143, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
+    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.137, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.169, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.24,
     "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.13,

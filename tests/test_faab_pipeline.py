@@ -399,8 +399,13 @@ def test_pregame_points_uses_only_ranks_dated_before_the_games_end():
     games = pd.DataFrame(dict(season=2025, week=[1, 1, 2, 2], gameday=["2025-09-04", "2025-09-08", "2025-09-18", "2025-09-22"]))
     dp = pd.DataFrame(dict(gsis_id=["a", "b"], fantasypros_id=["1", "2"]))
     pts, have = X.pregame_points(games, dp, t)
-    assert have == {(2025, 1)}                                   # the 9-09 scrape is after week 1 and too old for week 2
+    assert have == {(2025, 1): pd.Timestamp("2025-09-05")}   # the 9-09 scrape is after week 1 and too old for week 2
     assert abs(pts[("a", 2025, 1)] - (33 - 6.2 * np.log(5))) < 1e-9 and pts[("b", 2025, 1)] > pts[("a", 2025, 1)]
+    # last_game drops it for a player whose game was not after the scrape: a played Thursday the 4th, b Monday the 8th
+    games.assign(season=2025, game_id=["g0", "g1", "g2", "g3"], home_team=["KC", "NYJ", "KC", "NYJ"], away_team=["LV", "BUF", "LV", "BUF"]).to_parquet(t / "games.parquet")
+    pd.DataFrame(dict(game_id=["g0", "g1"], player_id=["a", "b"], posteam=["KC", "NYJ"], total_fantasy_points=10.0, total_fantasy_points_exp=9.0)).to_parquet(t / "ep_weekly_2025.parquet")
+    L = X.last_game(pd.DataFrame(dict(gsis=["a", "b"], date="2025-09-10")), None, t, dp)
+    assert list(L["lg_pts"]) == [10.0, 10.0] and np.isnan(L["lg_exp"][0]) and abs(L["lg_exp"][1] - pts[("b", 2025, 1)]) < 1e-3
 
 
 def test_recent_max_touch_games_big_games():

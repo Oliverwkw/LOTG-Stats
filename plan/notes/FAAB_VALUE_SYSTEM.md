@@ -947,7 +947,8 @@ most any mix reached with c21, c32, c40, c42 and c45 given up was 59.0%. New sta
 
 - **`fringe_form`**: `FRINGE_FORM` (role and last game: work above or below his average, snaps up, luck, age, hurt, new team) and
   `EXPECTED_FORM` (his expected points against what the experts expected of him that week). In season, gone at $200 / $120.
-- **New inputs** `e_x_lg_exp`, `e_x_lg_exp3` (`faab_features.pregame_points`): FantasyPros' weekly rank, as dated before the game, turned
+- **New input** `e_x_lg_exp` (`faab_features.pregame_points`): FantasyPros' weekly rank, scraped before the day of his game (blank for most
+  Thursday games, since the scrapes are Fridays), turned
   into points by a fixed curve per position. From DynastyProcess's `db_fpecr.parquet`. Never Sleeper's archived projections: they are
   revised after the games.
 - **`open_job`** (Oliver: "a big spike in opportunity and production at the beginning of the season for a team without an entrenched
