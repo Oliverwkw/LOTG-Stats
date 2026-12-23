@@ -674,6 +674,33 @@ def test_team_now_l0_mover():
     assert w[0] > 0.6 and im[0] > 25, (w, im)
 
 
+def test_last_game_moves_only_cheap_players_and_ramps():
+    def adj(V, term, pos="WR", **kw):
+        d = dict(pos=pos, exp=1.0, injury="", e_x_lg_pts=0.0, e_x_lg_xfp=0.0, e_x_lg_avg=8.0, e_x_lg_xavg=8.0, e_x_lg_pts2=4.0, e_x_lg_n=8.0, e_x_lg_days=3.0, e_x_lg_left=8.0,
+                 e_x_team_games_cur=9.0, e_x_gp_cur=9.0, e_x_cur_games=9.0, e_x_recent_max3=9.0, e_x_dc_rank=2.0)
+        old = F.LAST_GAME; F.LAST_GAME = {f"{pos}:{term}": 0.4}
+        try: return float(F.last_game_adjust(np.array([V]), pd.DataFrame([{**d, **kw}]))[0]) / V
+        finally: F.LAST_GAME = old
+    full = np.exp(0.4)
+    assert abs(adj(30.0, "drop") - full) < 1e-9 and adj(200.0, "drop") == 1.0 and 1 < adj(70.0, "drop") < full      # cheap players, faded in
+    assert 1 < adj(30.0, "drop", e_x_lg_pts=5.0) < full and adj(30.0, "drop", e_x_lg_pts=9.0) == 1.0                # by the size of the drop
+    assert adj(30.0, "drop", injury="IR") == 1.0 == adj(30.0, "drop", e_x_lg_n=1.0, e_x_team_games_cur=9.0)         # not when hurt or just back
+    assert adj(30.0, "drop", e_x_lg_days=36.0) == 1.0 == adj(30.0, "drop", e_x_lg_left=0.0) and adj(30.0, "drop", e_x_lg_pts=np.nan) == 1.0
+    assert abs(adj(30.0, "pop", e_x_lg_pts=20.0) - full) < 1e-9 and adj(30.0, "pop", e_x_lg_pts=20.0, exp=3.0) == 1.0
+    idle = dict(pos="QB", exp=2.0, e_x_dc_rank=2.0, e_x_cur_games=0.0, e_x_lg_pts=np.nan)
+    assert abs(adj(30.0, "idle", **idle) - full) < 1e-9 and adj(30.0, "idle", **{**idle, "e_x_dc_rank": 3.0}) == 1.0
+
+
+def test_tiny_smooth_spreads_changes_under_a_few_dollars():
+    n = 30; R = pd.DataFrame(dict(sid=["1"] * n + ["2"] * n, date=list(pd.date_range("2025-10-01", periods=n)) * 2))
+    V = np.r_[np.where(np.arange(n) < 10, 1.0, 2.0), np.where(np.arange(n) < 10, 50.0, 100.0)]
+    days, F.TINY_SMOOTH_DAYS = F.TINY_SMOOTH_DAYS, 14.0
+    try: out = F.tiny_smooth(V, R)
+    finally: F.TINY_SMOOTH_DAYS = days
+    assert np.allclose(out[:10], 1.0) and 1.0 < out[10] < 1.2 and (np.diff(out[10:n]) > 0).all() and 1.5 < out[n - 1] < 2.0
+    assert np.allclose(out[n:], V[n:])                                 # nothing above TINY_SMOOTH_MAX
+
+
 def test_season_lean_cheap_capped_and_gone_by_kickoff():
     def lean(V, date, **kw):
         d = dict(pos="RB", exp=5.0, age=26.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=15.0,
