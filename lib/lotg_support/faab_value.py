@@ -1925,7 +1925,34 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
         out = winter_smooth(out, R)
+    if QB_OLD_CAP > 0:
+        out = qb_last_year(out, R)
     return out
+
+
+# (Oliver 2026-12-23, Tom Brady at $1,197-1,536 in January 2022, aged 44: "he was clearly a one year aging 40+ vet he should've
+# been worth way way less than that"; the call: under $100) A quarterback in his 40s has one season left at most, whatever he
+# scores, so he is worth at most what is left of it: QB_OLD_SEASON $ at kickoff with the whole season ahead, falling evenly
+# to QB_OLD_CAP $ over its 17 weeks, and staying there until the next one is QB_OLD_PRE days away (then back up as his
+# return firms up). The QB twin of OLD_CAP (36+ at the other positions), on a log scale, only down, ramping in over the ages
+# QB_OLD_AGES. Last stage of all, so no smoother stretches it. A fade from 38.5 failed the Matthew Stafford "just under a
+# first" call (38.7 on 10-24); a flat $90 all year undersold Drew Brees and Brady at the 2020 startup draft (c78). 0 = off.
+QB_OLD_CAP = 90.0
+QB_OLD_SEASON = 300.0
+QB_OLD_PRE = 60
+QB_OLD_AGES = (39.0, 41.0)
+
+
+def qb_last_year(V, R):
+    from .faab_features import KO
+    V = np.asarray(V, dtype=float); a, b = QB_OLD_AGES
+    w = (R.pos.values == "QB") * np.clip((np.nan_to_num(col(R, "age"), nan=25) - a) / (b - a), 0, 1)
+    if not (w > 0).any(): return V
+    d = pd.to_datetime(R.date); y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    ahead = np.interp((d.values - ko) / np.timedelta64(1, "D"), [-QB_OLD_PRE, 0, 17 * 7], [0, 1, 0])   # share of his season still to come
+    cap_ = np.exp((1 - ahead) * np.log(QB_OLD_CAP) + ahead * np.log(QB_OLD_SEASON)); v = np.nan_to_num(V)
+    return np.where((w > 0) & (v > cap_), np.exp((1 - w) * np.log(np.maximum(v, 0.5)) + w * np.log(cap_)), V)
 
 
 # (readiness loop, 2026-12-14; Oliver 12-14: "what if you only do it for some players") A cheap backup's value drifts

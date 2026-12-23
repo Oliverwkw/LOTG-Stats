@@ -598,6 +598,19 @@ def test_final_stage_is_in_the_explain_breakdown():
     assert np.allclose(out[~lifted & ~lowered], fin[~lifted & ~lowered])
 
 
+def test_a_quarterback_in_his_forties_is_a_one_year_asset():
+    """(Oliver 2026-12-23, Tom Brady in January 2022) the cap fades in from 39 to 41, only lowers, and only for QBs"""
+    R = pd.DataFrame({"date": pd.Timestamp("2022-01-15"), "pos": ["QB"] * 5 + ["WR", "QB"], "age": [38.9, 39.5, 40.0, 41.0, 44.5, 44.5, 44.5]})
+    V = np.array([1500.0] * 6 + [40.0]); out = F.qb_last_year(V, R)
+    assert out[0] == 1500 and out[5] == 1500 and out[6] == 40
+    assert 1500 > out[1] > out[2] > out[3] and np.allclose(out[3:5], F.QB_OLD_CAP)
+    aug = F.qb_last_year(V, R.assign(date=pd.Timestamp("2021-09-09")))   # the whole season still ahead
+    assert aug[0] == 1500 and np.allclose(aug[3:5], F.QB_OLD_SEASON)
+    I = F.load_inputs(); v = F.Evidence.load().values(F.load_params())
+    m = ((I.name == "Tom Brady") & (I.date >= "2022-01-01") & (I.date <= "2022-01-31")).values
+    assert m.any() and (v[m] < 100).all()
+
+
 def test_try_rule_scores_a_change_against_the_current_params():
     from lotg_support import faab_trials as FT
     ev = F.Evidence.load(); p = F.load_params()
