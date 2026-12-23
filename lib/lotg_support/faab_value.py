@@ -1922,6 +1922,10 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = qb_heir(out, R)
     if SIT_QB > 0:
         out = sit_qb(out, R)
+    if STEP_IN:
+        out = step_in(out, R)
+    if ROOKIE_OPEN:
+        out = rookie_open(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
@@ -2689,6 +2693,63 @@ def sit_qb(V, R):
     w = (pos == "QB") * (exp_ <= 3) * r(col(R, "e_x_draft_pick"), 64, 32) * (1 - r(np.nan_to_num(col(R, "e_x_big_games")), 4, 12))
     w = w * r(col(R, "e_x_qb_ahead"), 0, 2) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
     return np.where(np.isnan(V), V, np.maximum(V, w * SIT_QB))
+
+
+# (Oliver 2026-12-23: Gus Edwards and Marquez Callaway "retained solid roles supplanting a specific type of failed player
+# (Dobbins, MT)"; "Callaway extra boost for big game history & lack of strong competition. Gus extra boost for run heavy
+# offense") A back or receiver who kept a real role on the same team is next in line when the lead ahead of him opens the
+# season on IR or PUP. A floor in dollars, from the last preseason weekend, gone by his team's fourth game (usage has him by
+# then). Each condition ramps:
+#   lead    the hurt man's share of the team's expected points a game last season: RB 9% -> 13%, WR 13% -> 17%, and he
+#           was the bigger man (this player's own share under 100% -> 85% of it)
+#   role    this player's own share last season, 4% -> 8%, on the same team; under 28 -> 30 years old; not hurt himself
+#   room    the next man behind the lead: none of it at 15% of the points, all at 10% (RB 11%) or less
+#   boosts  RB on a run-heavy team (runs 25% -> 33% of its expected points): up to double. WR with a 12 -> 15+ point game in
+#           two years, and with the next man at 13% -> 9% or less: +40% each.
+# Also reaches Darrell Henderson 2021 (Cam Akers; $23, then 13 points a game) and Zack Moss 2023 (Jonathan Taylor; $8, then 12).
+STEP_IN: dict = {"RB": 100.0, "WR": 60.0, "run": 1.0, "big": 0.4, "open": 0.4}
+
+
+def step_in(V, R):
+    """the floor for a back or receiver next in line behind a lead who opens the season on reserve (see STEP_IN)"""
+    if "e_x_lead_down" not in R or "e_x_l0_xfp_share" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    rb, wr = pos == "RB", pos == "WR"; down = col(R, "e_x_lead_down"); own = col(R, "e_x_l0_xfp_share")
+    with np.errstate(divide="ignore", invalid="ignore"): ratio = own / down
+    w = np.where(rb, r(down, .09, .13), r(down, .13, .17)) * r(ratio, 1.0, .85) * r(own, .04, .08) * r(col(R, "age"), 30, 28)
+    w = w * (np.nan_to_num(col(R, "exp"), nan=0) >= 1) * ~(np.nan_to_num(col(R, "e_x_new_team")) > 0) * (R.injury.fillna("").values == "")
+    w = w * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, PRE_GAMES)) * np.where(wr, r(col(R, "e_x_lead_rest"), .15, .10), r(col(R, "e_x_lead_rest"), .15, .11))
+    amt = np.where(rb, STEP_IN["RB"] * (1 + STEP_IN["run"] * r(col(R, "e_x_team_run"), .25, .33)),
+                   np.where(wr, STEP_IN["WR"] * (1 + STEP_IN["big"] * r(col(R, "e_x_max_2y"), 12, 15) + STEP_IN["open"] * r(col(R, "e_x_lead_rest"), .13, .09)), 0.0))
+    return np.where(np.isnan(V), V, np.maximum(V, w * amt))
+
+
+# (Oliver 2026-12-23, the 2023 Kyler Murray trade) "Achane boost for college receiving skill + opportunity"; "Rice boost bc of
+# opportunity & aging competition plus team history of clear #1 guy"; "Shough boost for opportunity". Floors in dollars for a
+# rookie drafted into an open room, from the NFL draft, gone by his team's fourth game. Each condition ramps; pick = NFL pick.
+#   RB $550  pick 90 -> 130; caught 10% -> 13% of his college team's targets in his last season; best returning back at
+#            19% -> 15.5% of the points or less; half of it for the room's age (26 -> 28.5)
+#            De'Von Achane, and part of it Cam Skattebo 2025: 16 points a game each as rookies
+#   WR $200  pick 80 -> 150; best returning receiver at 15% -> 12.5%; on an offense that scores (betting lines, last season,
+#            24 -> 27 a game) and feeds one man (top target 17% -> 20% over two years)
+#            Rashee Rice
+#   QB $60   pick 60 -> 80, after the first round; no returning passer over 14.5 -> 12.5 expected points a game
+#            Tyler Shough 2025, half weight Will Levis 2023
+ROOKIE_OPEN: dict = {"RB": 550.0, "WR": 200.0, "QB": 60.0}
+
+
+def rookie_open(V, R):
+    """the floor for a rookie drafted into an open room (see ROOKIE_OPEN)"""
+    if "e_x_room_best" not in R or "e_x_draft_pick" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); dp = col(R, "e_x_draft_pick"); room = col(R, "e_x_room_best")
+    rb = r(dp, 130, 90) * r(col(R, "e_x_c_last_tgt_share"), .10, .13) * r(room, .19, .155) * (.5 + .5 * r(col(R, "e_x_room_age"), 26, 28.5))
+    wr = r(dp, 150, 80) * r(room, .15, .125) * r(col(R, "e_x_tnow_implied_l0"), 24, 27) * r(col(R, "e_x_room_no1"), .17, .20)
+    qb = r(dp, 80, 60) * r(dp, 24, 33) * r(room, 14.5, 12.5)
+    w = np.where(pos == "RB", rb * ROOKIE_OPEN["RB"], np.where(pos == "WR", wr * ROOKIE_OPEN["WR"], np.where(pos == "QB", qb * ROOKIE_OPEN["QB"], 0.0)))
+    w = w * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, PRE_GAMES))
+    return np.where(np.isnan(V), V, np.maximum(V, w))
 
 
 def qb_heir(V, R):

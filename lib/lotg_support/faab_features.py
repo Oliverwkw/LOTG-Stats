@@ -1807,6 +1807,82 @@ def ended_ir(rows, cache=None):
     return a, b
 
 
+def lead_down(rows, cache=None, days=12, last=28, min_games=6):
+    """per row, from `days` before kickoff (the last preseason weekend) to `last` days after it: (down, rest). down = the
+    share of a team's expected fantasy points a game (ffopportunity, last season, in the games he played) of the best
+    OTHER player at his position on his week-1 roster who opens the season on reserve (IR / PUP). rest = the same share for
+    the best of the remaining others, hurt or not. J.K. Dobbins (ACL, 2021-08-28) for Gus Edwards; Michael Thomas (ankle
+    surgery, PUP) for Marquez Callaway. Only for a player whose last game last season was for the same team. Read from the week-1 roster, as pup_open and vacated_role are, so a lead hurt inside
+    the window counts from its first day. The player's own week-1 status is not read. NaN outside the window or with nobody
+    down. rows: gsis, date, pos (RB and WR)."""
+    import glob
+    cache = Path(cache or D.CACHE); N = len(rows); down = np.full(N, np.nan); rest = np.full(N, np.nan)
+    fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); rs = sorted(glob.glob(str(cache / "roster_weekly_*.parquet")))
+    if not fs or not rs: return down, rest
+    G = pd.concat([pd.read_parquet(f, columns=["season", "game_id", "player_id", "posteam", "total_fantasy_points_exp", "total_fantasy_points_exp_team"]) for f in fs]).dropna(subset=["player_id"]).reset_index(drop=True)
+    g = G.groupby([G.player_id.astype(str), G.season.astype(int)]).agg(x=("total_fantasy_points_exp", "sum"), t=("total_fantasy_points_exp_team", "sum"), n=("game_id", "nunique"))
+    share = (g.x / g.t)[(g.n >= min_games) & (g.t > 0)].to_dict()
+    was = G.assign(player_id=G.player_id.astype(str), season=G.season.astype(int)).sort_values("game_id").groupby(["player_id", "season"]).posteam.last().replace(TEAM_FIX).to_dict()
+    W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status"]) for f in rs])
+    W = W[(W.game_type == "REG") & (W.week == 1) & W.gsis_id.notna() & W.position.isin(["RB", "WR"]) & W.status.isin(["ACT", "INA", "RES", "PUP"])]
+    W = W.assign(season=W.season.astype(int), gsis_id=W.gsis_id.astype(str), team=W.team.replace(TEAM_FIX)).drop_duplicates(["gsis_id", "season"])
+    W["sh"] = [share.get((p, y - 1), 0.0) for p, y in zip(W.gsis_id, W.season)]
+    room = {k: v for k, v in W.groupby(["season", "team", "position"])}; home = {(p, y): (y, t, q) for p, y, t, q in zip(W.gsis_id, W.season, W.team, W.position)}
+    d = pd.to_datetime(pd.Series(rows["date"]).values); y = np.where(d.month >= 3, d.year, d.year - 1).astype(int)
+    ko = pd.to_datetime([str(KO_ALL.get(int(v), f"{int(v)}-09-08")) for v in y])
+    on = (d >= ko - pd.Timedelta(days=days)) & (d <= ko + pd.Timedelta(days=last)); gs = pd.Series(rows["gsis"]).astype(str).values
+    memo = {}
+    for i in np.where(on)[0]:
+        k = (gs[i], int(y[i]))
+        if k not in memo:
+            r = room.get(home.get(k)); memo[k] = (np.nan, np.nan)
+            if r is not None and was.get((k[0], k[1] - 1)) == home[k][1]:
+                o = r[r.gsis_id != gs[i]]; h = o[o.status.isin(["RES", "PUP"]) & (o.sh > 0)]
+                if len(h):
+                    j = h.sh.idxmax(); memo[k] = (round(float(h.sh[j]), 4), round(float(o.sh.drop(j).max()) if len(o) > 1 else 0.0, 4))
+        down[i], rest[i] = memo[k]
+    return down, rest
+
+
+def rookie_room(rows, cache=None, min_games=6):
+    """per rookie row (exp 0; RB, WR, QB), May through December: (room, age, no1). room = the best returning player at
+    his position on his week-1 team: his share of a team's expected fantasy points a game last season (ffopportunity,
+    min_games+ games), for a QB his expected points a game (any games); 0 = nobody returns. age = the room's age on September
+    1, weighted by those shares. no1 = the average share of the team's top wide receiver or tight end over the last two
+    seasons: does this offense feed one man? His upcoming team and room are the week-1 roster's (the same small hindsight as
+    vacated_role). De'Von Achane 2023: a room led by 27 and 31 year olds at 15%; Rashee Rice 2023: nobody over 12% on a team
+    whose top target had 20%. rows: gsis, date, pos, exp."""
+    import glob
+    cache = Path(cache or D.CACHE); N = len(rows); out = np.full((3, N), np.nan)
+    fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); rs = sorted(glob.glob(str(cache / "roster_weekly_*.parquet")))
+    if not fs or not rs: return tuple(out)
+    G = pd.concat([pd.read_parquet(f, columns=["season", "game_id", "player_id", "posteam", "position", "total_fantasy_points_exp", "total_fantasy_points_exp_team"]) for f in fs]).dropna(subset=["player_id"])
+    G = G.assign(player_id=G.player_id.astype(str), season=G.season.astype(int), posteam=G.posteam.replace(TEAM_FIX))
+    agg = dict(x=("total_fantasy_points_exp", "sum"), t=("total_fantasy_points_exp_team", "sum"), n=("game_id", "nunique"))
+    g = G.groupby(["player_id", "season"]).agg(**agg); share = (g.x / g.t)[(g.n >= min_games) & (g.t > 0)].to_dict(); ppg = (g.x / g.n).to_dict()
+    tt = G[G.position.isin(["WR", "TE"])].groupby(["posteam", "season", "player_id"]).agg(**agg); tt = tt[tt.n >= min_games]
+    top = (tt.x / tt.t).groupby(level=[0, 1]).max().to_dict()
+    W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status", "birth_date"]) for f in rs])
+    W = W[(W.game_type == "REG") & (W.week == 1) & W.gsis_id.notna() & W.position.isin(["RB", "WR", "QB"]) & ~W.status.isin(["CUT", "RET", "TRC"])]
+    W = W.assign(season=W.season.astype(int), gsis_id=W.gsis_id.astype(str), team=W.team.replace(TEAM_FIX)).drop_duplicates(["gsis_id", "season"])
+    W["v"] = [(ppg if q == "QB" else share).get((p, y - 1), 0.0) for p, y, q in zip(W.gsis_id, W.season, W.position)]
+    W["age"] = (pd.to_datetime(W.season.astype(str) + "-09-01") - pd.to_datetime(W.birth_date)).dt.days / 365.25
+    room = {k: v for k, v in W.groupby(["season", "team", "position"])}; home = {(p, y): (y, t, q) for p, y, t, q in zip(W.gsis_id, W.season, W.team, W.position)}
+    d = pd.to_datetime(pd.Series(rows["date"]).values); y = np.where(d.month >= 3, d.year, d.year - 1).astype(int); gs = pd.Series(rows["gsis"]).astype(str).values
+    on = (np.nan_to_num(np.asarray(rows["exp"], float), nan=9) == 0) & np.isin(pd.Series(rows["pos"]).astype(str).values, ["RB", "WR", "QB"]) & (d.month >= 5)
+    memo = {}
+    for i in np.where(on)[0]:
+        k = (gs[i], int(y[i]))
+        if k not in memo:
+            r = room.get(home.get(k)); memo[k] = (np.nan,) * 3
+            if r is not None:
+                o = r[(r.gsis_id != gs[i]) & (r.v > 0)]; t = home[k][1]; last2 = [top[(t, q)] for q in (k[1] - 1, k[1] - 2) if (t, q) in top]
+                memo[k] = (round(float(o.v.max()), 4) if len(o) else 0.0, round(float((o.v * o.age).sum() / o.v[o.age.notna()].sum()), 2) if len(o) and o.age.notna().any() else np.nan,
+                           round(float(np.mean(last2)), 4) if last2 else np.nan)
+        out[:, i] = memo[k]
+    return tuple(out)
+
+
 def suspended_last(rows, susp):
     """per row: the share of last season's 17-18 weeks he was suspended (data/suspensions.csv; the season starts
     March 1), 0 if none. A suspension is not an injury: the availability dock reads those games as missed.

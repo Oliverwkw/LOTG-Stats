@@ -939,3 +939,17 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
 - Tried and left out: a Pollard/Dillon mark-up strong enough to matter (0.8 loses 10, 15 and 29b, and c88 wants them lower, not higher); a
   college-award lift for receivers (loses c52); a cut for backs in a contract year (costs c44 and c66 for 2% of c88); a floor for former first-round QBs
   handed a new job (helps c73, 33 and 44 get worse); a larger tight end lift (2.0+ loses 4, 6, 9b and 10).
+
+### Oliver's targeted fixes (same day)
+
+- **`STEP_IN`** (metric 33, c46): a floor for a back or receiver who kept a real role on the same team and is next in line when
+  the lead ahead of him opens the season on IR or PUP. RB $100, up to double on a run-heavy team (Gus Edwards 2021, J.K. Dobbins
+  hurt on 2021-08-28: $10 -> $200). WR $60, +40% each for a 15-point game and for weak competition (Marquez Callaway 2021, Michael Thomas
+  on PUP: $4.50 -> $108). New inputs `e_x_lead_down`, `e_x_lead_rest` (`faab_features.lead_down`), read from the week-1 roster from 12
+  days before kickoff. Without the "same team" and "weak competition" gates it lost 10, 15 and c78 (Sony Michel, Denzel Mims).
+- **`ROOKIE_OPEN`** (c10, c48): floors for a rookie drafted into an open room. RB $550 (De'Von Achane), WR $200 (Rashee Rice), QB $60
+  (Tyler Shough, above the unplayed-QB cap). New inputs `e_x_room_best`, `e_x_room_age`, `e_x_room_no1` (`faab_features.rookie_room`)
+  and `e_x_c_last_tgt_share` (college target share). Oliver's "expected offensive improvement" for Achane has no input here.
+- **`TOP_PEAK`** (`faab_pick_schedule`): the 1.01 x1.15 and the 1.02 x1.2 in the weeks around the league draft. Without it the rookie floors
+  lose metric 10. All year, a 1.01 premium makes c10 worse at every size tried, and a 1.02 premium meets c10 but costs c100.
+- c10 is .036 of .046 after all of it. What is left is one trade's pick changing sign (2023-08-24 or 2025-07-30), not a pattern.

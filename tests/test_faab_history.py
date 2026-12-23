@@ -69,7 +69,7 @@ def test_pick_price_rules():
     assert f.pick("2025 1.05", "2025-08-01") is None                 # its draft was held: value the player
     # one standard in every year (Oliver, 2026-11-11): the same slot at the same point of its cycle costs the same
     assert f.pick("2024 1.05", "2024-03-01") == f.pick("2026 1.05", "2026-03-01")
-    assert f.pick("2024 1.??", "2024-06-01") == (2200 + 1000) / 2
+    assert f.pick("2024 1.??", "2024-06-01") == (2200 * PS.top_pick_factor("1.01", 2024, "2024-06-01") + 1000) / 2
 
 
 def test_trade_diff_twins_the_ktc_rules():
