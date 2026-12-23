@@ -616,7 +616,7 @@ def _frame(n, **k):
 
 
 def test_swap_review_moves_only_the_players_it_describes():
-    """(Oliver 2026-12-23) each of the eight rules on made-up players: the one it is about moves, a close look-alike does not"""
+    """(Oliver 2026-12-23) the rules on made-up players: the one it is about moves, a close look-alike does not"""
     te = _frame(3, pos="TE", age=[22.5, 22.5, 28.0], exp=[1.0, 1.0, 6.0], e_x_draft_pick=43.0, e_x_dc_rank=[1.0, 3.0, 1.0], e_x_ppg_cur=9.0, e_x_gp_cur=2.0)
     assert np.allclose(F.swap_review(np.array([5.0] * 3), te), [F.TE_ROPE, 5, 5])
     qb = _frame(5, pos="QB", age=[34.0, 34.0, 28.0, 34.0, 34.0], e_x_ppg_cur=[15.0, 20.0, 15.0, 15.0, 15.0], e_x_gp_cur=9.0, e_x_ppg_l0=15.0,
@@ -626,8 +626,14 @@ def test_swap_review_moves_only_the_players_it_describes():
     assert np.allclose(F.swap_review(np.array([146.0, 146.0, 2000.0]), bk), [F.QB_BACKUP, 146, 2000])    # a hurt $2,000 starter keeps his price
     rb = _frame(3, pos="RB", age=23.0, exp=1.0, e_x_ppg_l0=1.0, e_x_ppg_cur=[3.0, 9.0, 3.0], e_x_gp_cur=4.0, e_x_team_games_cur=5.0, e_x_lead_out=[0.0, 0.0, 1.0])
     assert np.allclose(F.swap_review(np.array([61.0] * 3), rb), [F.RB_STALLED, 61, 61])
+    sg = _frame(4, pos="RB", age=26.7, exp=4.0, e_x_ppg_cur=[9.1, 9.1, 18.0, 9.1], e_x_gp_cur=[2.0, 6.0, 2.0, 2.0], e_x_team_games_cur=6.0, e_x_dc_rank=2.0, e_x_best_rank_4y=[27.0, 27.0, 27.0, 6.0])
+    assert np.allclose(F.swap_review(np.array([52.0] * 4), sg), [F.RB_STOPGAP, 52, 52, 52])      # a regular, a scorer, a once-top back
     fa = _frame(3, pos="RB", age=28.0, exp=6.0, e_x_ppg_l0=12.0, e_x_unsigned=[1.0, 0.0, 1.0], e_x_suspended=[0.0, 0.0, 1.0]).assign(date=pd.Timestamp("2023-09-05"))
     assert np.allclose(F.swap_review(np.array([122.0] * 3), fa), [F.UNSIGNED_PRE, 122, 122])
+    ir = _frame(5, pos="QB", age=[29.9, 29.9, 29.9, 25.0, 29.9], exp=6.0, e_x_ppg_cur=16.0, e_x_gp_cur=6.0, e_x_team_games_cur=8.0, e_x_draft_pick=2.0, e_x_top12_6y=[1.0, 1.0, 1.0, 1.0, 4.0],
+                e_x_new_team=[1.0, 0.0, 1.0, 1.0, 1.0], e_x_team_implied_cur=[20.6, 20.6, 24.0, 20.6, 20.6]).assign(injury="IR")
+    assert np.allclose(F.swap_review(np.array([385.0] * 5), ir), [F.QB_IR, 385, 385, 385, 385])   # not new, a good team, young, a proven one
+    assert np.allclose(F.swap_review(np.array([329.0] * 2), _frame(2, pos="WR", age=22.8, exp=1.0, e_x_jailed=[1.0, 0.0])), [F.JAILED, 329])
 
 
 def test_swap_review_has_no_overnight_jumps():
