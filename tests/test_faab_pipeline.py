@@ -452,3 +452,13 @@ if __name__ == "__main__":
         fn()
         print("  ok")
     print("\nall faab pipeline checks passed")
+
+
+def test_backup_table_rows_carry_every_column_the_features_read():
+    """backup_table hands backup_columns its own small frame; a feature that reads a column missing from it used to be
+    swallowed, and e_x_lead_out / e_x_line silently left the inputs (2026-12-23). It must hand over every E.<column> read."""
+    import inspect, re
+    from lotg_support import faab_pipeline as P
+    need = set(re.findall(r"\bE\.(sid|date|pos|exp|age|name|injury|V_raw)\b", inspect.getsource(P.backup_columns)))
+    given = set(re.findall(r'"(\w+)"', re.search(r"E0 = Rd\[\[(.*?)\]\]", inspect.getsource(P.backup_table)).group(1)))
+    assert "exp" in need and need <= given, need - given

@@ -269,15 +269,16 @@ def backup_table(R, pa):
     rows. None when it cannot be built (each caller then computes its own, as before)."""
     try:
         Rd = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
-        E0 = Rd[["sid", "date", "pos"]].copy()
+        E0 = Rd[["sid", "date", "pos", "exp"]].copy()
         out = backup_columns(E0, Rd.gsis.values, pa)
         out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
                                               out[["e_x_dc_team", "e_x_dc_rank"]].reset_index(drop=True)], axis=1)))
-        cols = [c for c in out.columns if c not in ("sid", "date", "pos")]
+        cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
                                          pd.to_datetime(Rd.date).values.astype("datetime64[ns]"), Rd.pos.astype(str).values])
         return dict(values=out[cols].reset_index(drop=True), key=key, n=len(Rd))
-    except Exception:               # noqa: BLE001 - only a shortcut: the callers compute their own
+    except Exception as e:          # noqa: BLE001 - a shortcut, but rb_line's inputs come from here alone: say so
+        print(f"backup_table failed, e_x_lead_out / e_x_line will be missing: {e!r}", flush=True)
         return None
 
 
