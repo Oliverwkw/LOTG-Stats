@@ -1925,14 +1925,14 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
         out = winter_smooth(out, R)
-    if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, QB_MID, QB_BACKUP, QB_JOURNEY, UNSIGNED_PRE)):
+    if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, RB_STOPGAP, QB_MID, QB_BACKUP, QB_JOURNEY, UNSIGNED_PRE)):
         out = swap_review(out, R)
     if QB_OLD_CAP > 0:
         out = qb_last_year(out, R)
     return out
 
 
-# (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Eight narrow rules from his notes. Soft: aim for
+# (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Nine narrow rules from his notes. Soft: aim for
 # the right player higher, 15-20% off is fine. All ramps; the caps lower on a log scale, the floors only raise, and nothing
 # reads a name. Any one = 0 turns it off. They run after the smoothers (which would hold an old price up) and before qb_last_year.
 #  TE_ROPE $      a tight end 25 or younger in his first two seasons, NFL pick inside ~120 (gone by 180), first on the depth
@@ -1942,6 +1942,9 @@ def post_rules(V, R, p, mate, lag, X=None):
 #  RB_STALLED $   a back in years 2-4 under ~4 PPR a game last season and this one, his team's lead healthy (Kaleb Johnson 2026)
 #  RB_FILLIN $    after the season, a day-3 backup who only played because the lead was hurt: the lead comes back (Audric Estime);
 #                 up to 4x that for one who did the job for 5 -> 12 games (Kimani Vidal 2025)
+#  RB_STOPGAP $   a back 26+ with no role last season (under ~4 PPR a game or none), who has played under half his team's games
+#                 and is not first on the chart: he is there because others are hurt (Dameon Pierce Oct 2026: "not worth very
+#                 much, like $10 max"). Out over 10 -> 13 PPR a game, and for a back with a top-20 season in the last four
 #  QB_BACKUP $    a QB past his rookie year, not an early pick, who has played under a quarter to a half of his healthy
 #                 team's games (Gardner Minshew Dec 2021: "clearly journeyman backup by this point")
 #  QB_JOURNEY $   a 28-31+ QB, not an early pick, never a top-12 season in six years, under ~16-18 points a game (Jacoby Brissett)
@@ -1961,6 +1964,7 @@ TE_ROPE_NYG = 0.3
 WR_ROPE = 13.5
 RB_STALLED = 16.5
 RB_FILLIN = 6.5
+RB_STOPGAP = 10.0
 QB_BACKUP = 40.0
 QB_JOURNEY = 30.0
 QB_MID = 60.0
@@ -2006,6 +2010,9 @@ def swap_review(V, R):
     if RB_STALLED:
         w = (pos == "RB") * season * fit * ramp(exp, 0, 1) * ramp(exp, 4, 3) * ramp(c("e_x_ppg_l0", 9), 5, 3) * ramp(c("e_x_ppg_cur", 9), 5.5, 4) * ramp(gp, 0, 1) * ramp(tg, 1, 3) * (1 - c("e_x_lead_out"))
         out = cap(out, RB_STALLED, cheap * w)
+    if RB_STOPGAP:
+        w = (pos == "RB") * season * ramp(age, 25, 26.5) * ramp(exp, 2, 4) * ramp(last, 6, 4) * ramp(cur, 13, 10) * ramp(tg, 2, 5) * ramp(gp / np.maximum(tg, 1), 0.6, 0.4)
+        out = cap(out, RB_STOPGAP, cheap * w * ramp(gp, 0, 1) * ramp(dc, 1, 2) * ramp(c("e_x_best_rank_4y", 99), 16, 26))
     # a QB's points a game: this season's games plus two games' worth of last season
     wl = 2.0 * ~np.isnan(np.asarray(col(R, "e_x_ppg_l0"), dtype=float)); wc = gp * ~np.isnan(np.asarray(col(R, "e_x_ppg_cur"), dtype=float))
     ppg = (wc * cur + wl * last) / np.maximum(wc + wl, 1e-9); qb = (pos == "QB") * ((wc + wl) > 0); top12 = c("e_x_top12_6y")

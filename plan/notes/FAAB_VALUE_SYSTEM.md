@@ -904,8 +904,8 @@ by every "why" note. Those are the leads for a missing characteristic. Uneven pa
 ## Swap review rules (2026-12-23)
 
 Oliver judged the 50 widest add-for-drop swaps since 2021: in 43 FAAB's order was right (some gaps too wide), in 7 the added
-player was worth more. `swap_review` (after the smoothers, before `qb_last_year`) holds eight narrow rules from his notes, each
-documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`, `QB_BACKUP`, `QB_JOURNEY`, `QB_MID`, `UNSIGNED_PRE`.
+player was worth more. `swap_review` (after the smoothers, before `qb_last_year`) holds nine narrow rules from his notes, each
+documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`, `RB_STOPGAP`, `QB_BACKUP`, `QB_JOURNEY`, `QB_MID`, `UNSIGNED_PRE`.
 
 - New inputs `e_x_line` and `e_x_lead_out` (`faab_pipeline.rb_line`): a back's place in line, and whether the best other back is out.
 - His verdicts are soft pair calls (`faab_calls.PAIR_CALLS`, 20% leeway). `PAIR_OPEN` holds the ones no rule reaches; they are
