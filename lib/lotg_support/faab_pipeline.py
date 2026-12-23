@@ -199,6 +199,17 @@ def vote_rows(R, responses=None):
     return np.array(idx, dtype=int), vd
 
 
+def row_call_rows(R):
+    """rows of the players and dates the dated calls name (LC.ROW_CALLS, LC.PAIR_CALLS, LC.PAIR_OPEN): each player's latest row in the week up to it"""
+    want = [(day, n) for day, n, *_ in LC.ROW_CALLS] + [(day, n) for day, a, b in LC.PAIR_CALLS + LC.PAIR_OPEN for n in (a, b)]
+    if not want or "name" not in R: return np.array([], int)
+    d = pd.to_datetime(R.date).values.astype("datetime64[ns]"); nm = R.name.astype(str).values; out = []; at = {n: np.nonzero(nm == n)[0] for _, n in want}
+    for day, n in want:
+        t = np.datetime64(pd.Timestamp(day)); m = at[n][(d[at[n]] <= t) & (d[at[n]] >= t - np.timedelta64(7, "D"))]
+        if len(m): out.append(m[np.argmax(d[m])])
+    return np.array(out, dtype=int)
+
+
 LAG_DAYS, LAG_SLACK = 28, 7
 
 
@@ -260,12 +271,36 @@ def backup_table(R, pa):
         Rd = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
         E0 = Rd[["sid", "date", "pos"]].copy()
         out = backup_columns(E0, Rd.gsis.values, pa)
+        out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
+                                              out[["e_x_dc_team", "e_x_dc_rank"]].reset_index(drop=True)], axis=1)))
         cols = [c for c in out.columns if c not in ("sid", "date", "pos")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
                                          pd.to_datetime(Rd.date).values.astype("datetime64[ns]"), Rd.pos.astype(str).values])
         return dict(values=out[cols].reset_index(drop=True), key=key, n=len(Rd))
     except Exception:               # noqa: BLE001 - only a shortcut: the callers compute their own
         return None
+
+
+def rb_line(R):
+    """for each running back on a team that day (needs every row of the grid, not only the exported ones): e_x_lead_out =
+    1 when the best other back on his depth chart (points a game: this season's, shrunk by three games toward last
+    season's) is Out / IR / PUP, and e_x_line = his own place in line among the healthy backs (1 = next up). NaN for the
+    rest. swap_review's RB rules read them (Oliver 2026-12-23: who is hurt ahead of him decides a backup's worth)."""
+    num = lambda k: pd.to_numeric(R[k], errors="coerce").values.astype(float)
+    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_line")}
+    team, dc = num("e_x_dc_team"), num("e_x_dc_rank"); gp = np.nan_to_num(num("e_x_gp_cur")); cur = num("e_x_ppg_cur")
+    w = np.where(np.isnan(cur), 0.0, gp / (gp + 3.0)); q = w * np.nan_to_num(cur) + (1 - w) * np.nan_to_num(num("e_x_ppg_l0"))
+    hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+    day = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)
+    m = np.nonzero((R.pos.values == "RB") & ~np.isnan(team))[0]; o = m[np.lexsort((team[m], day[m]))]
+    if not len(o): return out
+    for g in np.split(o, np.nonzero((np.diff(day[o]) != 0) | (np.diff(team[o]) != 0))[0] + 1):
+        if len(g) < 2: continue
+        d = np.where(np.isnan(dc[g]), 9, dc[g]); best = np.argsort(-q[g], kind="stable")
+        for j, i in enumerate(g):
+            out["e_x_lead_out"][i] = float(hurt[g[best[0] if best[0] != j else best[1]]])
+            if d[j] < 9: out["e_x_line"][i] = 1.0 + ((d < d[j]) & ~hurt[g]).sum()
+    return out
 
 
 def take_backup(E, gsis, pa, table):
@@ -374,7 +409,7 @@ def export(R, tr, cut, out=V.DATA, responses=None, pa=None, backup=None):
     cds = {d: R.date[R.date <= pd.Timestamp(d)].max() for d in LC.CALL_DATES}; cds = {d: x for d, x in cds.items() if pd.notna(x)}
     keep = [np.datetime64(x) for x in ([cd] if pd.notna(cd) else []) + list(cds.values())]
     calls = np.where(np.isin(R.date.values.astype("datetime64[ns]"), np.array(keep, dtype="datetime64[ns]")))[0]
-    idx = np.unique(np.r_[cut, [i for _, s in tr for side in s for i in side[1]], latest, vi, calls].astype(int))
+    idx = np.unique(np.r_[cut, [i for _, s in tr for side in s for i in side[1]], latest, vi, calls, row_call_rows(R)].astype(int))
     mates = wr_mates(R, idx)                                          # each WR's top teammate WR that day (and his row)
     idx = np.unique(np.r_[idx, list(mates.values())].astype(int))
     idx = np.unique(np.r_[idx, lag_rows(R, idx)].astype(int))          # and each one's row four weeks earlier

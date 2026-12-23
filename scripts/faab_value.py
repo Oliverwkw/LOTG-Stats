@@ -82,6 +82,7 @@ def cmd_calls(a):
     on = ", ".join(f"{d} on the {gd} board" for d, gd in ev.call_boards.items())
     print(f"{len(t) - len(bad)}/{len(t)} calls pass; each group judged on the board of the day it was made ({on})")
     for n, x in sorted(bad, key=lambda z: -z[1]): print(f"  MISS {x:.3f}  {n}")
+    for n, x, va, vb in LC.pair_calls(ev.R, ev.values(p), LC.PAIR_OPEN): print(f"  open (not counted)  {n}: ${va:,.0f} vs ${vb:,.0f}")
 
 
 def cmd_try(a):
