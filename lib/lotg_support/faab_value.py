@@ -2213,9 +2213,10 @@ def idle_cap(V, R):
     idle = (R.pos.values == "RB") & np.isnan(np.asarray(col(R, "e_x_dc_rank"), dtype=float)) & (z("e_x_suspended") <= 0) & (z("e_x_unsigned") < 0.5) \
         & ~np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
     late = np.maximum(z("e_x_new_team") > 0, r(z("e_x_signed_week"), *IDLE_SIGNED))
-    games = np.maximum(z("e_x_team_games_cur"), z("e_x_signed_week") - 1)          # the team count is blank until its next game
+    tg = np.asarray(col(R, "e_x_team_games_cur"), dtype=float)          # blank until the team's first game with him: half weight, he may
+    games = np.where(np.isnan(tg), 0.5 * r(z("e_x_signed_week") - 1, 5, 8), r(tg, 5, 8))   # be there to play (Darrell Henderson 2023)
     gp = z("e_x_gp_cur"); quiet = np.maximum(r(gp, 2, 0), r(gp, *IDLE_QUIET[0]) * r(z("e_x_ppg_cur", 99), *IDLE_QUIET[1]))
-    w = idle * late * r(games, 5, 8) * quiet * r(z("age", 25), 25, 27)
+    w = idle * late * games * quiet * r(z("age", 25), 25, 27)
     return np.where(V > IDLE_CAP, IDLE_CAP * (np.maximum(V, 1e-9) / IDLE_CAP) ** (1 - w), V)
 
 

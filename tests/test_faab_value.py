@@ -794,7 +794,8 @@ def test_idle_cap_only_for_aging_backs_signed_in_midseason():
     for kw in (dict(pos="WR"), dict(injury="IR"), dict(e_x_dc_rank=2.0), dict(e_x_new_team=0.0), dict(e_x_gp_cur=2.0), dict(age=24.0), dict(e_x_suspended=1.0), dict(e_x_team_games_cur=4.0)): assert cap(**kw) == 100.0, kw
     new = lambda w: cap(e_x_new_team=np.nan, e_x_signed_week=w)          # no game for the new team yet: the week he joined a roster counts
     assert abs(new(9.0) - F.IDLE_CAP) < 1e-9 and new(1.0) == new(2.0) == new(np.nan) == 100.0 and F.IDLE_CAP < new(3.5) < 100
-    assert abs(cap(e_x_new_team=np.nan, e_x_signed_week=9.0, e_x_team_games_cur=np.nan) - F.IDLE_CAP) < 1e-9     # signed, the team's next game not played yet
+    fresh = cap(e_x_new_team=np.nan, e_x_signed_week=9.0, e_x_team_games_cur=np.nan)     # signed, his team has not played since: half the cap
+    assert abs(fresh - np.sqrt(100.0 * F.IDLE_CAP)) < 1e-9
     two = lambda ppg: cap(e_x_gp_cur=2.0, e_x_ppg_cur=ppg)
     assert F.IDLE_CAP < two(2.0) < two(7.0) < two(17.0) == 100.0 == cap(e_x_gp_cur=4.0, e_x_ppg_cur=2.0)
 
