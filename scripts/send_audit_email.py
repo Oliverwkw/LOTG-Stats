@@ -310,9 +310,10 @@ def _upstream_only_html(drift, attributed_cells: int) -> str:
     be read against a breakage, so on a clean week it is noise around the
     signal. The full layout comes back the moment anything is flagged.
     """
+    new = f'; {_esc(drift.new_files_text())}' if getattr(drift, "new_files", None) else ""
     return ('<ul style="margin:0;padding-left:20px;color:#333;">'
             f'<li style="margin:0;">NFLverse changed {drift.changed_cells} values, '
-            f'which in turn changed {attributed_cells} cells</li></ul>')
+            f'which in turn changed {attributed_cells} cells{new}</li></ul>')
 
 
 # ---------------------------------------------------------------------------
