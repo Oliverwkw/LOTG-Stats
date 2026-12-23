@@ -582,6 +582,7 @@ TE_SLIDE_TOP = True              # te_slide: only a TE who had a top-7 season be
 QB_TOUGH_MIN = 2                 # qb_tough: at least this many straight seasons hurt-or-top-5 (full at 4)
 YPG_THR, YPG_SPAN, YPG_MIN_V = 230.0, 40.0, 1000.0   # qb_ypg: passing yards a game under THR (full SPAN below), QBs worth $1,000+
 SNAP_CAP_GAMES = 2               # snap_cap: fewer than this many career games on half the snaps -> at most his league draft price
+SNAP_CAP_LAST = 0.8              # that cap, applied to the finished value: this share of the price (snap_cap_last; 0 = the old rule term)
 SNAP_CAP_POS = ("QB",)          # ... at these positions (every position: trades worse, +0.005)
 OUT_CLEAN = 0.5                  # an Out tag on a clean record (no games missed over two seasons, has played): half its discount spared
 OUT_LONG = 1.0                   # ... rising to all of it with 34+ games since his last absence (Oliver 2026-11-10, votes)
@@ -917,7 +918,7 @@ def final_terms(R, v, p, X):
     # a QB with almost no NFL snaps (under 2 career games on half the snaps) is worth at most what the league paid for
     # him in its rookie draft (Oliver 2026-11-09, Mendoza)
     pr = col(R, "e_x_league_draft_price")
-    capped = (p.get("snap_cap", 0.0) > 0) & np.isin(pos, SNAP_CAP_POS) & (np.nan_to_num(col(R, "e_x_big_games"), nan=99) < SNAP_CAP_GAMES) & ~np.isnan(pr)
+    capped = (p.get("snap_cap", 0.0) > 0) & (not SNAP_CAP_LAST) & np.isin(pos, SNAP_CAP_POS) & (np.nan_to_num(col(R, "e_x_big_games"), nan=99) < SNAP_CAP_GAMES) & ~np.isnan(pr)
     T["snap_cap"] = np.where(capped, np.minimum(0.0, np.log(np.maximum(np.nan_to_num(pr), 1.0)) - lv), 0.0)
     # a $1,000+ QB with low passing volume (passing yards a game, this season once 4 games else last): the knock on Hurts
     # (Oliver 2026-11-09: "a stat Hurts famously was very bad at"; time to throw, the other candidate, docks Allen, Lamar
@@ -1915,8 +1916,12 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = waiver_adjust(out, R)
     if SEASON_LEAN:
         out = season_lean(out, R)
+    if SNAP_CAP_LAST and p.get("snap_cap", 0.0) > 0:
+        out = snap_cap_last(out, R)
     if QB_HEIR > 0:
         out = qb_heir(out, R)
+    if SIT_QB > 0:
+        out = sit_qb(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
@@ -2413,6 +2418,18 @@ PRE_GAMES = 4
 #     $1,572 in June 2024, under A.J. Brown.) From $300-$900 up, out over $2,800-$4,000.
 #   RB:grown_role 0.16: a back whose share of his team's expected points is well over last season's (+3 -> +10 points of
 #     share) has won a role his base value has not caught up with. Out over the team's games 4-7, by when it has.
+# (Oliver 2026-12-23, his notes on the targets a few rows short; each is a ramp and reads no name)
+#   TE:te_share 1.5: a rookie tight end drafted on day 2 or early day 3 who was his college offense (best season's share of its
+#     receiving 22% -> 28%), while he is cheap (full under $40, gone by $150), until his team's fourth game. "A mid-round
+#     rookie TE boost, or TEs drafted into a specific situation". On all 35 tight ends drafted 33rd-110th in the data, the
+#     share with a top-8 or top-12 finish is 11% under a 15% share, 44% at 15-20%, 50% at 20-25%, 75% above. (Trey McBride
+#     $16 in 2022, Harold Fannin Jr. $18 in 2025; Michael Mayer is the miss.)
+#   RB:aw_r1 0.6: a back who won a national college award and went in the first round or early second is not a mid first
+#     (from $100-$300 up, gone by $1,000-$1,300). Najee Harris was $829 at 1.01 in 2021 beside $2,270-$2,490 for the backs
+#     taken 1.01 since. "Highly touted/drafted rookies who won awards in college. Consider a boost".
+#   RB:bk_boom 0.4: a young backup back (years 2-4, under half the snaps, under contract) who has had a 20 -> 26+ point game
+#     when the job was his for a day: A.J. Dillon and Tony Pollard in 2021. Summer only, gone by $300. Small on purpose: of 19
+#     such summers 5 went on to 10+ points a game (26%, against 13% of the other backups), and their own PPG already says most of it.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
@@ -2423,6 +2440,7 @@ READY: dict = {
     "RB:young_camp": -0.2, "RB:ryoe_hi": 0.05, "RB:inj_record": -0.05, "QB:vet_camp": -0.1, "QB:fpoe_lo_cheap": -0.17,
     "RB:fpoe_cheap": 0.3,
     "WR:yelite_pre": 0.14, "RB:grown_role": 0.16,
+    "TE:te_share": 1.5, "RB:aw_r1": 0.6, "RB:bk_boom": 0.4,
 }
 _RC = None
 
@@ -2486,7 +2504,14 @@ def ready_terms(V, R):
     # preseason weight for the 2026-12-22 terms: ramps in over July, fades out over the team's first PRE_GAMES games
     camp = r(pd.to_datetime(R.date).dt.dayofyear.values, 182, 213) * pre
     l0p = col(R, "e_x_ppg_l0")
+    summer = r(pd.to_datetime(R.date).dt.dayofyear.values, 121, 152) * pre      # in over May, out over the team's first PRE_GAMES games
+    college = np.zeros(n)                     # won one of college football's national awards in his last season
+    for k in ("biletnikoff", "doak_walker", "heisman", "mackey", "maxwell", "obrien", "walter_camp"): college = np.fmax(college, np.nan_to_num(col(R, "e_x_aw_" + k)))
     return {
+        "te_share": (exp_ == 0) * pre * r(col(R, "e_x_c_max_share"), .22, .28) * r(dp, 24, 40) * (1 - r(dp, 100, 140)) * (1 - r(lv, np.log(40), np.log(150))),
+        "aw_r1": (exp_ == 0) * pre * college * r(dp, 48, 30) * r(lv, np.log(100), np.log(300)) * (1 - r(lv, np.log(1000), np.log(1300))),
+        "bk_boom": summer * ((exp_ >= 1) & (exp_ <= 3)) * r(age, 26, 24.5) * r(col(R, "e_x_max_2y"), 20, 26) * r(col(R, "e_x_l0_off_pct"), .5, .35)
+                   * r(col(R, "e_x_contract_left"), 0, 1) * (1 - r(lv, np.log(150), np.log(300))),
         "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
         "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
         "l0_hi": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8), "l0_lo": r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8),
@@ -2634,6 +2659,36 @@ def season_lean(V, R):
 #           the input reads week-1 rosters, and by then the QB moves are public
 #   season  first on the depth chart, in over August; out over his team's first PRE_GAMES games, when his play takes over
 QB_HEIR = 150.0
+
+
+# (Oliver 2026-12-23: "make a specific rule for FRP QBs who sit for multiple years behind an all time QB") A first-round QB
+# who has hardly played because the man ahead of him is a multiple MVP is waiting, not failing: Jordan Love sat at $5-20
+# behind Aaron Rodgers through 2021 and 2022, then became a top-ten QB. A floor of $SIT_QB, times the weight:
+#   who     draft pick 32 (full) -> 64 (none), in his first four years, 4 (full) -> 12 (none) games on half the snaps
+#   ahead   league MVPs won by the best other QB on his team (e_x_qb_ahead): 0 (none) -> 2 (full)
+# Not for one on IR or PUP. When the veteran leaves, qb_heir's higher floor takes over.
+SIT_QB = 90.0
+
+
+def snap_cap_last(V, R):
+    """the unplayed-QB cap (final_terms, snap_cap) on the finished value: at most SNAP_CAP_LAST x what the
+    league paid for him in its rookie draft (the team that took him is the one that liked him most; the others would pay less). (2026-12-23) As a rule term every later markdown was taken off the cap again: Jayden Daniels went $1,447 -> $721
+    the day after the league paid $1,202 for him, Bryce Young $1,311 -> $620, and both had doubled back by week 3."""
+    if "e_x_league_draft_price" not in R or "e_x_big_games" not in R: return V
+    pr = col(R, "e_x_league_draft_price"); pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    on = np.isin(pos, SNAP_CAP_POS) & (np.nan_to_num(col(R, "e_x_big_games"), nan=99) < SNAP_CAP_GAMES) & ~np.isnan(pr)
+    return np.where(on & ~np.isnan(V), np.minimum(V, np.maximum(SNAP_CAP_LAST * np.nan_to_num(pr), 1.0)), V)
+
+
+def sit_qb(V, R):
+    """the floor for a first-round QB waiting behind a multiple MVP (see SIT_QB)"""
+    if "e_x_qb_ahead" not in R or "e_x_draft_pick" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    exp_ = np.nan_to_num(col(R, "exp"), nan=9)
+    w = (pos == "QB") * (exp_ <= 3) * r(col(R, "e_x_draft_pick"), 64, 32) * (1 - r(np.nan_to_num(col(R, "e_x_big_games")), 4, 12))
+    w = w * r(col(R, "e_x_qb_ahead"), 0, 2) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
+    return np.where(np.isnan(V), V, np.maximum(V, w * SIT_QB))
 
 
 def qb_heir(V, R):

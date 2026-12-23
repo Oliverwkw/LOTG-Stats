@@ -922,3 +922,20 @@ documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`,
 - Tried and dropped: a floor for a tight end who runs the ball and has 20-point games (Taysom Hill); it lost c15.
 - `QB_MID` eases with the season ahead because trades say so: Ryan Tannehill was traded at about $1,650 of FAAB in October 2021
   and for a 2nd in June 2022.
+
+## Targets a few rows short (2026-12-23)
+
+Oliver asked which failing targets were held back by five or fewer rows, then gave notes on those players. What changed:
+
+- **Unplayed-QB cap** (`SNAP_CAP_LAST` 0.8, `snap_cap_last`): the cap at the league's rookie-draft price was a rule term, so every
+  later markdown came off the cap again. Jayden Daniels went $1,447 -> $721 the day after the league paid $1,202 for him, Bryce
+  Young $1,311 -> $620, Fernando Mendoza $1,433 -> $719. It now caps the finished value at 80% of the price. 0.9 costs 16b and
+  c7 through one trade (July 2022, the pick that became Drake Maye).
+- **`SIT_QB`** $90 floor: a first-round QB who has barely played behind a multiple MVP (new input `e_x_qb_ahead`,
+  `faab_features.qb_ahead`). Reaches Jordan Love 2020-22; half weight behind one MVP (Ty Simpson 2026, already above it).
+- **`TE:te_share`**, **`RB:aw_r1`**, **`RB:bk_boom`**: see the notes above `READY`.
+- **Chat file**: two misread prices removed on Oliver's word (Brock Purdy about $5 on 2025-03-12, Justin Herbert about $90 on 2025-11-02).
+  Metric 44 .764 -> .791. The frozen base was fitted with them in; the next refreeze drops them.
+- Tried and left out: a Pollard/Dillon mark-up strong enough to matter (0.8 loses 10, 15 and 29b, and c88 wants them lower, not higher); a
+  college-award lift for receivers (loses c52); a cut for backs in a contract year (costs c44 and c66 for 2% of c88); a floor for former first-round QBs
+  handed a new job (helps c73, 33 and 44 get worse); a larger tight end lift (2.0+ loses 4, 6, 9b and 10).
