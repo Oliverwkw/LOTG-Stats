@@ -258,21 +258,51 @@ ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,50
              # Oliver 2026-12-23: "Make Brady <100 in Jan 2022 a call" (44, "clearly a one year aging 40+ vet"). Judged after the
              # season ended and again on the day his retirement was reported
              ("2022-01-08", "Tom Brady", 1, 100, "Tom Brady under $100 in January 2022 (Oliver 2026-12-23; judged 01-08)"),
-             ("2022-01-29", "Tom Brady", 1, 100, "Tom Brady under $100 in January 2022 (Oliver 2026-12-23; judged 01-29)"))
+             ("2022-01-29", "Tom Brady", 1, 100, "Tom Brady under $100 in January 2022 (Oliver 2026-12-23; judged 01-29)"),
+             # "way more than what [Sam] Darnold is worth" now ($169) for "a worse version" of him, at 15.5 points a game
+             ("2021-12-05", "Ryan Tannehill", 1, 169, "Ryan Tannehill under Sam Darnold's $169 in December 2021 (Oliver 2026-12-23)"))
+# Oliver's review (2026-12-23) of the 50 widest add-for-drop swaps since 2021: (date, the player worth more, the other). "Soft
+# calls, not hard calls (off by 15-20% is probably fine but aim for correct player higher)": a pair passes until the first is
+# more than PAIR_TOL below the second. Will Shipley is judged the day after the swap: Saquon Barkley and Tank Bigsby were
+# listed out on 10-07.
+PAIR_TOL = float(np.log(1 / 0.8))
+PAIR_CALLS = (("2021-09-15", "Cole Kmet", "Ben Roethlisberger"), ("2026-01-13", "Tank Bigsby", "Audric Estime"),
+              ("2026-09-29", "Roman Wilson", "Kaleb Johnson"), ("2026-10-07", "Will Shipley", "Tank Bigsby"),
+              ("2023-09-05", "Tank Dell", "Leonard Fournette"))
+# the ones no rule reaches yet; `faab_value.py calls` lists them, but they do not count as calls. Dameon Pierce was next up
+# behind a hurt lead with 9 points a game and Jauan Jennings had under 1; Isaiah Likely's case was a preseason no input holds
+PAIR_OPEN = (("2026-10-22", "Jauan Jennings", "Dameon Pierce"), ("2022-09-05", "Isaiah Likely", "Van Jefferson"),
+             ("2022-12-22", "Chuba Hubbard", "Ryan Tannehill"))
 
 
 def row_calls(R, V):
-    """[(label, loss)] for ROW_CALLS on the inputs rows R (values V, aligned with R)"""
-    out = []
-    d = pd.to_datetime(R.date)
-    names = set(R.name.values)
+    """[(label, loss)] for ROW_CALLS and PAIR_CALLS on the inputs rows R (values V, aligned with R)"""
+    at = _row_value(R, V); out = []
     for day, name, lo, hi, label in ROW_CALLS:
+        x = at(day, name)
+        if x is None: continue
+        out.append((label, max(0.0, np.log(lo) - np.log(x) - RANGE_TOL) + max(0.0, np.log(x) - np.log(hi) - RANGE_TOL)))
+    return out + [(n, x) for n, x, *_ in pair_calls(R, V)]
+
+
+def _row_value(R, V):
+    d = pd.to_datetime(R.date); names = set(R.name.values)
+
+    def at(day, name):
         name = resolve(name, names)
         if name not in names: MISSING.add(name)
         t = pd.Timestamp(day); m = np.where((R.name.values == name) & (d <= t) & (d >= t - pd.Timedelta(days=7)))[0]
-        if not len(m): continue
-        x = float(V[m[np.argmax(d.values[m])]])
-        out.append((label, max(0.0, np.log(lo) - np.log(x) - RANGE_TOL) + max(0.0, np.log(x) - np.log(hi) - RANGE_TOL)))
+        return float(V[m[np.argmax(d.values[m])]]) if len(m) else None
+    return at
+
+
+def pair_calls(R, V, pairs=None):
+    """[(label, loss, value of the first, value of the second)] for PAIR_CALLS (or `pairs`); a pair without both rows is left out"""
+    at = _row_value(R, V); out = []
+    for day, a, b in PAIR_CALLS if pairs is None else pairs:
+        x, y = at(day, a), at(day, b)
+        if x is None or y is None: continue
+        out.append((f"{a} > {b} on {day} (soft, Oliver 2026-12-23)", max(0.0, np.log(max(y, 1.0)) - np.log(max(x, 1.0)) - PAIR_TOL), x, y))
     return out
 
 

@@ -900,3 +900,18 @@ by every "why" note. Those are the leads for a missing characteristic. Uneven pa
 - `SCRATCH_MORE` 0.4 (Nicholas Singleton "< $140"): more healthy-scratch dock, ramping in from 3 to 8 scratches this season.
   Also Elijah Sarratt ($128 -> $85 today) and eight players under $20.
 - Result: calls 204 -> 209/209 (2 new Brown calls), far-off 22 / 4 unchanged, trades +0.0002 (1 slightly worse), cuts -0.0006, votes -0.0005.
+
+## Swap review rules (2026-12-23)
+
+Oliver judged the 50 widest add-for-drop swaps since 2021: in 43 FAAB's order was right (some gaps too wide), in 7 the added
+player was worth more. `swap_review` (after the smoothers, before `qb_last_year`) holds eight narrow rules from his notes, each
+documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`, `QB_BACKUP`, `QB_JOURNEY`, `QB_MID`, `UNSIGNED_PRE`.
+
+- New inputs `e_x_line` and `e_x_lead_out` (`faab_pipeline.rb_line`): a back's place in line, and whether the best other back is out.
+- His verdicts are soft pair calls (`faab_calls.PAIR_CALLS`, 20% leeway). `PAIR_OPEN` holds the ones no rule reaches; they are
+  listed by `faab_value.py calls` but not counted.
+- Tried and dropped: a floor for the next back up behind a good or injury-prone lead. Managers drop those backs about as often
+  as they add them (94 vs 111 of 819 swaps); it cost metric 26 twelve swaps, and c15, c21, c40, c42, c45 and 46.
+- Tried and dropped: a floor for a tight end who runs the ball and has 20-point games (Taysom Hill); it lost c15.
+- `QB_MID` eases with the season ahead because trades say so: Ryan Tannehill was traded at about $1,650 of FAAB in October 2021
+  and for a 2nd in June 2022.

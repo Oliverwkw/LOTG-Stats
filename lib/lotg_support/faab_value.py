@@ -1925,9 +1925,101 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
         out = winter_smooth(out, R)
+    if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, QB_MID, QB_BACKUP, QB_JOURNEY, UNSIGNED_PRE)):
+        out = swap_review(out, R)
     if QB_OLD_CAP > 0:
         out = qb_last_year(out, R)
     return out
+
+
+# (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Eight narrow rules from his notes. Soft: aim for
+# the right player higher, 15-20% off is fine. All ramps; the caps lower on a log scale, the floors only raise, and nothing
+# reads a name. Any one = 0 turns it off. They run after the smoothers (which would hold an old price up) and before qb_last_year.
+#  TE_ROPE $      a tight end 25 or younger in his first two seasons, NFL pick inside ~120 (gone by 180), first on the depth
+#                 chart and catching passes (4 -> 7.5 PPR a game) is worth at least this: "young TEs generally have long rope"
+#                 (Cole Kmet 2021, Daniel Bellinger 2022). TE_ROPE_NYG = extra share for a Giants rookie ("Giants boost even bigger")
+#  WR_ROPE $      the same for a third-round-or-better receiver in years 1-4 with 13%+ of his team's expected points (Roman Wilson)
+#  RB_STALLED $   a back in years 2-4 under ~4 PPR a game last season and this one, his team's lead healthy (Kaleb Johnson 2026)
+#  RB_FILLIN $    after the season, a day-3 backup who only played because the lead was hurt: the lead comes back (Audric Estime);
+#                 up to 4x that for one who did the job for 5 -> 12 games (Kimani Vidal 2025)
+#  QB_BACKUP $    a QB past his rookie year, not an early pick, who has played under a quarter to a half of his healthy
+#                 team's games (Gardner Minshew Dec 2021: "clearly journeyman backup by this point")
+#  QB_JOURNEY $   a 28-31+ QB, not an early pick, never a top-12 season in six years, under ~16-18 points a game (Jacoby Brissett)
+#  QB_MID $       a 32-33+ QB scoring like a QB2 ("15.5 isn't great"; Ryan Tannehill Dec 2021): capped at QB_MID $ at 16.3 points
+#                 a game, a third of it at 13, x QB_MID_HI at 17.2 and no real cap from 18; lower by QB_MID_AGE a year from 33;
+#                 x exp(QB_MID_LEFT) with the season ahead, easing to 1 by its end and back up over the winter (managers paid a
+#                 2nd for him in June 2022 and more in Oct 2021). Not under QB_MID_MIN (falling QB_MID_FADE a year from 33). MVPs
+#                 and QBs with 4+ top-12 seasons (until 36-39) are left alone
+#  UNSIGNED_PRE $ a free agent as the season arrives (from UNSIGNED_FROM days out; Leonard Fournette Sept 2023 vs rookie Tank Dell);
+#                 UNSIGNED_CAP takes over from kickoff
+# RB_*, QB_BACKUP, QB_JOURNEY and UNSIGNED_PRE only touch cheap players: full under $175, gone at $350, so a hurt starter keeps
+# his price. A general floor for the next back up behind a good or injury-prone lead was tried first and is NOT here: over all
+# 819 swaps managers drop those backs about as often as they add them (94 vs 111) and it cost metric 26 twelve swaps.
+TE_ROPE = 28.0
+TE_ROPE_NYG = 0.3
+WR_ROPE = 13.5
+RB_STALLED = 16.5
+RB_FILLIN = 7.0
+QB_BACKUP = 40.0
+QB_JOURNEY = 30.0
+QB_MID = 70.0
+QB_MID_AGE = 0.33
+QB_MID_HI = 10.0
+QB_MID_LEFT = 1.5
+QB_MID_MIN = 45.0
+QB_MID_FADE = 0.13
+UNSIGNED_PRE = 40.0
+UNSIGNED_FROM = -30.0
+SWAP_CHEAP = (175.0, 350.0)
+
+
+def swap_review(V, R):
+    from .faab_features import KO
+    V = np.asarray(V, dtype=float); out = np.nan_to_num(V, nan=1.0)
+    ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))     # 0 at a, 1 at b (NaN = 0)
+    c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)
+
+    def cap(x, at, w):
+        return np.where((w > 0) & (x > at), np.exp((1 - w) * np.log(np.maximum(x, 0.5)) + w * np.log(at)), x)
+
+    d = pd.to_datetime(R.date); y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    days = (d.values - ko) / np.timedelta64(1, "D")                               # since this season's kickoff (March 1 on: the next)
+    season = ramp(days, -30, -10) * ramp(days, 130, 110)
+    pos = R.pos.values; fit = 1.0 - (np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) if "injury" in R else np.zeros(len(R)))
+    age, exp, pick = c("age", 25), c("exp"), c("e_x_draft_pick", 260); dc = c("e_x_dc_rank", 9)
+    cur, last = c("e_x_ppg_cur"), c("e_x_ppg_l0"); gp, tg = c("e_x_gp_cur"), c("e_x_team_games_cur")
+    cheap = ramp(out, SWAP_CHEAP[1], SWAP_CHEAP[0])
+
+    if TE_ROPE:
+        w = (pos == "TE") * season * fit * ramp(age, 25, 23.5) * ramp(exp, 2, 1) * ramp(dc, 2, 1) * ramp(pick, 180, 120) * ramp(cur, 4, 7.5) * ramp(gp, 0, 1)
+        out = np.maximum(out, TE_ROPE * w * (1 + TE_ROPE_NYG * c("e_x_nyg") * (exp == 0)))
+    if WR_ROPE:
+        w = (pos == "WR") * season * fit * ramp(exp, 4, 3) * ramp(pick, 130, 100) * ramp(c("e_x_cur_xfp_share"), 0.08, 0.13) * ramp(gp, 0, 2)
+        out = np.maximum(out, WR_ROPE * w)
+    if RB_FILLIN:
+        w = (pos == "RB") * ramp(days, 112, 126) * ramp(days, 172, 155) * ramp(exp, 0, 1) * ramp(dc, 1, 2) * ramp(c("e_x_line", 9), 3, 2) * c("e_x_lead_out") * ramp(pick, 64, 110)
+        played = np.where(gp > 0, gp, c("e_x_l0_games"))                          # last season's games once the year has rolled over
+        out = cap(out, RB_FILLIN * (1 + 3 * ramp(played, 5, 12)), cheap * w)
+    if RB_STALLED:
+        w = (pos == "RB") * season * fit * ramp(exp, 0, 1) * ramp(exp, 4, 3) * ramp(c("e_x_ppg_l0", 9), 5, 3) * ramp(c("e_x_ppg_cur", 9), 5.5, 4) * ramp(gp, 0, 1) * ramp(tg, 1, 3) * (1 - c("e_x_lead_out"))
+        out = cap(out, RB_STALLED, cheap * w)
+    # a QB's points a game: this season's games plus two games' worth of last season
+    wl = 2.0 * ~np.isnan(np.asarray(col(R, "e_x_ppg_l0"), dtype=float)); wc = gp * ~np.isnan(np.asarray(col(R, "e_x_ppg_cur"), dtype=float))
+    ppg = (wc * cur + wl * last) / np.maximum(wc + wl, 1e-9); qb = (pos == "QB") * ((wc + wl) > 0); top12 = c("e_x_top12_6y")
+    if QB_MID:
+        ahead = np.maximum(np.clip(1 - days / 120.0, 0, 1), np.clip((days - 125) / 45.0, 0, 1)); old = np.clip(age - 33, 0, 8)
+        at = QB_MID * np.exp(np.interp(ppg, [13, 16.3, 17.2, 18], np.log([0.33, 1.0, QB_MID_HI, 6 * QB_MID_HI])) - QB_MID_AGE * old + QB_MID_LEFT * ahead)
+        w = qb * ramp(age, 31.8, 33.4) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)) * (1 - ramp(top12, 2, 4) * ramp(age, 39, 36))
+        out = cap(out, np.maximum(at, QB_MID_MIN * np.exp(-QB_MID_FADE * old)), w)
+    late = ramp(c("e_x_draft_pick", 250), 20, 64)
+    if QB_BACKUP:
+        out = cap(out, QB_BACKUP, cheap * qb * late * fit * ramp(exp, 1, 2) * ramp(tg, 4, 8) * ramp(gp / np.maximum(tg, 1), 0.5, 0.25))
+    if QB_JOURNEY:
+        out = cap(out, QB_JOURNEY, cheap * qb * late * ramp(age, 28, 31) * (1 - ramp(top12, 0, 1)) * ramp(ppg, 18, 16.3))
+    if UNSIGNED_PRE:
+        out = cap(out, UNSIGNED_PRE, cheap * np.clip(c("e_x_unsigned") - c("e_x_suspended"), 0, 1) * ramp(days, UNSIGNED_FROM, -4) * ramp(days, 150, 130))
+    return np.where(np.isnan(V), V, out)
 
 
 # (Oliver 2026-12-23, Tom Brady at $1,197-1,536 in January 2022, aged 44: "he was clearly a one year aging 40+ vet he should've
