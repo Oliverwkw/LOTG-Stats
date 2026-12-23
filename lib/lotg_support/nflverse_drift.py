@@ -70,6 +70,12 @@ _NAME_COLS = ("player_display_name", "full_name", "player_name", "display_name")
 # Churn that is cosmetic rather than a data revision.
 _IGNORE_COLS = frozenset({"headshot_url"})
 
+# Weekly stats before 2018, which the build never reads. The contract tests
+# (lotg_support.contracts re-scores deals from 2011) download them DURING the
+# suite, after the build has saved its cache, and .gitignore keeps them out of
+# the repo — so the health run saw the same 8 files as "new" every week.
+_TEST_ONLY_FILES = re.compile(r"^nflverse_stats_player_week_20(?:0\d|1[0-7])\.csv$")
+
 # Floor for the volume check in `is_significant`: below this many attributed
 # rows the drift is routine housekeeping whatever the ratio, so a tiny upstream
 # week can't trip the alarm on a handful of rows.
@@ -297,6 +303,13 @@ class Drift:
     def any_change(self) -> bool:
         return bool(self.changed_cells or self.structural or self.new_files)
 
+    def new_files_text(self, limit: int = 5) -> str:
+        """"2 new file(s) (a.csv, b.csv)" — named, so a new one can be told
+        from a familiar one."""
+        more = len(self.new_files) - limit
+        return (f"{len(self.new_files)} new file(s) ({', '.join(self.new_files[:limit])}"
+                + (f" … +{more} more)" if more > 0 else ")"))
+
     def summary(self) -> str:
         """The one-liner the email leads the NFLverse section with."""
         if not self.compared:
@@ -325,7 +338,7 @@ class Drift:
         if cols_r:
             bits.append(f"{cols_r} column(s) dropped")
         if self.new_files:
-            bits.append(f"{len(self.new_files)} new file(s)")
+            bits.append(self.new_files_text())
         if self.missing_files:
             bits.append(f"{len(self.missing_files)} file(s) gone")
         if self.unreadable_files:
@@ -572,15 +585,19 @@ def _diff_one(name: str, before: pd.DataFrame, after: pd.DataFrame,
 
 def diff_nflverse_cache(before_dir: Optional[Path], after_dir: Optional[Path],
                         pattern: str = "nflverse_*.csv") -> Drift:
-    """Diff two snapshots of the NFLverse cache directory."""
+    """Diff two snapshots of the NFLverse cache directory.
+
+    Files only the test suite downloads (`_TEST_ONLY_FILES`) are left out of
+    both sides: the build does not read them, so they cannot move our data."""
     drift = Drift()
     if not before_dir or not after_dir:
         return drift
     before_dir, after_dir = Path(before_dir), Path(after_dir)
     if not before_dir.is_dir() or not after_dir.is_dir():
         return drift
-    before = {p.name: p for p in sorted(before_dir.glob(pattern))}
-    after = {p.name: p for p in sorted(after_dir.glob(pattern))}
+    before, after = ({p.name: p for p in sorted(d.glob(pattern))
+                      if not _TEST_ONLY_FILES.match(p.name)}
+                     for d in (before_dir, after_dir))
     if not before and not after:
         return drift
     drift.compared = True

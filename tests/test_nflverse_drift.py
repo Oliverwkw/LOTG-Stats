@@ -990,6 +990,33 @@ def run_all() -> bool:
     return all_ok
 
 
+def test_files_only_the_tests_download_are_not_new():
+    """The contract tests fetch 2010-17 weekly stats after the build has saved
+    its cache; every health email since called them 8 new files."""
+    with tempfile.TemporaryDirectory() as t:
+        before, after = Path(t) / "before", Path(t) / "after"
+        for d in (before, after):
+            d.mkdir()
+            (d / "nflverse_stats_player_week_2018.csv").write_text("player_id,season,week\na,2018,1\n")
+        for y in range(2010, 2018):
+            (after / f"nflverse_stats_player_week_{y}.csv").write_text("player_id\na\n")
+        d = N.diff_nflverse_cache(before, after)
+        assert d.compared and d.new_files == [] and not d.any_change, d.new_files
+        # A file that really is new is still reported, and by name.
+        (after / "nflverse_stats_player_week_2027.csv").write_text("player_id\na\n")
+        (after / "nflverse_injuries_2015.csv").write_text("gsis_id\na\n")
+        d = N.diff_nflverse_cache(before, after)
+        assert d.new_files == ["nflverse_injuries_2015.csv", "nflverse_stats_player_week_2027.csv"]
+        assert "2 new file(s) (nflverse_injuries_2015.csv, " in d.summary(), d.summary()
+        # The one-line clean email names it too.
+        import send_audit_email as E
+        _s, html, issues = E.render_email([], {}, True, d)
+        assert not issues and "nflverse_injuries_2015.csv" in html
+        # A build-read season that vanishes is still structural.
+        (after / "nflverse_stats_player_week_2018.csv").unlink()
+        assert N.diff_nflverse_cache(before, after).missing_files
+
+
 def test_nflverse_drift():
     assert run_all()
 
