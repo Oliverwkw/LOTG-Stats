@@ -285,10 +285,11 @@ def backup_table(R, pa):
 def rb_line(R):
     """for each running back on a team that day (needs every row of the grid, not only the exported ones): e_x_lead_out =
     1 when the best other back on his depth chart (points a game: this season's, shrunk by three games toward last
-    season's) is Out / IR / PUP, and e_x_line = his own place in line among the healthy backs (1 = next up). NaN for the
-    rest. swap_review's RB rules read them (Oliver 2026-12-23: who is hurt ahead of him decides a backup's worth)."""
+    season's) is Out / IR / PUP, e_x_lead_ppg = that back's points a game on the same blend, and e_x_line = his own place
+    in line among the healthy backs (1 = next up). NaN for the rest. swap_review's RB rules read them (Oliver 2026-12-23:
+    who is hurt ahead of him decides a backup's worth), and faab_value.open_job reads e_x_lead_ppg."""
     num = lambda k: pd.to_numeric(R[k], errors="coerce").values.astype(float)
-    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_line")}
+    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_lead_ppg", "e_x_line")}
     team, dc = num("e_x_dc_team"), num("e_x_dc_rank"); gp = np.nan_to_num(num("e_x_gp_cur")); cur = num("e_x_ppg_cur")
     w = np.where(np.isnan(cur), 0.0, gp / (gp + 3.0)); q = w * np.nan_to_num(cur) + (1 - w) * np.nan_to_num(num("e_x_ppg_l0"))
     hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
@@ -299,7 +300,7 @@ def rb_line(R):
         if len(g) < 2: continue
         d = np.where(np.isnan(dc[g]), 9, dc[g]); best = np.argsort(-q[g], kind="stable")
         for j, i in enumerate(g):
-            out["e_x_lead_out"][i] = float(hurt[g[best[0] if best[0] != j else best[1]]])
+            top = g[best[0] if best[0] != j else best[1]]; out["e_x_lead_out"][i] = float(hurt[top]); out["e_x_lead_ppg"][i] = q[top]
             if d[j] < 9: out["e_x_line"][i] = 1.0 + ((d < d[j]) & ~hurt[g]).sum()
     return out
 
@@ -346,7 +347,7 @@ def backup_columns(E, gsis, pa, workers=None):
                 dc1=lambda: X.nfl_draft_comp(rows, dp, X.RW, max_round=1, gone=gone()),
                 undrafted=lambda: X.league_undrafted(rows, adds),
                 draft_done=lambda: X.league_draft_done(rows, adds),
-                contracts=contracts, ceiling=lambda: X.game_ceiling(rows), last_game=lambda: X.last_game(rows, X.GL), qb_change=lambda: X.qb_change_form(rows), vacated=lambda: X.vacated_role(rows),
+                contracts=contracts, ceiling=lambda: X.game_ceiling(rows), last_game=lambda: X.last_game(rows, X.GL, dp=dp), qb_change=lambda: X.qb_change_form(rows), vacated=lambda: X.vacated_role(rows),
                 cuff=lambda: X.activated_cuff(rows, lead_ppg=True), rqb=lambda: X.rookie_qb_pick(rows, X.RW), qahead=lambda: X.qb_ahead(rows, X.RW), ldown=lambda: X.lead_down(rows), room=lambda: X.rookie_room(rows.assign(exp=E.exp.values)), vopen=lambda: X.vacated_open(rows.assign(exp=E.exp.values)), nyg=lambda: X.on_team(rows, X.RW, "NYG"), dch=lambda: X.depth_chart(rows), tnow=lambda: X.team_now_l0(rows, X.RW), ncoach=lambda: X.new_coach(rows, X.RW), frk=lambda: X.finish_ranks(rows), dmates=lambda: X.depth_mates(rows),
                 susp=lambda: X.suspended_last(rows, X.SUSP), eir=lambda: X.ended_ir(rows))
     if X.GL is not None:

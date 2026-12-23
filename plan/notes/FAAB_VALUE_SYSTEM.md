@@ -952,8 +952,29 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
   QB $63 (Tyler Shough, Will Levis; from $64 metric 4 is lost on the 2025-08-11 Cam Skattebo trade), first-overall QB $1,000 (Cam Ward),
   first-round WR +12% where the #1 receiver left unreplaced (Treylon Burks). New inputs `e_x_room_best`, `e_x_room_age`,
   `e_x_room_no1` (`rookie_room`), `e_x_vac_open` (`vacated_open`) and `e_x_c_last_tgt_share` (college target share). The passer gate
-  on the $1,000 keeps Joe Burrow out (a 13th-round startup pick in 2020; without it c76 is lost). Oliver's "expected offensive
+  on the $1,000 holds Joe Burrow to $413 (a 13th-round startup pick in 2020; at $1,000 c76 is lost). Oliver's "expected offensive
   improvement" for Achane has no input here.
 - **`SIT_CUT`**: a young first-round QB behind an MVP loses up to 20%, never below $230 (Ty Simpson $276 -> $230; Oliver: above $225).
 - **`TOP_PEAK`** (`faab_pick_schedule`): the 1.01 x1.15 and the 1.02 x1.2 in the weeks around the league draft, so the rookie floors do not
   cost metric 10. All year, a 1.01 premium makes c10 worse at every size tried, and a 1.02 premium costs c100.
+
+## Swaps, third round: form, workload and jumps (2026-12-23)
+
+Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
+most any mix reached with c21, c32, c40, c42 and c45 given up was 59.0%. New stages after `last_game_adjust`, cheap players only:
+
+- **`fringe_form`**: `FRINGE_FORM` (role and last game: work above or below his average, snaps up, luck, age, hurt, new team) and
+  `EXPECTED_FORM` (his expected points against what the experts expected of him that week). In season, gone at $200 / $120.
+- **New input** `e_x_lg_exp` (`faab_features.pregame_points`): FantasyPros' weekly rank, scraped before the day of his game (blank for most
+  Thursday games, since the scrapes are Fridays), turned
+  into points by a fixed curve per position. From DynastyProcess's `db_fpecr.parquet`. Never Sleeper's archived projections: they are
+  revised after the games.
+- **`open_job`** (Oliver: "a big spike in opportunity and production at the beginning of the season for a team without an entrenched
+  starter at the position is worth a lot"): raises such a back up to 60% and lets the whole rise through at once. Malcolm Brown after
+  week 1 of 2020, Devin Singletary 2022, David Montgomery 2023, Chuba Hubbard 2024. New input `e_x_lead_ppg`: the team's best other
+  back's points a game.
+- **`jump_ramp`**: only the extreme part of a cheap player's weekly move waits, about a week. This is what pays for the rest: every
+  signal that follows last week's game moves more players 10+ rank points (metric 46), and slows c21, c40 and c42.
+- **`idle_cap`** $5: a back 27 or older signed in midseason who has not played (Leonard Fournette was $102 in November 2023).
+- Lessons: gains of single rules do not add up, so a linear solve over all of them is noise; re-measure every step. KTC gets 385 of the 819
+  swaps right, fewer than FAAB. Trusting a back's last game against the experts (`RB:su`) costs c40 and c42, so it is left out.

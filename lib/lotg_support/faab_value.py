@@ -1928,6 +1928,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = rookie_open(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
+    if IDLE_CAP > 0:
+        out = idle_cap(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "end":
         out = fringe_floor(out, R)
     if TOP_WR_CHEAP:
@@ -1936,6 +1938,13 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = backup_smooth(out, R)
     if LAST_GAME:
         out = last_game_adjust(out, R)
+    if FRINGE_FORM or EXPECTED_FORM:
+        out = fringe_form(out, R)
+    job = open_job(R)
+    if OPEN_RAISE > 0:
+        out = open_job_raise(out, job)
+    if JUMP_FREE > 0:
+        out = jump_ramp(out, R, job)
     if TINY_SMOOTH_DAYS > 0:
         out = tiny_smooth(out, R)
     if WINTER_SMOOTH_DAYS > 0:
@@ -2153,7 +2162,7 @@ def backup_smooth(V, R):
 #          recent game, and fades out over team games 14 -> 17
 # The share of 819 swaps whose added player was worth more than the dropped one the day before rose in every season,
 # 2020-2026 (0.526 -> 0.564 overall). Young RBs get the biggest pop: Kyren Williams $46 -> $101 in September 2023.
-LAST_GAME: dict = {"WR:drop": -0.6, "WR:pop": 0.45, "WR:low": -0.25, "TE:drop": -0.6, "TE:low": -0.2, "TE:games": 0.24, "RB:pop": 0.9,
+LAST_GAME: dict = {"WR:drop": -0.53, "WR:pop": 0.45, "WR:low": -0.25, "TE:drop": -0.6, "TE:low": -0.2, "TE:games": 0.24, "RB:pop": 0.844,
                    "QB:xdrop": -0.4, "QB:pop": 0.25, "QB:two": 0.12, "QB:idle": 0.7}
 LAST_GAME_CAP = 0.8
 
@@ -2184,11 +2193,145 @@ def last_game_adjust(V, R):
     return np.where(np.isnan(V), V, V * np.exp(np.clip(t, -LAST_GAME_CAP, LAST_GAME_CAP)))
 
 
+# (2026-12-23) A running back 27 or older whom a new team signs in midseason, who has not played a game and is on no depth
+# chart, is a practice-squad arm; last season's points say nothing any more. Leonard Fournette was $102 in November 2023
+# (14.1 points a game for Tampa Bay in 2022), on Buffalo's practice squad. His value fades to at most IDLE_CAP $ between the team's 5th
+# and 8th game and ages 25 -> 27, and the cap is gone once he has played twice. Not for the hurt or suspended. 0 = off.
+IDLE_CAP = 5.0
+
+
+def idle_cap(V, R):
+    """the cap on an aging back signed in midseason who has not played (see IDLE_CAP)"""
+    V = np.asarray(V, dtype=float)
+    if "e_x_new_team" not in R or "pos" not in R: return V
+    r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda n, d=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=d)
+    idle = (R.pos.values == "RB") & np.isnan(np.asarray(col(R, "e_x_dc_rank"), dtype=float)) & (z("e_x_new_team") > 0) & (z("e_x_suspended") <= 0) & (z("e_x_unsigned") < 0.5) \
+        & ~np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+    w = idle * r(z("e_x_team_games_cur"), 5, 8) * r(z("e_x_gp_cur"), 2, 0) * r(z("age", 25), 25, 27)
+    return np.where(V > IDLE_CAP, IDLE_CAP * (np.maximum(V, 1e-9) / IDLE_CAP) ** (1 - w), V)
+
+
+# (Oliver 2026-12-23: "Max it out losing only the 5 hindsight columns, then win those back"; waivers 26) What the league weighs
+# when it swaps one fringe player for another, beyond LAST_GAME. In season only (gone by January 20), full up to a third of
+# FORM_TOP $ and gone at it, at most exp(FORM_CAP) together. A raise for a backup QB or TE fades out between the two prices of
+# FORM_UP: one good game makes him a streamer, not more. Terms, each scaled 0 -> 1:
+#   xup / xdn  1 -> 5 expected points over / under his average before his last game (xdn_lo: only a late pick or undrafted)
+#   pop        1 -> 8 points over that average;  big  9 -> 15 points in that game
+#   lo         6 -> 4 points a game this season;  lucky  0 -> 3 points a game more than his chances were worth
+#   snup       5 -> 20% more of the snaps than before;  newtm  on a new team;  rook  a rookie
+#   old        turns 29 -> 31;  hurt  listed Out, IR or PUP
+FRINGE_FORM: dict = {"QB:lo": -0.18, "QB:pop": 0.1, "QB:rook": 0.12, "QB:xup": 0.17, "RB:big": 0.28, "RB:hurt": -0.38, "RB:xup": 0.05,
+                     "WR:big": 0.13, "WR:lucky": -0.31, "WR:newtm": -0.16, "WR:old": -0.05, "WR:pop": 0.13, "WR:rook": 0.45, "WR:xdn": -0.13,
+                     "WR:xdn_lo": -0.18, "TE:big": 0.17, "TE:hurt": -0.33, "TE:pop": 0.27, "TE:snup": 0.33, "TE:xup": 0.27}
+FORM_TOP, FORM_CAP = 200.0, 1.2
+FORM_UP = {"TE": (15.0, 40.0), "QB": (25.0, 80.0)}
+# The same, against what the experts expected of him that week (faab_features.pregame_points, known before the game): his
+# chances (expected points) in his last game over (su) or under (sd) it, 0 -> 6 points. Full from $8 to $40, gone at $120;
+# sd leaves out hurt players and those just back from a long layoff.
+EXPECTED_FORM: dict = {"RB:sd": -0.37, "WR:sd": -0.38, "WR:su": 0.294, "TE:sd": -0.37, "TE:su": 0.19}
+EXPECTED_CAP = 0.8
+
+
+def fringe_form(V, R):
+    """cheap players' values moved by role and last game, in season (see FRINGE_FORM, EXPECTED_FORM)"""
+    V = np.asarray(V, dtype=float)
+    if "e_x_lg_pts" not in R or "pos" not in R: return V
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
+    c = lambda n: np.asarray(col(R, n), dtype=float); z = lambda n, d=0.0: np.nan_to_num(c(n), nan=d); pos = R.pos.values
+    def lift(v):
+        u = np.ones(len(V))
+        for p, (lo, top) in FORM_UP.items(): u = np.where(pos == p, r(np.log(v), np.log(top), np.log(lo)), u)
+        return u
+    hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out")) * 1.0
+    tg, gp, exp_ = z("e_x_team_games_cur"), z("e_x_gp_cur"), z("exp"); lg = r(c("e_x_lg_days"), 35, 12) * r(c("e_x_lg_left"), 0, 3)
+    xfp, pts, avg = c("e_x_lg_xfp"), c("e_x_lg_pts"), c("e_x_lg_avg")
+    if EXPECTED_FORM and "e_x_lg_exp" in R:
+        v = np.maximum(np.where(np.isnan(V), 0.5, V), 0.5); n = z("e_x_lg_n"); over = xfp - c("e_x_lg_exp")
+        cheap = r(np.log(v), np.log(120), np.log(40)) * r(np.log(v), np.log(2), np.log(8)) * lg; back = r(tg - 1 - n, 3, 6) * r(n, 6, 3)
+        T = {"su": cheap * r(over, 0, 6) * lift(v), "sd": cheap * r(-over, 0, 6) * (1 - hurt) * (1 - back)}
+        t = sum(b * T[k.split(":")[1]] * (pos == k.split(":")[0]) for k, b in EXPECTED_FORM.items())
+        V = np.where(np.isnan(V), V, V * np.exp(np.clip(t, -EXPECTED_CAP, EXPECTED_CAP)))
+    if not FRINGE_FORM: return V
+    v = np.where(np.isnan(V), 1.0, np.maximum(V, 0.5)); ins = (tg >= 1) * r(tg, 17.5, 16); on = r(gp, 0, 2) * ins; well = lg * (1 - hurt); ppg = c("e_x_ppg_cur"); xavg = c("e_x_lg_xavg")
+    T = {"xup": r(xfp - xavg, 1, 5) * well, "xdn": r(xavg - xfp, 1, 5) * well, "pop": r(pts - avg, 1, 8) * well, "big": r(pts, 9, 15) * lg,
+         "lo": r(ppg, 6, 4) * on, "lucky": r(ppg - c("e_x_cur_xfp_pg"), 0, 3) * on, "snup": r(c("e_x_snap_jump"), .05, .2) * ins, "newtm": (z("e_x_new_team") > 0) * ins,
+         "rook": (exp_ == 0) * ins, "old": r(z("age", 25), 29, 31) * ins, "hurt": hurt * ins}
+    T["xdn_lo"] = T["xdn"] * r(z("e_x_draft_pick", 260), 110, 170) * ins
+    doy = pd.to_datetime(R.date).dt.dayofyear.values; when = np.where(doy < 200, np.clip((20 - doy) / 14, 0, 1), 1.0); up = lift(v); t = np.zeros(len(V))
+    for k, b in FRINGE_FORM.items():
+        p, term = k.split(":"); t += b * T[term] * (pos == p) * (up if b > 0 else 1.0)
+    return np.where(np.isnan(V), V, V * np.exp(np.clip(t, -FORM_CAP, FORM_CAP) * when * r(np.log(v), np.log(FORM_TOP), np.log(FORM_TOP / 3))))
+
+
+# (same round; stability 46) One week seldom settles what a fringe player is worth. In season a cheap player's move away from
+# his recent level (an average of his earlier values with time constant JUMP_DAYS) goes through at once up to a factor
+# exp(JUMP_FREE); of the part beyond it, JUMP_THROUGH goes through at once and the rest follows as the recent level catches up,
+# in about a week. A rise is held back only JUMP_RISE as much, since a new starter is news. Full up to a third of JUMP_MAX $,
+# gone at it (log scale). Uses only earlier rows, at most 10 days apart. JUMP_FREE 0 = off.
+JUMP_FREE = 0.344
+JUMP_THROUGH = 0.3
+JUMP_DAYS = 5.0
+JUMP_RISE = 0.649
+JUMP_FALL = 0.82
+JUMP_MAX = 147.5
+
+
+# (Oliver 2026-12-23, on Malcolm Brown after week 1 of 2020: "A big spike in opportunity and production at the beginning of
+# the season for a team without an entrenched starter at the position is worth a lot") An open job: a running back whose last
+# game gave him far more work than the experts expected (expected points OPEN_WORK over his dated pregame projection, or over
+# his own average where there is none), who also produced (OPEN_PTS), in the first weeks (full through three team games, gone
+# at six), on a team whose best other back is no established starter (points a game, OPEN_LEAD: full at the second number).
+# It fades from 9 to 21 days after the game. Such a player gains up to OPEN_RAISE (full under OPEN_FADE's first $, gone at its
+# second), and jump_ramp holds none of his rise back. OPEN_RAISE 0 = no raise.
+OPEN_RAISE = 0.6
+OPEN_WORK = (6.0, 14.0)
+OPEN_PTS = (12.0, 20.0)
+OPEN_LEAD = (11.0, 6.0)
+OPEN_FADE = (150.0, 400.0)
+
+
+def open_job(R):
+    """0-1: how surely this back has just taken an open job (see OPEN_RAISE)"""
+    c = lambda n: np.asarray(col(R, n), dtype=float)
+    r = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
+    exp_, tg = c("e_x_lg_exp"), c("e_x_team_games_cur"); exp_ = np.where(np.isnan(exp_), c("e_x_lg_xavg"), exp_)
+    return (R.pos.values == "RB") * r(c("e_x_lg_xfp") - exp_, *OPEN_WORK) * r(c("e_x_lg_pts"), *OPEN_PTS) * r(c("e_x_lead_ppg"), *OPEN_LEAD) \
+        * r(tg, 0, 1) * r(tg, 6, 3) * r(c("e_x_lg_days"), 21, 9)
+
+
+def open_job_raise(V, job):
+    V = np.asarray(V, dtype=float)
+    return V * (1 + OPEN_RAISE * job * np.nan_to_num(np.clip((OPEN_FADE[1] - V) / (OPEN_FADE[1] - OPEN_FADE[0]), 0, 1)))
+
+
+def jump_ramp(V, R, job=None):
+    """the extreme part of a cheap player's weekly move is spread over the next days, in season (see JUMP_FREE); job =
+    open_job's weights, whose rises are not held back"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss = sid[o]
+    tg = np.nan_to_num(col(R, "e_x_team_games_cur"))[o]; on = ((tg >= 1) & (tg <= 17)).tolist()
+    gap = np.r_[99, np.diff(d[o])]; gap[np.r_[True, ss[1:] != ss[:-1]]] = 99
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = x[o].tolist(); ys = list(xs); top = np.log(JUMP_MAX); level = 0.0
+    step = {g: 1 - np.exp(-g / JUMP_DAYS) for g in range(11)}; rise = (JUMP_RISE * (1 - (np.zeros(len(V)) if job is None else job))[o]).tolist()
+    for k, g in enumerate(gap.tolist()):
+        a = xs[k]
+        if g > 10:
+            level = a; continue
+        move = a - level
+        if on[k] and abs(move) > JUMP_FREE:
+            f = min(max((top - max(a, level)) / 1.1, 0.0), 1.0) * (rise[k] if move > 0 else JUMP_FALL)
+            ys[k] = a - f * (1 - JUMP_THROUGH) * (move - (JUMP_FREE if move > 0 else -JUMP_FREE))
+        level += step[g] * move
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (y == x), V, np.exp(y))
+
+
 # (readiness loop, 2026-12-23; stability 46) Under a few dollars every price is roster filler, and a cent-sized change
 # moves a player 10+ rank points. Below TINY_SMOOTH_MAX $ (full at a third of it, on the larger of the two values, log
 # scale) rises and drops are spread over TINY_SMOOTH_DAYS. Uses only his earlier rows, at most 31 days back. 0 = off.
 TINY_SMOOTH_DAYS = 14.0
-TINY_SMOOTH_MAX = 5.5
+TINY_SMOOTH_MAX = 7.8
 
 
 def tiny_smooth(V, R):
@@ -2436,8 +2579,8 @@ PRE_GAMES = 4
 #     such summers 5 went on to 10+ points a game (26%, against 13% of the other backups), and their own PPG already says most of it.
 READY: dict = {
     "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
-    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.12, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
-    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.15, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
+    "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.137, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
+    "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.169, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.35, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.3, "TE:pg_cheap": 0.25, "TE:aug": -0.3, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.24,
     "QB:ppg_hi": -0.07, "QB:pg_young": 0.01, "TE:soph": 0.07, "WR:newteam": 0.04, "WR:young": -0.02, "RB:pg_all": 0.04, "WR:ppg_lo": -0.02, "QB:rookie_pre": 0.05, "WR:winter": 0.13,
     "QB:qb_vet_camp": 0.9, "RB:fade_camp": -0.1,
@@ -2624,7 +2767,7 @@ WAIVER_FADE = 1
 #   snaps   a TE on 40% -> 80% of the snaps: playing time carries over from year to year better than a TE's points
 #   exp     a QB with 2 -> 6 years of experience: teams sign experienced QBs as starters and bridges (fades out by age 41)
 # The gain holds on other dates (March 15, May 1, July 1, August 15), so it is not fitted to February 1.
-SEASON_LEAN: dict = {"WR:ppg": 0.8, "RB:ppg": 0.3, "RB:main_qb": 0.8, "RB:big": 0.8, "TE:snaps": 0.7, "QB:ppg": 0.6, "QB:exp": 0.4}
+SEASON_LEAN: dict = {"WR:ppg": 0.8, "RB:ppg": 0.3, "RB:main_qb": 0.8, "RB:big": 0.8, "TE:snaps": 0.7, "QB:ppg": 0.6, "QB:exp": 0.4, "TE:big": 0.17}
 SEASON_LEAN_CAP, SEASON_LEAN_IN, SEASON_LEAN_END, SEASON_LEAN_CHEAP = 0.8, (5, 25), 250, (60.0, 250.0)
 
 

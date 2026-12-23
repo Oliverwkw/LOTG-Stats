@@ -659,6 +659,8 @@ def test_rb_line_reads_the_backs_ahead():
                           e_x_gp_cur=4.0, e_x_dc_team=7.0, e_x_dc_rank=[1.0, 3.0, 2.0, 1.0]))
     o = P.rb_line(R)
     assert o["e_x_line"][2] == 1 and o["e_x_lead_out"][2] == 1 and np.isnan(o["e_x_line"][3])
+    lead = 4 / 7 * 12.0 + 3 / 7 * 14.0
+    assert np.allclose(o["e_x_lead_ppg"][[1, 2]], lead) and o["e_x_lead_ppg"][0] < 5 and np.isnan(o["e_x_lead_ppg"][3])
 
 
 def test_try_rule_scores_a_change_against_the_current_params():
@@ -752,6 +754,59 @@ def test_last_game_moves_only_cheap_players_and_ramps():
     assert abs(adj(30.0, "pop", e_x_lg_pts=20.0) - full) < 1e-9 and adj(30.0, "pop", e_x_lg_pts=20.0, exp=3.0) == 1.0
     idle = dict(pos="QB", exp=2.0, e_x_dc_rank=2.0, e_x_cur_games=0.0, e_x_lg_pts=np.nan)
     assert abs(adj(30.0, "idle", **idle) - full) < 1e-9 and adj(30.0, "idle", **{**idle, "e_x_dc_rank": 3.0}) == 1.0
+
+
+def test_fringe_form_ramps_and_leaves_stars_and_backups_alone():
+    def adj(V, key, form="FRINGE_FORM", b=0.4, **kw):
+        d = dict(pos=key.split(":")[0], exp=4.0, age=26.0, injury="", date="2025-10-15", e_x_lg_pts=20.0, e_x_lg_xfp=16.0, e_x_lg_avg=8.0, e_x_lg_xavg=8.0, e_x_lg_n=6.0, e_x_lg_days=3.0, e_x_lg_left=8.0, e_x_lg_exp=8.0,
+                 e_x_team_games_cur=7.0, e_x_gp_cur=7.0, e_x_ppg_cur=9.0, e_x_cur_xfp_pg=9.0, e_x_snap_jump=0.0, e_x_new_team=0.0, e_x_draft_pick=200.0)
+        old = F.FRINGE_FORM, F.EXPECTED_FORM; F.FRINGE_FORM, F.EXPECTED_FORM = {}, {}; setattr(F, form, {key: b})
+        try: return float(F.fringe_form(np.array([V]), pd.DataFrame([{**d, **kw}]))[0]) / V
+        finally: F.FRINGE_FORM, F.EXPECTED_FORM = old
+    full = np.exp(0.4)
+    assert abs(adj(30.0, "WR:xup") - full) < 1e-9 and 1 < adj(120.0, "WR:xup") < full and adj(200.0, "WR:xup") == 1.0   # cheap players, faded in
+    assert 1 < adj(30.0, "WR:xup", e_x_lg_xfp=11.0) < full and adj(30.0, "WR:xup", e_x_lg_xfp=8.0) == 1.0               # by the size of the jump
+    assert adj(30.0, "WR:xup", injury="Out") == 1.0 == adj(30.0, "WR:xup", date="2025-04-01", e_x_lg_days=90.0)         # not hurt, in season
+    assert abs(adj(12.0, "TE:big") - full) < 1e-9 and 1 < adj(25.0, "TE:big") < full and adj(40.0, "TE:big") == 1.0     # one good game never lifts a TE past $40
+    assert adj(40.0, "TE:hurt", b=-0.4, injury="IR") < 0.7                                                              # a cut still applies there
+    x = dict(form="EXPECTED_FORM")
+    assert abs(adj(30.0, "RB:su", **x) - full) < 1e-9 and 1 < adj(30.0, "RB:su", e_x_lg_exp=13.0, **x) < full and adj(130.0, "RB:su", **x) == 1.0
+    assert adj(30.0, "RB:sd", **x) == 1.0 and abs(adj(30.0, "RB:sd", e_x_lg_xfp=1.0, **x) - full) < 1e-9 and adj(30.0, "RB:sd", e_x_lg_xfp=1.0, injury="Out", **x) == 1.0
+    assert adj(30.0, "RB:su", e_x_lg_exp=np.nan, **x) == 1.0                                                            # no ranks that week, no change
+
+
+def test_jump_ramp_holds_back_only_the_extreme_part():
+    n = 30; R = pd.DataFrame(dict(sid=["1"] * n + ["2"] * n + ["3"] * n, date=list(pd.date_range("2025-10-01", periods=n)) * 3, e_x_team_games_cur=5.0)); k = np.arange(n) < 10
+    V = np.r_[np.where(k, 20.0, 5.0), np.where(k, 20.0, 17.0), np.where(k, 400.0, 100.0)]
+    old = F.JUMP_FREE; F.JUMP_FREE = 0.4
+    try: out = F.jump_ramp(V, R); off = F.jump_ramp(V, R.assign(e_x_team_games_cur=0.0))
+    finally: F.JUMP_FREE = old
+    assert np.allclose(out[:10], 20.0) and 5.0 < out[10] < 20.0 * np.exp(-0.4) + 1e-9 and (np.diff(out[10:n]) <= 1e-9).all() and abs(out[n - 1] - 5.0) < 1e-9
+    assert np.allclose(out[n:], V[n:]) and np.allclose(off, V)         # small moves, pricey players and the offseason pass through
+
+
+def test_idle_cap_only_for_aging_backs_signed_in_midseason():
+    def cap(V=100.0, **kw):
+        d = dict(pos="RB", age=28.0, injury="", e_x_dc_rank=np.nan, e_x_new_team=1.0, e_x_suspended=0.0, e_x_unsigned=0.0, e_x_team_games_cur=9.0, e_x_gp_cur=0.0)
+        return float(F.idle_cap(np.array([V]), pd.DataFrame([{**d, **kw}]))[0])
+    assert abs(cap() - F.IDLE_CAP) < 1e-9 and cap(V=2.0) == 2.0
+    assert F.IDLE_CAP < cap(e_x_team_games_cur=6.5) < 100 and F.IDLE_CAP < cap(age=26.0) < 100 and F.IDLE_CAP < cap(e_x_gp_cur=1.0) < 100
+    for kw in (dict(pos="WR"), dict(injury="IR"), dict(e_x_dc_rank=2.0), dict(e_x_new_team=0.0), dict(e_x_gp_cur=2.0), dict(age=24.0), dict(e_x_suspended=1.0), dict(e_x_team_games_cur=4.0)): assert cap(**kw) == 100.0, kw
+
+
+def test_open_job_raises_a_back_who_takes_an_open_job_early():
+    def job(**kw):
+        d = dict(pos="RB", e_x_lg_xfp=22.0, e_x_lg_exp=6.0, e_x_lg_xavg=np.nan, e_x_lg_pts=26.0, e_x_lead_ppg=1.3, e_x_team_games_cur=1.0, e_x_lg_days=2.0)
+        return float(F.open_job(pd.DataFrame([{**d, **kw}]))[0])
+    assert job() == 1.0 == job(e_x_lg_exp=np.nan, e_x_lg_xavg=6.0) and job(pos="WR") == 0.0
+    assert 0 < job(e_x_lead_ppg=9.0) < 1 and job(e_x_lead_ppg=15.0) == 0.0              # an established starter in the way
+    assert 0 < job(e_x_team_games_cur=4.0) < 1 and job(e_x_team_games_cur=10.0) == 0.0  # the first weeks only
+    assert 0 < job(e_x_lg_exp=12.0) < 1 and job(e_x_lg_exp=20.0) == 0.0 == job(e_x_lg_pts=8.0) == job(e_x_lg_days=30.0)
+    up = F.open_job_raise(np.array([80.0, 250.0, 500.0]), 1.0) / np.array([80.0, 250.0, 500.0])
+    assert abs(up[0] - 1 - F.OPEN_RAISE) < 1e-9 and 1 < up[1] < up[0] and up[2] == 1.0
+    n = 12; R = pd.DataFrame(dict(sid="1", date=pd.date_range("2025-09-10", periods=n), e_x_team_games_cur=1.0)); V = np.where(np.arange(n) < 6, 5.0, 40.0)
+    held, free = F.jump_ramp(V, R), F.jump_ramp(V, R, np.ones(n))
+    assert held[6] < 35 and np.allclose(free, V)                       # his rise is not spread over the week
 
 
 def test_tiny_smooth_spreads_changes_under_a_few_dollars():

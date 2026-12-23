@@ -83,6 +83,8 @@ def _jobs_nflverse(last):
               (f"{NFLV}/depth_charts/depth_charts_{y}.csv", FRAME_CACHE / f"dc_{y}.csv", age),
               (f"{NFLV}/snap_counts/snap_counts_{y}.csv", FRAME_CACHE / f"snap_{y}.csv", age)]
     j += [(f"{NFLV}/contracts/historical_contracts.parquet", FRAME_CACHE / "contracts.parquet", 7)]
+    # DynastyProcess' archive of FantasyPros' weekly consensus ranks, each with its scrape date (faab_features.pregame_points)
+    j += [("https://github.com/dynastyprocess/data/raw/master/files/db_fpecr.parquet", CACHE / "db_fpecr.parquet", 3)]
     return j
 
 
