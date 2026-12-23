@@ -270,11 +270,11 @@
   {
    "group": "cuts",
    "id": "29b",
-   "name": "Drops valued over $250 on the drop day (count, 2020+, every drop)",
-   "target": 19,
+   "name": "Drops valued over $200 on the drop day (count, 2020+, every drop)",
+   "target": 22,
    "dir": "le",
    "study": null,
-   "baseline": 21
+   "baseline": 24
   },
   {
    "group": "drafts",

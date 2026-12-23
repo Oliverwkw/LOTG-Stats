@@ -525,7 +525,7 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
     return out
 
 
-BIG_DROP = 250.0     # Oliver 2026-12-23: the number of drops over $250 must not grow past the 19 he accepted (29b)
+BIG_DROP = 200.0     # Oliver 2026-12-23: the number of drops over $200 must not grow past the ones he accepted (29b)
 
 
 def cut_metrics(ctx: Context, V: Vals) -> dict:

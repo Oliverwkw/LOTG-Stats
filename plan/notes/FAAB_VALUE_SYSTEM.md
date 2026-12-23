@@ -911,9 +911,10 @@ documented above its constants: `TE_ROPE`, `WR_ROPE`, `RB_STALLED`, `RB_FILLIN`,
 - New inputs `e_x_line` and `e_x_lead_out` (`faab_pipeline.rb_line`): a back's place in line, and whether the best other back is out.
 - His verdicts are soft pair calls (`faab_calls.PAIR_CALLS`, 20% leeway). `PAIR_OPEN` holds the ones no rule reaches; they are
   listed by `faab_value.py calls` but not counted.
-- His review of every drop over $250 the same day: 19 of the 21 are acceptable. Scoreboard metric 29b (at most 19 drops over $250
+- His review of every drop over $200 the same day: 22 of the 24 are acceptable. Scoreboard metric 29b (at most 22 drops over $200
   on the drop day) holds that line; `QB_IR` (Carson Wentz Nov 2022) and `JAILED` (Henry Ruggs, new input `e_x_jailed` from
-  `offfield_events.csv` kind "legal") price the other two. Six of the 19 are rows the build infers from the ESPN-to-Sleeper move.
+  `offfield_events.csv` kind "legal") price the other two. Seven of the 22 are rows the build infers from the ESPN-to-Sleeper
+  move. Ruggs' price cost c32 a hair; `SEASON_LEAN` `TE:snaps` 0.5 -> 0.7 wins it back.
 - Tried and dropped: a floor for the next back up behind a good or injury-prone lead. Managers drop those backs about as often
   as they add them (94 vs 111 of 819 swaps); it cost metric 26 twelve swaps, and c15, c21, c40, c42, c45 and 46.
 - Tried and dropped: a floor for a tight end who runs the ball and has 20-point games (Taysom Hill); it lost c15.
