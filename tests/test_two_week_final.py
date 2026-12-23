@@ -24,6 +24,7 @@ sys.path.insert(0, str(_ROOT / "src"))
 
 from lotg import (  # noqa: E402
     FIRST_TWO_WEEK_FINAL_SEASON,
+    _final_round_pending,
     _finals_weeks,
     _is_second_finals_week,
     _matchup_stage,
@@ -94,6 +95,19 @@ def test_second_finals_week_only_2026_week17():
     assert _is_second_finals_week(None, 17, ps_by) is False
 
 
+def test_final_round_pending_only_between_legs():
+    # 2026: leg 1 (wk 16) final, leg 2 (wk 17) not yet -> no result yet.
+    assert _final_round_pending(15, 2026, range(1, 17)) is True
+    # Both legs in -> decided by combined PF.
+    assert _final_round_pending(15, 2026, range(1, 18)) is False
+    # Before the final starts (semis just played).
+    assert _final_round_pending(15, 2026, range(1, 16)) is False
+    # Single-week finals never pend.
+    assert _final_round_pending(16, 2025, range(1, 17)) is False
+    assert _final_round_pending(15, 2020, range(1, 16)) is False
+    assert _final_round_pending(None, 2026, range(1, 17)) is False
+
+
 if __name__ == "__main__":
     for fn in (
         test_constant_is_2026,
@@ -104,6 +118,7 @@ if __name__ == "__main__":
         test_matchup_stage_2020_single_week_final_unchanged,
         test_matchup_stage_2025_unchanged,
         test_second_finals_week_only_2026_week17,
+        test_final_round_pending_only_between_legs,
     ):
         fn()
         print(f"ok: {fn.__name__}")

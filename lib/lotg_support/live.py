@@ -87,10 +87,14 @@ class LiveWeek:
     fetched_at_et: datetime
     player_week: pd.DataFrame
     team_week: pd.DataFrame
+    two_week_final: bool = False   # Win? / Margin carry the round's earlier legs
 
     def caveats(self) -> List[str]:
         out = [f"{self.season} week {self.week}, {self.source} as of {self.fetched_at_et:%a %Y-%m-%d %H:%M} ET; "
                "raw Sleeper points (no semifinal +5); 'Win?' = leading now"]
+        if self.two_week_final:
+            out.append("two-week final: 'Win?' and 'Margin' are the whole round (earlier legs + this week; "
+                       "'Round PF' / 'Round points against'), 'PF' / 'Points' are this week's")
         st = self.player_week[self.player_week["Starter/Bench"] == "Starter"]
         counts = st["Game status"].value_counts()
         if len(st) and counts.get("final?", 0) < len(st):
@@ -142,14 +146,19 @@ def _roster_positions(season: int) -> List[str]:
 def build(season: int, week: int, matchups: List[dict], rosters: List[dict], users: List[dict],
           now: Optional[datetime] = None, source: str = "sleeper",
           nfl_teams: Optional[Dict[tuple, str]] = None,
-          roster_positions: Optional[List[str]] = None) -> LiveWeek:
+          roster_positions: Optional[List[str]] = None,
+          carried: Optional[Dict[int, float]] = None) -> LiveWeek:
     """Shape raw Sleeper rows into a LiveWeek (pure; `fetch` feeds it).
 
     A player's NFL team (hence his kickoff and slot) is his CURRENT team from
     the player dictionary — right for the live week. `nfl_teams` {(Team,
     Player): NFL team} overrides it, for replaying a past week.
     `roster_positions` (default: that season's snapshot league.json) labels
-    each starter's slot; empty when neither is available."""
+    each starter's slot; empty when neither is available.
+    `carried` {roster_id: points} = the earlier legs of a 2026+ two-week final
+    (`round_carry`): then `Win?` and `Margin` are the whole round's (leading
+    the round now), `PF` / `Points against` stay this week's, and `Round PF` /
+    `Round points against` hold the round totals."""
     now = now or now_et()
     labels = slot_labels(_roster_positions(season) if roster_positions is None else roster_positions)
     P = Q.players()
@@ -167,6 +176,8 @@ def build(season: int, week: int, matchups: List[dict], rosters: List[dict], use
             opp[rids[0]], opp[rids[1]] = rids[1], rids[0]
     pf = {m["roster_id"]: round(sum(float(x or 0) for x in (m.get("starters_points") or [])), 2)
           for m in matchups}
+    # a two-week final's later leg: who leads is decided on the round so far
+    rnd = {rid: round(v + float((carried or {}).get(rid, 0.0)), 2) for rid, v in pf.items()}
 
     prow = []
     for m in matchups:
@@ -174,7 +185,7 @@ def build(season: int, week: int, matchups: List[dict], rosters: List[dict], use
         starters = [str(p) for p in (m.get("starters") or [])]
         slot = {pid: lab for pid, lab in zip(starters, labels) if pid != "0"}
         pts = {str(k): float(v or 0) for k, v in (m.get("players_points") or {}).items()}
-        lead = rid in opp and pf[rid] > pf[opp[rid]]
+        lead = rid in opp and rnd[rid] > rnd[opp[rid]]
         for pid in [str(p) for p in (m.get("players") or [])]:
             if pid == "0":
                 continue
@@ -195,18 +206,38 @@ def build(season: int, week: int, matchups: List[dict], rosters: List[dict], use
     for m in matchups:
         rid = m["roster_id"]
         o = opp.get(rid)
-        trow.append({"Team": team_of[rid], "Year": season, "Week": week,
-                     "Opponent": team_of.get(o) if o else None,
-                     "PF": pf[rid], "Points against": pf.get(o) if o else None,
-                     "Margin": round(pf[rid] - pf[o], 2) if o else None,
-                     "Win?": bool(o and pf[rid] > pf[o])})
+        row = {"Team": team_of[rid], "Year": season, "Week": week,
+               "Opponent": team_of.get(o) if o else None,
+               "PF": pf[rid], "Points against": pf.get(o) if o else None,
+               "Margin": round(rnd[rid] - rnd[o], 2) if o else None,
+               "Win?": bool(o and rnd[rid] > rnd[o])}
+        if carried:
+            row["Round PF"] = rnd[rid]
+            row["Round points against"] = rnd.get(o) if o else None
+        trow.append(row)
     pw = pd.DataFrame(prow)
     tw = pd.DataFrame(trow)
     if not pw.empty:
         left = pw[(pw["Starter/Bench"] == "Starter") & (pw["Game status"] == "not started")] \
             .groupby("Team").size()
         tw["Starters not started"] = tw["Team"].map(left).fillna(0).astype(int)
-    return LiveWeek(season, week, source, now, pw, tw)
+    return LiveWeek(season, week, source, now, pw, tw, bool(carried))
+
+
+def round_legs_before(season: int, week: int) -> List[int]:
+    """The earlier legs of the two-week final `week` belongs to (2026+), else []."""
+    fw = list(Q.season_meta(int(season)).finals_weeks)
+    if int(season) < 2026 or len(fw) < 2 or int(week) not in fw[1:]:
+        return []
+    return [w for w in fw if w < int(week)]
+
+
+def _carry(legs: List[List[dict]]) -> Dict[int, float]:
+    out: Dict[int, float] = {}
+    for mus in legs:
+        for m in mus or []:
+            out[m["roster_id"]] = out.get(m["roster_id"], 0.0) + float(m.get("points") or 0.0)
+    return out
 
 
 def fetch(season: Optional[int] = None, week: Optional[int] = None, source: str = "sleeper",
@@ -226,8 +257,10 @@ def fetch(season: Optional[int] = None, week: Optional[int] = None, source: str 
             teams = dict(zip(zip(pw["Team"], pw["Player"]), pw["NFL team"]))
         except FileNotFoundError:
             pass
+        prior = [Q._snap(f"{base}/weeks/week_{w:02d}/matchups.json") for w in round_legs_before(season, week)]
         return build(int(season), int(week), m, Q._snap(f"{base}/rosters.json"),
-                     Q._snap(f"{base}/users.json"), now=now, source="snapshot", nfl_teams=teams)
+                     Q._snap(f"{base}/users.json"), now=now, source="snapshot", nfl_teams=teams,
+                     carried=_carry(prior) or None)
     lid = league_id()
     with ThreadPoolExecutor(4) as ex:
         st = ex.submit(nfl_state) if (season is None or week is None) else None
@@ -238,4 +271,6 @@ def fetch(season: Optional[int] = None, week: Optional[int] = None, source: str 
             season = int(state.get("league_season") or state["season"]) if season is None else season
             week = int(state.get("display_week") or state["week"]) if week is None else week
         mu = ex.submit(_get, f"/league/{lid}/matchups/{int(week)}")
-        return build(int(season), int(week), mu.result(), ro.result(), us.result(), now=now)
+        prior = [ex.submit(_get, f"/league/{lid}/matchups/{w}") for w in round_legs_before(season, week)]
+        return build(int(season), int(week), mu.result(), ro.result(), us.result(), now=now,
+                     carried=_carry([p.result() for p in prior]) or None)

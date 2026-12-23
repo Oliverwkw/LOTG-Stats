@@ -721,6 +721,34 @@ def _kind_records(x: pd.DataFrame) -> Dict[str, int]:
     return out
 
 
+def _one_row_per_final(g: pd.DataFrame) -> pd.DataFrame:
+    """A 2026+ two-week final is ONE game: fold its legs into the first leg's
+    row (PF and points against summed over the legs, Win? the round's result,
+    which the build stamps on both legs), so head-to-head records count it once
+    and show the two-week score. While only some legs are in, the round has no
+    result yet (Win? blank): it is left out until it is decided."""
+    from . import inquiry as Q
+    years = pd.to_numeric(g.Year, errors="coerce")
+    weeks = pd.to_numeric(g.Week, errors="coerce")
+    drop, keep = [], g.copy()
+    for yr in sorted(set(years.dropna().astype(int))):
+        fw = list(Q.season_meta(yr).finals_weeks) if yr >= 2026 else []
+        if len(fw) < 2:
+            continue
+        legs = g[(years == yr) & weeks.isin(fw)]
+        for team, x in legs.groupby("Team"):
+            x = x.sort_values("Week", key=lambda s: pd.to_numeric(s, errors="coerce"))
+            first = x.index[0]
+            decided = x["Win?"].astype(str).str.lower().isin(["true", "false"]).all()
+            if len(x) < len(fw) or not decided:
+                drop.extend(x.index)
+                continue
+            keep.loc[first, "PF"] = round(float(x.PF.sum()), 2)
+            keep.loc[first, "Points against"] = round(float(x["Points against"].sum()), 2)
+            drop.extend(x.index[1:])
+    return keep.drop(index=drop)
+
+
 def _zero_sum(values: pd.Series, deal: pd.Series) -> bool:
     """True when, trade by trade, the sides' values cancel (a KTC difference, net
     points): then the bottom of the board is only the top's other sides."""
@@ -1593,7 +1621,7 @@ class Site:
         g["Points against"] = pd.to_numeric(g["Points against"], errors="coerce")
         g["W"] = g["Win?"].astype(str).str.lower().eq("true")
         g["Kind"] = g["Week Name"].map(week_kind)
-        return g
+        return _one_row_per_final(g)
 
     def h2h(self) -> Dict[str, object]:
         g = self.games()

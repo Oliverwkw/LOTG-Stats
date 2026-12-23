@@ -66,6 +66,9 @@ def test_completed_seasons_always_complete():
 def test_season_complete_gate():
     assert lotg._season_is_complete(2025, datetime(2026, 6, 7, tzinfo=UTC))
     assert not lotg._season_is_complete(2026, datetime(2026, 10, 1, tzinfo=UTC))
+    # the two-week final ends with week 17: final on the Tuesday after its MNF
+    assert not lotg._season_is_complete(2026, datetime(2027, 1, 5, 7, 0, tzinfo=UTC))
+    assert lotg._season_is_complete(2026, datetime(2027, 1, 5, 8, 0, tzinfo=UTC))
 
 
 # --------------------------------------------------------------------------
