@@ -1999,7 +1999,7 @@ def backup_smooth(V, R):
 # The share of 819 swaps whose added player was worth more than the dropped one the day before rose in every season,
 # 2020-2026 (0.526 -> 0.564 overall). Young RBs get the biggest pop: Kyren Williams $46 -> $101 in September 2023.
 LAST_GAME: dict = {"WR:drop": -0.6, "WR:pop": 0.45, "WR:low": -0.25, "TE:drop": -0.6, "TE:low": -0.2, "TE:games": 0.24, "RB:pop": 0.9,
-                   "QB:xdrop": -0.4, "QB:pop": 0.25, "QB:two": 0.15, "QB:idle": 0.7}
+                   "QB:xdrop": -0.4, "QB:pop": 0.25, "QB:two": 0.12, "QB:idle": 0.7}
 LAST_GAME_CAP = 0.8
 
 
