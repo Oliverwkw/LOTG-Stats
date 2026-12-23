@@ -1563,3 +1563,28 @@ season,sleeper_id,espn_id,player,position,status,return_date,return_week,season_
 2026,11729,4912274,Sione Vaki,RB,Active,,,false,,Concussion - Concussion,2026-12-18T20:54,2026-12-22T20:28:27+00:00
 2026,9501,4427095,DeMario Douglas,WR,Active,,,false,,Ankle,2026-12-17T21:41,2026-12-22T20:28:27+00:00
 2026,11292,4240391,Tommy DeVito,QB,Active,,,false,,Ribs,2026-12-13T16:25,2026-12-22T20:28:27+00:00
+2026,11584,4596448,Bucky Irving,RB,Doubtful,2026-12-27,16,false,,Personal,2026-12-23T17:15,2026-12-23T20:02:05+00:00
+2026,7204,4039505,Reggie Gilliam,RB,Doubtful,2026-12-27,16,false,,Wrist,2026-12-23T17:38,2026-12-23T20:02:05+00:00
+2026,13417,4710714,De'Zhaun Stribling,WR,Injured Reserve,2027-01-03,17,false,,Ankle - Surgery,2026-12-18T20:18,2026-12-23T20:02:05+00:00
+2026,13347,4832846,Demond Claiborne,RB,Injured Reserve,2027-01-03,17,false,,Knee,2026-11-10T00:10,2026-12-23T20:02:05+00:00
+2026,8110,4242355,Jake Ferguson,TE,Injured Reserve,2027-02-15,,false,,Knee - MCL - Surgery,2026-12-23T18:10,2026-12-23T20:02:05+00:00
+2026,7670,4242433,Joshua Palmer,WR,Injured Reserve,2027-01-03,17,false,,Hamstring,2026-12-15T20:18,2026-12-23T20:02:05+00:00
+2026,11994,5097554,Kameron Johnson,WR,Injured Reserve,2027-02-15,,true,remainder of the season,Ankle - Fracture,2026-12-23T19:39,2026-12-23T20:02:05+00:00
+2026,4881,3916387,Lamar Jackson,QB,Injured Reserve,2027-01-10,18,false,,Thumb - Surgery,2026-12-16T01:44,2026-12-23T20:02:05+00:00
+2026,4054,2998565,Mo Alie-Cox,TE,Injured Reserve,2027-01-03,17,false,,Groin,2026-11-14T17:24,2026-12-23T20:02:05+00:00
+2026,8227,4374045,Teagan Quitoriano,TE,Injured Reserve,2027-02-15,,true,his season is over,Hamstring,2026-12-22T23:24,2026-12-23T20:02:05+00:00
+2026,8126,4569587,Wan'Dale Robinson,WR,Injured Reserve,2027-02-15,,false,,Ankle,2026-12-23T17:41,2026-12-23T20:02:05+00:00
+2026,13533,4698597,Barion Brown,WR,Out,2027-01-03,17,false,,Knee,2026-12-23T00:52,2026-12-23T20:02:05+00:00
+2026,4972,3116407,Mason Rudolph,QB,Out,2027-01-16,19,false,,Hamstring - Strain,2026-12-23T16:02,2026-12-23T20:02:05+00:00
+2026,4199,3042519,Aaron Jones Sr.,RB,Questionable,2026-12-26,16,false,,Knee,2026-12-22T22:01,2026-12-23T20:02:05+00:00
+2026,13301,5081432,Antonio Williams,WR,Questionable,2026-12-26,16,false,,Knee - Surgery,2026-12-22T22:46,2026-12-23T20:02:05+00:00
+2026,8167,4248528,Christian Watson,WR,Questionable,2026-12-25,16,false,,Quadriceps,2026-12-23T17:52,2026-12-23T20:02:05+00:00
+2026,13477,5092508,Colbie Young,WR,Questionable,2026-12-26,16,false,,Ribs,2026-12-23T01:05,2026-12-23T20:02:05+00:00
+2026,4147,3116389,Samaje Perine,RB,Questionable,2026-12-26,16,false,,Hip,2026-12-23T00:18,2026-12-23T20:02:05+00:00
+2026,2449,2976212,Stefon Diggs,WR,Questionable,2026-12-26,16,false,,Knee,2026-12-22T22:40,2026-12-23T20:02:05+00:00
+2026,5844,4036133,T.J. Hockenson,TE,Questionable,2026-12-26,16,false,,Chest,2026-12-22T21:57,2026-12-23T20:02:05+00:00
+2026,7525,4241478,DeVonta Smith,WR,Active,,,false,,Lower Body,2026-12-22T00:20,2026-12-23T20:02:05+00:00
+2026,5022,3121023,Dallas Goedert,TE,Active,,,false,,Shoulder,2026-12-22T12:23,2026-12-23T20:02:05+00:00
+2026,12517,4723086,Colston Loveland,TE,Active,,,false,,Knee - MCL - Sprain,2026-12-22T15:23,2026-12-23T20:02:05+00:00
+2026,2750,2580216,DeAndre Carter,WR,Active,,,false,,Abdomen,2026-12-22T12:23,2026-12-23T20:02:05+00:00
+2026,10218,4686422,Xavier Hutchinson,WR,Active,,,false,,Hip,2026-12-22T01:11,2026-12-23T20:02:05+00:00
