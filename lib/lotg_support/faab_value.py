@@ -2208,7 +2208,7 @@ IDLE_QUIET = ((4.0, 1.0), (10.0, 4.0))     # games played and points a game (cap
 def idle_cap(V, R):
     """the cap on an aging back signed in midseason who has not played (see IDLE_CAP)"""
     V = np.asarray(V, dtype=float)
-    if "pos" not in R: return V
+    if "pos" not in R or not ("e_x_signed_week" in R or "e_x_new_team" in R): return V
     r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda n, d=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=d)
     idle = (R.pos.values == "RB") & np.isnan(np.asarray(col(R, "e_x_dc_rank"), dtype=float)) & (z("e_x_suspended") <= 0) & (z("e_x_unsigned") < 0.5) \
         & ~np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
