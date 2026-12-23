@@ -839,12 +839,23 @@ def choke_on_loser(rows: pd.DataFrame, name: str) -> pd.DataFrame:
         columns={"Opponent": "Team", "Choke given": name}).drop_duplicates(["Team", "Year", "Week"])
 
 
+def _all_keys(team_week: pd.DataFrame) -> pd.DataFrame:
+    """Team, Year, Week (ints) of every row with a Year and Week: outputs are
+    reindexed to these, so a row a computation leaves out (a two-week final's
+    first leg) reads N/A like every other missing value."""
+    k = pd.DataFrame({"Team": team_week["Team"].values,
+                      "Year": [_num(v) for v in team_week["Year"]],
+                      "Week": [_num(v) for v in team_week["Week"]]}).dropna(subset=["Year", "Week"])
+    return k.astype({"Year": int, "Week": int}).drop_duplicates(["Team", "Year", "Week"])
+
+
 def team_week_columns(team_week: pd.DataFrame, player_week: pd.DataFrame,
                       schedule: Schedule, expected: Optional[pd.DataFrame] = None) -> pd.DataFrame:
     """Team, Year, Week + TEAM_WEEK_COLUMNS + `choke_names("Claude")`, N/A where
     the stage did not happen or there was no comeback. `expected`: see
     `starter_plays`."""
     plays = starter_plays(player_week, schedule, expected)
+    keys = _all_keys(team_week)
     team_week, plays = fold_two_week_finals(team_week, plays)
     base = None
     chokes = []
@@ -867,6 +878,7 @@ def team_week_columns(team_week: pd.DataFrame, player_week: pd.DataFrame,
                       how="left")
     for c in [choke_on_loser(size, choke_names("Claude")[0])] + chokes:
         base = base.merge(c, on=["Team", "Year", "Week"], how="left")
+    base = keys.merge(base, on=["Team", "Year", "Week"], how="left")
     out = base[["Team", "Year", "Week", *TEAM_WEEK_COLUMNS, *choke_names("Claude")]].astype(object)
     return out.where(pd.notna(out), NA)
 
@@ -1077,6 +1089,7 @@ def projection_comeback_columns(team_week: pd.DataFrame, player_week: pd.DataFra
     if exp.empty:
         return pd.DataFrame(columns=cols)
     plays = starter_plays(player_week, schedule, exp)
+    keys = _all_keys(team_week)
     team_week, plays = fold_two_week_finals(team_week, plays)
     week = week_comeback_size(team_week, player_week, schedule, plays, model=x)
     base = week[["Team", "Year", "Week", COMEBACK_SIZE_COLUMN]].rename(columns={COMEBACK_SIZE_COLUMN: names[0]})
@@ -1090,5 +1103,6 @@ def projection_comeback_columns(team_week: pd.DataFrame, player_week: pd.DataFra
         else:
             base[name] = np.nan
             base[cname] = np.nan
+    base = keys.merge(base, on=["Team", "Year", "Week"], how="left")
     out = base[cols].astype(object)
     return out.where(pd.notna(out), NA)

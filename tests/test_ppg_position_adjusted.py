@@ -399,11 +399,18 @@ def test_team_playoff_points_recompute_from_team_week():
     # Regular-season + every bracket game = all-time Points.
     assert (_num(m["Regular-season points"]) <= _num(m["Points"]) + 0.011).all(), "regular-season points exceed Points"
     # The clutch index uses the same two phases, per game.
-    win = _flag(tw["Win?"]).astype(float)
-    for col, v, tol in (("Playoff PF minus regular-season PF", pf, 0.011),
-                        ("Playoff win % minus regular-season win %", win, 0.0002)):
+    # Win %: a blank result (a 2026+ two-week final's leg 1 before leg 2) is no
+    # game yet, and a decided two-week final counts once (its second leg repeats it)
+    res = tw["Win?"].astype(str).str.strip().str.lower()
+    win = _flag(tw["Win?"]).astype(float).where(res.isin(("true", "false", "1", "0", "yes", "no")))
+    yr, wk = _num(tw["Year"]), _num(tw["Week"])
+    final = (yr >= 2026) & (wn == "Final")
+    leg2 = final & (wk == wk.where(final).groupby([tw["Team"], tw["Year"]]).transform("max")) \
+        & (final.groupby([tw["Team"], tw["Year"]]).transform("sum") >= 2)
+    for col, v, tol, skip in (("Playoff PF minus regular-season PF", pf, 0.011, final & False),
+                              ("Playoff win % minus regular-season win %", win, 0.0002, leg2)):
         r = v[wn.str.startswith("Week ")].groupby(tw["Team"]).mean()
-        p_ = v[wn.isin(["Semifinal", "Final"])].groupby(tw["Team"]).mean()
+        p_ = v[wn.isin(["Semifinal", "Final"]) & ~skip].groupby(tw["Team"]).mean()
         want = (p_ - r).reindex(m.index)
         got = _num(m[col])
         assert (got.isna() == want.isna()).all(), f"team_all_time {col}: blank on the wrong teams"

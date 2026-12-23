@@ -452,6 +452,11 @@ def test_win_chance_is_calibrated():
     import math
     tw, pw, s = _data()
     plays = G.starter_plays(pw, s, _expected())
+    # a 2026+ two-week final is one matchup (both legs) judged on the round;
+    # its first leg and a round still being played are not separate games
+    tw, plays = G.fold_two_week_finals(tw, plays)
+    if "_round_pre" in tw.columns:
+        tw = tw[tw["_round_pre"].astype(str) != "round"]
     ps, ys = [], []
     for team, opp, y, w, pf, pa, won in zip(tw["Team"], tw["Opponent"], Q.numeric(tw, "Year"),
                                             Q.numeric(tw, "Week"), Q.numeric(tw, "PF"),

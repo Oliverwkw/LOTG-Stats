@@ -512,10 +512,12 @@ def _tenure_as_of(now: Optional[datetime] = None,
 
 
 def _season_is_complete(season: int, now: Optional[datetime] = None) -> bool:
-    """True once the season's fantasy championship is over. Week 18's Tuesday
-    cutoff is comfortably after the fantasy final (≤ NFL week 17), so we gate on
-    that. Used to suppress provisional playoff/champion/finish for a live season."""
-    return _week_is_complete(int(season), 18, now)
+    """True once the season's fantasy championship is over: the Tuesday cutoff
+    after its last finals week (week 17 from 2021 — the 2026+ two-week final
+    ends there too — and week 16 in 2020). Used to suppress provisional
+    playoff/champion/finish for a live season. (Gated on week 18 until
+    2026-12-23, which held the champion back a week after the final.)"""
+    return _week_is_complete(int(season), 17 if int(season) >= 2021 else 16, now)
 
 def _log(path: Path, msg: str) -> None:
     try:
@@ -9223,6 +9225,13 @@ def build_all(repo_root: Path) -> None:
         ]
     log_df(pw, 'player_week', sample_cols=['Points','Injury?','Suspension?','Bye?','Starter?'])
     tw = pd.DataFrame(team_week_rows)
+    # A blank Win? (a 2026+ two-week final's leg 1 before leg 2 is played) must
+    # not turn the column float: every in-build reader of Win? as text expects
+    # "1" / "0" (not "1.0"), as it reads in a week with no blank.
+    if "Win?" in tw.columns and tw["Win?"].isna().any():
+        tw["Win?"] = pd.Series([None if v is None or (isinstance(v, float) and v != v)
+                                else (int(v) if float(v).is_integer() else float(v))
+                                for v in tw["Win?"]], index=tw.index, dtype=object)
 
     # Normalize team names (case-insensitive) across seasons so joins don't duplicate teams like 'Shmuel256' vs 'shmuel256'.
     if not tw.empty and "Team" in tw.columns:
@@ -15682,13 +15691,15 @@ def build_all(repo_root: Path) -> None:
         # beats the opponent's actual PF.
         try:
             _won = tw.get("Win?").astype(str).str.lower().isin(["true", "1", "yes"]) if "Win?" in tw.columns else pd.Series(False, index=tw.index)
+            # a blank result (two-week final leg 1 before leg 2) is neither
+            _decided = tw.get("Win?").notna() if "Win?" in tw.columns else pd.Series(True, index=tw.index)
             _pa = pd.to_numeric(tw.get("Points against"), errors="coerce")
             _ho = pd.Series(
                 [_healthy_opt_by_tw.get((str(t), str(y), str(w)))
                  for t, y, w in zip(tw.get("Team"), tw.get("Year"), tw.get("Week"))],
                 index=tw.index, dtype="float64",
             )
-            tw["Loss from hardship?"] = (~_won) & _pa.notna() & _ho.notna() & (_ho > _pa)
+            tw["Loss from hardship?"] = (~_won & _decided) & _pa.notna() & _ho.notna() & (_ho > _pa)
             # Loss from bye? — the bye analog of the hardship counterfactual, but
             # SYMMETRIC across the matchup. A bye is a shared schedule artifact, not
             # one team's private misfortune, so "what if there were no byes" must
@@ -15712,7 +15723,7 @@ def build_all(repo_root: Path) -> None:
                 index=tw.index, dtype="float64",
             )
             tw["Loss from bye?"] = (
-                (~_won) & _pa.notna() & _pf.notna() & ((_pf + _gain) > (_pa + _gain_opp))
+                (~_won & _decided) & _pa.notna() & _pf.notna() & ((_pf + _gain) > (_pa + _gain_opp))
             )
             # Win from bye? — the mirror of "Loss from bye?": a WIN that would have
             # flipped to a LOSS once BOTH teams' on-bye would-be-starters are
@@ -15737,7 +15748,7 @@ def build_all(repo_root: Path) -> None:
                 index=tw.index, dtype="float64",
             )
             tw["Loss from hardship (2-sided)?"] = (
-                (~_won) & _pa.notna() & _pf.notna() & ((_pf + _hg) > (_pa + _hg_opp))
+                (~_won & _decided) & _pa.notna() & _pf.notna() & ((_pf + _hg) > (_pa + _hg_opp))
             )
             tw["Win from hardship (2-sided)?"] = (
                 _won & _pa.notna() & _pf.notna() & ((_pf + _hg) < (_pa + _hg_opp))
@@ -15762,8 +15773,8 @@ def build_all(repo_root: Path) -> None:
                 _ho_c = pd.Series([_healthy_opt_by_tw_cl.get(k) for k in _k("Team")], index=tw.index, dtype="float64")
                 _hg_c = pd.Series([_hardship_gain_by_tw_cl.get(k, 0.0) for k in _k("Team")], index=tw.index, dtype="float64")
                 _hgo_c = pd.Series([_hardship_gain_by_tw_cl.get(k, 0.0) for k in _k("Opponent")], index=tw.index, dtype="float64")
-                tw["Loss from hardship?" + _CP] = (~_won_c) & _pa_c.notna() & _ho_c.notna() & (_ho_c > _pa_c)
-                tw["Loss from hardship (2-sided)?" + _CP] = (~_won_c) & _pa_c.notna() & _pf_c.notna() & ((_pf_c + _hg_c) > (_pa_c + _hgo_c))
+                tw["Loss from hardship?" + _CP] = (~_won_c & _decided) & _pa_c.notna() & _ho_c.notna() & (_ho_c > _pa_c)
+                tw["Loss from hardship (2-sided)?" + _CP] = (~_won_c & _decided) & _pa_c.notna() & _pf_c.notna() & ((_pf_c + _hg_c) > (_pa_c + _hgo_c))
                 tw["Win from hardship (2-sided)?" + _CP] = _won_c & _pa_c.notna() & _pf_c.notna() & ((_pf_c + _hg_c) < (_pa_c + _hgo_c))
         except Exception as e:
             _log_exc(debug, "hardship_claude_columns", e)
@@ -19836,9 +19847,13 @@ def build_all(repo_root: Path) -> None:
                 _is_rg = _wkn.astype(str).str.startswith("Week ")
                 _pf_n = pd.to_numeric(g["PF"], errors="coerce")
                 _w_n = pd.to_numeric(g["Win?"], errors="coerce")
+                # a 2026+ two-week final is one game: its second leg repeats
+                # the round's result, so the win % counts it once
+                _leg2 = pd.Series([_is_second_finals_week(_y, _w, playoff_start_by_season)
+                                   for _y, _w in zip(g["Year"], g["Week"])], index=g.index)
                 if _is_po.any() and _is_rg.any():
                     _clutch_pf = round(float(_pf_n[_is_po].mean() - _pf_n[_is_rg].mean()), 2)
-                    _clutch_wp = round(float(_w_n[_is_po].mean() - _w_n[_is_rg].mean()), 4)
+                    _clutch_wp = round(float(_w_n[_is_po & ~_leg2].mean() - _w_n[_is_rg].mean()), 4)
             # Playoff points as COUNTS (per user, like player_all_time's): total
             # PF in the regular season ("Week N") and in the championship
             # bracket's Semifinal + Final (the "Playoff record" games — 3rd
