@@ -205,6 +205,21 @@ def test_trade_note_rules_reach_only_their_players():
     assert (terms["boom_week"][X["boom_week"] == 0] == 0).all()
 
 
+def test_winter_smooth_spreads_a_january_rollover():
+    """after the fantasy season a mid-priced player's overnight reset is spread over weeks; expensive players, other
+    months and the days from the end of March on are untouched, and no row uses a later one"""
+    d = pd.date_range("2025-01-05", "2025-04-05"); n = len(d); roll = d >= pd.Timestamp("2025-01-20")
+    R = pd.DataFrame(dict(sid=["a"] * n + ["b"] * n, date=list(d) * 2))
+    V = np.r_[np.where(roll, 100.0, 120.0 * 3), np.where(roll, 2000.0, 3000.0)]
+    out = F.winter_smooth(V, R); a, b = out[:n], out[n:]
+    k = int(np.argmax(roll))
+    assert a[k] > 250 and np.all(np.diff(a[k:]) <= 1e-9)          # no overnight crash, then a steady slide
+    assert abs(a[-1] - 100) < 1e-6 and np.allclose(a[:3], V[:3])   # April = the plain value; before Jan 8 too
+    assert np.allclose(b, V[n:])                                   # over $500: untouched
+    cut = R.iloc[: k + 10]; assert np.allclose(F.winter_smooth(V[: k + 10], cut), out[: k + 10])
+    S = R.assign(date=R.date + pd.DateOffset(months=8)); assert np.allclose(F.winter_smooth(V, S), V)
+
+
 def test_rookie_backup_reaches_vet_rbs_and_follows_the_workload():
     """non-rookie RBs with a paid same-team rookie only; an early workload drop raises it, a kept workload late fades it,
     a rookie's low usage never matters (the rule reads the vet's own usage)"""
