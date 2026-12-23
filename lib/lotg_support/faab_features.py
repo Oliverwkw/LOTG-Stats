@@ -1657,6 +1657,29 @@ def vacated_role(rows, cache=None):
     return out
 
 
+def qb_ahead(rows, roster, awards=None):
+    """per QB row: how many league MVPs (known by the date, seasons since 2010) the most decorated OTHER quarterback on
+    his NFL team that day has won. 0 = nobody ahead of him has one; NaN for other positions and with no known team.
+    Jordan Love behind Aaron Rodgers: 3 in August 2021, 4 from February 2022. From March through August the veteran counts on
+    the team he finished last season with, so a trade not yet made is never read. rows: gsis, date, pos (teams as team_on)."""
+    N = len(rows); out = np.full(N, np.nan); q = np.where(rows["pos"].astype(str).values == "QB")[0]
+    if not len(q): return out
+    A = pd.read_csv(DATA / "awards.csv") if awards is None else awards
+    A = A[A.award == "mvp"].assign(known=lambda x: pd.to_datetime(x.known), gsis=lambda x: x.gsis.astype(str))
+    dt = pd.to_datetime(pd.Series(rows["date"]).values); g = pd.Series(rows["gsis"]).astype(str).values
+    tm = team_on(g[q], dt[q], roster); known = pd.notna(tm); out[q[known]] = 0.0
+    days = pd.DatetimeIndex(np.unique(dt[q]))
+    seen = pd.DatetimeIndex([pd.Timestamp(d.year, 2, 28) if 3 <= d.month <= 8 else d for d in days])
+    for who, a in A.groupby("gsis"):
+        n = np.searchsorted(np.sort(a.known.values.astype("datetime64[ns]")), days.values.astype("datetime64[ns]"), side="right")
+        t = dict(zip(days, zip(team_on(np.full(len(days), who), seen, roster), n)))
+        for i, k, mine in zip(q, known, tm):
+            if not k or g[i] == who: continue
+            his, won = t[dt[i]]
+            if his == mine and won > out[i]: out[i] = float(won)
+    return out
+
+
 def activated_cuff(rows, cache=None, exit_ratio=0.4, lead_ppg=False):
     """per row: how many team games in a row (ending with his team's latest game known by the date: game day + 1) his
     team's lead RB has missed or left early (touches + targets under exit_ratio of his average this season before

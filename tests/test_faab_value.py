@@ -535,7 +535,7 @@ def test_round5_rules_reach_only_their_players():
     assert np.isclose(T["te_slide"][7], -0.2) and T["te_slide"][8] == 0 and T["te_slide"][9] == 0
     assert np.isclose(T["qb_tough"][10], 0.2) and T["qb_tough"][11] == 0
     assert np.isclose(T["qb_ypg"][12], -0.1 * (230 - 186.6) / 40) and T["qb_ypg"][13] == 0
-    assert np.isclose(np.exp(T["snap_cap"][14]) * 2000, 1234.7) and T["snap_cap"][15] == 0
+    assert not T["snap_cap"].any()      # the unplayed-QB cap is applied to the finished value (test_unplayed_qb_cap_is_the_last_word)
 
 
 def test_rb_hold_and_the_new_arrival_draft_comp_cut():
@@ -825,6 +825,45 @@ def test_heir_qb_floor_fades_and_reaches_only_the_heir():
     assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
     assert 3.0 < out[3] < F.QB_HEIR
     assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
+
+
+def test_unplayed_qb_cap_is_the_last_word():
+    """a QB with almost no snaps is worth at most SNAP_CAP_LAST x his league rookie-draft price, never less because of it"""
+    R = pd.DataFrame({"pos": ["QB", "QB", "QB", "QB", "WR"], "e_x_league_draft_price": [1200.0, 1200.0, 1200.0, np.nan, 1200.0], "e_x_big_games": [0.0, 0.0, 9.0, 0.0, 0.0]})
+    out = F.snap_cap_last(np.array([1400.0, 500.0, 1400.0, 1400.0, 1400.0]), R)
+    assert np.isclose(out[0], F.SNAP_CAP_LAST * 1200) and list(out[1:]) == [500.0, 1400.0, 1400.0, 1400.0]
+
+
+def test_sit_qb_floor_reaches_only_a_first_rounder_behind_an_mvp():
+    """a barely-played first-round QB behind a multiple MVP keeps SIT_QB; not behind an ordinary starter, a late pick, or on IR"""
+    n = 6
+    R = pd.DataFrame({"pos": ["QB"] * n, "exp": [1.0] * n, "injury": ["", "", "", "IR", "", ""], "e_x_draft_pick": [26.0, 26.0, 150.0, 26.0, 26.0, 26.0],
+                      "e_x_big_games": [0.0, 0.0, 0.0, 0.0, 20.0, 0.0], "e_x_qb_ahead": [3.0, 0.0, 3.0, 3.0, 3.0, 1.0]})
+    out = F.sit_qb(np.array([5.0] * n), R)
+    assert out[0] == F.SIT_QB and list(out[1:5]) == [5.0] * 4 and 5.0 < out[5] < F.SIT_QB
+    assert F.sit_qb(np.array([900.0] * n), R).tolist() == [900.0] * n       # a floor, never a cut
+
+
+def test_qb_ahead_counts_mvps_known_that_day_and_reads_no_later_trade():
+    from lotg_support import faab_features as X
+    ro = pd.DataFrame([(g, y, w, t) for y, t in ((2022, "GB"), (2023, "NYJ")) for w in range(1, 18) for g in ("vet",)]
+                      + [("kid", y, w, "GB") for y in (2022, 2023) for w in range(1, 18)], columns=["gsis", "season", "week", "team"])
+    aw = pd.DataFrame(dict(gsis=["vet", "vet"], season=[2021, 2022], award=["mvp"] * 2, known=["2022-02-10", "2023-02-10"]))
+    rows = pd.DataFrame(dict(gsis=["kid"] * 3 + ["vet", "kid"], pos=["QB"] * 4 + ["WR"], date=pd.to_datetime(["2022-10-20", "2023-04-10", "2023-10-20", "2022-10-20", "2022-10-20"])))
+    out = X.qb_ahead(rows, ro, aw)
+    assert out[0] == 1 and out[1] == 2 and out[2] == 0 and out[3] == 0 and np.isnan(out[4])
+
+
+def test_few_row_ready_terms_reach_the_profiles_they_describe():
+    """TE:te_share, RB:aw_r1 and RB:bk_boom lift the profile they are written for and leave its near misses alone"""
+    b = dict(age=23.0, exp=0.0, date="2025-07-25", injury="", e_x_team_games_cur=0.0)
+    rows = [dict(b, pos="TE", e_x_draft_pick=60.0, e_x_c_max_share=.30), dict(b, pos="TE", e_x_draft_pick=60.0, e_x_c_max_share=.15),
+            dict(b, pos="RB", e_x_draft_pick=24.0, e_x_aw_doak_walker=1.0), dict(b, pos="RB", e_x_draft_pick=24.0),
+            dict(b, pos="RB", exp=1.0, e_x_max_2y=27.0, e_x_l0_off_pct=.2, e_x_contract_left=2.0), dict(b, pos="RB", exp=1.0, e_x_max_2y=12.0, e_x_l0_off_pct=.2, e_x_contract_left=2.0)]
+    T = F.ready_terms(np.array([20.0, 20.0, 600.0, 600.0, 80.0, 80.0]), pd.DataFrame(rows))
+    assert T["te_share"][0] == 1 and T["te_share"][1] == 0
+    assert T["aw_r1"][2] == 1 and T["aw_r1"][3] == 0
+    assert T["bk_boom"][4] == 1 and T["bk_boom"][5] == 0
 
 
 def test_early_exit_dock_fades_within_days():
