@@ -1919,6 +1919,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = top_wr_cheap(out, R)
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
+    if WINTER_SMOOTH_DAYS > 0:
+        out = winter_smooth(out, R)
     return out
 
 
@@ -1970,6 +1972,41 @@ def backup_smooth(V, R):
             ys[k] = fs[k] * sm + (1 - fs[k]) * xs[k]
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V), V, np.expm1(y))
+
+
+# (readiness loop, 2026-12-23: c103, stability 46) No games are played between the end of the fantasy season and free
+# agency, but the stat windows roll over (last season's points per game, games played, role shares), and a mid-priced
+# player could lose or gain most of his price overnight: Keon Coleman $402 -> $100 on 2025-01-20, Odell Beckham Jr.
+# $602 -> $203 on 2021-01-12. A roll-over is not news, so the league would not reprice him that day. From
+# WINTER_SMOOTH_FROM (day of the year: the week after the fantasy championship; full 3 days later) his value moves toward
+# the new one with time constant WINTER_SMOOTH_DAYS, up or down, and the smoothing fades out over WINTER_SMOOTH_OUT, when
+# free agency brings real news. Full up to a quarter of WINTER_SMOOTH_MAX $, gone at it (log scale). Uses only earlier
+# rows of the same winter (at most 31 days back). 0 = off.
+WINTER_SMOOTH_DAYS = 30.0
+WINTER_SMOOTH_MAX = 500.0
+WINTER_SMOOTH_FROM = 7
+WINTER_SMOOTH_OUT = (70, 90)
+
+
+def winter_smooth(V, R):
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R: return V
+    dt = pd.to_datetime(R.date); ix = np.nonzero(dt.dt.month.values <= 3)[0]
+    if not len(ix): return V
+    sid = R.sid.astype(str).values; d = dt.values.astype("datetime64[D]").astype(np.int64); doy = dt.dt.dayofyear.values
+    o = ix[np.lexsort((d[ix], sid[ix]))]
+    v = np.maximum(np.nan_to_num(V[o]), 0); lo, hi = WINTER_SMOOTH_OUT
+    f = (np.clip((np.log(WINTER_SMOOTH_MAX) - np.log(np.maximum(v, 1e-3))) / np.log(4), 0, 1)
+         * np.clip((doy[o] - WINTER_SMOOTH_FROM) / 3, 0, 1) * np.clip((hi - doy[o]) / (hi - lo), 0, 1))
+    xs, ds, ss, fs = np.log1p(v).tolist(), d[o].tolist(), sid[o].tolist(), f.tolist()
+    ys = list(xs)
+    for k in range(1, len(xs)):
+        g = ds[k] - ds[k - 1]
+        if fs[k] > 0 and ss[k] == ss[k - 1] and g <= 31:
+            a = np.exp(-g / WINTER_SMOOTH_DAYS) * fs[k]
+            ys[k] = a * ys[k - 1] + (1 - a) * xs[k]
+    out = V.copy(); out[o] = np.where(np.isnan(V[o]), V[o], np.expm1(ys))
+    return out
 
 
 # (step 2 class D, Oliver 2026-12-13: "Unsigned in season by week 5 is worth very little, even if likely to sign. $4
