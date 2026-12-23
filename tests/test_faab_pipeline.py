@@ -88,6 +88,13 @@ def test_unsigned_only_off_the_week1_roster_offseason_for_everyone():
     assert list(un2) == [1, 0], un2
 
 
+def test_jailed_counts_only_legal_events_from_their_date():
+    from lotg_support import faab_features as X
+    off = pd.DataFrame(dict(gsis_id=["a", "b"], kind=["legal", "retired"], start=pd.to_datetime(["2021-11-02"] * 2), end=pd.to_datetime([None, None])))
+    d = pd.to_datetime(["2021-11-01", "2021-11-02", "2023-01-01", "2021-11-02"]).values
+    assert X.jailed(["a", "a", "a", "b"], d, off).tolist() == [0, 1, 1, 0]
+
+
 def test_rostered_players_have_a_team():
     # offseason: on a roster last season (a year on IR or suspended) counts; in season only this season's roster does
     d = pd.to_datetime(["2023-03-21", "2023-03-21", "2023-10-01", "2023-10-01", "2023-09-08"]).values
