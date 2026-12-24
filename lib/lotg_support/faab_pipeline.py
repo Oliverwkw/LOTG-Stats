@@ -273,7 +273,8 @@ def backup_table(R, pa):
         Rd = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
         E0 = Rd[["sid", "date", "pos", "exp"]].copy()
         out = backup_columns(E0, Rd.gsis.values, pa)
-        out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
+        out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]
+                                                 + [k for k in ("e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days") if k in Rd]].reset_index(drop=True),
                                               out[["e_x_dc_team", "e_x_dc_rank"]].reset_index(drop=True)], axis=1)))
         cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
@@ -289,12 +290,17 @@ def rb_line(R):
     1 when the best other back on his depth chart (points a game: this season's, shrunk by three games toward last
     season's) is Out / IR / PUP, e_x_lead_ppg = that back's points a game on the same blend, and e_x_line = his own place
     in line among the healthy backs (1 = next up). NaN for the rest. swap_review's RB rules read them (Oliver 2026-12-23:
-    who is hurt ahead of him decides a backup's worth), and faab_value.open_job reads e_x_lead_ppg."""
+    who is hurt ahead of him decides a backup's worth), and faab_value.open_job reads e_x_lead_ppg. e_x_lead_left (0-1): that
+    back left his last game early, by a third or more of his usual touches and 15 -> 22 points of snap share, until he
+    plays again (gone after two weeks): his injury tag only shows a week later (Clyde Edwards-Helaire and Darrel Williams, 2021-10-13)."""
     num = lambda k: pd.to_numeric(R[k], errors="coerce").values.astype(float)
-    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_lead_ppg", "e_x_line")}
+    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_lead_ppg", "e_x_line", "e_x_lead_left")}
     team, dc = num("e_x_dc_team"), num("e_x_dc_rank"); gp = np.nan_to_num(num("e_x_gp_cur")); cur = num("e_x_ppg_cur")
     w = np.where(np.isnan(cur), 0.0, gp / (gp + 3.0)); q = w * np.nan_to_num(cur) + (1 - w) * np.nan_to_num(num("e_x_ppg_l0"))
     hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+    ramp = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
+    left = ramp(num("e_x_last_opp_ratio"), .65, .55) * ramp(num("e_x_snap_jump"), -.15, -.22) * ramp(num("e_x_last_opp_days"), 14, 10) \
+        if {"e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days"} <= set(R) else np.full(n, np.nan)
     day = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)
     m = np.nonzero((R.pos.values == "RB") & ~np.isnan(team))[0]; o = m[np.lexsort((team[m], day[m]))]
     if not len(o): return out
@@ -302,7 +308,7 @@ def rb_line(R):
         if len(g) < 2: continue
         d = np.where(np.isnan(dc[g]), 9, dc[g]); best = np.argsort(-q[g], kind="stable")
         for j, i in enumerate(g):
-            top = g[best[0] if best[0] != j else best[1]]; out["e_x_lead_out"][i] = float(hurt[top]); out["e_x_lead_ppg"][i] = q[top]
+            top = g[best[0] if best[0] != j else best[1]]; out["e_x_lead_out"][i] = float(hurt[top]); out["e_x_lead_ppg"][i] = q[top]; out["e_x_lead_left"][i] = left[top]
             if d[j] < 9: out["e_x_line"][i] = 1.0 + ((d < d[j]) & ~hurt[g]).sum()
     return out
 
