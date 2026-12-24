@@ -1356,7 +1356,9 @@ Meets c119 (trades three years later: .0757, target .0746). Nothing is lost loca
 | Rule | What it says | Example |
 |---|---|---|
 | `WR_PRIME` 25% | a listed starting receiver in his seventh to ninth season, 29 or younger (none at 31), on an offense that scores 20.5+ points a game (none at 18). $400 up, fading from $1,800 to $3,000 | DK Metcalf, June 2025: $818 -> about $1,020 |
-| `PAID_FADE` 5 -> 9 games | last season stops counting in `QB_PAID`'s test as this season's games add up | Daniel Jones 2026 no longer holds $100 through eleven games at 8 points a game |
+| `PAID_FADE` 4 -> 12 games | last season stops counting in `QB_PAID`'s test as this season's games add up | Daniel Jones 2026 fades from $100 in November instead of holding it through eleven games at 8 points a game |
 
 Before a depth chart exists (February to August until 2025) last season's snap share says who starts. Without that every such receiver would jump 25% on the day the first
 chart appears. Jerry Jeudy (June 2025, on a 3-14 team) is why the offense matters: the league paid about half our price. A sixth-season lift (Nico Collins, July 2026) costs c100.
+
+The three rules in `late_review` count a new season of experience over 90 days from February 1 (`EXP_DAYS`). Counted at once, it moved prices up to 25% overnight.

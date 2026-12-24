@@ -751,7 +751,7 @@ TWO_BAD, WR_TOP_TGT, QB_LOST, YU_DC, MID_TRADE = 0.5, 1.0, 1.0, 1.0, 1.0
 TWO_BAD_DOCK, WR_TOP_TGT_UP = 0.5, 0.2
 WR_TOP_IMPL = 21.0   # implied team points under this = a bottom-third offense (2026-11-24 board: 33rd pct 20.99)   # extra log dock / raise for the same narrow sets (Oliver 2026-11-24: bigger effects for the narrower WR sets)
 OLD_CAP, OLD_CAP_AGE = 90.0, 36.0          # a non-QB this old is worth at most OLD_CAP ($; 0 = off)
-PAID_FADE = (5.0, 9.0)                      # ... which stop counting between these many games of this season: Daniel Jones held $100 through eleven games at 8 points a game (2026)
+PAID_FADE = (4.0, 12.0)                     # ... which stop counting between these many games of this season: Daniel Jones held $100 through eleven games at 8 points a game (2026)
 PAID_LAST = 10.0                            # games of last season's scoring blended into QB_PAID's test: Derek Carr was $14 after three weak games of 2023
 QB_PAID_FLOOR = 300.0                      # a starting QB (1st on the chart) with 2+ contract years left, under 34: at least this ($)
 QB_YOUNG_FLOOR = 75.0                     # a young (under 26) first-round QB, 1st on the chart, 12+ games over 2 seasons: at least this ($)
@@ -2094,7 +2094,9 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 (none at $200), fading $1,800 -> $3,000. Before a chart exists, last season's snaps say who starts (85%, none at 70%), so it holds through the summer
 QB_COMMIT = (220.0, 0.4)
 RB_HURT_STAR = 0.1
+#  EXP_DAYS       a season of experience is added on February 1; these rules let it count over this many days, so no price steps overnight
 WR_PRIME, WR_PRIME_EXP = 0.25, (5.0, 6.0)
+EXP_DAYS = 90.0
 
 
 def late_review(V, R):
@@ -2102,6 +2104,9 @@ def late_review(V, R):
     ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
     c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)
     exp, pick = c("exp"), c("e_x_draft_pick", 260)
+    if "date" in R and EXP_DAYS:
+        d = pd.to_datetime(R["date"]); since = (d - pd.to_datetime(d.dt.year.astype(str) + "-02-01")).dt.days.values
+        exp = np.where((since >= 0) & (exp > 0), exp - 1 + np.clip(since / EXP_DAYS, 0, 1), exp)
     if RB_HURT_STAR and "injury" in R:
         hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
         out = out * (1 - RB_HURT_STAR * (pos == "RB") * ramp(exp, 1, 2) * ramp(out, 500, 800) * hurt)

@@ -1361,6 +1361,7 @@ def test_a_listed_receiver_in_his_prime():
     assert np.isclose(f(800), 800 * (1 + F.WR_PRIME)) and np.isclose(f(800, e_x_dc_rank=np.nan), f(800)) and f(3200) == 3200 and f(150) == 150
     for off in (dict(exp=5.0), dict(age=31.5), dict(e_x_dc_rank=2.0), dict(e_x_team_implied_cur=17.5), dict(pos="TE")): assert f(800, **off) == 800, off
     x = [f(v) for v in range(150, 3300, 25)]; assert all(a <= b for a, b in zip(x, x[1:]))
+    assert f(800, date="2025-02-01") == 800 and 800 < f(800, date="2025-03-01") < f(800, date="2025-06-01") == f(800)     # a new season counts gradually
 
 
 def test_a_traded_first_round_receiver_loses_his_floor():
