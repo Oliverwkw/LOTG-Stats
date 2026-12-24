@@ -1907,6 +1907,30 @@ def signed_week(rows, cache=None):
     return np.where(~np.isnan(fw) & known & ((mo >= 8) | (mo == 1)), fw, np.nan)
 
 
+def new_team_days(rows, cache=None):
+    """days since the player first appeared in the row's season (August on) on the roster of a team other than the one he
+    opened it with (signed or traded in season; J.K. Dobbins, Denver to Jacksonville in week 14 of 2026), from three days
+    before that week's Sunday slate, as signed_week. Known before his first game there, unlike e_x_moved_cur. NaN
+    before the move, for a player who has not moved, out of season and without data. rows: gsis, date."""
+    import glob
+    out = np.full(len(rows), np.nan); fs = sorted(glob.glob(str(Path(cache or D.CACHE) / "roster_weekly_*.parquet")))
+    if not fs: return out
+    R = []
+    for f in fs:
+        r = pd.read_parquet(f)
+        if "game_type" in r: r = r[r.game_type == "REG"]
+        if "status" in r: r = r[~r.status.isin(["RET", "CUT"])]
+        R.append(r[["gsis_id", "season", "week", "team"]])
+    R = pd.concat(R, ignore_index=True).dropna().sort_values(["season", "week"])
+    R["gsis_id"] = R.gsis_id.astype(str); R["season"] = R.season.astype(int)
+    moved = R[R.team != R.groupby(["gsis_id", "season"]).team.transform("first")].groupby(["gsis_id", "season"]).week.min().astype(float)
+    d = pd.to_datetime(rows.date); mo = d.dt.month.values; s = np.where(mo >= 8, d.dt.year, d.dt.year - 1)
+    wk = moved.reindex(pd.MultiIndex.from_arrays([rows.gsis.astype(str).values, s])).values
+    ko = pd.to_datetime([str(KO_ALL.get(int(y), f"{int(y)}-09-08")) for y in s]).values
+    days = (d.values - ko) / np.timedelta64(1, "D") - ((wk - 1) * 7 - 3)
+    return np.where((days >= 0) & ((mo >= 8) | (mo == 1)), days, np.nan)
+
+
 def lead_down(rows, cache=None, days=12, last=28, min_games=6):
     """per row, from `days` before kickoff (the last preseason weekend) to `last` days after it: (down, rest). down = the
     share of a team's expected fantasy points a game (ffopportunity, last season, in the games he played) of the best
