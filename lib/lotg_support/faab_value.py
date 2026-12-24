@@ -1847,6 +1847,8 @@ def team_now(R):
 
 LAG_DAYS, LAG_SLACK = 28, 7       # "his value four weeks earlier": the latest row at least 28 days back, at most 35
 PAIR_MIN = 1750.0                 # two WRs on one team both worth this much: the lesser one is docked (wr_pair)
+PAIR_NEAR = 0.1                   # ... all of it when he is 10%+ below, none 10% above, half when they are level (Oliver 2026-12-24, "Yes, smooth"):
+# with a hard line the dock jumped from one to the other on a $1 move (Travis Hunter, September 2025: $793 -> $1,522 -> $789)
 
 
 def links(R):
@@ -1888,7 +1890,8 @@ def un_season_ramp(R):
 
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
-    wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share)
+    wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share),
+             shared between them when they are within PAIR_NEAR of each other
              (Oliver 2026-11-08: Waddle under Hill, Higgins under Chase, Godwin under Evans);
     lag_cap: no row above lag_cap x his value LAG_DAYS earlier (with a floor of lag_floor), when that row is in the
              inputs (Oliver 2026-11-08: CEH and Kirk, 2022-10). 99 = off."""
@@ -1899,7 +1902,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         sh = np.nan_to_num(np.where(cur >= 4, col(R, "e_x_cur_tgt_share"), col(R, "e_x_l0_tgt_share")))
         has = (mate >= 0) & (R.pos.values == "WR"); m = np.maximum(mate, 0)
         vm = np.where(has, V[m], 0.0)
-        w = has * (V <= vm) * np.interp(np.minimum(V, vm), [PAIR_MIN - 250, PAIR_MIN], [0, 1])
+        less = np.interp(np.log(np.maximum(V, 1) / np.maximum(vm, 1)), [-PAIR_NEAR, PAIR_NEAR], [1, 0])
+        w = has * less * np.interp(np.minimum(V, vm), [PAIR_MIN - 250, PAIR_MIN], [0, 1])
         out = out * np.exp(k * w * np.where(has, sh[m], 0.0))
     c = p.get("lag_cap", 99.0)
     if c < 50 and (lag >= 0).any():
