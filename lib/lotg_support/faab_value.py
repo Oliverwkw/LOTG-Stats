@@ -2130,14 +2130,14 @@ def late_review(V, R):
 #            every week and one target away from a start in this league. Full under $8, none at $20, so the order between two of them never flips.
 #   QB_EARLY a quarterback in his third to eighth season at $16-40 early in the season (none by day 75): his price is last year's name; by midseason those
 #            still playing have earned it. A listed starter scoring well is spared (from 14 points a game, fully at 18).
-# Not for anyone unsigned, suspended, retired or off the field. Any one = 1 turns it off.
+# Not for anyone unsigned, suspended, retired or off the field. Any one = 0 or 1 turns it off.
 CHEAP = dict(TE_ONE=2.2, WR_ONE=1.8, WR_TWO=1.55, QB_EARLY=0.5)
 CHEAP_UP, CHEAP_QB, CHEAP_QB_PPG = (8, 20), (8, 16, 40, 80), (14, 18)
 
 
 def cheap_review(V, R, rules=None):
     from .faab_features import KO_ALL
-    k = {**CHEAP, **(rules or {})}
+    k = {n: x or 1.0 for n, x in {**CHEAP, **(rules or {})}.items()}      # 0 is off, like 1
     V = np.asarray(V, dtype=float); pos = R.pos.values if "pos" in R else np.full(len(V), "")
     ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
     c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)

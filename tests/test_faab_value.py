@@ -1373,6 +1373,8 @@ def test_a_cheap_starter_in_season_and_an_early_season_quarterback():
     g = lambda v, **k: f(v, "QB", **{"date": "2023-10-10", **k})
     assert np.isclose(g(30), 30 * F.CHEAP["QB_EARLY"]) and g(8) == 8 and np.isclose(g(80), 80) and np.isclose(g(30, date="2023-12-20"), 30)
     assert g(30, exp=1.0) == 30 and g(30, exp=9.0) == 30 and np.isclose(g(30, e_x_ppg_cur=20.0), 30) and np.isclose(g(30, e_x_ppg_cur=20.0, e_x_dc_rank=2.0), 30 * F.CHEAP["QB_EARLY"])
+    x = _frame(4, pos=["TE", "WR", "QB", "RB"], **dict(q, date="2023-10-10"))
+    for off in (0, 1): assert np.allclose(F.cheap_review(np.array([8.0, 8.0, 30.0, 8.0]), x, {n: off for n in F.CHEAP}), [8, 8, 30, 8]), off
     for h in (f, lambda v: f(v, "WR"), g):                                                      # never puts a cheaper one above a dearer one
         x = [h(v) for v in np.arange(1, 120, .5)]; assert all(a <= b + 1e-9 for a, b in zip(x, x[1:]))
 
