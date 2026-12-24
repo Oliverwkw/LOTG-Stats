@@ -958,6 +958,20 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
 - **`TOP_PEAK`** (`faab_pick_schedule`): the 1.01 x1.15 and the 1.02 x1.2 in the weeks around the league draft, so the rookie floors do not
   cost metric 10. All year, a 1.01 premium makes c10 worse at every size tried, and a 1.02 premium costs c100.
 
+### c46 and Terry McLaurin (2026-12-24)
+
+- **c46** was one row short. 351 of the 775 pickups could flip it alone at some price; the cause worth fixing was Terry McLaurin,
+  whose value fell $840 -> $140 overnight on 2024-09-02. The boost for a rookie passer's top target (`rqb_wr`) stopped on a date.
+  **`RQB_FADE`**: behind a top-two pick (half at pick 3, none from pick 4) it now fades over four team games. Without the pick limit it lifted
+  Miami's 2020 receivers (Tua Tagovailoa sat) and cost 4, c76 and c117. c46 -.2083 (goal -.21); a fade of 1 or 4 games both pass.
+- **`FLOOR_CALLS`** (`faab_calls`): a new kind of call, "never under $X between two dates", judged on the player's lowest row, with one
+  input row every 14 days (`faab_pipeline.row_call_rows`). First one: Terry McLaurin at $350+ from 2020-09-09 to his trade on 2024-10-16.
+- **`LEAD_WR`** $360: the floor that meets it, for a receiver who has been a durable #1 for years on a bad offense. He read $59-200 from
+  May 2022 (Washington drafted Jahan Dotson) to February 2023. Oliver's review: too high for Michael Pittman Jr. and Jakobi Meyers, and
+  Garrett Wilson belongs in it. So in season it also needs 70-80% of last season's scoring, a late or undrafted receiver gets a third, and
+  a receiver under about 27 is forgiven one lost year. Garrett Wilson reads $360 instead of $107-315 (Omar Cooper Jr.'s arrival cut him 78%).
+  It also lifts Brandin Cooks 2022 ($297 at most), DJ Moore 2025, DK Metcalf 2026, Sterling Shepard 2020 and Jamison Crowder 2021.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

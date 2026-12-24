@@ -200,8 +200,9 @@ def vote_rows(R, responses=None):
 
 
 def row_call_rows(R):
-    """rows of the players and dates the dated calls name (LC.ROW_CALLS, LC.PAIR_CALLS, LC.PAIR_OPEN): each player's latest row in the week up to it"""
+    """rows of the players and dates the dated calls name (LC.ROW_CALLS, LC.FLOOR_CALLS, LC.PAIR_CALLS, LC.PAIR_OPEN): each player's latest row in the week up to it"""
     want = [(day, n) for day, n, *_ in LC.ROW_CALLS] + [(day, n) for day, a, b in LC.PAIR_CALLS + LC.PAIR_OPEN for n in (a, b)]
+    want += [(str(t.date()), n) for a, b, n, *_ in LC.FLOOR_CALLS for t in pd.date_range(a, b, freq=f"{LC.FLOOR_EVERY}D")]
     if not want or "name" not in R: return np.array([], int)
     d = pd.to_datetime(R.date).values.astype("datetime64[ns]"); nm = R.name.astype(str).values; out = []; at = {n: np.nonzero(nm == n)[0] for _, n in want}
     for day, n in want:

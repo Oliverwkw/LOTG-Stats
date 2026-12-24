@@ -266,6 +266,12 @@ ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,50
              # From his list of drops over $250: "28+ journeyman on IR on bad team <30" and "it's <5, so lower is ok" (arrested)
              ("2022-11-06", "Carson Wentz", 1, 30, "Carson Wentz under $30 on 2022-11-06, on IR (Oliver 2026-12-23)"),
              ("2021-11-03", "Henry Ruggs", 0.01, 5, "Henry Ruggs under $5 on 2021-11-03 (Oliver 2026-12-23)"))
+# A price a player never fell below over a stretch of time: (first day, last day, player, least $, label). Judged on his lowest
+# row in the inputs, which hold one every FLOOR_EVERY days of it (faab_pipeline.row_call_rows).
+FLOOR_EVERY = 14
+FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaurin never under $350 from the 2020 startup draft to his trade on 2024-10-16 (Oliver 2026-12-24)"),)
+
+
 # Oliver's review (2026-12-23) of the 50 widest add-for-drop swaps since 2021: (date, the player worth more, the other). "Soft
 # calls, not hard calls (off by 15-20% is probably fine but aim for correct player higher)": a pair passes until the first is
 # more than PAIR_TOL below the second. Will Shipley is judged the day after the swap: Saquon Barkley and Tank Bigsby were
@@ -280,12 +286,16 @@ PAIR_OPEN = (("2022-09-05", "Isaiah Likely", "Van Jefferson"), ("2022-12-22", "C
 
 
 def row_calls(R, V):
-    """[(label, loss)] for ROW_CALLS and PAIR_CALLS on the inputs rows R (values V, aligned with R)"""
+    """[(label, loss)] for ROW_CALLS, FLOOR_CALLS and PAIR_CALLS on the inputs rows R (values V, aligned with R)"""
     at = _row_value(R, V); out = []
     for day, name, lo, hi, label in ROW_CALLS:
         x = at(day, name)
         if x is None: continue
         out.append((label, max(0.0, np.log(lo) - np.log(x) - RANGE_TOL) + max(0.0, np.log(x) - np.log(hi) - RANGE_TOL)))
+    d = pd.to_datetime(R.date); names = set(R.name.values)
+    for a, b, name, lo, label in FLOOR_CALLS:
+        v = np.asarray(V, dtype=float)[((R.name == resolve(name, names)) & (d >= a) & (d <= b)).values]; v = v[~np.isnan(v)]
+        if len(v): out.append((label, max(0.0, np.log(lo) - np.log(max(v.min(), 0.01)) - RANGE_TOL)))
     return out + [(n, x) for n, x, *_ in pair_calls(R, V)]
 
 
