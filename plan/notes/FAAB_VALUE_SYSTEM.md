@@ -1146,6 +1146,36 @@ c61 goes from .916 to .920 (target .946), c87 from .822 to .829, c39 from .2284 
 
 - **Left out**: a harder cut for idle third-year players (60%; fails "Will Shipley over Tank Bigsby"); a stricter scoring test for `WR_FLASH` (takes Christian Watson 2024 to $121, away from the $204 Oliver called roughly right).
 
+### New deals, draft picks and lost years before a season (2026-12-24)
+
+Aimed at c39 (value change a year after a pickup, .230 to .241, target .248; KTC .236). It also meets c120.
+
+- `RB_CHEAP` (up to -60%): a back who changes teams on 1.5% of the cap or less is one of several there; from $600 up, 2.5% is enough. Leonard
+  Fournette September 2020 $888 to about $315, James Conner 2021 $626 to $252, Austin Ekeler summer 2024 $910 to about $440, Tony Pollard 2024 $673 to $365,
+  Todd Gurley 2020 $1,174 to $575. Derrick Henry and David Montgomery (2-3% deals, under $300) stay.
+- `RB_LOST` ($400): an early-round back of 24 or younger who missed a year. J.K. Dobbins summer 2022 $76.
+- `QB_SOPH` ($900): a top-4 quarterback who scored 13 a game as a rookie. Drake Maye summer 2025 $504 on average.
+- `WR_YOUNG2` ($700): an early-round receiver of 24 or younger at 15 points a game. DJ Chark September 2020 $149 to about $350.
+- `TE_PAID` ($80, in season): a starting tight end on a real contract who scored 10.5 a game last season. Dawson Knox fall 2022 $22. This one meets c120.
+
+Tried and left out: a 2-4.5% deal cut at every price (cut Derrick Henry, David Montgomery and Miles Sanders, all already under KTC), an $80 floor for any
+back on a third of the snaps at 10 points a game (loses c46, and lifts about 30 committee backs), second-year quarterback floors down to pick 20
+(Daniel Jones 2020 above $650 loses c46).
+
+### Young players after a lost or down year (2026-12-24)
+
+Aimed at c53 (end of the rookie year, .821 to .825, target .852) and c62 (two years after the draft, .873 to .875, target .900). Neither is met.
+
+- `QB_ONCE` ($600) and `TE_ONCE` ($450), before a season: a young starter still in his job who was a top-10 quarterback, or a top-7 tight end, the
+  year before a down one. C.J. Stroud August 2025 was $268, Kyle Pitts Sr. August 2023 $227.
+- `ROOK_HURT` ($90, up to $390 for a top-12 pick): an early receiver whose rookie year was cut to 6 games. Jameson Williams 2023 was $236,
+  Wan'Dale Robinson $44, John Metchie III $7.
+- `ROOK_RB_CUT` ($500): a top-110 back at 15 points a game when he got hurt. Cam Skattebo early 2026 was $343.
+- `FLASH_RANK`: the $170 floor for efficient young receivers now needs a top-45 season (none at 60). Rondale Moore 2023 $169 to $63.
+
+Tried and left out: deeper cuts for weak rookie receivers from $15 up (loses metric 4 and c54, and cut Nico Collins and Khalil Shakir), a cut for
+inefficient first-round receivers (Xavier Legette; loses 4), a $400 floor for productive young tight ends (T.J. Hockenson; c43 and c44 go down).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

@@ -3352,6 +3352,22 @@ WR_YOUNG1, RB_PROD = 400.0, 90.0
 #             who signed elsewhere for a backup's pay (under 3% of the cap, none held back at 6%; a traded one's pay is not known). Oliver's guesses for Jared
 #             Goff, September 2020 and fall 2021, were $500 and $250-500 where he read $238 and $104
 QB_YOUNG_PROD, QB_YOUNG_PPG = 550.0, (13.0, 16.0)
+#   QB_ONCE       a young starter who scored 16.5 a game the year before (none at 14.5; a top-10 season, none at 14) and slipped: 12 points last season (none at 10),
+#                 age 25.8 (none at 27), same team. C.J. Stroud read $268 in August 2025, Trevor Lawrence $109 that May
+#   TE_ONCE       a tight end picked in the top 12 (none at 32) with a top-7 season (none at 10) at 10.3 points the year before (none at 9), still 22% of the targets
+#                 (none at 16%), age 23.5 (none at 25). Kyle Pitts Sr. read $227 in August 2023 after his knee injury
+QB_ONCE, TE_ONCE, ONCE_PPG = 600.0, 450.0, (14.5, 16.5)
+#   QB_SOPH       a quarterback picked in the top 4 (none at 12) before his second season, 13 points a game (none at 11) over 13 games (none at 10), same team: a team
+#                 that spends that much gives him time. Drake Maye read $398 in July 2025
+#   WR_YOUNG2     a receiver picked in the top 64 (none at 100), 24.5 or younger (none at 25.5), at 15.3 points a game (none at 13.5) on 22% of the targets (none at 18%).
+#                 DJ Chark September 2020 $149, Michael Gallup $224
+#   RB_LOST       a back picked in the top 64 (none at 100), 24.5 or younger (none at 25.5), who missed last season (2 games, none at 5) and had 11 points a game the
+#                 year before (none at 9). J.K. Dobbins read $76 in summer 2022
+#   RB_CHEAP      cut: a back in his fourth season or later whose new team pays him next to nothing (1.5% of the cap, none at 2.5%) is one of several there. From $600 up
+#                 (none at $250) 2.5% is enough (none at 4.5%): the price needs a lead role the deal does not promise. Fades over his first 4 games.
+#                 Leonard Fournette September 2020 $888, James Conner 2021 $626, Austin Ekeler 2024 $910, Tony Pollard 2024 $673. A traded back has no new deal and is left alone
+QB_SOPH, WR_YOUNG2, RB_LOST, RB_CHEAP = 900.0, 700.0, 400.0, 0.6
+CHEAP_CAP, CHEAP_CAP_HI = (.025, .015), (.045, .025)
 
 def preseason_vets(V, R):
     """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
@@ -3370,6 +3386,21 @@ def preseason_vets(V, R):
         qy = (pos == "QB") * r(col(R, "age"), 28, 26) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), *QB_YOUNG_PPG) \
             * (1 - (np.nan_to_num(col(R, "e_x_moved_off")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .06, .03))
         out = np.fmax(out, ok * qy * QB_YOUNG_PROD)
+    age_, best, pk, gone = np.nan_to_num(col(R, "age"), nan=40.0), np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99.0), np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), np.nan_to_num(col(R, "e_x_moved_off")) > 0
+    if QB_SOPH:
+        out = np.fmax(out, ok * (pos == "QB") * (np.nan_to_num(col(R, "exp")) == 1) * ~gone * r(pk, 12, 4) * r(p0, 11, 13) * r(col(R, "e_x_l0_games"), 10, 13) * QB_SOPH)
+    if WR_YOUNG2:
+        out = np.fmax(out, ok * (pos == "WR") * r(age_, 25.5, 24.5) * r(p0, 13.5, 15.3) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_l0_tgt_share"), .18, .22) * r(pk, 100, 64) * ~gone * WR_YOUNG2)
+    if RB_LOST:
+        out = np.fmax(out, ok * (pos == "RB") * r(age_, 25.5, 24.5) * r(pk, 100, 64) * r(p1, 9, 11) * r(np.nan_to_num(col(R, "e_x_l0_games")), 5, 2) * (np.nan_to_num(col(R, "exp")) <= 3) * ~gone * RB_LOST)
+    if RB_CHEAP:
+        cap_ = np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0)
+        w_ = np.maximum(r(cap_, *CHEAP_CAP) * r(out, 40, 100), r(cap_, *CHEAP_CAP_HI) * r(out, 250, 600))
+        out = out * (1 - RB_CHEAP * w_ * r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "RB") * gone * (np.nan_to_num(col(R, "exp")) >= 3))
+    if QB_ONCE:
+        out = np.fmax(out, ok * (pos == "QB") * r(age_, 27, 25.8) * r(p1, *ONCE_PPG) * r(p0, 10, 12) * r(best, 14, 10) * r(col(R, "e_x_l0_games"), 6, 10) * ~gone * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) <= 1) * QB_ONCE)
+    if TE_ONCE:
+        out = np.fmax(out, ok * (pos == "TE") * r(age_, 25, 23.5) * r(pk, 32, 12) * r(p1, 9, 10.3) * r(best, 10, 7) * r(col(R, "e_x_l0_tgt_share"), .16, .22) * ~gone * TE_ONCE)
     if RB_PROD:
         rp = (pos == "RB") * r(col(R, "age"), 31.5, 30.7) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), 13.5, 15.5) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
         out = np.fmax(out, ok * rp * RB_PROD)
@@ -3412,6 +3443,7 @@ def preseason_backs(V, R):
 WR_AGAIN, WR_HOPE, WR_STILL = 140.0, 100.0, 80.0
 HOPE_MOVED = 1.0         # ... and not one his team has traded away (Jahan Dotson 2024 $95, Jalen Reagor 2022 $92)
 HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
+FLASH_RANK = (45.0, 60.0)     # WR_FLASH needs a season in the top 45 receivers (none at 60): Rondale Moore, 63rd at best, read $169 in August 2023
 
 
 def young_wrs(V, R):
@@ -3424,7 +3456,7 @@ def young_wrs(V, R):
     hope = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 32, 20) * r(age, 26, 24.8) * (np.nan_to_num(col(R, "exp")) <= 2) \
         * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * (1 - HOPE_MOVED * (np.nan_to_num(col(R, "e_x_moved_off")) > 0)) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
     flash = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 100, 64) * r(age, 27, 25.5) * (np.nan_to_num(col(R, "exp")) <= 3) * r(col(R, "e_x_ppg_l0"), 9.5, 11) \
-        * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+        * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * (1 - r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99.0), *FLASH_RANK)) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
     return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, np.fmax(hope * WR_HOPE, flash * WR_FLASH))))
 
 
@@ -3437,7 +3469,9 @@ def young_wrs(V, R):
 RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
 #   QB_PAID      a listed quarterback signed for 13% of the cap (none at 8%): a team that pays that keeps starting him through a poor stretch (Derek Carr read $13 in
 #                October 2023). 11 points a game this season (none at 9), age 37 -> 34
-QB_PAID = 80.0
+#   TE_PAID      a team's first tight end on 72% of the snaps (none at 60%), on 5.5% of the cap (none at 3.5%), at 10.5 points a game last season (none at 8.5), 28 or younger
+#                (none at 30). Dawson Knox read $8 in October 2022
+TE_PAID, QB_PAID = 80.0, 80.0
 QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
 
 def still_wrs(V, R):
@@ -3451,6 +3485,9 @@ def still_wrs(V, R):
     if RB_TOP_HURT:
         hurt = np.isin(R.injury.fillna("").values, ["Out", "IR", "PUP"]) * (pos == "RB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(col(R, "e_x_draft_pick"), 20, 10) * r(age, 23.5, 22.5) * r(tg, 1, 3)
         out = np.fmax(out, hurt * RB_TOP_HURT * (1 - RB_TOP_LATE * r(tg, 11, 14)))
+    if TE_PAID:
+        out = np.fmax(out, (pos == "TE") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 0, 1) * r(col(R, "e_x_vet_deal_cap"), .035, .055) * r(age, 30, 28) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1)
+                      * r(col(R, "e_x_ppg_l0"), 8.5, 10.5) * r(np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=0), .6, .72) * TE_PAID)
     if QB_PAID:
         paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99), 9, 11)
         out = np.fmax(out, paid * QB_PAID)
@@ -3603,6 +3640,11 @@ ROOK_POOR, ROOK_QB_NONE, ROOK_WR_ON = 0.65, 10.0, 50.0
 ROOK_POOR2, ROOK_RB_UP, ROOK_RB_ROT = 0.6, 1100.0, 15.0
 ROOK_WR_UP, ROOK_RB_ON, ROOK_RB_POOR = 60.0, 200.0, 0.6
 ROOK_QB_BAD = 0.7
+ROOK_POOR_FROM = (40.0, 120.0)
+#   ROOK_HURT     a receiver picked in the top 43 (none at 64) whose rookie year an injury cut to 6 games (none at 9): nothing was learned, so he keeps part of his draft
+#                 price, up to ROOK_HURT1 more for a top-12 pick (none at 32). Jameson Williams $236, Wan'Dale Robinson $44 in 2023
+#   ROOK_RB_CUT   a back picked in the top 110 (none at 150) at 15 points a game (none at 12) on half the snaps (none at 40%) over 8 games (none at 5). Cam Skattebo 2026
+ROOK_HURT, ROOK_HURT1, ROOK_RB_CUT = 90.0, 300.0, 500.0
 #   ROOK_WR_HI    a receiver picked in the top 80 (none at 130) on 60% of the snaps (none at 45%) at 13 points a game (none at 10): Tee Higgins February 2021 was $272
 #   ROOK_QB_SPOT  a listed quarterback who started 6 games' worth of snaps (none at 3) at 10.5 points (none at 8.5): Shedeur Sanders 2025 was $15
 #   ROOK_POOR_AT  ROOK_POOR fades out on cheap players from $120 to $40; for one under .8 yards per route (none at 1.1) only from $40 to $10. Ja'Lynn Polk 2024
@@ -3620,7 +3662,7 @@ def rookie_year(V, R):
     w = np.where(exp_ == 0, np.where(doy > 240, r(doy, 305, 360), (doy < 75) * 1.0), (exp_ == 1) * np.isnan(col(R, "e_x_ppg_l1")) * (1 - r(tg, 0, 3)))
     out = V; tg_done = np.where(live, tg, 17); ryoe = np.where(live, col(R, "e_x_cur_ryoe"), col(R, "e_x_l0_ryoe"))
     if ROOK_POOR:
-        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * np.maximum(r(np.nan_to_num(V), 40, 120), r(np.nan_to_num(V), *ROOK_POOR_AT) * r(np.nan_to_num(col(R, "e_x_l0_yprr"), nan=9.0), *ROOK_POOR_YPRR))
+        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * np.maximum(r(np.nan_to_num(V), *ROOK_POOR_FROM), r(np.nan_to_num(V), *ROOK_POOR_AT) * r(np.nan_to_num(col(R, "e_x_l0_yprr"), nan=9.0), *ROOK_POOR_YPRR))
         out = out * np.exp(np.log(1 - ROOK_POOR) * k + np.log(1 - ROOK_POOR2) * k * r(np.nan_to_num(ppg, nan=99.0), 5, 3.5))
     if ROOK_RB_POOR:
         k = w * (pos == "RB") * r(np.nan_to_num(snap), .3, .15) * r(np.nan_to_num(ppg), 6, 3.5) * np.where(np.isnan(ryoe), .7 * r(np.nan_to_num(ppg), 3, 1.5), r(ryoe, 0, -.6)) * r(tg_done, 7, 12) * np.where(np.isin(R.injury.fillna("").values, ["IR", "PUP"]), r(np.nan_to_num(g), 8, 12), r(np.nan_to_num(g), 4, 8)) * r(np.nan_to_num(V), 20, 60)
@@ -3644,6 +3686,11 @@ def rookie_year(V, R):
         out = np.fmax(out, w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (pos == "RB") * r(g, 7, 12) * np.maximum(r(snap, .35, .5) * r(ppg, 7.5, 10) * ROOK_RB_ON, r(snap, .3, .42) * r(ppg, 10, 16) * r(ryoe, .7, 1.8) * ROOK_RB_UP))
     if ROOK_RB_ROT:
         out = np.fmax(out, ok * (pos == "RB") * r(g, 5, 9) * r(snap, .15, .27) * r(pick, 260, 200) * ROOK_RB_ROT)
+    if ROOK_HURT:
+        hurt = np.isin(R.injury.fillna("").values, ["IR", "PUP"]) | (r(g, 9, 6) > 0)
+        out = np.fmax(out, ok * hurt * (pos == "WR") * r(np.nan_to_num(g, nan=0.0), 9, 6) * r(pick, 64, 43) * (ROOK_HURT + ROOK_HURT1 * r(pick, 32, 12)))
+    if ROOK_RB_CUT:
+        out = np.fmax(out, ok * (pos == "RB") * r(g, 5, 8) * r(snap, .4, .5) * r(ppg, 12, 15) * r(pick, 150, 110) * ROOK_RB_CUT)
     return np.where(np.isnan(V), V, out)
 
 
