@@ -1328,3 +1328,23 @@ Tried and left out: a preseason floor for every proven veteran. At $120 for star
 Alvin Kamara (2026), Adam Thielen, Jonnu Smith and Austin Ekeler (2025), whom the league gave away. Limited to listed starters under an age line
 (running backs 28, receivers and tight ends 30, quarterbacks 35) it still loses six and meets none of the veteran draft columns (c84 .727 of .790, c88 .673 of .718), so only the
 tight end part stays. A narrower "useful season" line for running backs in `BUST` costs c65.
+
+### Committed quarterbacks and hurt star backs (2026-12-24)
+
+Meets c44 (the summer after a trade, vets: -.0704, target -.0705: thin). Nothing is lost locally. Both sit in the new last stage, `late_review`.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `QB_COMMIT` $220, 40% | a quarterback past his third season, drafted in rounds 1-3, whose deal runs three or more seasons past this one, moves 40% of the way (log scale) up to $220. Full from $40, nothing under $20 | Derek Carr 2023: $54 -> $94; Daniel Jones 2023: $64 -> $105 |
+| `RB_HURT_STAR` 10% | a back of $800+ (none under $500), past his rookie year, while he is Out or on injured reserve | Christian McCaffrey, October 2020: $3,763 -> $3,386 |
+| `QB_PAID` $80 -> $100, `PAID_LAST` 4 -> 10 | the floor for a listed quarterback on a big deal; last season's scoring counts as ten games in its test instead of four | Derek Carr after a poor start to 2023 |
+
+How they were found: replace each price by our own price at the player's KTC rank that day (a design check, never an input), and keep only groups where at least
+eight players read off in the same direction. That second test matters: a 30% cut for third-year backs met c44 through two men (Saquon Barkley, Jonathan Taylor) whose
+prices already matched, so it was thrown out.
+
+Known issue, left alone: `contract_left` counts an extension from the year it was signed, so an extended veteran reads as if in his final season (Jared Goff 2022,
+George Kittle 2024, Terry McLaurin 2025). Counting it from the end of the old deal costs 4, 29b, c26, c31 and c120, and only 41% of the moved prices get closer to KTC's order.
+
+Tried and left out: a lift for receivers in years 3-4 who lead their team (x1.2 loses 4, 15, 29b, 34c and c120); a floor for young first-round quarterbacks and backs
+coming off a lost season (c61 and c62 move by under .001).

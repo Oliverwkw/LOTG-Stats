@@ -1343,6 +1343,17 @@ def test_a_bit_part_player_on_an_ending_deal_is_worth_the_weeks_left():
     assert all(x >= y for x, y in zip(a, a[1:])) and max(x / y for x, y in zip(a, a[1:])) < 1.25      # a ramp, not a step
 
 
+def test_a_committed_quarterback_and_a_hurt_star_back():
+    """Derek Carr 2023, Saquon Barkley December 2020 (see QB_COMMIT, RB_HURT_STAR)"""
+    q = dict(exp=6.0, e_x_draft_pick=36.0, e_x_contract_left=3.0)
+    f = lambda v, pos="QB", **k: F.late_review(np.array([float(v)]), _frame(1, pos=pos, **dict(q, **k)))[0]
+    at, k = F.QB_COMMIT
+    assert np.isclose(f(54), 54 ** (1 - k) * at ** k) and f(300) == 300 and f(15) == 15
+    for off in (dict(e_x_contract_left=1.0), dict(exp=1.0), dict(e_x_draft_pick=199.0), dict(pos="WR")): assert f(54, **off) == 54, off
+    x = [f(v) for v in range(10, 400, 5)]; assert all(a <= b for a, b in zip(x, x[1:]))          # never puts a cheaper one above a dearer one
+    assert np.isclose(f(2600, pos="RB", exp=2.0, injury="IR"), 2600 * (1 - F.RB_HURT_STAR)) and f(2600, pos="RB", exp=2.0) == 2600 and f(400, pos="RB", injury="IR") == 400
+
+
 def test_a_traded_first_round_receiver_loses_his_floor():
     """Jahan Dotson, August 2024 (see HOPE_MOVED)"""
     q = dict(pos="WR", date="2024-08-29", injury="", exp=2.0, age=24.4, e_x_draft_pick=16.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=7.3, e_x_ppg_l1=10.9,

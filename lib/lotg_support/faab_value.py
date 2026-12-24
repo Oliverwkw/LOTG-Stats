@@ -751,7 +751,7 @@ TWO_BAD, WR_TOP_TGT, QB_LOST, YU_DC, MID_TRADE = 0.5, 1.0, 1.0, 1.0, 1.0
 TWO_BAD_DOCK, WR_TOP_TGT_UP = 0.5, 0.2
 WR_TOP_IMPL = 21.0   # implied team points under this = a bottom-third offense (2026-11-24 board: 33rd pct 20.99)   # extra log dock / raise for the same narrow sets (Oliver 2026-11-24: bigger effects for the narrower WR sets)
 OLD_CAP, OLD_CAP_AGE = 90.0, 36.0          # a non-QB this old is worth at most OLD_CAP ($; 0 = off)
-PAID_LAST = 4.0                             # games of last season's scoring blended into QB_PAID's test: Derek Carr was $14 after three weak games of 2023
+PAID_LAST = 10.0                            # games of last season's scoring blended into QB_PAID's test: Derek Carr was $14 after three weak games of 2023
 QB_PAID_FLOOR = 300.0                      # a starting QB (1st on the chart) with 2+ contract years left, under 34: at least this ($)
 QB_YOUNG_FLOOR = 75.0                     # a young (under 26) first-round QB, 1st on the chart, 12+ games over 2 seasons: at least this ($)
 SCRATCH, SCRATCH_N = 0.4, 3.0              # healthy-scratch dock (log), full at this many scratches this season
@@ -2078,7 +2078,33 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = fringe_roles(out, R)
     if QB_OLD_CAP > 0:
         out = qb_last_year(out, R)
+    if QB_COMMIT[1] or RB_HURT_STAR:
+        out = late_review(out, R)
     return out
+
+
+# The last stage: groups whose prices sat well off the market's order across many players (2026-12-24 sweep). KTC was read to find them, never as an input.
+#  QB_COMMIT ($, weight) a quarterback past his third season, drafted in rounds 1-3 (NFL pick 90, none at 110), whose deal runs 3+ seasons past this one (none at 1), is
+#                 pulled this far (log scale) toward $: a team that has committed those years keeps starting him. Only up, full from $40. Derek Carr 2023 read $54,
+#                 Daniel Jones 2023 $64
+#  RB_HURT_STAR   cut for a back of $800+ (none under $500) past his rookie year while he is Out or on injured reserve: a back loses more to a long injury than others
+QB_COMMIT = (220.0, 0.4)
+RB_HURT_STAR = 0.1
+
+
+def late_review(V, R):
+    V = np.asarray(V, dtype=float); out = np.nan_to_num(V, nan=1.0); pos = R.pos.values
+    ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
+    c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)
+    exp, pick = c("exp"), c("e_x_draft_pick", 260)
+    if RB_HURT_STAR and "injury" in R:
+        hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+        out = out * (1 - RB_HURT_STAR * (pos == "RB") * ramp(exp, 1, 2) * ramp(out, 500, 800) * hurt)
+    if QB_COMMIT[1]:
+        at, k = QB_COMMIT
+        w = k * (pos == "QB") * ramp(exp, 2, 3) * ramp(pick, 110, 90) * ramp(c("e_x_contract_left"), 1, 3) * ramp(out, 20, 40)
+        out = np.where((w > 0) & (out < at), np.exp((1 - w) * np.log(np.maximum(out, 0.5)) + w * np.log(at)), out)
+    return np.where(np.isnan(V), V, out)
 
 
 # (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Eleven narrow rules from his notes. Soft: aim for
@@ -3508,7 +3534,7 @@ RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
 #                October 2023). 11 points a game this season (none at 9), age 37 -> 34
 #   TE_PAID      a team's first tight end on 72% of the snaps (none at 60%), on 5.5% of the cap (none at 3.5%), at 10.5 points a game last season (none at 8.5), 28 or younger
 #                (none at 30). Dawson Knox read $8 in October 2022
-TE_PAID, QB_PAID = 80.0, 80.0
+TE_PAID, QB_PAID = 80.0, 100.0
 #   QB_TOP_ROOK  a rookie quarterback picked in the top 6 (none at 8), 40% less once he has played 6 games (none at 2). Tua Tagovailoa read $30 until his first start
 QB_TOP_ROOK = 300.0
 QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
