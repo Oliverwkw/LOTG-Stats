@@ -1471,7 +1471,7 @@ def test_job_notes_floors_and_caps():
     J = F.JOBS
     assert job(70.0) == J["RB_WAITING"] and job(300.0) == 300.0 and job(70.0, e_x_vacated=.05) == 70.0 == job(70.0, e_x_moved_off=1.0) == job(70.0, exp=2.0)
     te = dict(pos="TE", exp=2.0, e_x_draft_pick=50.0, e_x_l0_off_pct=.65, e_x_ppg_l0=7.6, e_x_team_rank_l0=1.0)
-    assert job(16.0, **te) == J["TE_THIRD"] and job(16.0, **{**te, "e_x_l0_off_pct": .45}) == 16.0 and job(16.0, **{**te, "injury": "IR"}) == 16.0
+    assert job(16.0, **te) == J["TE_THIRD"] and job(16.0, jobs=dict(TE_WORKS=0.0), **{**te, "e_x_l0_off_pct": .45}) == 16.0 and job(16.0, **{**te, "injury": "IR"}) == 16.0
     wr = dict(pos="WR", age=27.3, exp=4.0, date="2026-08-25", e_x_dc_rank=1.0, e_x_l0_off_pct=.68, e_x_ppg_l0=13.2, e_x_vacated=.2, e_x_vet_deal_cap=.076)
     assert job(110.0, **wr) == J["WR_KEPT"] and job(110.0, **{**wr, "e_x_dc_rank": 2.0}) == 110.0 == job(110.0, **{**wr, "e_x_vet_deal_cap": .01})
     past = dict(pos="WR", age=26.0, exp=4.0, date="2026-08-25", e_x_dc_rank=6.0, e_x_l0_off_pct=.1, e_x_ppg_l0=1.1, e_x_vet_deal_cap=.008, e_x_best_rank_4y=107.0)
@@ -1489,10 +1489,23 @@ def test_job_notes_floors_and_caps():
     bust = dict(pos="RB", age=27.6, exp=5.0, date="2026-08-27", e_x_dc_rank=6.0, e_x_l0_off_pct=.05, e_x_ppg_l0=1.0, e_x_ppg_l1=3.6, e_x_vet_deal_cap=.004, e_x_best_rank_4y=85.0, e_x_ppg_cur=np.nan)
     assert abs(job(3.0, **bust) - J["BUST"]) < 1e-6 and job(3.0, **{**bust, "e_x_best_rank_4y": 40.0}) == 3.0 == job(3.0, **{**bust, "exp": 2.0}) == job(3.0, **{**bust, "e_x_dc_rank": 1.0})
     assert job(15.0, **bust) == 15.0 == job(15.0, **{**bust, "e_x_ppg_l1": 7.0})
+    works = dict(pos="TE", age=27.7, exp=5.0, date="2026-08-20", e_x_dc_rank=1.0, e_x_l0_off_pct=.5, e_x_ppg_l0=11.0, e_x_ppg_l1=10.0, e_x_best_rank_4y=9.0)
+    assert job(6.0, **works) == J["TE_WORKS"] and 6.0 < job(6.0, **{**works, "e_x_ppg_l0": 7.6}) < J["TE_WORKS"]
+    assert job(6.0, **{**works, "e_x_dc_rank": 2.0}) == 6.0 == job(6.0, **{**works, "age": 31.0}) == job(6.0, **{**works, "e_x_unsigned": 1.0}) == job(6.0, **{**works, "e_x_team_games_cur": 2.0})
+    assert job(6.0, **{**works, "e_x_dc_rank": np.nan}) == J["TE_WORKS"] and job(6.0, **{**works, "e_x_dc_rank": np.nan, "e_x_l0_off_pct": .3}) == 6.0
+    been = dict(pos="QB", age=26.9, exp=5.0, date="2026-08-20", e_x_dc_rank=3.0, e_x_l0_off_pct=.11, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_ppg_cur=np.nan, e_x_vet_deal_cap=.03,
+                e_x_qb_full_4y=1.0, e_x_best_rank_4y=29.0)
+    assert job(1.0, **been) == J["QB_BEEN"] and job(1.0, **{**been, "age": 33.5}) == 1.0 == job(1.0, **{**been, "e_x_dc_rank": 4.0}) == job(1.0, **{**been, "e_x_unsigned": 1.0})
+    never = {**been, "e_x_dc_rank": 2.0, "e_x_qb_full_4y": 0.0, "e_x_best_rank_4y": 56.0}
+    assert abs(job(3.2, **never) - J["QB_NEVER"]) < 1e-6 and job(3.2, **{**never, "exp": 3.0}) == 3.2 == job(3.2, **{**never, "e_x_best_rank_4y": 38.0}) and job(15.0, **never) == 15.0
+    sits = {**been, "e_x_dc_rank": 2.0, "e_x_vet_deal_cap": np.nan, "e_x_ppg_l0": 15.9}
+    assert abs(job(52.0, **sits) - J["QB_SITS"]) < 1e-6 and job(20.0, **sits) == 20.0 and job(52.0, **{**sits, "e_x_dc_rank": 1.0}) == 52.0 == job(52.0, **{**sits, "exp": 3.0})
+    assert job(900.0, **sits) == 900.0 == job(900.0, **{**sits, "injury": "Out"}) and job(52.0, **{**sits, "injury": "Out"}) == 52.0 and np.isclose(job(90.0, **sits), 90 * F.QB_SITS_MIN)
+    assert job(52.0, **{**sits, "e_x_vet_deal_cap": .1}) == 52.0 == job(52.0, **{**sits, "date": "2026-11-10", "e_x_offseason": 0.0, "e_x_team_games_cur": 9.0})
     live = {**bust, "date": "2023-09-12", "e_x_offseason": 0.0, "e_x_team_games_cur": 1.0, "e_x_gp_cur": 1.0, "e_x_ppg_cur": 3.0}
     assert job(1.0, **live) < .2 and job(6.6, **live) == 6.6 and job(1.0, **{**live, "e_x_team_games_cur": 17.0}) == 1.0
     qb = dict(live, pos="QB", e_x_best_rank_4y=75.0)
-    assert job(1.0, **{**qb, "e_x_dc_rank": 2.0}) == 1.0 and job(1.0, **{**qb, "e_x_dc_rank": 3.0}) < .2
+    assert job(1.0, jobs=dict(QB_NEVER=0.0), **{**qb, "e_x_dc_rank": 2.0}) == 1.0 and job(1.0, **{**qb, "e_x_dc_rank": 3.0}) < .2
 
 
 def test_vacated_carries_past_kickoff():
