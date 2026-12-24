@@ -812,6 +812,35 @@ def test_signed_week_shows_from_the_week_he_joins_a_roster():
         assert f("b", "2023-09-10") == [1.0] and np.isnan(f("c", "2023-11-10")).all()
 
 
+def test_fringe_roles_floors_and_caps():
+    def role(V, **kw):
+        d = dict(pos="RB", age=25.0, exp=2.0, injury="", date="2024-10-15", e_x_dc_rank=9.0, e_x_draft_pick=150.0, e_x_gp_cur=4.0, e_x_team_games_cur=5.0)
+        return float(F.fringe_roles(np.array([V]), pd.DataFrame([{**d, **kw}]))[0])
+    third = dict(e_x_dc_rank=3.0, e_x_cur_off_pct=0.03, e_x_ppg_cur=1.0, exp=4.0)
+    assert abs(role(50.0, **third) - F.ROLES["RB_THIRD"]) < 1e-9                                 # special teams only
+    assert abs(role(150.0, **third) - 150.0) < 1e-6 and 10 < role(85.0, **third) < 85.0                     # the cap fades out as the price rises
+    assert role(50.0, **{**third, "e_x_lg_xfp": 12.0}) == 50.0                                   # he had the ball last week
+    assert role(50.0, **{**third, "exp": 0.0}) > 2 * F.ROLES["RB_THIRD"]                         # a rookie keeps more
+    star = dict(pos="WR", e_x_aw_allpro1=0.16, e_x_gp_cur=0.0, age=30.0, exp=9.0)
+    assert role(1.0, **star) == F.ROLES["STAR_ONCE"] and role(1.0, **{**star, "e_x_unsigned": 1.0}) == 1.0 == role(1.0, **{**star, "e_x_gp_cur": 3.0})
+    new = dict(e_x_new_team_days=2.0, e_x_ppg_l0=11.0, exp=6.0, age=28.0)
+    assert role(3.0, **new) == F.ROLES["RB_SIGNED"] and role(3.0, **{**new, "e_x_new_team_days": 60.0}) == 3.0 == role(3.0, **{**new, "e_x_new_team_days": np.nan})
+    late = dict(pos="QB", exp=1.0, e_x_draft_pick=178.0, e_x_team_win_cur=0.1, e_x_dc_rank=1.0)
+    assert F.ROLES["QB_LATE_PICK"] - 1e-6 <= role(290.0, **late) < 100 and abs(role(290.0, **{**late, "e_x_team_win_cur": 0.6}) - 290.0) < 1e-6
+    assert np.isnan(role(np.nan)) and role(40.0) == 40.0
+
+
+def test_new_team_days_counts_from_the_week_he_joins_another_team():
+    import tempfile
+    from lotg_support import faab_features as X
+    with tempfile.TemporaryDirectory() as t:
+        pd.DataFrame([("a", 2023, 1, "DEN"), ("a", 2023, 9, "JAX"), ("b", 2023, 1, "DEN"), ("b", 2023, 9, "DEN")],
+                     columns=["gsis_id", "season", "week", "team"]).assign(status="ACT").to_parquet(Path(t) / "roster_weekly_2023.parquet")
+        f = lambda g, *d: list(X.new_team_days(pd.DataFrame(dict(gsis=g, date=list(d))), cache=t))
+        before, first, later, feb = f("a", "2023-10-25", "2023-11-02", "2023-11-12", "2024-02-10")
+        assert np.isnan([before, feb]).all() and first >= 0 and later - first == 10 and np.isnan(f("b", "2023-11-10")).all()
+
+
 def test_open_job_raises_a_back_who_takes_an_open_job_early():
     def job(**kw):
         d = dict(pos="RB", e_x_lg_xfp=22.0, e_x_lg_exp=6.0, e_x_lg_xavg=np.nan, e_x_lg_pts=26.0, e_x_lead_ppg=1.3, e_x_team_games_cur=1.0, e_x_lg_days=2.0)
