@@ -1281,6 +1281,16 @@ def test_job_notes_floors_and_caps():
     assert job(25.0, **{**new, "injury": "Out"}) == 25.0 == job(25.0, **{**new, "e_x_dc_rank": 2.0})
 
 
+def test_vacated_carries_past_kickoff():
+    R = pd.DataFrame(dict(e_x_vacated=[.2, np.nan, np.nan], e_x_vacated_on=[.2, .17, np.nan]))
+    assert np.array_equal(F.vacated(R), [.2, .17, np.nan], equal_nan=True)
+    assert np.array_equal(F.vacated(R[["e_x_vacated"]]), [.2, np.nan, np.nan], equal_nan=True)
+    d = dict(pos="RB", age=25.2, exp=4.0, injury="", date="2023-09-08", e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_recent_max3=25.0, e_x_l0_off_pct=.25, e_x_vacated=np.nan)
+    take = lambda **k: float(F.preseason_backs(np.array([35.0]), pd.DataFrame([{**d, **k}]))[0])
+    assert take() == 35.0 and abs(take(e_x_vacated_on=.18, e_x_team_games_cur=0.0) - F.RB_TAKE) < 1e-6
+    assert 35.0 < take(e_x_vacated_on=.18, e_x_team_games_cur=2.0) < F.RB_TAKE and take(e_x_vacated_on=.18, e_x_team_games_cur=4.0) == 35.0
+
+
 def test_rookie_year_floors_and_caps():
     """what a finished rookie year says (see ROOK_POOR): every named case at full size, and off outside its players and dates"""
     q = dict(date="2026-02-10", injury="", exp=1.0, e_x_team_games_cur=np.nan, e_x_unsigned=0.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_draft_pick=60.0, e_x_ppg_l1=np.nan, e_x_ppg_l0=10.0, e_x_l0_games=17.0,

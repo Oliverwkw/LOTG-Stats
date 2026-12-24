@@ -1166,6 +1166,11 @@ The $0 pickup fix left three targets just short: 33 (2021 vet draft), 43 (chat p
 `RB_STARTS` also fixes a cliff: the preseason floor reads the touches a team lost, and that input goes blank at kickoff, so Alexander Mattison
 fell from $360 to $35 overnight on September 8, 2023.
 
+The same blank stopped every preseason job rule at kickoff instead of fading it over the first games (`QB_JOB`, `TE_JOB`, `RB_TAKE`, `RB_OPEN`,
+`RB_NEXT_JOB`, `QB_CROWD`, `WR_CROWD`). They now read `vacated()`, which carries the number 35 days past kickoff on the new input
+`e_x_vacated_on`. Justin Fields 2024 showed it best: capped at $60 behind Russell Wilson in August, he read $1,180 on opening day. The base rules
+still read `e_x_vacated`.
+
 Tried and left out: a cap on receivers' hot starts (Quentin Johnston 2025; it cost metric 4 and also hit Nico Collins 2023 and Deebo Samuel Sr. 2021),
 a floor for efficient young lead backs (Damien Harris 2021; it cost metric 15), and a cap on aging quarterbacks on one-year deals (Cam Newton 2021; it
 also hit Matthew Stafford 2021).

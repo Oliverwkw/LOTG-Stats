@@ -2173,13 +2173,20 @@ def swap_review(V, R):
 WR_CROWD = 0.25
 
 
+def vacated(R):
+    """the share of his position's work his team lost over the summer (e_x_vacated), carried into the season's first weeks (e_x_vacated_on): the
+    preseason rules fade over the first games, and with the blank from kickoff on they stopped overnight"""
+    v = col(R, "e_x_vacated")
+    return np.where(np.isnan(v), col(R, "e_x_vacated_on"), v) if "e_x_vacated_on" in R else v
+
+
 def wr_crowd(V, R):
     """the summer cut on a veteran receiver whose room filled up (see WR_CROWD)"""
     V = np.asarray(V, dtype=float)
     if "pos" not in R or "e_x_vacated" not in R: return V
     r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda n, d=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=d)
     mo = pd.to_datetime(R.date).dt.month.values
-    w = (R.pos.values == "WR") * np.isin(mo, (5, 6, 7, 8, 9, 10)) * r(z("e_x_gp_cur"), 3, 0) * r(z("e_x_team_games_cur"), 4, 1) * r(z("e_x_vacated"), -.02, -.12) * r(z("exp"), 1, 3) * r(V, 330, 250) * r(V, 30, 90)
+    w = (R.pos.values == "WR") * np.isin(mo, (5, 6, 7, 8, 9, 10)) * r(z("e_x_gp_cur"), 3, 0) * r(z("e_x_team_games_cur"), 4, 1) * r(np.nan_to_num(vacated(R)), -.02, -.12) * r(z("exp"), 1, 3) * r(V, 330, 250) * r(V, 30, 90)
     return V * (1 - WR_CROWD * np.nan_to_num(w))
 
 
@@ -3269,11 +3276,11 @@ def preseason_roles(V, R):
     best = r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 10, 7)
     out = np.fmax(out, qb * ok * (1 - moved) * best * r(ppg, 15, 17) * np.maximum(sharp, mvp) * r(age, 40, 37) * QB_PROVEN)
     early = r(col(R, "e_x_draft_pick"), 32, 10) * r(np.nan_to_num(col(R, "e_x_big_games")), 10, 16) * r(age, 32, 29)
-    out = np.fmax(out, qb * ok * early * r(col(R, "e_x_vacated"), .10, .15) * QB_JOB)
-    d = qb * moved * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) != 1) * (1 - r(col(R, "e_x_vacated"), .10, .15)) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .03, .01)
+    out = np.fmax(out, qb * ok * early * r(vacated(R), .10, .15) * QB_JOB)
+    d = qb * moved * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) != 1) * (1 - r(vacated(R), .10, .15)) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .03, .01)
     out = np.where(out > QB_DEAL, np.exp((1 - d) * np.log(np.maximum(out, 1)) + d * np.log(QB_DEAL)), out)
     te = (pos == "TE") * r(doy, 60, 69) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES)) * ok * (1 - moved) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.fmax(ppg, col(R, "e_x_ppg_l1")), 7, 8.5) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 14, 10)
-    out = np.fmax(out, te * r(col(R, "e_x_vacated"), .05, .07) * r(age, 33, 31) * TE_JOB)
+    out = np.fmax(out, te * r(vacated(R), .05, .07) * r(age, 33, 31) * TE_JOB)
     return np.where(np.isnan(V), V, out)
 
 
@@ -3309,7 +3316,7 @@ def preseason_backs(V, R):
     pre = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES))
     ok = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (1 - np.nan_to_num(col(R, "e_x_moved_off"))); age = np.nan_to_num(col(R, "age"), nan=40.0)
     dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1
-    out = np.fmax(V, ok * dc * r(col(R, "e_x_vacated"), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * RB_TAKE)
+    out = np.fmax(V, ok * dc * r(vacated(R), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * RB_TAKE)
     out = np.fmax(out, ok * dc * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 10) * r(age, 28, 26) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 10, 11.4) * RB_WORK)
     mv = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.nan_to_num(col(R, "e_x_moved_off"))
     out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
@@ -3421,11 +3428,11 @@ def summer_roles(V, R):
     rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); mv = np.nan_to_num(col(R, "e_x_moved_off")); snap, dc = col(R, "e_x_l0_off_pct"), col(R, "e_x_dc_rank")
     te = (pos == "TE") * ok * r(rank, 8, 3) * r(best, 10, 11.5) * r(snap, .6, .7) * r(age, 28, 27) * TE_STAR
     wr = (pos == "WR") * ok * (exp_ >= 1) * r(pick, 140, 100) * r(age, 26.5, 25) * r(snap, .6, .7) * r(col(R, "e_x_l0_tgt_share"), .16, .185) * r(col(R, "e_x_ppg_l0"), 8.5, 9.7) * r(col(R, "e_x_l0_yprr"), 1.5, 1.75) * WR_NEXT
-    rb = (pos == "RB") * ok * mv * (dc == 1) * r(col(R, "e_x_vacated"), .11, .15) * r(best, 9, 11) * r(age, 28, 26) * RB_OPEN
+    rb = (pos == "RB") * ok * mv * (dc == 1) * r(vacated(R), .11, .15) * r(best, 9, 11) * r(age, 28, 26) * RB_OPEN
     te = np.fmax(te, (pos == "TE") * ok * (exp_ >= 2) * (np.nan_to_num(dc, nan=1.0) <= 1) * r(rank, 9, 6) * r(pick, 32, 15) * r(best, 6, 7.5) * r(snap, .5, .6) * r(age, 26.5, 25.5) * TE_YOUNG)
     q2 = (pos == "QB") * ok * (dc == 2) * r(rank, 40, 30) * r(age, 32, 29) * QB2_PAST
     rb = np.fmax(rb, (pos == "RB") * ok * r(dc, 6, 3) * r(rank, 40, 30) * r(age, 30, 27.5) * RB_PAST)
-    rb = np.fmax(rb, (pos == "RB") * ok * (mv == 0) * (exp_ == 1) * (np.nan_to_num(dc, nan=1.0) == 1) * r(col(R, "e_x_vacated"), .04, .07) * r(pick, 200, 165) * r(col(R, "e_x_l0_games"), 6, 10) * r(col(R, "e_x_ppg_l0"), 3, 4.8) * r(col(R, "e_x_l0_ryoe"), 0, .5) * RB_NEXT_JOB)
+    rb = np.fmax(rb, (pos == "RB") * ok * (mv == 0) * (exp_ == 1) * (np.nan_to_num(dc, nan=1.0) == 1) * r(vacated(R), .04, .07) * r(pick, 200, 165) * r(col(R, "e_x_l0_games"), 6, 10) * r(col(R, "e_x_ppg_l0"), 3, 4.8) * r(col(R, "e_x_l0_ryoe"), 0, .5) * RB_NEXT_JOB)
     wr = np.fmax(wr, np.isin(pos, ["WR", "TE"]) * ok * (exp_ == 1) * r(snap, .5, .6) * r(pick, 200, 135) * r(col(R, "e_x_ppg_l0"), 4.5, 6) * WRTE_STARTED)
     rb = np.fmax(rb, (pos == "RB") * ok * (exp_ == 1) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * r(pick, 50, 32) * RB_R1_BACK)
     rb = np.fmax(rb, (pos == "RB") * ok * (mv == 0) * (exp_ <= 3) * (np.nan_to_num(dc, nan=1.0) <= 1) * r(age, 26, 25) * r(snap, .5, .58) * r(col(R, "e_x_ppg_l0"), 10, 12) * r(col(R, "e_x_l0_ryoe"), 0, .5) * RB_LEAD_Y)
@@ -3451,7 +3458,7 @@ def summer_roles(V, R):
         w = (pos == "RB") * pre * r(exp_, 2, 3) * np.where(np.isnan(dc), RB_FOURTH_PRE * r(np.nan_to_num(snap), .35, .25) * r(np.nan_to_num(out), 20, 10), np.interp(np.nan_to_num(dc), [2, 3], [0, 1])) * r(rank, 40, 55) * r(np.nan_to_num(col(R, "e_x_ppg_l0")), 6, 4.5) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
         out = np.where(out > RB_FOURTH, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_FOURTH) * w), out)
     if QB_CROWD:
-        w = (pos == "QB") * pre * mv * ~(dc == 1) * r(exp_, 5, 4) * r(np.nan_to_num(col(R, "e_x_vacated"), nan=1.0), .08, .03) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .06, .02)
+        w = (pos == "QB") * pre * mv * ~(dc == 1) * r(exp_, 5, 4) * r(np.nan_to_num(vacated(R), nan=1.0), .08, .03) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .06, .02)
         out = np.where(out > QB_CROWD, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_CROWD) * w), out)
     return np.where(np.isnan(V), V, out)
 
@@ -3534,7 +3541,7 @@ def job_notes(V, R, jobs=None):
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); z = lambda c, n=0.0: np.nan_to_num(col(R, c), nan=n)
     pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; pre = r(doy, 60, 120) * (1 - r(z("e_x_team_games_cur"), 0, QB_PRE_GAMES))
     ok = pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * ~(z("e_x_unsigned") > 0); stay = z("e_x_moved_off") == 0
-    age, exp_, pick, snap = z("age", 40.0), z("exp"), z("e_x_draft_pick", 260.0), z("e_x_l0_off_pct"); dc, deal, left = z("e_x_dc_rank", 1.0), z("e_x_vet_deal_cap"), z("e_x_vacated"); ppg = z("e_x_ppg_l0")
+    age, exp_, pick, snap = z("age", 40.0), z("exp"), z("e_x_draft_pick", 260.0), z("e_x_l0_off_pct"); dc, deal, left = z("e_x_dc_rank", 1.0), z("e_x_vet_deal_cap"), np.nan_to_num(vacated(R)); ppg = z("e_x_ppg_l0")
     wrte = np.isin(pos, ["WR", "TE"])
     fl = (pos == "RB") * ok * stay * (exp_ == 1) * r(pick, 100, 64) * r(left, .07, .12) * k["RB_WAITING"]
     fl = np.fmax(fl, (pos == "TE") * ok * stay * (exp_ == 2) * (dc <= 1) * r(pick, 110, 64) * r(snap, .5, .6) * r(ppg, 6, 7.5) * (z("e_x_team_rank_l0", 9) <= 1) * k["TE_THIRD"])

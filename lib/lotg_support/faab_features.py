@@ -1646,12 +1646,12 @@ def build_store(last=None, log=print):
 TEAM_FIX = {"LAR": "LA", "OAK": "LV", "SD": "LAC", "STL": "LA"}
 
 
-def vacated_role(rows, cache=None):
+def vacated_role(rows, cache=None, days_on=0):
     """per row, in the offseason (the day free agency opens to the upcoming season's kickoff): the share of his upcoming team's expected
     fantasy points (ffopportunity, last season) held by players at his position who were on that team at the end of
     last season and are not on it in week 1 (left, cut, retired), minus the share other newcomers at his position
     brought from their old teams. His upcoming team = his week-1 roster team (the same small hindsight as moved_off).
-    rows: gsis, date, pos. Returns an array; NaN outside the window or without data."""
+    days_on: how many days past kickoff the window runs. rows: gsis, date, pos. Returns an array; NaN outside the window or without data."""
     import glob
     cache = Path(cache or D.CACHE); N = len(rows); out = np.full(N, np.nan)
     fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); rs = sorted(glob.glob(str(cache / "roster_weekly_*.parquet")))
@@ -1682,7 +1682,7 @@ def vacated_role(rows, cache=None):
     # (player, upcoming season, position) only: each computed once (2026-12-10: row by row it took ~8 min a rebuild)
     up = up.astype(int); uy = np.unique(up)
     lo_y = {y: np.datetime64(fa_open(y)).astype("datetime64[ns]") for y in uy}
-    ko_y = {y: np.datetime64(KO.get(y, pd.Timestamp(f"{y}-09-08"))).astype("datetime64[ns]") for y in uy}
+    ko_y = {y: np.datetime64(KO.get(y, pd.Timestamp(f"{y}-09-08"))).astype("datetime64[ns]") + np.timedelta64(days_on, "D") for y in uy}
     lo_r = np.array([lo_y[y] for y in uy])[np.searchsorted(uy, up)]; ko_r = np.array([ko_y[y] for y in uy])[np.searchsorted(uy, up)]
     memo = {}
     for i in np.where((lo_r <= dv) & (dv < ko_r))[0]:
