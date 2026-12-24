@@ -1326,6 +1326,23 @@ def test_injured_reserve_in_camp_counts_before_week_one():
     for off in (dict(injury="IR"), dict(e_x_pup_open=1.0), dict(e_x_suspended=.3)): assert np.allclose(F.swap_review(np.array([1184.0] * 2), _frame(2, pos="RB", **k, **off)), 1184), off
 
 
+def test_a_bit_part_player_on_an_ending_deal_is_worth_the_weeks_left():
+    """Mitchell Trubisky and Jeff Wilson, December 2020 (see RENTAL)"""
+    q = dict(date="2020-12-16", age=26.5, exp=3.0, e_x_contract_left=0.0, e_x_team_games_cur=13.0, e_x_gp_cur=8.0, e_x_l0_games=15.0, e_x_ppg_l0=6.0, e_x_draft_pick=100.0)
+    f = lambda v=74.0, pos="RB", ppg=9.0, **k: F.swap_review(np.array([v]), _frame(1, pos=pos, **dict(q, e_x_ppg_cur=ppg, **k)))[0]
+    want = np.exp((1 - F.RENTAL) * np.log(74) + F.RENTAL * np.log(F.RENTAL_CAP))
+    assert np.isclose(f(), want) and np.isclose(f(pos="QB", ppg=15.0, e_x_ppg_l0=13.5), want)
+    assert np.isclose(f(20.0), 20) and np.isclose(f(400.0), 400)
+    for off in (dict(ppg=14.0), dict(e_x_contract_left=2.0), dict(age=24.5), dict(injury="IR"), dict(e_x_team_games_cur=0.0), dict(pos="WR")):
+        assert f(**off) > want + 1, off
+    first = dict(pos="QB", ppg=15.0, e_x_draft_pick=1.0)                                             # Jared Goff 2022 kept his job, Mitchell Trubisky 2020 had lost his
+    assert np.isclose(f(e_x_gp_cur=13.0, **first), 74) and np.isclose(f(e_x_gp_cur=8.0, **first), want)
+    late = dict(e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, ppg=np.nan, e_x_ppg_l0=9.0)               # the season's counts reset in late January; the price does not jump back
+    assert np.isclose(f(date="2021-01-16", **late), want) and f(date="2021-01-16", **late) < f(date="2021-02-15", **late) < 74 and np.isclose(f(date="2021-03-02", **late), 74)
+    a = [f(e_x_team_games_cur=float(n)) for n in range(8)]
+    assert all(x >= y for x, y in zip(a, a[1:])) and max(x / y for x, y in zip(a, a[1:])) < 1.25      # a ramp, not a step
+
+
 def test_a_traded_first_round_receiver_loses_his_floor():
     """Jahan Dotson, August 2024 (see HOPE_MOVED)"""
     q = dict(pos="WR", date="2024-08-29", injury="", exp=2.0, age=24.4, e_x_draft_pick=16.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=7.3, e_x_ppg_l1=10.9,
