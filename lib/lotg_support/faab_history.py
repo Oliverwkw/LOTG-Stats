@@ -32,6 +32,8 @@ from typing import Dict, Optional
 import numpy as np
 import pandas as pd
 
+from . import pick_keys as PK
+
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "data" / "faab_value"
 HISTORY = DATA / "history.csv"
@@ -205,6 +207,7 @@ class FaabIndex:
         (faab_pick_slots), else its round's average; 5th round on $20. None once the pick's own draft has been held
         (value the drafted player). pid = the player later taken with it, used only to find its original team (the
         build masks a future pick's slot to "??")."""
+        label = PK.display_label(label)         # the build's sentinel rounds: '2024 209.??' is the 2.09, not a 2nd
         mm = PICK.match(str(label).strip())
         t = _d(d)
         if mm is None:

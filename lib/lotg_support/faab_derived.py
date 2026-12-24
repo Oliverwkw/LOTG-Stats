@@ -37,6 +37,7 @@ import pandas as pd
 
 from . import faab_history as FH
 from . import pick_conditions as PC
+from . import pick_keys as PK
 
 _CONDS: list = []
 
@@ -50,6 +51,7 @@ ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = ROOT / "exports"
 OUT = EXPORTS / "raw" / "faab_derived"
 SUFFIX = " (FAAB values)"
+STARTUP_YEAR = 2020
 
 FA_RE = re.compile(r"^\$(\d+(?:\.\d+)?) FAAB$")
 PICK_RE = re.compile(r"^(\d{4}) (\d+)(?:\.(\d+))?\s*(?:\((.*)\))?\s*$")
@@ -179,9 +181,15 @@ def draft_days(pa: pd.DataFrame) -> Dict[int, date]:
     return {int(y): g.d.min().date() for y, g in d.groupby("Season")}
 
 
-def drafted_ids(rp: pd.DataFrame) -> Dict[Tuple[int, str], str]:
-    """(year, 'R.SS') -> the Sleeper id taken with that rookie pick"""
+def drafted_ids(rp: pd.DataFrame, nr: Optional[pd.DataFrame] = None) -> Dict[Tuple[int, str], str]:
+    """(year, 'R.SS') -> the Sleeper id taken with that rookie pick (and, from non_rookie_picks, with that 2020 startup
+    pick: four legs of the draft-day slot swap are startup picks)"""
     out = {}
+    if nr is not None:
+        for r in nr[nr["Year"].astype(str).str.strip() == "startup"].to_dict("records"):
+            pid = (_ids(r.get("Player Picked ID")) or [None])[0]
+            if pid:
+                out[(STARTUP_YEAR, str(r.get("Number")).strip())] = pid
     for r in rp.to_dict("records"):
         y = re.match(r"\s*(\d{4})", str(r.get("Year")))
         pid = (_ids(r.get("Player Picked ID")) or [None])[0]
@@ -194,7 +202,10 @@ def drafted_ids(rp: pd.DataFrame) -> Dict[Tuple[int, str], str]:
 class Assets:
     """one trade side parsed from the export text: players (ids), picks, FAAB"""
 
-    def __init__(self, text, ids_cell, drafted: Dict[Tuple[int, str], str], days: Dict[int, date], on: date):
+    def __init__(self, text, ids_cell, drafted: Dict[Tuple[int, str], str], days: Dict[int, date], on: date,
+                 protected: Sequence = (), orig: Optional[Dict[Tuple[int, str], str]] = None):
+        """protected = the trade's protected_pick conditions; orig = (year, 'R.SS') -> the slot's original team. The
+        text shows a protected pick as a plain one, so its condition is matched on the pick's original team"""
         self.players = _ids(ids_cell)
         self.picks: List[Tuple[str, Optional[tuple]]] = []
         self.faab = 0.0
@@ -215,13 +226,18 @@ class Assets:
             m = PICK_RE.match(a)
             if m:
                 y, rn, sl = int(m.group(1)), int(m.group(2)), m.group(3)
+                own = (orig or {}).get((y, f"{rn}.{int(sl):02d}")) if sl else m.group(4)
+                c = next((c for c in protected if (c.year, c.rnd, PC.norm(c.orig)) == (y, rn, PC.norm(own or ""))), None)
+                if c is not None:                    # handed over protected: the build values the condition instead
+                    self.picks.append((PC.spec_label(c), None))
+                    continue
                 # the KTC pass's future-pick rule: round average before the season that sets the order
                 # (the build reads the slot from the pick's original owner; a pick shown without "(player)" has
                 # none there, so it is valued at its round average too)
                 lab = (f"{y} {rn}.??" if (on < season_start(y - 1) or not sl or not m.group(4))
                        else f"{y} {rn}.{int(sl):02d}")
                 pid = drafted.get((y, f"{rn}.{int(sl):02d}")) if sl else None
-                dd = days.get(y)
+                dd = season_start(y) if y == STARTUP_YEAR else days.get(y)
                 self.picks.append((lab, (pid, dd) if pid else None))
                 continue
             self.n_player_text += 1
@@ -245,14 +261,32 @@ class Assets:
         return out
 
 
-def trade_sides(tr: pd.DataFrame, rp: pd.DataFrame, pa: pd.DataFrame):
-    drafted = drafted_ids(rp)
+def _protected_by_trade() -> Dict[str, list]:
+    """the protected_pick conditions by their trade's completion, UTC"""
+    return PC.by_trade(c for c in _conds() if c.kind == "protected_pick")
+
+
+def _utc_key(x) -> str:
+    """a sheet Date (league time) as the 'YYYY-MM-DD HH:MM:SS' UTC key pick_conditions.csv uses ('' if unreadable)"""
+    t = pd.to_datetime(str(x), errors="coerce")
+    if pd.isna(t):
+        return ""
+    t = t.tz_localize("America/New_York", ambiguous=False, nonexistent="shift_forward") if t.tzinfo is None else t
+    return t.tz_convert("UTC").strftime("%Y-%m-%d %H:%M:%S")
+
+
+def trade_sides(tr: pd.DataFrame, rp: pd.DataFrame, pa: pd.DataFrame, nr: Optional[pd.DataFrame] = None):
+    drafted = drafted_ids(rp, nr)
     days = draft_days(pa)
+    prot = _protected_by_trade()
+    orig = {(int(y), str(n).strip()): str(t) for y, n, t in zip(rp["Year"], rp["Number"], rp["Original Team"])} \
+        if prot and "Original Team" in rp else {}
     out = []
     for rd in tr.to_dict("records"):
         on = _utc_day(rd["Date"])
-        out.append((Assets(rd.get("Assets received"), rd.get("Player IDs received"), drafted, days, on),
-                    Assets(rd.get("Assets sent"), rd.get("Player IDs sent"), drafted, days, on)))
+        pc = prot.get(_utc_key(rd["Date"]), ())
+        out.append((Assets(rd.get("Assets received"), rd.get("Player IDs received"), drafted, days, on, pc, orig),
+                    Assets(rd.get("Assets sent"), rd.get("Player IDs sent"), drafted, days, on, pc, orig)))
     return out
 
 
@@ -265,8 +299,8 @@ def set_condition_context(fidx, rp: pd.DataFrame) -> None:
         y = re.match(r"\s*(\d{4})", str(r.get("Year")))
         n = re.match(r"\s*(\d+)\.(\d+)", str(r.get("Number")))
         pid = (_ids(r.get("Player Picked ID")) or [None])[0]
-        if not y or not n or not pid:
-            continue
+        if not y or not n or not pid or PK.round_key(r.get("Year"), r.get("Number")) != (int(y.group(1)), int(n.group(1))):
+            continue                             # the 2.09 / 5.0X are not the team's own 2nd / a 5th
         yy = int(y.group(1))
         slots[(yy, int(n.group(1)), PC.norm(r.get("Original Team")))] = (int(n.group(2)), (pid, season_start(yy)))
     PC.set_faab_context(fidx, PC.load(), slots, season_start)
@@ -744,7 +778,7 @@ class Search:
         self.today = today
         self.f = fidx or FH.FaabIndex.load()
         X = self.X
-        self.sides = trade_sides(X["trades"], X["rookie_picks"], X["player_additions"])
+        self.sides = trade_sides(X["trades"], X["rookie_picks"], X["player_additions"], X.get("non_rookie_picks"))
         use_pick_specs(self.sides, X["trades"], self.side.get("trades"))
         set_condition_context(self.f, X["rookie_picks"])
         self.days = draft_days(X["player_additions"])
