@@ -1112,7 +1112,8 @@ def test_the_star_back_floor_reads_health_and_catches():
     q = dict(pos="RB", date="2026-07-07", injury="", e_x_vacated=0.0, e_x_recent_max3=15.0, e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_l0_off_pct=.64, e_x_best_rank_4y=2.0,
              e_x_draft_pick=36.0, e_x_ppg_l0=12.98, e_x_ppg_l1=15.06, e_x_l0_games=16.0, e_x_l0_tgt_share=.10, age=25.1)
     f = lambda v, **k: F.preseason_backs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
-    assert np.isclose(f(545), 545) and f(545, e_x_l0_games=12.0) > 1800 and f(545, e_x_ppg_l0=15.0) > 1800
+    assert np.isclose(f(545), 545) and f(545, e_x_l0_games=12.0) > 1800 and f(545, e_x_ppg_l0=15.0) > 1400
+    assert np.isclose(f(545, e_x_l0_games=17.0, e_x_ppg_l0=15.0, e_x_ppg_l1=12.0), f(545, e_x_ppg_l0=15.0, e_x_ppg_l1=17.0, e_x_l0_games=10.0) * (1 - F.RB_STAR_WELL))       # Travis Etienne Jr. 2024
     top = dict(e_x_best_rank_4y=1.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_l0_games=7.0)
     assert np.isclose(f(500, **top), F.RB_STAR) and np.isclose(f(500, **dict(top, e_x_l0_tgt_share=.18)), F.RB_STAR * (1 + F.RB_STAR_PASS))
 
@@ -1135,12 +1136,34 @@ def test_a_lead_back_is_not_cut_for_a_young_teammate():
     assert np.isclose(x[lead], 0).all() and x.min() < -.5
 
 
+def test_a_playoff_injury_is_not_back_yet():
+    """Zach Charbonnet, January 2026 (see POST_IR); a passer takes half"""
+    R = F.load_inputs(); p = F.load_params(); f = lambda q: np.asarray([x for x in F.apply_rules(q, p, explain=True) if isinstance(x, dict)][0]["not_back"], float)
+    m = (R.injury.fillna("") == "") & (R.e_x_gp_cur.fillna(0) == 0) & (R.e_x_susp_last.fillna(0) == 0); a = f(R.assign(e_x_post_ir=0.0)); b = f(R.assign(e_x_post_ir=1.0)); qb = (R.pos == "QB").values
+    clean = m.values & np.isclose(a, 0)
+    assert clean.any() and np.allclose(b[clean & ~qb], F.NOT_BACK) and np.allclose(b[clean & qb], F.NOT_BACK * F.POST_IR_QB)
+    played = (R.e_x_gp_cur.fillna(0) > 0).values; assert np.allclose(b[played], a[played])
+
+
+def test_post_ir_reads_the_playoff_rosters(tmp_path=None):
+    """on reserve in a playoff week, from the Monday after that round to the next kickoff; not if he already ended the season there"""
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    d = Path(tempfile.mkdtemp()); r = []
+    for g, reg, post in (("A", "ACT", "RES"), ("B", "RES", "RES"), ("C", "ACT", "ACT")):
+        r += [dict(gsis_id=g, season=2025, week=18, team="SEA", game_type="REG", status=reg), dict(gsis_id=g, season=2025, week=21, team="SEA", game_type="CON", status=post)]
+    pd.DataFrame(r).to_parquet(d / "roster_weekly_2025.parquet")
+    q = pd.DataFrame([(g, t) for g in "ABC" for t in ("2026-01-20", "2026-01-26", "2026-08-01", "2026-09-10", "2025-08-01")], columns=["gsis", "date"])
+    assert X.post_ir(q, d).reshape(3, 5).tolist() == [[0, 1, 1, 0, 0], [0] * 5, [0] * 5] and X.post_ir(q, d / "none").sum() == 0
+
+
 def test_one_rule_can_only_cut_so_much():
     """(Oliver 2026-12-24, "95% cut from the YPC rule is concerning") RULE_MAX_CUT on every committed row"""
     R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
     for k, most in F.RULE_MAX_CUT.items():
         x = np.asarray(T[k], float); assert np.nanmin(x) >= np.log(1 - most) - 1e-9, k
-        assert np.exp(np.nanmin(x)) < .5, k       # it still bites
+        assert np.exp(np.nanmin(x)) < .55, k       # it still bites
 
 
 def test_summer_roles_floors_and_caps():
@@ -1156,6 +1179,10 @@ def test_summer_roles_floors_and_caps():
     assert np.isclose(f(80, **te), F.TE_STAR) and np.isclose(f(80, **dict(te, e_x_best_rank_4y=9.0)), 80)
     out = dict(pos="RB", exp=3.0, e_x_l0_games=0.0, e_x_best_rank_4y=74.0, e_x_draft_pick=np.nan, e_x_vet_deal_cap=0.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan)
     assert np.isclose(f(37, **out), F.RB_DONE) and np.isclose(f(37, **dict(out, exp=2.0)), 37) and np.isclose(f(37, **dict(out, e_x_best_rank_4y=20.0)), 37) and np.isclose(f(1, **out), 1)
+    third = dict(pos="QB", exp=3.0, e_x_l0_games=0.0, e_x_l0_off_pct=np.nan, e_x_best_rank_4y=67.0, e_x_dc_rank=4.0, e_x_vet_deal_cap=0.0)       # Hendon Hooker 2026
+    assert np.isclose(f(13, **third), F.QB_NEVER) and np.isclose(f(13, **dict(third, exp=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_dc_rank=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_best_rank_4y=30.0)), 13)
+    deep = dict(pos="RB", exp=4.0, e_x_l0_games=17.0, e_x_l0_off_pct=.22, e_x_ppg_l0=3.59, e_x_best_rank_4y=66.0, e_x_dc_rank=4.0, e_x_draft_pick=88.0, e_x_vet_deal_cap=0.0)       # Trey Sermon 2025
+    assert np.isclose(f(8, **deep), F.RB_FOURTH) and np.isclose(f(8, **dict(deep, e_x_dc_rank=2.0)), 8) and np.isclose(f(8, **dict(deep, e_x_ppg_l0=8.0)), 8) and np.isclose(f(8, **dict(deep, exp=2.0)), 8)
     qb = dict(pos="QB", e_x_moved_off=1.0, e_x_vacated=-.03, e_x_best_rank_4y=6.0)
     assert np.isclose(f(1009, **qb), F.QB_CROWD) and np.isclose(f(1009, **dict(qb, e_x_vacated=.2)), 1009) and np.isclose(f(1009, **dict(qb, e_x_dc_rank=1.0)), 1009) and np.isclose(f(1009, **dict(qb, e_x_vet_deal_cap=.1)), 1009)
     assert np.isclose(f(361, **dict(qb, exp=6.0)), 361)       # Carson Wentz 2022, traded for to start

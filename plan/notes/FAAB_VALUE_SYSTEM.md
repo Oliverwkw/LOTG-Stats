@@ -1026,6 +1026,15 @@ every rule loses 3, 10 and c31; 80% on every rule loses 10 (.2255 vs .225).
   contradicted: Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024, Travis Hunter 2026. Meets c66.
 - **Left out**: a floor for every early-drafted young tight end (T.J. Hockenson 2020, Kyle Pitts Sr. 2025). At $80 to $160 it loses 3, 4, 9b, 10 and 15; at $50 to $100 it loses 3, 4 and 15.
 
+### Playoff injuries, players without a job, and column c65 (2026-12-24)
+
+- **`e_x_post_ir`** (`post_ir`): `ended_ir` read only regular-season rosters, so a player hurt in the playoffs looked healthy until September: Zach Charbonnet (torn
+  ACL), George Kittle and Bo Nix in January 2026. They now take the same "not back yet" cut from the Monday after that round, half for a passer.
+- `RULE_MAX_CUT` for the bad-team cut on cheap players: 50% (it reached 67%). This meets c65 (.94567, target .9456); 60% does not.
+- `RB_DONE` $1, `QB_NEVER` $1, `RB_FOURTH` $2: players without a job. `RB_STAR_WELL`: the star floor is 25% lower after a full season that was no worse.
+- **Left out**: ending the "not back yet" cut at roster cutdown. It lifts c65 to its target, but it acts only in the two weeks around the draft-day reading and moves about 150 players.
+  A cut for an inefficient receiver on a team that added another one (Elijah Moore 2024) makes c65 worse.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

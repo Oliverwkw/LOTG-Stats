@@ -350,7 +350,7 @@ def backup_columns(E, gsis, pa, workers=None):
                 draft_done=lambda: X.league_draft_done(rows, adds),
                 contracts=contracts, ceiling=lambda: X.game_ceiling(rows), last_game=lambda: X.last_game(rows, X.GL, dp=dp), qb_change=lambda: X.qb_change_form(rows), vacated=lambda: X.vacated_role(rows),
                 cuff=lambda: X.activated_cuff(rows, lead_ppg=True), rqb=lambda: X.rookie_qb_pick(rows, X.RW), qahead=lambda: X.qb_ahead(rows, X.RW), ldown=lambda: X.lead_down(rows), room=lambda: X.rookie_room(rows.assign(exp=E.exp.values)), opts=lambda: X.other_options(rows), vopen=lambda: X.vacated_open(rows.assign(exp=E.exp.values)), nyg=lambda: X.on_team(rows, X.RW, "NYG"), dch=lambda: X.depth_chart(rows), tnow=lambda: X.team_now_l0(rows, X.RW), ncoach=lambda: X.new_coach(rows, X.RW), frk=lambda: X.finish_ranks(rows), dmates=lambda: X.depth_mates(rows),
-                susp=lambda: X.suspended_last(rows, X.SUSP), eir=lambda: X.ended_ir(rows), swk=lambda: X.signed_week(rows))
+                susp=lambda: X.suspended_last(rows, X.SUSP), eir=lambda: X.ended_ir(rows), pir=lambda: X.post_ir(rows), swk=lambda: X.signed_week(rows))
     if X.GL is not None:
         jobs.update(te_one_off=lambda: X.te_one_off(rows, X.GL, X.RW), ypc=lambda: X.ypc_with_current(rows, X.GL),
                     overtaken=lambda: X.overtaken_by_rookie(rows, X.GL, X.RW, dp), te_top3=lambda: X.te_top3(rows, X.GL, pos=pos_of),
@@ -369,7 +369,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(**{f"e_x_{k}": v for k, v in {**J["ceiling"], **J["last_game"]}.items()})
     E = E.assign(e_x_vacated=J["vacated"], e_x_cuff_act=J["cuff"][0], e_x_cuff_lead_ppg=J["cuff"][1][0], e_x_cuff_lead_ypc=J["cuff"][1][1], e_x_cuff_lead_eff=J["cuff"][1][2], e_x_rookie_qb_pick=J["rqb"], e_x_qb_ahead=J["qahead"], e_x_nyg=J["nyg"], e_x_susp_last=J["susp"], e_x_dc_rank=J["dch"][0], e_x_dc_prev=J["dch"][1], e_x_tnow_win_l0=J["tnow"][0], e_x_tnow_implied_l0=J["tnow"][1], e_x_new_coach=J["ncoach"], e_x_best_rank_4y=J["frk"][0], e_x_team_rank_l0=J["frk"][1], e_x_dc_team=J["dmates"][0], e_x_dc_won2=J["dmates"][1])
     E = E.assign(e_x_lead_down=J["ldown"][0], e_x_lead_rest=J["ldown"][1], e_x_vac_open=J["vopen"], e_x_room_best=J["room"][0], e_x_room_age=J["room"][1], e_x_room_no1=J["room"][2], e_x_other_option=J["opts"])
-    E = E.assign(e_x_ended_ir=J["eir"][0], e_x_pup_open=J["eir"][1], e_x_signed_week=J["swk"])
+    E = E.assign(e_x_ended_ir=J["eir"][0], e_x_pup_open=J["eir"][1], e_x_post_ir=J["pir"], e_x_signed_week=J["swk"])
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     if isinstance(J["contracts"], Exception):

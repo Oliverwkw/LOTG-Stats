@@ -1824,6 +1824,32 @@ def on_team(rows, roster, team="NYG"):
     return np.array([np.nan if (x is None or pd.isna(x)) else float(TEAM_FIX.get(x, x) == team) for x in t])
 
 
+def post_ir(rows, cache=None):
+    """per row: 1 if his team put him on reserve during the playoffs, from that playoff game until the next season's
+    kickoff (not when he was already on reserve at the last regular-season game: ended_ir has him). Zach Charbonnet tore
+    an ACL in January 2026 and read as healthy all spring; also George Kittle and Bo Nix 2026. rows: gsis, date.
+    0 without data."""
+    import glob
+    cache = Path(cache or D.CACHE); a = np.zeros(len(rows)); S = {}
+    for f in sorted(glob.glob(str(cache / "roster_weekly_*.parquet"))):
+        r = pd.read_parquet(f)
+        if not {"game_type", "gsis_id", "season", "week", "status", "team"} <= set(r): continue
+        r = r.dropna(subset=["gsis_id"]); reg = r[r.game_type == "REG"]; post = r[r.game_type != "REG"]
+        if reg.empty or post.empty: continue
+        y = int(r.season.iloc[0]); last = reg[reg.week == reg.groupby("team").week.transform("max")]
+        had = set(last[last.status.isin(["RES", "PUP"])].gsis_id.astype(str))
+        ko = pd.Timestamp(str(KO_ALL.get(y, f"{y}-09-08")))
+        for g, w, t in post[post.status.isin(["RES", "PUP"])].sort_values("week")[["gsis_id", "week", "game_type"]].itertuples(index=False):
+            # the Monday after that round: wild card, divisional and conference week on week, the Super Bowl a week later
+            if str(g) not in had: S.setdefault((str(g), y), ko + pd.Timedelta(days=7 * (int(w) - 1) + 4 + (7 if t == "SB" else 0)))
+    if not S: return a
+    d = pd.to_datetime(rows.date); g = rows.gsis.astype(str).values
+    for i, (x, t) in enumerate(zip(g, d)):
+        when = S.get((x, t.year - 1))
+        if when is not None and when <= t < pd.Timestamp(str(KO_ALL.get(t.year, f"{t.year}-09-08"))): a[i] = 1.0
+    return a
+
+
 def ended_ir(rows, cache=None):
     """per row: (ended_ir, pup_open). ended_ir = 1 if his team had him on reserve (IR / PUP / NFI, roster status RES or
     PUP) at its last regular-season game of the season before the row's season (the season starts March 1; known from
