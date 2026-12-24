@@ -781,7 +781,7 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #   TE_OFF_HI   the summer lift TE:off was sized on cheap tight ends: it fades from $600 to gone at $1,200, half for a top-five pick in his second year. TE_OFF_ROOK: rookies too,
 #               unless picked in the top five (full from pick 13): Brock Bowers 2024, Dalton Kincaid 2023; Kyle Pitts Sr. 2021 was priced right
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
-THIRD_IDLE, THIRD_DEEP, SPIKE_OFF = 0.4, 0.0, 0.6
+THIRD_IDLE, SPIKE_OFF = 0.4, 0.6
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
 #   TE_PGY_HI   the same fade ($600 to $1,200, three quarters of it) for the winter lift TE:pgy_pre: Dalton Kincaid, Kyle Pitts Sr. and Tyler Warren after their rookie years
 #   TWO_WAY_IR  the two-way receiver's backup dock (TWO_WAY_DEEP) also applies on IR from late November: his season is over. Travis Hunter 2025, $1,356 on Dec 26
@@ -1627,8 +1627,7 @@ def apply_rules(R, p, X=None, explain=False):
         yr_, tg_ = np.nan_to_num(col(R, "e_x_l0_yprr"), nan=0.0), np.nan_to_num(col(R, "e_x_l0_tgt_share"), nan=0.0)
         ti_ = np.where(pos == "RB", np.clip((.35 - np.nan_to_num(col(R, "e_x_l0_off_pct"), nan=.0)) / .15, 0, 1) * (1 - ge(col(R, "e_x_ppg_l0"), 6, 3)), (pos == "WR") * np.clip((1.3 - yr_) / .35, 0, 1) * np.clip((.17 - tg_) / .04, 0, 1)) \
             * (np.nan_to_num(col(R, "exp")) == 2) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1))
-        deep_ = (pos == "WR") * (np.nan_to_num(col(R, "exp")) == 2) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1)) * np.clip((6.5 - np.nan_to_num(col(R, "e_x_ppg_l0"), nan=99.0)) / 2.5, 0, 1) * np.clip((9 - np.nan_to_num(col(R, "e_x_ppg_l1"))) / 2.0, 0, 1)
-        T_["third_idle"] = np.log(1 - THIRD_IDLE) * ti_ + np.log(1 - THIRD_DEEP) * deep_
+        T_["third_idle"] = np.log(1 - THIRD_IDLE) * ti_
     if TE_SLIDE:
         T_["te_slide"] = np.log(1 - TE_SLIDE) * te_slid(R)
     if SPIKE_OFF and "spike" in T_:
@@ -3292,8 +3291,10 @@ def preseason_backs(V, R):
 # (Oliver 2026-12-24, metric 43) Young receivers the league still paid for ("200 max prob less"):
 #   WR_AGAIN  he scores again this season: 10 -> 11.5 points a game (from team game 3 -> 6), 9.5 -> 10.5 in one of the last two seasons, a full
 #             role last season (60% -> 70% of the snaps, 17% -> 20% of the targets), age 28.5 -> 27.2: Rashid Shaheed read $23 in November 2025
-#   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (40% -> 60% of the snaps) and once averaged
-#             6.5 -> 8 points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024
+#   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (HOPE_SNAP of the snaps) and once averaged
+#             HOPE_PPG points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024, Jameson Williams $44 that August
+#   WR_FLASH  a receiver picked in the top 64 (none at 100), under 25.5 (none at 27), before his second to fourth season, whose last one was efficient: 9.5 -> 11 points a game and 1.35 -> 1.6 yards
+#             per route over 5 -> 8 games with 55% -> 70% of the snaps. Missed games had buried it: Christian Watson read $76 in August 2024
 WR_AGAIN, WR_HOPE = 140.0, 100.0
 HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
 
