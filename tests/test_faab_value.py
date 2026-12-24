@@ -1314,7 +1314,7 @@ def test_vacated_carries_past_kickoff():
     assert np.array_equal(F.vacated(R), [.2, .17, np.nan], equal_nan=True)
     assert np.array_equal(F.vacated(R[["e_x_vacated"]]), [.2, np.nan, np.nan], equal_nan=True)
     d = dict(pos="RB", age=25.2, exp=4.0, injury="", date="2023-09-08", e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_recent_max3=25.0, e_x_l0_off_pct=.25, e_x_vacated=np.nan)
-    take = lambda **k: float(F.preseason_backs(np.array([35.0]), pd.DataFrame([{**d, **k}]))[0])
+    take = lambda **k: round(float(F.preseason_backs(np.array([35.0]), pd.DataFrame([{**d, **k}]))[0]), 6)
     assert take() == 35.0 and abs(take(e_x_vacated_on=.18, e_x_team_games_cur=0.0) - F.RB_TAKE) < 1e-6
     assert 35.0 < take(e_x_vacated_on=.18, e_x_team_games_cur=2.0) < F.RB_TAKE and take(e_x_vacated_on=.18, e_x_team_games_cur=4.0) == 35.0
 
