@@ -1035,6 +1035,18 @@ every rule loses 3, 10 and c31; 80% on every rule loses 10 (.2255 vs .225).
 - **Left out**: ending the "not back yet" cut at roster cutdown. It lifts c65 to its target, but it acts only in the two weeks around the draft-day reading and moves about 150 players.
   A cut for an inefficient receiver on a team that added another one (Elijah Moore 2024) makes c65 worse.
 
+### Players without a job, penny prices, and columns c69 and c70 (2026-12-24)
+
+All in `summer_roles`, for the months before the season:
+
+- Caps: `WRTE_DONE` $1 (receivers and tight ends without a job); `RB_FOURTH_PRE` (the $2 cap on a deep back now also reads last season's snaps before the August charts
+  exist: Trey Sermon 2025).
+- Floors: `TE_YOUNG` $100 (a young former top-15 pick with a top-6 finish who still starts: Kyle Pitts Sr., summers of 2024 and 2025), `RB_PAST` $5 (Elijah Mitchell 2025) and
+  `QB2_PAST` $3 (Kenny Pickett 2026), for a back or a No. 2 passer with a good season in the last four.
+- c70 goes from .684 to .740 (target .7138), c69 from .913 to .9343 (target .934). At $70 for `TE_YOUNG` c69 misses by .0003. Only Pitts moves by more than $10. The earlier
+  wide floor for early-drafted tight ends lost up to five targets; this one needs a top-9 finish and the starting job.
+- **Left out**: letting the no-job caps last into the season until the player plays. It changes no target.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

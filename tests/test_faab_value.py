@@ -1183,6 +1183,17 @@ def test_summer_roles_floors_and_caps():
     assert np.isclose(f(13, **third), F.QB_NEVER) and np.isclose(f(13, **dict(third, exp=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_dc_rank=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_best_rank_4y=30.0)), 13)
     deep = dict(pos="RB", exp=4.0, e_x_l0_games=17.0, e_x_l0_off_pct=.22, e_x_ppg_l0=3.59, e_x_best_rank_4y=66.0, e_x_dc_rank=4.0, e_x_draft_pick=88.0, e_x_vet_deal_cap=0.0)       # Trey Sermon 2025
     assert np.isclose(f(8, **deep), F.RB_FOURTH) and np.isclose(f(8, **dict(deep, e_x_dc_rank=2.0)), 8) and np.isclose(f(8, **dict(deep, e_x_ppg_l0=8.0)), 8) and np.isclose(f(8, **dict(deep, exp=2.0)), 8)
+    idle = dict(pos="TE", exp=5.0, e_x_l0_games=0.0, e_x_best_rank_4y=99.0, e_x_draft_pick=118.0, e_x_vet_deal_cap=0.0)       # Albert Okwuegbunam 2026
+    assert np.isclose(f(8, **idle), F.WRTE_DONE) and np.isclose(f(8, **dict(idle, exp=2.0)), 8) and np.isclose(f(8, **dict(idle, e_x_l0_games=10.0)), 8) and np.isclose(f(8, **dict(idle, e_x_draft_pick=12.0)), 8) and np.isclose(f(8, **dict(idle, e_x_best_rank_4y=30.0)), 8)
+    young = dict(pos="TE", age=24.9, exp=4.0, e_x_draft_pick=4.0, e_x_best_rank_4y=6.0, e_x_ppg_l0=7.7, e_x_l0_off_pct=.7)       # Kyle Pitts Sr. 2025
+    assert np.isclose(f(25, **young), F.TE_YOUNG) and np.isclose(f(200, **young), 200)
+    for k in (dict(age=27.0), dict(e_x_draft_pick=40.0), dict(e_x_best_rank_4y=10.0), dict(e_x_dc_rank=2.0), dict(exp=1.0), dict(injury="IR")): assert np.isclose(f(25, **dict(young, **k)), 25), k
+    spare = dict(pos="QB", age=28.2, exp=4.0, e_x_dc_rank=2.0, e_x_best_rank_4y=28.0, e_x_l0_games=6.0, e_x_l0_off_pct=.285, e_x_vet_deal_cap=.013)       # Kenny Pickett 2026
+    assert np.isclose(f(.7, **spare), F.QB2_PAST) and np.isclose(f(9, **spare), 9) and np.isclose(f(.7, **dict(spare, e_x_dc_rank=3.0)), .7) and np.isclose(f(.7, **dict(spare, age=33.0)), .7)
+    past = dict(pos="RB", age=27.3, exp=4.0, e_x_dc_rank=3.0, e_x_best_rank_4y=26.0, e_x_l0_games=0.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_draft_pick=194.0, e_x_vet_deal_cap=.009)       # Elijah Mitchell 2025
+    assert np.isclose(f(1.7, **past), F.RB_PAST) and np.isclose(f(1.7, **dict(past, e_x_dc_rank=4.0)), F.RB_PAST * 2 / 3) and np.isclose(f(1.7, **dict(past, e_x_dc_rank=np.nan)), 1.7) and np.isclose(f(1.7, **dict(past, age=30.5)), 1.7) and np.isclose(f(1.7, **dict(past, e_x_best_rank_4y=45.0)), 1.7)
+    early = dict(deep, e_x_dc_rank=np.nan)       # Trey Sermon in June 2025, before the charts
+    assert np.isclose(f(8, **early), F.RB_FOURTH) and np.isclose(f(8, **dict(early, e_x_l0_off_pct=.5)), 8) and np.isclose(f(40, **early), 40)
     qb = dict(pos="QB", e_x_moved_off=1.0, e_x_vacated=-.03, e_x_best_rank_4y=6.0)
     assert np.isclose(f(1009, **qb), F.QB_CROWD) and np.isclose(f(1009, **dict(qb, e_x_vacated=.2)), 1009) and np.isclose(f(1009, **dict(qb, e_x_dc_rank=1.0)), 1009) and np.isclose(f(1009, **dict(qb, e_x_vet_deal_cap=.1)), 1009)
     assert np.isclose(f(361, **dict(qb, exp=6.0)), 361)       # Carson Wentz 2022, traded for to start
