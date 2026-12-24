@@ -3354,7 +3354,7 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 #   RB_AWAY   a cap: he missed all of last season (none at three games) and is third or lower on the chart from his fourth season on, until he scores (4 -> 8
 #             points a game). A.J. Dillon read $57 as Philadelphia's fourth back in August 2025, on his 2023 season
-RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 125.0, 10.0
+RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 165.0, 10.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
 # than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
@@ -3765,8 +3765,13 @@ def rookie_year(V, R):
 #               to him first when the starter goes down. Zach Wilson 2026 was $1, under quarterbacks who have never had a job
 #   QB_NEVER    cap, the other side: a signed backup quarterback in his sixth season or later (none at four) with no full season as a starter in four years,
 #               outside the top 55 (none inside 40) in each of them and under 6 points a game (none at 10). Same season fade and price range as BUST. Trey Lance 2026
+#   QB_SITS     cap: before the season, a healthy quarterback in his sixth season or later (none at four) who is listed behind another and is not on a starter's deal
+#               (5% of the cap, none at 8%). He scores nothing unless someone is hurt. Gone once his team has played or he is listed first; never more than a 55% cut
+#               (QB_SITS_MIN), and full only under $95 (none at $160): a dearer one is a starter who is hurt or held out (Joe Burrow September 2025, Dak Prescott 2022,
+#               Deshaun Watson 2021). Justin Fields 2026 was $52
 JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0, TE_PRIME=450.0, RB_AGAIN=160.0, BUST=0.1,
-            TE_WORKS=60.0, QB_BEEN=4.0, QB_NEVER=0.8)
+            TE_WORKS=60.0, QB_BEEN=4.0, QB_NEVER=0.8, QB_SITS=25.0)
+QB_SITS_MIN = 0.45
 BUST_FADE, BUST_DAYS, BUST_FROM, BUST_LIVE = 17, (60, 210), (12, 4), (6, 2)
 BUST_LO, BUST_HI = dict(QB=37, RB=60, TE=40), dict(QB=60, RB=80, TE=55)  # best positional finish of the last four seasons; WR 62 -> 82
 
@@ -3803,6 +3808,8 @@ def job_notes(V, R, jobs=None):
     when = np.where(tg > 0, 1 - r(tg, 0, BUST_FADE), r(doy, *BUST_DAYS))
     out = cap(out, when * r(exp_, 2, 4) * r((rank - lo) / (hi - lo), 0, 1) * (z("e_x_dc_rank", 9) > 1 + (pos == "QB")) * r(np.fmax(best, z("e_x_ppg_cur")), 6, 4) * r(deal, .02, .01) * np.where(z("e_x_offseason", 1) > 0, r(out, *BUST_FROM), r(out, *BUST_LIVE)), k["BUST"])
     out = cap(out, sat * when * r(exp_, 3, 5) * r(z("e_x_qb_full_4y"), 1, 0) * r(rank, 40, 55) * r(np.fmax(best, z("e_x_ppg_cur")), 10, 6) * np.where(z("e_x_offseason", 1) > 0, r(out, *BUST_FROM), r(out, *BUST_LIVE)), k["QB_NEVER"])
+    sits = sat * ok * (R.injury.fillna("").values == "") * r(exp_, 3, 5) * r(deal, .08, .05) * (1 - r(tg, 0, 1)) * r(out, 160, 95) * (k["QB_SITS"] > 0)
+    out = np.where(out > k["QB_SITS"], out * (np.maximum(k["QB_SITS"], QB_SITS_MIN * out) / np.maximum(out, 1e-9)) ** sits, out)
     return np.where(np.isnan(V), V, out)
 
 

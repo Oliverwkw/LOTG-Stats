@@ -1497,6 +1497,10 @@ def test_job_notes_floors_and_caps():
     assert job(1.0, **been) == J["QB_BEEN"] and job(1.0, **{**been, "age": 33.5}) == 1.0 == job(1.0, **{**been, "e_x_dc_rank": 4.0}) == job(1.0, **{**been, "e_x_unsigned": 1.0})
     never = {**been, "e_x_dc_rank": 2.0, "e_x_qb_full_4y": 0.0, "e_x_best_rank_4y": 56.0}
     assert abs(job(3.2, **never) - J["QB_NEVER"]) < 1e-6 and job(3.2, **{**never, "exp": 3.0}) == 3.2 == job(3.2, **{**never, "e_x_best_rank_4y": 38.0}) and job(15.0, **never) == 15.0
+    sits = {**been, "e_x_dc_rank": 2.0, "e_x_vet_deal_cap": np.nan, "e_x_ppg_l0": 15.9}
+    assert abs(job(52.0, **sits) - J["QB_SITS"]) < 1e-6 and job(20.0, **sits) == 20.0 and job(52.0, **{**sits, "e_x_dc_rank": 1.0}) == 52.0 == job(52.0, **{**sits, "exp": 3.0})
+    assert job(900.0, **sits) == 900.0 == job(900.0, **{**sits, "injury": "Out"}) and job(52.0, **{**sits, "injury": "Out"}) == 52.0 and np.isclose(job(90.0, **sits), 90 * F.QB_SITS_MIN)
+    assert job(52.0, **{**sits, "e_x_vet_deal_cap": .1}) == 52.0 == job(52.0, **{**sits, "date": "2026-11-10", "e_x_offseason": 0.0, "e_x_team_games_cur": 9.0})
     live = {**bust, "date": "2023-09-12", "e_x_offseason": 0.0, "e_x_team_games_cur": 1.0, "e_x_gp_cur": 1.0, "e_x_ppg_cur": 3.0}
     assert job(1.0, **live) < .2 and job(6.6, **live) == 6.6 and job(1.0, **{**live, "e_x_team_games_cur": 17.0}) == 1.0
     qb = dict(live, pos="QB", e_x_best_rank_4y=75.0)
