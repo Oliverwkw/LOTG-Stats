@@ -1348,3 +1348,22 @@ George Kittle 2024, Terry McLaurin 2025). Counting it from the end of the old de
 
 Tried and left out: a lift for receivers in years 3-4 who lead their team (x1.2 loses 4, 15, 29b, 34c and c120); a floor for young first-round quarterbacks and backs
 coming off a lost season (c61 and c62 move by under .001).
+
+### Cheap players with a job, in season (2026-12-24)
+
+Meets c27 (value of the player dropped, against the points he had scored: .339, target .335). Nothing is lost locally, and metric 46 (overnight rank moves) gains room
+(.0173 -> .0161, limit .0175). Last stage, `cheap_review`; no price moves by more than $16.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `TE_ONE` x2.2, `WR_ONE` x2, `WR_TWO` x1.6 | in season, a healthy tight end listed first, or receiver listed first or second. Full under $8, none at $24, so two of them never swap places | Dalton Schultz, December 2020: $8 -> $18; Cooper Kupp, December 2025: $8 -> $13 |
+| `QB_EARLY` x0.6 | a quarterback in his third to eighth season at $16-40 (none at $8 or $80), from kickoff to about day 60. A listed starter scoring 14-18 points a game or more is spared | Mitchell Trubisky, September 2022: $40 -> $24 |
+
+Neither applies to anyone unsigned, suspended, retired or off the field (Henry Ruggs was still listed first the day after his arrest).
+
+How they were found: group every dated price by position, depth chart place, price and part of the season, and compare it with our own typical price at the player's KTC rank
+in the same year (a design check, never an input). Cheap listed starters read 2.3 to 2.9 times too low in every season, 2020 to 2026. Of the moved prices that can be checked,
+79% get closer.
+
+Tried and left out: a set of eight rules picked by searching for c27 itself. It also reached 151 of 177, but only two of the eight clearly moved prices closer to KTC, three moved more of them away, and one put Mike Evans and Amari Cooper at exactly $500 for the week of the 2023 opener. Meeting a target is not enough: check
+the direction and print who moves.

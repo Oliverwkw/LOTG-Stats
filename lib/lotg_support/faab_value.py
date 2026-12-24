@@ -2080,6 +2080,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = qb_last_year(out, R)
     if QB_COMMIT[1] or RB_HURT_STAR:
         out = late_review(out, R)
+    if CHEAP:
+        out = cheap_review(out, R)
     return out
 
 
@@ -2105,6 +2107,36 @@ def late_review(V, R):
         w = k * (pos == "QB") * ramp(exp, 2, 3) * ramp(pick, 110, 90) * ramp(c("e_x_contract_left"), 1, 3) * ramp(out, 20, 40)
         out = np.where((w > 0) & (out < at), np.exp((1 - w) * np.log(np.maximum(out, 0.5)) + w * np.log(at)), out)
     return np.where(np.isnan(V), V, out)
+
+
+# Cheap players in season (readiness loop 2026-12-24). The bottom of the board was priced on production alone, so men with a job and men
+# without one read the same few dollars. Two broad rules, both small in dollars (at most $16 on any price):
+#   TE_ONE / WR_ONE / WR_TWO  a healthy tight end listed first, or receiver listed first or second, is worth more than a few dollars: he is on the field
+#            every week and one target away from a start in this league. Full under $8, none at $24, so the order between two of them never flips.
+#   QB_EARLY a quarterback in his third to eighth season at $16-40 early in the season (none by day 75): his price is last year's name; by midseason those
+#            still playing have earned it. A listed starter scoring well is spared (from 14 points a game, fully at 18).
+# Not for anyone unsigned, suspended, retired or off the field. Any one = 1 turns it off.
+CHEAP = dict(TE_ONE=2.2, WR_ONE=2.0, WR_TWO=1.6, QB_EARLY=0.6)
+CHEAP_UP, CHEAP_QB, CHEAP_QB_PPG = (8, 24), (8, 16, 40, 80), (14, 18)
+
+
+def cheap_review(V, R, rules=None):
+    from .faab_features import KO_ALL
+    k = {**CHEAP, **(rules or {})}
+    V = np.asarray(V, dtype=float); pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
+    c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)
+    lv = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 1e-9)); lr = lambda a, b: ramp(lv, np.log(a), np.log(b))
+    inj = R.injury.fillna("").astype(str).values if "injury" in R else np.full(len(V), ""); fit = ~np.isin(inj, ("IR", "PUP", "Out"))
+    on = (c("e_x_career_over") <= 0) & (c("e_x_unsigned") < 0.5) & (c("e_x_suspended") <= 0) & (c("e_x_jailed") <= 0) & (c("e_x_offfield") <= 0)
+    d = pd.to_datetime(R.date); y = np.where(d.dt.month >= 3, d.dt.year, d.dt.year - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda q: KO_ALL.get(int(q), f"{int(q)}-09-08"))).values; days = (d.values - ko) / np.timedelta64(1, "D")
+    dc, exp = c("e_x_dc_rank", 99), c("exp"); start = ramp(days, 0, 14); lo, hi = CHEAP_UP; q0, q1, q2, q3 = CHEAP_QB
+    lift = (pos == "TE") * (dc <= 1) * np.log(k["TE_ONE"]) + (pos == "WR") * ((dc <= 1) * np.log(k["WR_ONE"]) + (dc == 2) * np.log(k["WR_TWO"]))
+    lift = lift * fit * lr(hi, lo) * start * ramp(days, 170, 130)
+    works = (dc <= 1) * ramp(c("e_x_ppg_cur"), *CHEAP_QB_PPG)
+    cut = (pos == "QB") * (1 - works) * ramp(exp, 1, 2) * ramp(exp, 8, 7) * lr(q0, q1) * lr(q3, q2) * start * ramp(days, 75, 60) * np.log(k["QB_EARLY"])
+    return np.where(np.isnan(V), V, V * np.exp((lift + cut) * on))
 
 
 # (Oliver 2026-12-23, his review of the 50 widest add-for-drop swaps since 2021) Eleven narrow rules from his notes. Soft: aim for
