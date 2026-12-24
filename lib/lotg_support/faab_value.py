@@ -3510,6 +3510,7 @@ ROOK_POOR, ROOK_QB_NONE, ROOK_WR_ON = 0.65, 10.0, 50.0
 ROOK_POOR2, ROOK_RB_UP, ROOK_RB_ROT = 0.6, 1100.0, 15.0
 ROOK_WR_UP, ROOK_RB_ON, ROOK_RB_POOR = 60.0, 200.0, 0.6
 ROOK_QB_BAD = 0.7
+ROOK_WR_HI, ROOK_QB_SPOT, ROOK_POOR_AT, ROOK_POOR_YPRR = 400.0, 28.0, (10.0, 40.0), (1.3, 1.0)
 ROOK_TE_ON, ROOK_QB_ON, ROOK_QB_UP = 600.0, 300.0, 900.0
 
 
@@ -3523,7 +3524,7 @@ def rookie_year(V, R):
     w = np.where(exp_ == 0, np.where(doy > 240, r(doy, 305, 360), (doy < 75) * 1.0), (exp_ == 1) * np.isnan(col(R, "e_x_ppg_l1")) * (1 - r(tg, 0, 3)))
     out = V; tg_done = np.where(live, tg, 17); ryoe = np.where(live, col(R, "e_x_cur_ryoe"), col(R, "e_x_l0_ryoe"))
     if ROOK_POOR:
-        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * r(np.nan_to_num(V), 40, 120)
+        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * np.maximum(r(np.nan_to_num(V), 40, 120), r(np.nan_to_num(V), *ROOK_POOR_AT) * r(np.nan_to_num(col(R, "e_x_l0_yprr"), nan=9.0), *ROOK_POOR_YPRR))
         out = out * np.exp(np.log(1 - ROOK_POOR) * k + np.log(1 - ROOK_POOR2) * k * r(np.nan_to_num(ppg, nan=99.0), 5, 3.5))
     if ROOK_RB_POOR:
         k = w * (pos == "RB") * r(np.nan_to_num(snap), .3, .15) * r(np.nan_to_num(ppg), 6, 3.5) * np.where(np.isnan(ryoe), .7 * r(np.nan_to_num(ppg), 3, 1.5), r(ryoe, 0, -.6)) * r(tg_done, 7, 12) * np.where(np.isin(R.injury.fillna("").values, ["IR", "PUP"]), r(np.nan_to_num(g), 8, 12), r(np.nan_to_num(g), 4, 8)) * r(np.nan_to_num(V), 20, 60)
@@ -3535,6 +3536,10 @@ def rookie_year(V, R):
         ok = ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
         out = np.fmax(out, w * ok * (pos == "WR") * r(g, 7, 12) * r(snap, .5, .65) * r(ppg, 5, 7) * r(pick, 200, 135) * (ROOK_WR_ON + ROOK_WR_UP * r(ppg, 7, 9.5)))
     ok = w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
+    if ROOK_WR_HI:
+        out = np.fmax(out, ok * (pos == "WR") * r(g, 7, 12) * r(snap, .45, .6) * r(ppg, 10, 13) * r(pick, 130, 80) * ROOK_WR_HI)
+    if ROOK_QB_SPOT:
+        out = np.fmax(out, ok * (pos == "QB") * r(np.nan_to_num(g) * np.nan_to_num(snap), 3, 6) * r(ppg, 8.5, 10.5) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1) * ROOK_QB_SPOT)
     if ROOK_TE_ON:
         out = np.fmax(out, ok * (pos == "TE") * r(g, 8, 13) * r(snap, .5, .65) * r(ppg, 8, 11) * r(pick, 200, 110) * ROOK_TE_ON)
     if ROOK_QB_ON:
