@@ -735,6 +735,7 @@ ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-
 IR_EASE, IR_CONTRACT, IR_ROLE_SNAP = 0.5, 0.25, 0.5   # on IR with a proven role: share of the injury docks lifted (+ more with 2+ contract years left)
 RB_PASS_YPC, RB_PASS_RUN, RB_PASS_YPC_LO = 0.1, 0.18, 4.5   # round 7 middle tier (0 = off)
 VOL_EXP = 4   # VOL_SPIKE: a veteran (4+ seasons) with 5+ duds in 2 seasons: the volatility is established
+AW_NFL_OLD = 0.6                   # (Oliver 2026-12-24, Derrick Henry July 2025 at 31.5: "that's high. Maybe 1500?", he read $2,024) share of a back's All-Pro bonus gone by 31.5 (from 30)
 AW_NFL_YR = 0.7                    # (Oliver 2026-12-24) the college-award bonus after an ordinary NFL season (see apply_rules): Travis Hunter $1,525 in February 2026
 VOL_SPIKE, VOL_CV, TE_INCONS, TE_VOL, WR_LAPPED, AW_SNAP, CUFF_SMALL, WR_SHOWN = 0.75, 0.5, 0.4, 0.0, 0.5, 0.3, 0.3, 0.5
 # round 7 middle tier, part 2 (Oliver 2026-11-24; 0 = off)
@@ -793,6 +794,10 @@ VAC_OWN = 0.06    # ... for a player who had a role last season (his share of hi
 TD_SPIKE, TD_SPIKE_SNAP, TD_SPIKE_V = -1.2, 0.55, (1000.0, 1500.0)
 RUN_UP = 0.0
 RUN_UP_BAND = (-2.0, -1.0, 250.0, 400.0)   # rb_run_team: a young RB (under 27) at a base under $250
+# (Oliver 2026-12-24, limiting what one rule can cut) RB_YOUNG_LEAD: rb_young_comp took 59% off Kenneth Walker III in summer 2025 while he was still the lead
+# back; it lifts at 55% -> 63% of the snaps and 13 -> 15 points a game last season. CUFF_THIRD: the proven-handcuff floor needs more than a third back's
+# role (30% -> 20% of the snaps): Dameon Pierce went $5, $33, $6 in August 2025.
+RB_YOUNG_LEAD, CUFF_THIRD = 1.0, 1.0
 RB_YOUNG_G = 1   # rb_young_comp before this many games this season (the offseason read; in-season his own games say)
 SPIKE_ROOKIE_COMP = 0.6   # ... when young teammates (under 28) hold 60%+ of the position's share (Kittle, Deebo)
 UPSIDE_BAND = (200.0, 300.0, 1e9, 2e9)   # ... at a base of $300+ (a priced-in prospect; a cheap backup's upside is the bet)
@@ -1418,7 +1423,8 @@ def apply_rules(R, p, X=None, explain=False):
     # (far-off #2, White 2025 "lost his job to Bucky"): an RB 25+ whose team's other RBs include a young one (their
     # average age under 24) holding 45-60% of the RB share: the job is going to him (RB_YOUNG_COMP, lower only)
     T_["rb_young_comp"] = RB_YOUNG_COMP * (pos == "RB") * ge(col(R, "age"), 25, 1.0) * le(np.nan_to_num(col(R, "e_x_comp_age"), nan=99), 24, 1.0) \
-        * np.interp(np.nan_to_num(col(R, "e_x_comp_share")), (0.3, 0.45, 0.6, 0.72), (0, 1, 1, 0)) * (np.nan_to_num(col(R, "e_x_gp_cur")) < RB_YOUNG_G)   # a share past 72%: he is the star's handcuff (a cuff premium), not losing a committee
+        * np.interp(np.nan_to_num(col(R, "e_x_comp_share")), (0.3, 0.45, 0.6, 0.72), (0, 1, 1, 0)) * (np.nan_to_num(col(R, "e_x_gp_cur")) < RB_YOUNG_G) \
+        * (1 - RB_YOUNG_LEAD * np.clip((np.nan_to_num(col(R, "e_x_l0_off_pct")) - 0.55) / 0.08, 0, 1) * np.clip((np.nan_to_num(col(R, "e_x_ppg_l0")) - 13.0) / 2.0, 0, 1))   # a share past 72%: he is the star's handcuff (a cuff premium), not losing a committee
     # a fresh start (followed his coach to a new team): the role-based docks (TE line, replacement line) are lifted
     # and the move is priced by its own strength (fresh_start, held on Oliver's call). Only for a player who would
     # otherwise be worth under $200 (Oliver): a valued player's price already carries his role
@@ -1525,6 +1531,8 @@ def apply_rules(R, p, X=None, explain=False):
         # 30% of the offensive snaps (3+ games): the award was for a role he is not being given
         aw_ = gec(gpc_, 3, 2) * ~np.isnan(col(R, "e_x_cur_off_pct"))
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_SNAP * aw_ * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"))) / 0.2, 0, 1)), T_["aw_college"])
+    if AW_NFL_OLD and "aw_nfl" in T_:   # an All-Pro season says how good a back was, not how long he will last
+        T_["aw_nfl"] = np.where(T_["aw_nfl"] > 0, T_["aw_nfl"] * (1 - AW_NFL_OLD * (pos == "RB") * np.clip((np.nan_to_num(col(R, "age")) - 30.0) / 1.5, 0, 1)), T_["aw_nfl"])
     if AW_NFL_YR and "aw_college" in T_:   # an NFL season outweighs the college award: a receiver past his rookie year at 1.8 -> 1.45 yards per route
         wy_ = np.isin(pos, ["WR"]) * (np.nan_to_num(col(R, "exp")) >= 1) * np.nan_to_num(np.clip((1.8 - col(R, "e_x_l0_yprr")) / .35, 0, 1))
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_NFL_YR * wy_), T_["aw_college"])
@@ -1669,7 +1677,8 @@ def apply_rules(R, p, X=None, explain=False):
     if CUFF_PROVEN_FLOOR:   # (Oliver 2026-11-24, Brian Robinson Jr. behind Bijan Robinson: "has shown he can handle the role") a back who
         # has finished top-CUFF_PROVEN_RANK at RB in the last 4 seasons, under CUFF_PROVEN_AGE, now his team's RB2/RB3: a handcuff who can carry the job
         cp_ = (R.pos.values == "RB") * lef(col(R, "e_x_best_rank_4y"), CUFF_PROVEN_RANK, 8) * lef(col(R, "age"), CUFF_PROVEN_AGE, 1.0) \
-            * np.isin(np.nan_to_num(col(R, "e_x_dc_rank"), nan=0), [2, 3])
+            * np.isin(np.nan_to_num(col(R, "e_x_dc_rank"), nan=0), [2, 3]) \
+            * (1 - CUFF_THIRD * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=0) == 3) * np.clip((0.3 - np.nan_to_num(np.fmax(col(R, "e_x_l0_off_pct"), col(R, "e_x_cur_off_pct")), nan=1.0)) / 0.1, 0, 1))
         # ... behind a star (the team's RB1 at CUFF_PROVEN_LEAD+ stats base): the long-term handcuff to a lead worth protecting
         tm_ = pd.Series(np.nan_to_num(col(R, "e_x_dc_team"), nan=-1)); dt_ = pd.Series(R["date"].values if "date" in R else np.zeros(len(R)))
         l1_ = pd.Series(np.where((R.pos.values == "RB") & (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) == 1), np.nan_to_num(col(R, "V_raw")), 0.0))

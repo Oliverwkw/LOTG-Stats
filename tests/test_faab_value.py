@@ -1117,6 +1117,24 @@ def test_the_star_back_floor_reads_health_and_catches():
     assert np.isclose(f(500, **top), F.RB_STAR) and np.isclose(f(500, **dict(top, e_x_l0_tgt_share=.18)), F.RB_STAR * (1 + F.RB_STAR_PASS))
 
 
+def test_the_all_pro_bonus_fades_for_an_old_back():
+    """(Oliver 2026-12-24) Derrick Henry, July 2025 at 31.5: "Maybe 1500?" (see AW_NFL_OLD)"""
+    R = F.load_inputs(); p = F.load_params(); keep = F.AW_NFL_OLD
+    f = lambda: np.asarray([x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]["aw_nfl"], float)
+    try:
+        a = f(); F.AW_NFL_OLD = 0.0; b = f()
+    finally: F.AW_NFL_OLD = keep
+    rb = (R.pos == "RB").values & (b > 0); old = rb & (R.age >= 31.5).values
+    assert old.any() and np.allclose(a[old], b[old] * (1 - keep)) and np.allclose(a[~(rb & (R.age > 30).values)], b[~(rb & (R.age > 30).values)])
+
+
+def test_a_lead_back_is_not_cut_for_a_young_teammate():
+    """Kenneth Walker III, summer 2025 (see RB_YOUNG_LEAD): the rule still reads a back who lost the job"""
+    R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
+    x = np.asarray(T["rb_young_comp"], float); lead = ((R.e_x_l0_off_pct >= .63) & (R.e_x_ppg_l0 >= 15)).values
+    assert np.isclose(x[lead], 0).all() and x.min() < -.5
+
+
 def test_one_rule_can_only_cut_so_much():
     """(Oliver 2026-12-24, "95% cut from the YPC rule is concerning") RULE_MAX_CUT on every committed row"""
     R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
