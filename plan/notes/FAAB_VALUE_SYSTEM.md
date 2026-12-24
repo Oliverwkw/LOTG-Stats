@@ -1125,9 +1125,11 @@ Prices found by listing the votes ours get wrong and the rows that hold back c43
 - `RB_TOP_HURT` ($1,300 floor): a top-10 rookie back on Out or IR keeps his price until his team has played 11 to 14 games. Three teams voted Jeremiyah Love above players at $1,100-1,650 in November 2026, when he read $742-883.
 - `OUT_CLEAN_TO`: the relief an Out tag gives a player with a clean record vanished the day his first missed game was recorded (Tyler Warren $981 to $705 on October 27, 2026). It now fades out over about three missed games.
 - `QB_LIVE` ($80 floor): a quarterback who starts most weeks and scores 14 a game (Baker Mayfield 2023 $48).
+- `WR_YOUNG1` ($400 floor before a season): a receiver of 25 or younger who led his team in targets and scored 14 a game (Courtland Sutton September 2020 $180). `RB_PROD` ($90 floor): a back who scored 15 a game and stayed (Mark Ingram September 2020 $15). Together they meet c125.
+- `THIRD_UP`: a third-year back who has hardly played loses the lift for young players (up to 2.4x), and so does a third-year quarterback who was traded away after a few games (Trey Sermon 2023 $21 to $9, Trey Lance 2023 $48 to $24). Former top-36 backs and backs playing now keep it. c61 goes from .913 to .916 and metric 19 from .260 to .269.
 - Rookie years: `ROOK_WR_HI`, `ROOK_QB_SPOT` (floors) and `ROOK_POOR_AT` / `ROOK_POOR_YPRR` (the cut for low scorers now reaches cheap receivers who also gained little per route).
 
-No target is met by these, and none is lost. Metric 34 goes from .801 to .821, 36 from .378 to .418, 38 from .269 to .261, c44 from -.083 to -.079 and c53 from .8195 to .8209. Oliver (2026-12-24): Derrick Henry's September 2020 and July 2023 prices are right, so c44 cannot be met through them.
+c125 is met (-.004 to .002, target 0) and nothing is lost. Metric 34 goes from .801 to .821, 36 from .378 to .418, 38 from .269 to .261, c44 from -.083 to -.079 and c53 from .8195 to .8209. Oliver (2026-12-24): Derrick Henry's September 2020 and July 2023 prices are right, so c44 cannot be met through them.
 
 - **Left out**: not counting a healthy backup quarterback's bench weeks as missed games (it lifts third-stringers and loses 4, 15, c26 and c54); a full healthy season easing the older missed games (votes down); an age fade on receivers' All-Pro bonus (fails "Hunter over Addison"); Out relief for young tight ends (fails two Tyler Warren calls); a floor for every weekly starting quarterback without the points test (loses 15, then 4 and c46).
 
@@ -1178,3 +1180,29 @@ his value collapsed the day after he was added (Justin Herbert $1,202 -> $89 on 
 - `WR_CROWD` 25%: a veteran receiver whose team added more targets than it lost this summer. `WR_PART` $80: a part-time receiver under 10 points a game.
 - Costs: 33 (Jared Goff, August 2021: $279, Oliver's own price is $250-500; the target needs under about $95), 43 by .0004 (mostly Quentin
   Johnston, 2025-09-23) and c69 (mostly Alec Pierce, August 2026).
+
+### Winning back what the $0 pickup fix cost (2026-12-24)
+
+The $0 pickup fix left three targets just short: 33 (2021 vet draft), 43 (chat prices) and c69 (value four years after the draft). The stage
+`job_notes` (`JOBS`, after `rookie_year`) brings them back and loses nothing in local scoring. It has no rule on Jared Goff.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `RB_STARTS` $250 floor | last season's backup who is now the starter keeps a starter's price for his team's first weeks | Alexander Mattison, September 2023: $25 |
+| `RB_WAITING` $140 floor | a second-round back before year two whose team let another back go | A.J. Dillon 2021: $81 |
+| `TE_THIRD` $60 floor | a second-round tight end before year three, already his team's first tight end | Irv Smith 2021: $16 |
+| `WR_KEPT` $220 floor | a receiver his team just paid, first on the chart, after another receiver left | Christian Watson 2026: $110 |
+| `PICK_PAST` $1 cap | year four or later and hardly on the field, on a small deal | Skyy Moore 2026: $3 |
+| `QB_THIRD` $2 cap | a third-string quarterback in year four or later | Trey Lance 2025: $5 |
+
+`RB_STARTS` also fixes a cliff: the preseason floor reads the touches a team lost, and that input goes blank at kickoff, so Alexander Mattison
+fell from $360 to $35 overnight on September 8, 2023.
+
+The same blank stopped every preseason job rule at kickoff instead of fading it over the first games (`QB_JOB`, `TE_JOB`, `RB_TAKE`, `RB_OPEN`,
+`RB_NEXT_JOB`, `QB_CROWD`, `WR_CROWD`). They now read `vacated()`, which carries the number 35 days past kickoff on the new input
+`e_x_vacated_on`. The base rules
+still read `e_x_vacated`.
+
+Tried and left out: a cap on receivers' hot starts (Quentin Johnston 2025; it cost metric 4 and also hit Nico Collins 2023 and Deebo Samuel Sr. 2021),
+a floor for efficient young lead backs (Damien Harris 2021; it cost metric 15), and a cap on aging quarterbacks on one-year deals (Cam Newton 2021; it
+also hit Matthew Stafford 2021).
