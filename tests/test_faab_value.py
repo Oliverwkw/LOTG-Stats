@@ -1140,6 +1140,34 @@ def test_young_receivers_and_a_hot_young_passer():
     for k in (dict(e_x_dc_rank=2.0), dict(age=28.0), dict(e_x_ppg_cur=16.0), dict(e_x_draft_pick=200.0), dict(injury="IR")): assert np.isclose(h(58, **k), 58), k
 
 
+def test_starters_in_season_and_backs_who_keep_or_lost_the_job():
+    """Jakobi Meyers 2025, Daniel Jones 2025, Rhamondre Stevenson 2026, A.J. Dillon 2025 (see WR_STILL, QB_NOW, RB_KEEP and RB_AWAY)"""
+    one = lambda fn, q: lambda v, **k: fn(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    wr = one(F.still_wrs, dict(pos="WR", date="2025-11-11", age=29.0, injury="", e_x_team_games_cur=9.0, e_x_ppg_l0=14.5, e_x_l0_off_pct=.92, e_x_cur_off_pct=.86, e_x_cur_tgt_share=.21, e_x_ppg_cur=9.4))
+    assert np.isclose(wr(9), F.WR_STILL) and np.isclose(wr(300), 300) and np.isnan(wr(np.nan))
+    for k in (dict(pos="TE"), dict(age=32.0), dict(injury="IR"), dict(e_x_team_games_cur=2.0), dict(e_x_ppg_l0=11.0), dict(e_x_cur_off_pct=.6), dict(e_x_cur_tgt_share=.12), dict(e_x_ppg_cur=6.0)): assert np.isclose(wr(9, **k), 9), k
+    qb = one(F.qb_now, dict(pos="QB", date="2025-11-25", age=28.5, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=19.05, e_x_gp_cur=11.0))
+    assert np.isclose(qb(274), F.QB_NOW) and np.isclose(qb(900), 900) and np.isclose(qb(10, e_x_gp_cur=6.0), F.QB_NOW / 2)
+    for k in (dict(e_x_dc_rank=2.0), dict(age=33.0), dict(injury="IR"), dict(injury="Out"), dict(e_x_ppg_cur=16.0), dict(e_x_gp_cur=3.0)): assert np.isclose(qb(200, **k), 200), k
+    rb = one(F.preseason_backs, dict(pos="RB", date="2026-09-01", age=28.5, exp=5.0, injury="", e_x_team_games_cur=0.0, e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_vacated=0.0, e_x_recent_max3=15.0, e_x_l0_off_pct=.594,
+             e_x_best_rank_4y=20.0, e_x_ppg_l0=12.77, e_x_ppg_l1=11.7, e_x_l0_games=14.0, e_x_l0_tgt_share=.08, e_x_draft_pick=120.0, e_x_ppg_cur=np.nan))
+    assert np.isclose(rb(16), F.RB_KEEP) and np.isclose(rb(300), 300)
+    for k in (dict(e_x_dc_rank=2.0), dict(e_x_dc_rank=np.nan), dict(e_x_moved_off=1.0), dict(age=30.5), dict(e_x_ppg_l0=10.0), dict(e_x_l0_games=8.0), dict(e_x_l0_off_pct=.45), dict(e_x_team_games_cur=9.0)): assert np.isclose(rb(16, **k), 16), k
+    away = dict(age=27.3, e_x_dc_rank=4.0, e_x_moved_off=1.0, e_x_l0_games=0.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=7.8, e_x_l0_off_pct=np.nan)
+    assert np.isclose(rb(57, **away), F.RB_AWAY) and np.isclose(rb(5, **away), 5)
+    for k in (dict(e_x_dc_rank=2.0), dict(e_x_dc_rank=np.nan), dict(exp=2.0), dict(e_x_l0_games=5.0), dict(e_x_ppg_cur=9.0)): assert np.isclose(rb(57, **dict(away, **k)), 57), k
+
+
+def test_the_veteran_floor_reads_the_depth_chart():
+    """a deep receiver or a benched veteran quarterback gets none of it, a quarterback filling in this week keeps it (see VET_FLOOR_CHART)"""
+    R = F.load_inputs(); p = F.load_params(); term = lambda X: np.asarray([x for x in F.apply_rules(X, p, explain=True) if isinstance(x, dict)][0]["vet_floor"], float)
+    full = term(R.assign(e_x_dc_rank=1.0)); on = full > .3; wr, qb = on & (R["pos"] == "WR").values, on & (R["pos"] == "QB").values & (np.nan_to_num(np.asarray(R["age"], float)) >= 30)
+    assert wr.any() and qb.any()
+    assert np.allclose(term(R.assign(e_x_dc_rank=5.0))[wr], 0) and np.allclose(term(R.assign(e_x_dc_rank=3.0))[wr], full[wr])
+    second = lambda days: term(R.assign(e_x_dc_rank=2.0, e_x_last_opp_days=days))[qb]
+    assert np.allclose(second(12.0), 0) and (second(6.0) >= full[qb] - 1e-9).all()      # his price is lower as a backup, so the pull can be larger
+
+
 def test_the_star_back_floor_reads_health_and_catches():
     """(Oliver 2026-12-24) Breece Hall 2026 came down after a healthy year of less scoring, Christian McCaffrey 2022 went up"""
     q = dict(pos="RB", date="2026-07-07", injury="", e_x_vacated=0.0, e_x_recent_max3=15.0, e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_l0_off_pct=.64, e_x_best_rank_4y=2.0,

@@ -553,6 +553,10 @@ FRESH_MAX = 200.0     # fresh_start reaches only a player whose value without it
 # and has a football reason, written beside it.
 VET_FLOOR = 40.0           # vet_floor: the floor ($) a veteran starter's value is pulled toward
 VET_FLOOR_EXP = 4          # ... from his 5th NFL season
+# The floor is for a starter, so it fades with the depth chart: gone at fifth from third (VET_FLOOR_CHART; Allen Lazard read $28 as the Jets' sixth
+# receiver in 2025), and for a second-string quarterback from age 28.5 -> 30 (VET_FLOOR_QB2; Drew Lock $31, Gardner Minshew II $19 in 2026, Jameis Winston $46
+# the week he went back to the bench). A backup who played in the last week (gone at 10 days) is filling in and keeps it: the charts lag (Andy Dalton 2022)
+VET_FLOOR_CHART, VET_FLOOR_QB2 = 1.0, 1.0
 VET_FLOOR_SNAPS = 0.6      # ... with 60%+ of the offensive snaps (this season or last)
 VET_FLOOR_PPG = 9.0        # ... and at least this PPR per game (this season from 3 games, else last season); 0 = off
 VET_FLOOR_AT = 0.5         # the gates ramp up from the line (a near miss is a waiver body: Tyler Lockett 2024, D'Onta Foreman 2023 traded for ~$2)
@@ -888,6 +892,9 @@ def final_terms(R, v, p, X):
         snap = (1 - w) * snap + w * np.nan_to_num(col(R, "e_x_cur_off_pct"))
     ppg = blend(gp, col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"), fill=0.0)
     gate = np.isin(pos, VET_FLOOR_POS) * (exp_ >= VET_FLOOR_EXP) * ge(snap, VET_FLOOR_SNAPS, 0.03, at=VET_FLOOR_AT) * ((VET_FLOOR_PPG <= 0) + ge(ppg, VET_FLOOR_PPG, 0.5, at=VET_FLOOR_AT) * (VET_FLOOR_PPG > 0))
+    if VET_FLOOR_CHART or VET_FLOOR_QB2:
+        dcr = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0)
+        gate = gate * (1 - np.where(pos == "QB", VET_FLOOR_QB2 * np.clip(dcr - 1, 0, 1) * np.clip((np.nan_to_num(col(R, "age"), nan=40.0) - 28.5) / 1.5, 0, 1) * np.clip((np.nan_to_num(col(R, "e_x_last_opp_days"), nan=99.0) - 7) / 3, 0, 1), VET_FLOOR_CHART * np.clip((dcr - 3) / 2, 0, 1)))
     T["vet_floor"] = p.get("vet_floor", 0.0) * gate * np.clip(np.log(VET_FLOOR) - lv, 0, 4)
     # an RB's duds (full-role games under 5 PPR, last two seasons) before he has played 3 games: a low floor the league
     # prices in until this season shows otherwise (the WR/TE duds rule's RB side, preseason only)
@@ -2015,6 +2022,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = young_wrs(out, R)
     if QB_HOT:
         out = hot_young_qb(out, R)
+    if QB_NOW:
+        out = qb_now(out, R)
     if WR_NEXT or RB_OPEN or TE_STAR or RB_DONE or QB_CROWD:
         out = summer_roles(out, R)
     if ROOK_POOR or ROOK_QB_NONE or ROOK_WR_ON:
@@ -2033,6 +2042,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = last_game_adjust(out, R)
     if FRINGE_FORM or EXPECTED_FORM:
         out = fringe_form(out, R)
+    if WR_STILL:
+        out = still_wrs(out, R)
     job = open_job(R)
     if OPEN_RAISE > 0:
         out = open_job_raise(out, job)
@@ -3256,12 +3267,16 @@ def preseason_roles(V, R):
 #             2021 ("minimum 1500 then", Joe Mixon "a tad less")
 #   RB_MOVED  a former top-12 back (none at 15) who scored 13 a game (none at 11) in one of the last two seasons signs elsewhere, age 28.5 ->
 #             27.6: Rachaad White read $9 in 2026 ("180 max")
+#   RB_KEEP   the listed starter who keeps a job he did well enough: 11 -> 12.5 points a game over 9 -> 13 games with 50% -> 58% of the snaps, age
+#             30 -> 28.6. Rhamondre Stevenson read $16 in September 2026 after 12.8 points a game (columns c127 and c128)
 # Tried and left out: a $25 cap on a 29-year-old who moved on a small deal after a fall in scoring (Austin Ekeler 2024, "$25 max"). It is
 # right, but one July 2022 trade then costs 16b, c7 and c100, at any size from $25 to $600.
 # (Oliver 2026-12-24, later) "Breece too high, CMC prob higher": the RB_STAR floor goes when he stayed healthy and still scored less (12 -> 15 games,
 # 0.5 -> 2 points a game down, to under 14 -> 13): Breece Hall 2026, Najee Harris 2023. An injury year (Saquon Barkley, Joe Mixon) keeps it.
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
-RB_TAKE, RB_WORK, RB_MOVED = 400.0, 400.0, 125.0
+#   RB_AWAY   a cap: he missed all of last season (none at three games) and is third or lower on the chart from his fourth season on, until he scores (4 -> 8
+#             points a game). A.J. Dillon read $57 as Philadelphia's fourth back in August 2025, on his 2023 season
+RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 110.0, 10.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
 # than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
@@ -3278,11 +3293,15 @@ def preseason_backs(V, R):
     dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1
     out = np.fmax(V, ok * dc * r(col(R, "e_x_vacated"), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * RB_TAKE)
     out = np.fmax(out, ok * dc * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 10) * r(age, 28, 26) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 10, 11.4) * RB_WORK)
+    out = np.fmax(out, ok * (col(R, "e_x_dc_rank") == 1) * r(col(R, "e_x_ppg_l0"), 11, 12.5) * r(col(R, "e_x_l0_games"), 9, 13) * r(col(R, "e_x_l0_off_pct"), .5, .58) * r(age, 30, 28.6) * RB_KEEP)
     mv = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.nan_to_num(col(R, "e_x_moved_off"))
     out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
     rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); star = np.interp(rank, [1, 10], [RB_STAR, RB_STAR_LO])
     l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); star = star * (1 - r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13))
     star = star * (1 - RB_STAR_WELL * r(np.nan_to_num(col(R, "e_x_l0_games")), 14, 17) * r(l0 - np.nan_to_num(l1), -1, 0))
+    if RB_AWAY:
+        aw = (pos == "RB") * r(doy, 60, 120) * r(col(R, "e_x_dc_rank"), 2, 3) * (np.nan_to_num(col(R, "exp")) >= 3) * (1 - r(np.nan_to_num(col(R, "e_x_l0_games"), nan=9), 0, 3)) * (1 - r(np.nan_to_num(col(R, "e_x_ppg_cur")), 4, 8))
+        out = np.where(out > RB_AWAY, np.exp((1 - aw) * np.log(np.maximum(out, 1)) + aw * np.log(RB_AWAY)), out)
     star = star * (1 + RB_STAR_PASS * r(rank, 4, 1) * r(col(R, "e_x_l0_tgt_share"), .14, .18))
     out = np.fmax(out, ok * dc * r(col(R, "e_x_draft_pick"), 64, 50) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(rank, 12, 10) * r(age, 27.5, 26.5) * star)
     return np.where(np.isnan(V), V, out)
@@ -3295,7 +3314,9 @@ def preseason_backs(V, R):
 #             HOPE_PPG points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024, Jameson Williams $44 that August
 #   WR_FLASH  a receiver picked in the top 64 (none at 100), under 25.5 (none at 27), before his second to fourth season, whose last one was efficient: 9.5 -> 11 points a game and 1.35 -> 1.6 yards
 #             per route over 5 -> 8 games with 55% -> 70% of the snaps. Missed games had buried it: Christian Watson read $76 in August 2024
-WR_AGAIN, WR_HOPE = 140.0, 100.0
+#   WR_STILL  a proven receiver in a quieter season whose role has not changed: 12 -> 13.5 points a game last season with 70% -> 80% of the snaps, and now 65% -> 75% of the snaps, 15% -> 19% of the
+#             targets and 7.5 -> 9 points a game, from team game 3 -> 5, age 31 -> 30. Jakobi Meyers read $9 the week he was traded to Jacksonville in November 2025, Calvin Ridley $42 in October 2024
+WR_AGAIN, WR_HOPE, WR_STILL = 140.0, 100.0, 80.0
 HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
 
 
@@ -3310,13 +3331,37 @@ def young_wrs(V, R):
         * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
     flash = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 100, 64) * r(age, 27, 25.5) * (np.nan_to_num(col(R, "exp")) <= 3) * r(col(R, "e_x_ppg_l0"), 9.5, 11) \
         * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
-    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(np.fmax(again * WR_AGAIN, hope * WR_HOPE), flash * WR_FLASH)))
+    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, np.fmax(hope * WR_HOPE, flash * WR_FLASH))))
+
+
+def still_wrs(V, R):
+    """a floor for proven receivers whose role has not changed (see WR_STILL); after the form stages, which read the fringe of a roster"""
+    if "e_x_cur_off_pct" not in R or "e_x_cur_tgt_share" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); tg = np.nan_to_num(col(R, "e_x_team_games_cur")); age = np.nan_to_num(col(R, "age"), nan=40.0)
+    ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
+    still = r(tg, 3, 5) * r(col(R, "e_x_ppg_l0"), 12, 13.5) * r(col(R, "e_x_l0_off_pct"), .7, .8) * r(col(R, "e_x_cur_off_pct"), .65, .75) * r(col(R, "e_x_cur_tgt_share"), .15, .19) * r(col(R, "e_x_ppg_cur"), 7.5, 9) * r(age, 31, 30)
+    return np.where(np.isnan(V), V, np.fmax(V, ok * still * WR_STILL))
 
 
 # (metric 43) A young passer drafted in the top 64 (none at 105) who starts and scores 17 -> 20 points a game over 1 -> 3 games this season has
 # won the job: Jordan Love fell from $150 to $58 in September 2023 while he averaged 22 a game (the league said a first-round pick). Age
 # 27.5 -> 26.5.
 QB_HOT = 600.0
+
+
+# (columns c125 and c126) The listed starter who is scoring this season is worth at least a late second in a two-quarterback league, whatever he did before:
+# QB_NOW_PPG points a game over QB_NOW_GP games, age 32 -> 29.5. Daniel Jones read $274 in November 2025 at 19 points a game, Sam Darnold $195 in 2024. $700 loses c31
+QB_NOW, QB_NOW_PPG, QB_NOW_GP = 350.0, (16.5, 19.0), (4, 8)
+
+
+def qb_now(V, R):
+    """a floor for a starter who is scoring this season, whatever he did before (see QB_NOW)"""
+    if "e_x_ppg_cur" not in R or "e_x_dc_rank" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); ok = (pos == "QB") * (col(R, "e_x_dc_rank") == 1) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
+    w = ok * r(col(R, "e_x_ppg_cur"), *QB_NOW_PPG) * r(col(R, "e_x_gp_cur"), *QB_NOW_GP) * r(np.nan_to_num(col(R, "age"), nan=40.0), 32, 29.5)
+    return np.where(np.isnan(V), V, np.fmax(V, w * QB_NOW))
 
 
 def hot_young_qb(V, R):
