@@ -778,10 +778,11 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #               repeat than a first-rounder's. Josh Downs June 2025, Isiah Pacheco Aug 2024
 #   TE_SLIDE    a tight end whose scoring fell below 78% of a 12+ point year (none at 88%, or from 9 points), to under 12 (none at 13.5): -40%, and no summer lift
 #               (TE:off). Sam LaPorta 2025. Not a top-15 pick
-#   TE_OFF_HI   the summer lift TE:off was sized on cheap tight ends: it fades from $600 to gone at $1,200, half for a second-year player, not for a rookie.
+#   TE_OFF_HI   the summer lift TE:off was sized on cheap tight ends: it fades from $600 to gone at $1,200, half for a top-five pick in his second year. TE_OFF_ROOK: rookies too,
+#               unless picked in the top five (full from pick 13): Brock Bowers 2024, Dalton Kincaid 2023; Kyle Pitts Sr. 2021 was priced right
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
 THIRD_IDLE, SPIKE_OFF = 0.4, 0.6
-TE_SLIDE, TE_OFF_HI = 0.4, 1.0
+TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
 RET_GOOD, RET_GOOD_G, RET_GOOD_PPG = 0.6, 3, 9.0     # back from a long absence (under 4 games last season) and scoring: availability dock lifted
 QB_DC1 = 0.3                                         # a healthy QB first on the depth chart (named starter): availability dock lifted
 WR_BAD, WR_BAD_PPG, WR_BAD_L0 = 1.5, 6.0, 7.0        # a WR/TE in his 3rd+ year, deep on the depth chart, no snaps, scoring under these (log dock)
@@ -2806,7 +2807,7 @@ def ready_adjust(V, R):
         P, term = k.split(":")
         hi = 1.0
         if k == "TE:off":
-            hi = (1 - TE_OFF_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1) * np.clip(np.nan_to_num(col(R, "exp")) / 2.0, 0, 1)) * (1 - te_slid(R) if TE_SLIDE else 1.0)
+            hi = (1 - TE_OFF_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1) * np.maximum(np.clip(np.nan_to_num(col(R, "exp")) / 2.0, 0, 1), TE_OFF_ROOK * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0) - 5) / 8.0, 0, 1))) * (1 - te_slid(R) if TE_SLIDE else 1.0)
         t += b * T[term] * hi * (pos == P)
     return np.where(np.isnan(V), V, V * np.exp(t))
 
