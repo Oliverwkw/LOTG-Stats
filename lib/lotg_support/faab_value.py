@@ -751,6 +751,7 @@ TWO_BAD, WR_TOP_TGT, QB_LOST, YU_DC, MID_TRADE = 0.5, 1.0, 1.0, 1.0, 1.0
 TWO_BAD_DOCK, WR_TOP_TGT_UP = 0.5, 0.2
 WR_TOP_IMPL = 21.0   # implied team points under this = a bottom-third offense (2026-11-24 board: 33rd pct 20.99)   # extra log dock / raise for the same narrow sets (Oliver 2026-11-24: bigger effects for the narrower WR sets)
 OLD_CAP, OLD_CAP_AGE = 90.0, 36.0          # a non-QB this old is worth at most OLD_CAP ($; 0 = off)
+PAID_FADE = (5.0, 9.0)                      # ... which stop counting between these many games of this season: Daniel Jones held $100 through eleven games at 8 points a game (2026)
 PAID_LAST = 10.0                            # games of last season's scoring blended into QB_PAID's test: Derek Carr was $14 after three weak games of 2023
 QB_PAID_FLOOR = 300.0                      # a starting QB (1st on the chart) with 2+ contract years left, under 34: at least this ($)
 QB_YOUNG_FLOOR = 75.0                     # a young (under 26) first-round QB, 1st on the chart, 12+ games over 2 seasons: at least this ($)
@@ -2078,7 +2079,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = fringe_roles(out, R)
     if QB_OLD_CAP > 0:
         out = qb_last_year(out, R)
-    if QB_COMMIT[1] or RB_HURT_STAR:
+    if QB_COMMIT[1] or RB_HURT_STAR or WR_PRIME:
         out = late_review(out, R)
     return out
 
@@ -2088,8 +2089,12 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 pulled this far (log scale) toward $: a team that has committed those years keeps starting him. Only up, full from $40. Derek Carr 2023 read $54,
 #                 Daniel Jones 2023 $64
 #  RB_HURT_STAR   cut for a back of $800+ (none under $500) past his rookie year while he is Out or on injured reserve: a back loses more to a long injury than others
+#  WR_PRIME       lift for a listed starting receiver in his seventh to ninth season (none in the sixth or by the eleventh), 29 or younger (none at 31), on an offense that scores 20.5+ points a game (none
+#                 at 18; Jerry Jeudy June 2025). A proven starter in his prime keeps his job for years, which the form stages forget after one plain season. $400 up
+#                 (none at $200), fading $1,800 -> $3,000. Before a chart exists, last season's snaps say who starts (85%, none at 70%), so it holds through the summer
 QB_COMMIT = (220.0, 0.4)
 RB_HURT_STAR = 0.1
+WR_PRIME, WR_PRIME_EXP = 0.25, (5.0, 6.0)
 
 
 def late_review(V, R):
@@ -2100,6 +2105,11 @@ def late_review(V, R):
     if RB_HURT_STAR and "injury" in R:
         hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
         out = out * (1 - RB_HURT_STAR * (pos == "RB") * ramp(exp, 1, 2) * ramp(out, 500, 800) * hurt)
+    if WR_PRIME:
+        dc, age = np.asarray(col(R, "e_x_dc_rank"), dtype=float), c("age", 25)
+        listed = np.where(np.isnan(dc), ramp(c("e_x_l0_off_pct"), .7, .85), ramp(np.nan_to_num(dc, nan=9), 2, 1))
+        w = (pos == "WR") * listed * ramp(exp, *WR_PRIME_EXP) * ramp(exp, 10, 8) * ramp(age, 31, 29) * ramp(c("e_x_team_implied_cur", 22), 18, 20.5)
+        out = out * (1 + WR_PRIME) ** (w * ramp(out, 200, 400) * ramp(out, 3000, 1800))
     if QB_COMMIT[1]:
         at, k = QB_COMMIT
         w = k * (pos == "QB") * ramp(exp, 2, 3) * ramp(pick, 110, 90) * ramp(c("e_x_contract_left"), 1, 3) * ramp(out, 20, 40)
@@ -3557,7 +3567,8 @@ def still_wrs(V, R):
         out = np.fmax(out, (pos == "QB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), 8, 6) * (1 - .4 * r(np.nan_to_num(col(R, "e_x_gp_cur")), 2, 6)) * QB_TOP_ROOK)
     if QB_PAID:
         gq = np.nan_to_num(col(R, "e_x_gp_cur")); pc = np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99); l_ = np.nan_to_num(col(R, "e_x_ppg_l0"), nan=0); l_ = np.where(l_ > 0, l_, pc)
-        paid_ppg = np.where(pc > 98, pc, (pc * gq + l_ * PAID_LAST) / np.maximum(gq + PAID_LAST, 1e-9))
+        l_w = PAID_LAST * r(gq, PAID_FADE[1], PAID_FADE[0])
+        paid_ppg = np.where(pc > 98, pc, (pc * gq + l_ * l_w) / np.maximum(gq + l_w, 1e-9))
         paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(paid_ppg, 9, 11)
         out = np.fmax(out, paid * QB_PAID)
     if QB_LIVE:
