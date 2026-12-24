@@ -1072,6 +1072,20 @@ def test_preseason_passers_read_efficiency_and_the_job():
     assert np.isclose(f(23, **te), F.TE_JOB) and np.isclose(f(23, **dict(te, e_x_vacated=0.0)), 23) and np.isclose(f(23, **dict(te, e_x_l0_off_pct=.5)), 23)   # Tyler Higbee 2021
 
 
+def test_preseason_backs_floor_the_inheritor_and_the_young_starter():
+    """Alexander Mattison 2023 and Saquon Barkley 2022 (see RB_TAKE and RB_WORK)"""
+    q = dict(pos="RB", date="2022-07-05", age=25.0, injury="", e_x_team_games_cur=0.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_vacated=0.0, e_x_recent_max3=10.0,
+             e_x_l0_off_pct=.62, e_x_best_rank_4y=1.0, e_x_ppg_l0=11.4, e_x_ppg_l1=np.nan)
+    f = lambda v, **k: F.preseason_backs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(50), F.RB_WORK) and np.isclose(f(900), 900) and np.isnan(f(np.nan))
+    for k in (dict(pos="WR"), dict(age=29.0), dict(injury="IR"), dict(e_x_moved_off=1.0), dict(e_x_dc_rank=2.0), dict(e_x_team_games_cur=4.0), dict(date="2022-01-20"),
+              dict(e_x_best_rank_4y=30.0), dict(e_x_l0_off_pct=.4), dict(e_x_ppg_l0=8.0)):
+        assert np.isclose(f(50, **k), 50), k
+    assert np.isclose(f(50, e_x_team_games_cur=2.0), max(50, F.RB_WORK / 2))
+    took = dict(e_x_l0_off_pct=.25, e_x_best_rank_4y=39.0, e_x_ppg_l0=5.2, e_x_vacated=.17, e_x_recent_max3=26.3)
+    assert np.isclose(f(5, **took), F.RB_TAKE) and np.isclose(f(5, **dict(took, e_x_vacated=.1)), 5) and np.isclose(f(5, **dict(took, e_x_recent_max3=12.0)), 5)
+
+
 def test_vacated_role_counts_a_retired_player_as_gone():
     """Drew Brees stayed on the 2021 list as retired: his share of the offense is open"""
     import tempfile

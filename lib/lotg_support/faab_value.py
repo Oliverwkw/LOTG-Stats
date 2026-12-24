@@ -1942,6 +1942,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = lead_wr(out, R)
     if QB_PRE_GAMES:
         out = preseason_roles(out, R)
+    if RB_TAKE or RB_WORK:
+        out = preseason_backs(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -3023,6 +3025,28 @@ def preseason_roles(V, R):
     out = np.where(out > QB_DEAL, np.exp((1 - d) * np.log(np.maximum(out, 1)) + d * np.log(QB_DEAL)), out)
     te = (pos == "TE") * pre * ok * (1 - moved) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(ppg, 7, 8.5) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 14, 10)
     out = np.fmax(out, te * r(col(R, "e_x_vacated"), .05, .07) * r(age, 32, 29) * TE_JOB)
+    return np.where(np.isnan(V), V, out)
+
+
+# Backs before a season (metric 43 and summer prices; no chat price or call covered these, sizes to be checked with Oliver 2026-12-24).
+# Both floors come in from March to May, fade over the first QB_PRE_GAMES team games, and need the same team, no IR / PUP and age 28 -> 26:
+#   RB_TAKE  he inherits the job: the backs who left had 13% -> 17% of the team's expected points, and he has shown it in a start
+#            (18 -> 25 points in one of his last games): Alexander Mattison read $5 in 2023 after Minnesota cut Dalvin Cook
+#   RB_WORK  a proven young starter who still has the job: 50% -> 60% of the snaps, a top-15 -> top-10 finish in four years and
+#            10 -> 11.4 points a game in one of the last two seasons: Saquon Barkley read $50 in September 2022, then $3,149 three weeks later
+RB_TAKE, RB_WORK = 500.0, 400.0
+
+
+def preseason_backs(V, R):
+    """floors for running backs before a season (see RB_TAKE and RB_WORK)"""
+    if "e_x_vacated" not in R or "e_x_recent_max3" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values
+    pre = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES))
+    ok = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (1 - np.nan_to_num(col(R, "e_x_moved_off"))); age = np.nan_to_num(col(R, "age"), nan=40.0)
+    dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1
+    out = np.fmax(V, ok * dc * r(col(R, "e_x_vacated"), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * RB_TAKE)
+    out = np.fmax(out, ok * dc * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 10) * r(age, 28, 26) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 10, 11.4) * RB_WORK)
     return np.where(np.isnan(V), V, out)
 
 
