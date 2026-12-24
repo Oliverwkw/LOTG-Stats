@@ -1182,7 +1182,7 @@ fell from $360 to $35 overnight on September 8, 2023.
 
 The same blank stopped every preseason job rule at kickoff instead of fading it over the first games (`QB_JOB`, `TE_JOB`, `RB_TAKE`, `RB_OPEN`,
 `RB_NEXT_JOB`, `QB_CROWD`, `WR_CROWD`). They now read `vacated()`, which carries the number 35 days past kickoff on the new input
-`e_x_vacated_on`. Justin Fields 2024 showed it best: capped at $60 behind Russell Wilson in August, he read $1,180 on opening day. The base rules
+`e_x_vacated_on`. The base rules
 still read `e_x_vacated`.
 
 Tried and left out: a cap on receivers' hot starts (Quentin Johnston 2025; it cost metric 4 and also hit Nico Collins 2023 and Deebo Samuel Sr. 2021),
