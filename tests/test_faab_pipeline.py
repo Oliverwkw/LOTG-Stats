@@ -183,10 +183,17 @@ def test_game_form_counts_15_point_games_and_best_game():
     assert f["g15_3y"][0] == 3.0 and f["max_2y"][0] == 45.0         # 2023-25: 20, 16, 45; best of 2024-25 (+2026, none yet)
 
 
+def test_free_agency_opens_on_its_own_day():
+    from lotg_support import faab_inputs as I
+    assert str(X.fa_open(2026))[:10] == "2026-03-09" and X.fa_open(2031).dayofweek == 0 and X.fa_open(2031).month == 3
+    o = X.offseason_move(pd.to_datetime(["2026-03-08", "2026-03-09"]).values, [2026, 2026], ["NYG", "NYG"], ["BAL", "BAL"]); assert list(o) == [0.0, 1.0]
+    assert all(X.fa_open(y) in I.grid_dates(end="2026-12-01") for y in range(2021, 2027))
+
+
 def test_offseason_move_from_free_agency_to_kickoff():
     d = pd.to_datetime(["2025-03-01", "2025-04-08", "2025-04-08", "2025-09-20"]).values
     o = X.offseason_move(d, [2025, 2025, 2025, 2025], ["LA", "LA", "TB", "LA"], ["NYJ", "NYJ", "TB", "NYJ"])
-    assert list(o) == [0.0, 1.0, 0.0, 0.0]            # before March 15; moved; same team; in season (e_x_new_team's job)
+    assert list(o) == [0.0, 1.0, 0.0, 0.0]            # before free agency opens; moved; same team; in season (e_x_new_team's job)
     # after kickoff, until his first game is in the stats (no e_x_new_team yet), up to 5 weeks
     d2 = pd.to_datetime(["2025-09-07", "2025-09-07", "2025-10-20"]).values
     o2 = X.offseason_move(d2, [2025] * 3, ["PIT", "PIT", "PIT"], ["MIA", "MIA", "MIA"], [True, False, True])

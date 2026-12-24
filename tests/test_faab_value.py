@@ -1072,6 +1072,49 @@ def test_preseason_passers_read_efficiency_and_the_job():
     assert np.isclose(f(23, **te), F.TE_JOB) and np.isclose(f(23, **dict(te, e_x_vacated=0.0)), 23) and np.isclose(f(23, **dict(te, e_x_l0_off_pct=.5)), 23)   # Tyler Higbee 2021
 
 
+def test_preseason_backs_floor_the_inheritor_and_the_young_starter():
+    """Alexander Mattison 2023 and Saquon Barkley 2022 (see RB_TAKE and RB_WORK)"""
+    q = dict(pos="RB", date="2022-07-05", age=25.0, injury="", e_x_team_games_cur=0.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_vacated=0.0, e_x_recent_max3=10.0,
+             e_x_l0_off_pct=.62, e_x_best_rank_4y=1.0, e_x_ppg_l0=11.4, e_x_ppg_l1=np.nan, e_x_draft_pick=120.0)
+    f = lambda v, **k: F.preseason_backs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(50), F.RB_WORK) and np.isclose(f(900), 900) and np.isnan(f(np.nan))
+    for k in (dict(pos="WR"), dict(age=29.0), dict(injury="IR"), dict(e_x_moved_off=1.0), dict(e_x_dc_rank=2.0), dict(e_x_team_games_cur=4.0), dict(date="2022-01-20"),
+              dict(e_x_best_rank_4y=30.0), dict(e_x_l0_off_pct=.4), dict(e_x_ppg_l0=8.0)):
+        assert np.isclose(f(50, **k), 50), k
+    assert np.isclose(f(50, e_x_team_games_cur=2.0), max(50, F.RB_WORK / 2))
+    assert np.isclose(f(50, e_x_draft_pick=2.0), F.RB_STAR) and np.isclose(f(50, e_x_draft_pick=48.0, e_x_best_rank_4y=10.0), F.RB_STAR_LO)     # Barkley 2022, Mixon 2021
+    assert np.isclose(f(50, e_x_draft_pick=2.0, age=27.0), F.RB_WORK / 2) and np.isclose(f(3000, e_x_draft_pick=2.0), 3000)
+    left = dict(e_x_moved_off=1.0, e_x_dc_rank=2.0, e_x_best_rank_4y=4.0, e_x_ppg_l0=8.4, e_x_ppg_l1=13.3, age=27.5)
+    assert np.isclose(f(9, **left), F.RB_MOVED) and np.isclose(f(9, **dict(left, e_x_best_rank_4y=20.0)), 9) and np.isclose(f(9, **dict(left, age=29.0)), 9)   # White 2026
+    took = dict(e_x_l0_off_pct=.25, e_x_best_rank_4y=39.0, e_x_ppg_l0=5.2, e_x_vacated=.17, e_x_recent_max3=26.3)
+    assert np.isclose(f(5, **took), F.RB_TAKE) and np.isclose(f(5, **dict(took, e_x_vacated=.1)), 5) and np.isclose(f(5, **dict(took, e_x_recent_max3=12.0)), 5)
+
+
+def test_young_receivers_and_a_hot_young_passer():
+    """Rashid Shaheed 2025, Treylon Burks 2024, Jordan Love 2023 (see WR_AGAIN, WR_HOPE and QB_HOT)"""
+    q = dict(pos="WR", date="2025-11-04", age=27.1, exp=3.0, injury="", e_x_team_games_cur=9.0, e_x_ppg_cur=11.6, e_x_ppg_l0=np.nan, e_x_ppg_l1=10.5, e_x_l0_off_pct=.76,
+             e_x_l0_tgt_share=.23, e_x_draft_pick=np.nan, e_x_unsigned=0.0)
+    f = lambda v, **k: F.young_wrs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(23), F.WR_AGAIN) and np.isclose(f(300), 300) and np.isnan(f(np.nan))
+    for k in (dict(pos="TE"), dict(age=29.0), dict(injury="IR"), dict(e_x_team_games_cur=2.0), dict(e_x_ppg_cur=9.0), dict(e_x_ppg_l1=8.0), dict(e_x_l0_tgt_share=.1)):
+        assert np.isclose(f(23, **k), 23), k
+    b = dict(date="2024-07-10", age=24.3, exp=2.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=4.4, e_x_ppg_l1=8.0, e_x_l0_off_pct=.64, e_x_l0_tgt_share=.11, e_x_draft_pick=18.0)
+    assert np.isclose(f(5, **b), F.WR_HOPE)
+    for k in (dict(exp=3.0), dict(e_x_draft_pick=40.0), dict(e_x_unsigned=1.0), dict(e_x_ppg_l1=5.0), dict(date="2024-02-10")): assert np.isclose(f(5, **dict(b, **k)), 5), k
+    j = dict(pos="QB", date="2023-09-28", age=24.9, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=21.7, e_x_cur_games=3.0, e_x_draft_pick=26.0, e_x_team_games_cur=3.0)
+    h = lambda v, **k: F.hot_young_qb(np.array([float(v)]), pd.DataFrame([dict(j, **k)]))[0]
+    assert np.isclose(h(58), F.QB_HOT) and np.isclose(h(900), 900) and np.isclose(h(58, e_x_cur_games=2.0), F.QB_HOT / 2)
+    for k in (dict(e_x_dc_rank=2.0), dict(age=28.0), dict(e_x_ppg_cur=16.0), dict(e_x_draft_pick=200.0), dict(injury="IR")): assert np.isclose(h(58, **k), 58), k
+
+
+def test_a_new_team_counts_at_once_in_the_winter_stages():
+    """the roll-over blend and the winter smoothing hold a stat change back, not a signing (Isaiah Likely, 2026-03-09)"""
+    d = ["2026-01-25", "2026-03-03", "2026-03-09", "2026-03-10"]
+    R = pd.DataFrame(dict(sid="1", date=pd.to_datetime(d), e_x_moved_off=[0.0, 0.0, 1.0, 1.0])); V = np.array([3.0, 3.0, 190.0, 190.0])
+    new, old = F.winter_smooth(F.roll_ramp(V, R), R), F.winter_smooth(F.roll_ramp(V, R.assign(e_x_moved_off=0.0)), R.assign(e_x_moved_off=0.0))
+    assert np.isclose(new[2], 190) and old[2] < 150
+
+
 def test_vacated_role_counts_a_retired_player_as_gone():
     """Drew Brees stayed on the 2021 list as retired: his share of the offense is open"""
     import tempfile

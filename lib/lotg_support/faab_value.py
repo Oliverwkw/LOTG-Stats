@@ -285,7 +285,7 @@ def characteristics(R, youth_age=26.0):
     # a fresh start: a non-QB under 28 (full under 27) who changed teams and followed his head coach there
     # (e_x_coach_follow), with 3+ games at 15+ PPR in the last three seasons (5+ = full): the coach who used him is
     # buying him for a bigger role, so his old role is not the one he moves into (Likely BAL -> NYG with Harbaugh, 2026).
-    # Offseason only (e_x_moved_off: March 15 to his first game for the new team); once he plays, his usage prices him
+    # Offseason only (e_x_moved_off: the day free agency opens to his first game for the new team); once he plays, his usage prices him
     fresh = (R.pos.values != "QB") * np.nan_to_num(col(R, "e_x_coach_follow")) * np.nan_to_num(col(R, "e_x_moved_off")) * np.clip(28.0 - np.nan_to_num(age, nan=30), 0, 1) \
         * np.clip((np.nan_to_num(col(R, "e_x_g15_3y")) - 2.0) / 3.0, 0, 1)
     boom_week = (R.pos.values == "TE") * np.clip((29.0 - np.nan_to_num(age, nan=30)) / 2.0, 0, 1) * np.clip((np.nan_to_num(col(R, "e_x_max_2y")) - 40.0) / 8.0, 0, 1)
@@ -487,7 +487,7 @@ def characteristics(R, youth_age=26.0):
     return dict(_ya=youth_age, wr_adv=wr_adv, soph_fall=soph_fall, wr_room=wr_room, summer_old=summer_old, cutdown=cutdown, usage_h=usage_h, xfp_zh=xfp_hb - rep, youth_usage_h=youth * np.clip(usage_h, 0, 3) / 3, qb_played=qb_played, old_cliff=np.clip((np.nan_to_num(age, nan=25) - R.pos.map(AGE_WALL).fillna(31).values) / 2.0, 0, 1.5) * drop_old * (1 - OLD_KEEP * np.clip((np.nan_to_num(pn_) - R.pos.map(OLD_KEEP_PPG).fillna(99).values) / 3.0, 0, 1)),
                 past_wall=np.clip((np.nan_to_num(age, nan=25) - R.pos.map(AGE_WALL).fillna(31).values) / 2.0, 0, 1),
                 near_wall=(R.pos.values != "QB") * np.clip((np.nan_to_num(age, nan=25) - R.pos.map(AGE_WALL).fillna(31).values + 2.0) / 2.0, 0, 1),
-                # a veteran (27 -> 29) on a new team: signed or traded since last season (offseason from March 15)
+                # a veteran (27 -> 29) on a new team: signed or traded since last season (offseason from the day free agency opens)
                 vet_move=(R.pos.values != "QB") * np.fmax(np.nan_to_num(col(R, "e_x_new_team")), np.nan_to_num(col(R, "e_x_moved_off"))) * np.clip((np.nan_to_num(age, nan=25) - 27.0) / 2.0, 0, 1),
                 # an RB who can't run: yards per carry over the last two seasons and this one so far (e_x_ypc_3s; else the
                 # last two) under 4.1 (3.7 = full), from his 3rd season (a pattern over years, not a rookie behind a bad line;
@@ -1942,6 +1942,12 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = lead_wr(out, R)
     if QB_PRE_GAMES:
         out = preseason_roles(out, R)
+    if RB_TAKE or RB_WORK:
+        out = preseason_backs(out, R)
+    if WR_AGAIN or WR_HOPE:
+        out = young_wrs(out, R)
+    if QB_HOT:
+        out = hot_young_qb(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -2401,10 +2407,11 @@ def winter_smooth(V, R):
     f = (np.clip((np.log(WINTER_SMOOTH_MAX) - np.log(np.maximum(v, 1e-3))) / np.log(4), 0, 1)
          * np.clip((doy[o] - WINTER_SMOOTH_FROM) / 3, 0, 1) * np.clip((hi - doy[o]) / (hi - lo), 0, 1))
     xs, ds, ss, fs = np.log1p(v).tolist(), d[o].tolist(), sid[o].tolist(), f.tolist()
+    mv = (np.nan_to_num(col(R, "e_x_moved_off")) > 0)[o]; signed = np.r_[False, mv[1:] & ~mv[:-1]].tolist()   # the day a new team is known is news
     ys = list(xs)
     for k in range(1, len(xs)):
         g = ds[k] - ds[k - 1]
-        if fs[k] > 0 and ss[k] == ss[k - 1] and g <= 31:
+        if fs[k] > 0 and ss[k] == ss[k - 1] and g <= 31 and not signed[k]:
             a = np.exp(-g / WINTER_SMOOTH_DAYS) * fs[k]
             ys[k] = a * ys[k - 1] + (1 - a) * xs[k]
     out = V.copy(); out[o] = np.where(np.isnan(V[o]), V[o], np.expm1(ys))
@@ -2999,7 +3006,8 @@ def rqb_season(R):
 QB_SLIDE, QB_PROVEN, QB_JOB, QB_DEAL, QB_PRE_GAMES = -1.05, 430.0, 35.0, 60.0, 4.0
 QB_SLIDE_TOP = (900.0, 2600.0)
 # A starting tight end whose partner left has the whole job: Tyler Higbee 2021 (Gerald Everett left; the 7th pick of the vet draft
-# read $23). 60% -> 70% of the snaps, 7 -> 8.5 points a game, a top-10 -> top-14 finish in four years, 5% -> 7% of the expected points gone
+# read $23), Mark Andrews 2026 (Isaiah Likely left; $8). 50% -> 60% of the snaps, 7 -> 8.5 points a game in one of the last two seasons, a
+# top-10 -> top-14 finish in four years, 5% -> 7% of the expected points gone, age 33 -> 31; from the day free agency opens
 TE_JOB = 60.0
 
 
@@ -3021,9 +3029,80 @@ def preseason_roles(V, R):
     out = np.fmax(out, qb * ok * early * r(col(R, "e_x_vacated"), .10, .15) * QB_JOB)
     d = qb * moved * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) != 1) * (1 - r(col(R, "e_x_vacated"), .10, .15)) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .03, .01)
     out = np.where(out > QB_DEAL, np.exp((1 - d) * np.log(np.maximum(out, 1)) + d * np.log(QB_DEAL)), out)
-    te = (pos == "TE") * pre * ok * (1 - moved) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(ppg, 7, 8.5) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 14, 10)
-    out = np.fmax(out, te * r(col(R, "e_x_vacated"), .05, .07) * r(age, 32, 29) * TE_JOB)
+    te = (pos == "TE") * r(doy, 60, 69) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES)) * ok * (1 - moved) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.fmax(ppg, col(R, "e_x_ppg_l1")), 7, 8.5) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 14, 10)
+    out = np.fmax(out, te * r(col(R, "e_x_vacated"), .05, .07) * r(age, 33, 31) * TE_JOB)
     return np.where(np.isnan(V), V, out)
+
+
+# (Oliver 2026-12-24, metric 43: rough prices for players the league priced far above us) Backs before a season. Every rule comes in from
+# March to May, fades over the first QB_PRE_GAMES team games and skips a player on IR / PUP. The first three need the same team and no
+# worse than first on a depth chart:
+#   RB_TAKE   he inherits the job: the backs who left had 13% -> 17% of the team's expected points, and he has shown it in a start (18 ->
+#             25 points in one of his last games), age 28 -> 26. Alexander Mattison read $5 in 2023 after Minnesota cut Dalvin Cook ("maybe 400 max")
+#   RB_WORK   a proven young starter: 50% -> 60% of the snaps, a top-15 -> top-10 finish in four years, 10 -> 11.4 points a game in one of the
+#             last two seasons, age 28 -> 26 ($600 lost c100)
+#   RB_STAR   the same, drafted in the top 50 (none at 64), a top-10 finish (none at 12) and age 27 -> 26: RB_STAR for a former overall #1,
+#             RB_STAR_LO for a tenth place. Saquon Barkley read $50 in September 2022 (ypc_bad alone cut him 95%), Joe Mixon $132 in April
+#             2021 ("minimum 1500 then", Joe Mixon "a tad less")
+#   RB_MOVED  a former top-12 back (none at 15) who scored 13 a game (none at 11) in one of the last two seasons signs elsewhere, age 28.5 ->
+#             27.6: Rachaad White read $9 in 2026 ("180 max")
+# Tried and left out: a $25 cap on a 29-year-old who moved on a small deal after a fall in scoring (Austin Ekeler 2024, "$25 max"). It is
+# right, but one July 2022 trade then costs 16b, c7 and c100, at any size from $25 to $600.
+RB_TAKE, RB_WORK, RB_MOVED = 400.0, 400.0, 125.0
+RB_STAR, RB_STAR_LO = 1900.0, 1500.0
+
+
+def preseason_backs(V, R):
+    """floors for running backs before a season (see RB_TAKE and RB_WORK)"""
+    if "e_x_vacated" not in R or "e_x_recent_max3" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values
+    pre = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES))
+    ok = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (1 - np.nan_to_num(col(R, "e_x_moved_off"))); age = np.nan_to_num(col(R, "age"), nan=40.0)
+    dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1
+    out = np.fmax(V, ok * dc * r(col(R, "e_x_vacated"), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * RB_TAKE)
+    out = np.fmax(out, ok * dc * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 10) * r(age, 28, 26) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 10, 11.4) * RB_WORK)
+    mv = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.nan_to_num(col(R, "e_x_moved_off"))
+    out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
+    rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); star = np.interp(rank, [1, 10], [RB_STAR, RB_STAR_LO])
+    out = np.fmax(out, ok * dc * r(col(R, "e_x_draft_pick"), 64, 50) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(rank, 12, 10) * r(age, 27, 26) * star)
+    return np.where(np.isnan(V), V, out)
+
+
+# (Oliver 2026-12-24, metric 43) Young receivers the league still paid for ("200 max prob less"):
+#   WR_AGAIN  he scores again this season: 10 -> 11.5 points a game (from team game 3 -> 6), 9.5 -> 10.5 in one of the last two seasons, a full
+#             role last season (60% -> 70% of the snaps, 17% -> 20% of the targets), age 28.5 -> 27.2: Rashid Shaheed read $23 in November 2025
+#   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (40% -> 60% of the snaps) and once averaged
+#             6.5 -> 8 points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024
+WR_AGAIN, WR_HOPE = 140.0, 130.0
+
+
+def young_wrs(V, R):
+    """floors for a receiver scoring again this season and for a first-round receiver before his third season (see WR_AGAIN)"""
+    if "e_x_ppg_cur" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; tg = np.nan_to_num(col(R, "e_x_team_games_cur"))
+    ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0)
+    again = r(tg, 3, 6) * r(col(R, "e_x_ppg_cur"), 10, 11.5) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 9.5, 10.5) * r(age, 28.5, 27.2) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(col(R, "e_x_l0_tgt_share"), .17, .2)
+    hope = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 32, 20) * r(age, 26, 24.8) * (np.nan_to_num(col(R, "exp")) <= 2) \
+        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 6.5, 8) * r(col(R, "e_x_l0_off_pct"), .4, .6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, hope * WR_HOPE)))
+
+
+# (metric 43) A young passer drafted in the top 64 (none at 105) who starts and scores 17 -> 20 points a game over 1 -> 3 games this season has
+# won the job: Jordan Love fell from $150 to $58 in September 2023 while he averaged 22 a game (the league said a first-round pick). Age
+# 27.5 -> 26.5.
+QB_HOT = 600.0
+
+
+def hot_young_qb(V, R):
+    """the floor for a young starting passer who is producing this season (see QB_HOT)"""
+    if "e_x_ppg_cur" not in R or "e_x_cur_games" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), "")
+    w = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(col(R, "e_x_ppg_cur"), 17, 20) * r(col(R, "e_x_cur_games"), 1, 3) \
+        * r(np.nan_to_num(col(R, "age"), nan=40.0), 27.5, 26.5) * r(col(R, "e_x_draft_pick"), 105, 64) * (np.nan_to_num(col(R, "e_x_team_games_cur")) > 0)
+    return np.where(np.isnan(V), V, np.fmax(V, w * QB_HOT))
 
 
 def lead_wr(V, R):
@@ -3288,7 +3367,7 @@ def roll_ramp(V, R):
         last = pd.DataFrame(dict(s=sid[pre], d=d[pre], i=pre)).sort_values("d").drop_duplicates("s", keep="last").set_index("s").i
         j = last.reindex(sid[win]).values
         ok = ~np.isnan(j); i = win[ok]; j = j[ok].astype(int)
-        w = age[i] / float(ROLL_DAYS)
+        w = np.where(np.nan_to_num(col(R, "e_x_moved_off"))[i] > 0, 1.0, age[i] / float(ROLL_DAYS))   # a new team is news: his new price at once
         # blended on log(1 + $), so the ends are exactly the two values: a log blend floored at $0.50 held every
         # sub-$0.50 player at $0.50 for the whole window, then dropped them all at once (readiness loop 2026-12-13,
         # stability 46: 22-24% of the board moved 10+ rank points on the window's first and last Tuesday)
