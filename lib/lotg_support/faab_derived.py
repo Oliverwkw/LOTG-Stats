@@ -53,11 +53,13 @@ SUFFIX = " (FAAB values)"
 
 FA_RE = re.compile(r"^\$(\d+(?:\.\d+)?) FAAB$")
 PICK_RE = re.compile(r"^(\d{4}) (\d+)(?:\.(\d+))?\s*(?:\((.*)\))?\s*$")
-TX_LABELS = ("at deal time", "at end of season", "1 year later", "2 years later")
+TX_LABELS = ("at deal time", "at end of season", "1 year later", "2 years later", "3 years later")
 PICK_CKPTS = ("on draft day", "at end of rookie year", "1 year after draft day", "2 years after draft day",
-              "3 years after draft day", "4 years after draft day")
+              "3 years after draft day", "4 years after draft day", "5 years after draft day")
 PA_CKPTS = ("at pickup", "at end of season", "1 year after pickup", "2 years after pickup",
-            "3 years after pickup", "4 years after pickup")
+            "3 years after pickup", "4 years after pickup", "5 years after pickup")
+# The checkpoints no O-Score reads (Oliver, 2026-12-24): columns of their own, never a grade's input.
+NOT_IN_OSCORE = frozenset({"3 years later", "5 years after draft day"})
 ROOKIE_OSCORE_MIN_WEEK = 8
 
 
@@ -319,7 +321,8 @@ def trade_twins(tr, sides, V: Values, today: date) -> pd.DataFrame:
         refs = [("at deal time", on)]
         if season is not None:
             refs += [("at end of season", max(championship_monday(season), on)),
-                     ("1 year later", plus_years(on, 1)), ("2 years later", plus_years(on, 2))]
+                     ("1 year later", plus_years(on, 1)), ("2 years later", plus_years(on, 2)),
+                     ("3 years later", plus_years(on, 3))]
         for lab, d in refs:
             o[f"FAAB Value difference {lab}"] = _diff(V, d, today, rs, ss)
         if on <= today:
@@ -360,7 +363,7 @@ def add_drop_twins(ad, V: Values, today: date) -> pd.DataFrame:
                     continue
                 ref = max(championship_monday(season), on)
             else:
-                ref = plus_years(on, 1 if lab == "1 year later" else 2)
+                ref = plus_years(on, int(lab.split()[0]))
             if ref > today:
                 continue
             va = V.player(a_id, ref) if a_id else None
@@ -383,7 +386,7 @@ def pick_twins(picks, V: Values, today: date, days: Dict[int, date]) -> pd.DataF
         if y and sid:
             yr = int(y.group(1))
             anchor = days.get(yr, date(yr, 8, 28))
-            targets = [anchor, date(yr + 1, 2, 1)] + [plus_years(anchor, n) for n in (1, 2, 3, 4)]
+            targets = [anchor, date(yr + 1, 2, 1)] + [plus_years(anchor, n) for n in (1, 2, 3, 4, 5)]
             for ci, (lab, t) in enumerate(zip(PICK_CKPTS, targets)):
                 if t > today:
                     continue
@@ -532,11 +535,13 @@ def oscore(comps: Sequence[pd.Series], droppable: Sequence[int] = (), pool: Opti
 
 def ktc_names(kind: str) -> Dict[str, List[str]]:
     """the KTC-unit columns each O-Score reads, latest -> earliest; kind 'ktc' or 'faab' (the twins)"""
+    tx = [l for l in reversed(TX_LABELS) if l not in NOT_IN_OSCORE]
+    ck = [c for c in reversed(PICK_CKPTS) if c not in NOT_IN_OSCORE]
     base = {
-        "trades": [f"KTC value difference {l}" for l in reversed(TX_LABELS)],
-        "add_drops": [f"KTC value of player added {l}" for l in reversed(TX_LABELS)],
-        "net": [f"Net KTC value {l}" for l in reversed(TX_LABELS)],
-        "picks": [f"Pick-adjusted Difference in KTC {c}" for c in reversed(PICK_CKPTS)],
+        "trades": [f"KTC value difference {l}" for l in tx],
+        "add_drops": [f"KTC value of player added {l}" for l in tx],
+        "net": [f"Net KTC value {l}" for l in tx],
+        "picks": [f"Pick-adjusted Difference in KTC {c}" for c in ck],
     }
     if kind == "faab":
         base = {k: [faab_twin(c) for c in v] for k, v in base.items()}

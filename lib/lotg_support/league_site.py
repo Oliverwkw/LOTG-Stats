@@ -384,15 +384,18 @@ TRADE_SIDE_COLUMNS = [
     "Trade addition value", "O-Score", "Asset difference in average age", "Tanking",
     "KTC value difference at deal time", "KTC value difference at end of season",
     "KTC value difference 1 year later", "KTC value difference 2 years later",
+    "KTC value difference 3 years later",
     "Pick FAAB Value received",
     "FAAB Value difference at deal time", "FAAB Value difference at end of season",
     "FAAB Value difference 1 year later", "FAAB Value difference 2 years later",
+    "FAAB Value difference 3 years later",
 ]
 KTC_TIMELINE = [
     ("Deal", "KTC value difference at deal time"),
     ("Season end", "KTC value difference at end of season"),
     ("+1 yr", "KTC value difference 1 year later"),
     ("+2 yr", "KTC value difference 2 years later"),
+    ("+3 yr", "KTC value difference 3 years later"),
 ]
 # The same timeline in the league's FAAB dollars (the FAAB value system: lotg_support.faab_history).
 FAAB_TIMELINE = [(lab, c.replace("KTC value difference", "FAAB Value difference")) for lab, c in KTC_TIMELINE]
@@ -400,10 +403,12 @@ DRAFT_COLUMNS = [
     "Year", "Number", "Player Picked", "Team", "Original Team", "Age when drafted",
     "KTC on draft day", "KTC at end of rookie year", "KTC 1 year after draft day",
     "KTC 2 years after draft day", "KTC 3 years after draft day",
+    "KTC 4 years after draft day", "KTC 5 years after draft day",
     "Pick-adjusted Difference in KTC on draft day",
     "Pick-adjusted Difference in KTC 1 year after draft day",
     "FAAB Value on draft day", "FAAB Value at end of rookie year", "FAAB Value 1 year after draft day",
     "FAAB Value 2 years after draft day", "FAAB Value 3 years after draft day",
+    "FAAB Value 4 years after draft day", "FAAB Value 5 years after draft day",
     "Pick-adjusted Difference in FAAB Value on draft day",
     "Pick-adjusted Difference in FAAB Value 1 year after draft day",
     "Avg PPG on team", "Points added", "Player addition value",

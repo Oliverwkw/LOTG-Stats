@@ -2040,7 +2040,7 @@ async function trades(id, query) {
       <span class="seg" style="margin:0" role="group" aria-label="Direction"><button data-dir="hi" aria-pressed="${dir === "hi"}">Highest / newest</button><button data-dir="lo" aria-pressed="${dir === "lo"}">Lowest / oldest</button></span>
       <input class="f" id="fq" type="search" placeholder="Player or pick" value="${esc(q)}" aria-label="Player or pick">
     </div>
-    <details class="note info"><summary>Reading a trade card</summary>Each side shows the KTC value difference (received − sent) at the deal, at season end, 1 and 2 years later, and the same gap in FAAB dollars; the badge is the latest KTC one available, and the side ahead on it gets a green outline. Tap a trade for everything the sheet has on it.${ME ? ` Trades involving ${esc(ME)} have a gold edge.` : ""}</details>
+    <details class="note info"><summary>Reading a trade card</summary>Each side shows the KTC value difference (received − sent) at the deal, at season end, 1, 2 and 3 years later, and the same gap in FAAB dollars; the badge is the latest KTC one available, and the side ahead on it gets a green outline. Tap a trade for everything the sheet has on it.${ME ? ` Trades involving ${esc(ME)} have a gold edge.` : ""}</details>
     <div id="tl"></div>`;
   $("#ft").onchange = (e) => { team = e.target.value; limit = 60; sync(); draw(); };
   $("#fs").onchange = (e) => { season = e.target.value; limit = 60; sync(); draw(); };

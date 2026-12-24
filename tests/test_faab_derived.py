@@ -55,6 +55,33 @@ def test_oscore_rules():
     assert pd.isna(D.oscore(s)[3])                                   # required component missing -> N/A
 
 
+def test_newest_checkpoints_never_reach_an_oscore():
+    """Oliver, 2026-12-24: the 3-year trade / add-drop and 5-year pick columns are shown, never graded"""
+    import re
+    for kind in ("ktc", "faab"):
+        n = D.ktc_names(kind)
+        assert {k: len(v) for k, v in n.items()} == {"trades": 4, "add_drops": 4, "net": 4, "picks": 6}, n
+        assert not [c for v in n.values() for c in v if "3 years later" in c or "5 years after" in c], n
+        assert n["trades"][0].endswith("2 years later") and n["picks"][0].endswith("4 years after draft day"), n
+    # the build's own O-Score lists: every column named between the pick list and the manager skills
+    src = (_ROOT / "src" / "lotg.py").read_text()
+    a = src.index("    _pick_oscore_ktc = ["); b = src.index("_fd_out: Dict[str, pd.DataFrame]", a)
+    c = src.index("def _fd_frame(", b)
+    named = re.findall(r'"([^"\n]*(?:years? later|years? after draft day))"', src[a:c])
+    assert "KTC value difference 2 years later" in named and len(named) >= 14, named
+    assert not [x for x in named if x.startswith(("3", "5")) or "3 years later" in x or "5 years after" in x], named
+
+
+def test_newest_checkpoints_have_twins():
+    class V:
+        def player(self, sid, d):
+            return float(d.year)
+    ad = pd.DataFrame([{"Date": "2021-10-05 12:00:00", "Season": 2021, "Player Added ID": "1", "Player Dropped ID": "2"}])
+    t = D.add_drop_twins(ad, V(), date(2024, 10, 5))
+    assert t.at[0, "FAAB Value of player added 3 years later"] == 2024.0
+    assert "FAAB Value of player added 3 years later" not in D.add_drop_twins(ad, V(), date(2024, 10, 4))
+
+
 def test_pick_adjust_window():
     rp = pd.DataFrame({"Number": ["1.01", "1.02", "1.03", "1.01", "1.02", "1.03"], "x": [10, 8, 6, 12, 6, 4]})
     out = D.pick_adjust_rookie(rp, "x")
