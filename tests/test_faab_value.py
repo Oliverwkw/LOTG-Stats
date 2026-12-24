@@ -1202,7 +1202,7 @@ def test_second_year_and_two_way_terms():
     si, tw = np.asarray(T["soph_idle"], float), np.asarray(T["two_way_deep"], float)
     assert si.min() >= np.log(1 - F.SOPH_IDLE) - 1e-9 and tw.min() >= np.log(1 - F.TWO_WAY_DEEP) - 1e-9 and si.max() <= 1e-9 and tw.max() <= 1e-9
     assert (si < -.1).any() and (exp_[si < -1e-9] == 1).all() and (gp[si < -1e-9] < 3).all() and (np.asarray(R["e_x_draft_pick"], float)[si < -1e-9] > 20).sum() + np.isnan(np.asarray(R["e_x_draft_pick"], float)[si < -1e-9]).sum() == (si < -1e-9).sum()
-    assert set(R["name"][tw < -1e-9]) <= {"Travis Hunter"} and (gp[tw < -1e-9] < 2).all()
+    assert set(R["name"][tw < -1e-9]) <= {"Travis Hunter"} and ((gp[tw < -1e-9] < 2) | R["injury"].fillna("").isin(["IR", "PUP"]).values[tw < -1e-9]).all()      # or on IR late in the season (TWO_WAY_IR)
 
 
 def test_third_year_slide_and_calendar_terms():
