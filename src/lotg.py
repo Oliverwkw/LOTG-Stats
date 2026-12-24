@@ -5283,6 +5283,7 @@ def build_all(repo_root: Path) -> None:
     # its trade by completion time (UTC) like the overlay above; valued by
     # lotg_support.pick_conditions in the KTC / FAAB passes.
     from lotg_support import pick_conditions as _pcond
+    from lotg_support import pick_keys as _pick_keys
     try:
         _pick_conds: List[Any] = _pcond.load(repo_root / "data" / "pick_conditions.csv")
     except Exception as e:
@@ -11971,16 +11972,20 @@ def build_all(repo_root: Path) -> None:
         # resolver built from pick_rows (Year/Number/Original Team/Player Picked).
         _pick_slot_lookup: Dict[Tuple[int, int, str], str] = {}
         for _pr in (pick_rows or []):
-            _ym = re.match(r"(\d{4})", str(_pr.get("Year") or ""))
             _nm = re.match(r"^R?(\d+)(?:\.(\d+))?", str(_pr.get("Number") or ""))
-            if not _ym or not _nm or not _nm.group(2):
+            # the pick a trade can name: never the 2021 vet draft (a snake: its
+            # 2.08 is the 2.01's owner), and the 2.09 / 5.0X on their own keys
+            _pk = _pick_keys.round_key(_pr.get("Year"), _pr.get("Number"), bool(_pr.get("_is_startup")))
+            if _pk is None or not _nm or not _nm.group(2):
                 continue
+            if _pk[1] == _R209 or _r5xx_to_slot(_pk[1]) is not None:
+                continue  # a sentinel round names its own slot
             _ply = str(_pr.get("Player Picked") or "").strip().lower()
             if _ply in ("", "unknown", "nan", "n/a"):
                 continue  # not drafted yet -> slot not final
             _ot = str(_pr.get("Original Team") or "").strip()
             if _ot:
-                _pick_slot_lookup.setdefault((int(_ym.group(1)), int(_nm.group(1)), _ot), _nm.group(2))
+                _pick_slot_lookup.setdefault((_pk[0], _pk[1], _ot), _nm.group(2))
 
         def _pick_val_label(meta, trade_dt_) -> str:
             """Valuation label for a traded pick under the future-pick rule."""
@@ -12021,16 +12026,17 @@ def build_all(repo_root: Path) -> None:
         _pick_drafted_ktc: Dict[Tuple[int, int, str], Tuple[Optional[str], date]] = {}
         try:
             for _pr in pick_rows:
-                _ym2 = re.match(r"\s*(\d{4})", str(_pr.get("Year", "")))
-                _nm2 = re.match(r"\s*(\d+)\.(\d+)", str(_pr.get("Number", "")))
+                _pk2 = _pick_keys.round_key(_pr.get("Year"), _pr.get("Number"), bool(_pr.get("_is_startup")))
                 _pl2 = str(_pr.get("Player Picked", "")).strip()
-                if not _ym2 or not _nm2 or not _pl2 or _pl2.upper() in ("N/A", "UNKNOWN"):
+                if _pk2 is None or not _pl2 or _pl2.upper() in ("N/A", "UNKNOWN"):
                     continue
                 _pid2 = _pr.get("_player_id") or _ktc_name_to_sid.get(_pl2)
                 if not _pid2:
                     continue
-                _dy2 = int(_ym2.group(1))
-                _k2 = (_dy2, int(_nm2.group(1)), _norm_team_name(_pr.get("Original Team", "")))
+                # the 2.09 and the 5.0X buys under their sentinel rounds: keyed as
+                # round 2 the 2.09's player replaced the same team's own 2nd's
+                _dy2 = _pk2[0]
+                _k2 = (_dy2, _pk2[1], _norm_team_name(_pr.get("Original Team", "")))
                 _pick_drafted_ktc[_k2] = (str(_pid2), _season_start(_dy2))
         except Exception as e:
             _log_exc(debug, "pick_drafted_ktc_map", e)

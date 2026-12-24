@@ -124,7 +124,7 @@ def _fingerprint(paths) -> str:
 class Context:
     """every league event the metrics read (value-free), parsed once and cached"""
 
-    VERSION = 4
+    VERSION = 5
 
     @classmethod
     def inputs(cls, root: Path = ROOT):
@@ -183,7 +183,7 @@ class Context:
     # ---- trades
     def _trades(self, X, FD):
         tr = X["trades"]
-        sides = FD.trade_sides(tr, X["rookie_picks"], X["player_additions"])
+        sides = FD.trade_sides(tr, X["rookie_picks"], X["player_additions"], X["non_rookie_picks"])
         self.trade_sides = sides
         rows, seen = [], set()
         num = lambda v: pd.to_numeric(v, errors="coerce")
