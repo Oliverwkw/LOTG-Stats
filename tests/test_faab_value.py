@@ -663,6 +663,17 @@ def test_rb_line_reads_the_backs_ahead():
     assert np.allclose(o["e_x_lead_ppg"][[1, 2]], lead) and o["e_x_lead_ppg"][0] < 5 and np.isnan(o["e_x_lead_ppg"][3])
 
 
+def test_backup_table_passes_the_leads_early_exit_to_rb_line():
+    from lotg_support import faab_pipeline as P
+    R = pd.DataFrame(dict(sid=["1", "2"], gsis=["a", "b"], date="2021-10-13", pos="RB", exp=[1.0, 3.0], injury="", e_x_ppg_cur=[12.0, 6.7], e_x_ppg_l0=[12.0, 5.0], e_x_gp_cur=5.0))
+    was = P.backup_columns
+    try:      # the early-exit inputs come out of backup_columns, not from the grid frame
+        P.backup_columns = lambda E, gsis, pa: E.assign(e_x_dc_team=7.0, e_x_dc_rank=[1.0, 2.0], e_x_last_opp_ratio=[.5, 1.0], e_x_snap_jump=[-.3, .2], e_x_last_opp_days=2.0)
+        assert P.backup_table(R, None)["values"].e_x_lead_left.tolist() == [0.0, 1.0]
+    finally:
+        P.backup_columns = was
+
+
 def test_try_rule_scores_a_change_against_the_current_params():
     from lotg_support import faab_trials as FT
     ev = F.Evidence.load(); p = F.load_params()
@@ -828,6 +839,27 @@ def test_fringe_roles_floors_and_caps():
     late = dict(pos="QB", exp=1.0, e_x_draft_pick=178.0, e_x_team_win_cur=0.1, e_x_dc_rank=1.0)
     assert F.ROLES["QB_LATE_PICK"] - 1e-6 <= role(290.0, **late) < 100 and abs(role(290.0, **{**late, "e_x_team_win_cur": 0.6}) - 290.0) < 1e-6
     assert np.isnan(role(np.nan)) and role(40.0) == 40.0
+
+
+def test_next_man_part_time_and_crowded_receivers():
+    def role(V, f=None, **kw):
+        d = dict(pos="RB", age=26.5, exp=3.0, injury="", date="2021-10-13", e_x_dc_rank=2.0, e_x_draft_pick=260.0, e_x_gp_cur=5.0, e_x_team_games_cur=5.0,
+                 e_x_lead_ppg=12.0, e_x_lead_left=1.0, e_x_ppg_cur=6.7, e_x_ypc_3s=3.9, e_x_cur_fpoe_pg=-2.0)
+        return float((f or F.fringe_roles)(np.array([V]), pd.DataFrame([{**d, **kw}]))[0])
+    assert abs(role(7.5) - F.ROLES["RB_NEXT_MAN"]) < 1e-6 and role(7.5, e_x_lead_left=0.0) < 7.6 and role(7.5, e_x_dc_rank=3.0) < 7.6
+    wr = dict(pos="WR", exp=1.0, date="2020-09-30", e_x_cur_off_pct=.44, e_x_ppg_cur=8.5, e_x_lead_left=np.nan)
+    assert role(100.0, **wr) <= F.ROLES["WR_PART"] + 1e-6 and role(100.0, **{**wr, "e_x_cur_off_pct": .8}) > 99.9 and role(200.0, **wr) > 199.9
+    old = dict(f=F.wr_crowd, pos="WR", exp=6.0, date="2021-08-31", e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_vacated=-.18)
+    assert abs(role(200.0, **old) - 200 * (1 - F.WR_CROWD)) < 1e-6
+    assert role(200.0, **{**old, "e_x_vacated": .1}) == 200.0 == role(200.0, **{**old, "exp": 1.0}) and role(400.0, **old) == 400.0
+
+
+def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
+    from lotg_support.faab_formula import reserve_codes
+    r = pd.DataFrame([("a", 2, "A01"), ("a", 3, None), ("a", 4, None), ("a", 6, "R01"), ("b", 2, None), ("b", 7, "R01"), ("c", 5, "R59")],
+                     columns=["gsis_id", "week", "status_description_abbr"])
+    assert reserve_codes(r).tolist()[:4] == ["R01"] * 4 and reserve_codes(r).tolist()[5:] == ["R01", "R59"]
+    assert reserve_codes(r).iloc[4] not in ("R01", "R59")         # another stay's code says nothing about this one
 
 
 def test_new_team_days_counts_from_the_week_he_joins_another_team():

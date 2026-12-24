@@ -2044,6 +2044,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = winter_smooth(out, R)
     if any((TE_ROPE, WR_ROPE, RB_FILLIN, RB_STALLED, RB_STOPGAP, QB_MID, QB_BACKUP, QB_JOURNEY, QB_IR, JAILED, UNSIGNED_PRE)):
         out = swap_review(out, R)
+    if WR_CROWD > 0:
+        out = wr_crowd(out, R)
     if ROLES:
         out = fringe_roles(out, R)
     if QB_OLD_CAP > 0:
@@ -2162,6 +2164,23 @@ def swap_review(V, R):
     return np.where(np.isnan(V), V, out)
 
 
+# A veteran receiver whose team added more targets than it lost this summer (Hunter Renfrow 2022 once Davante Adams came, Jamison
+# Crowder 2021): up to this much off, full when the team added 12%+ of its targets net, before the season and through its first
+# three games. Not for a player in his first two years or worth over $250 -> $330 (he is the one the others make room for)
+# or under $90 -> $30 (little left to lose).
+WR_CROWD = 0.25
+
+
+def wr_crowd(V, R):
+    """the summer cut on a veteran receiver whose room filled up (see WR_CROWD)"""
+    V = np.asarray(V, dtype=float)
+    if "pos" not in R or "e_x_vacated" not in R: return V
+    r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda n, d=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=d)
+    mo = pd.to_datetime(R.date).dt.month.values
+    w = (R.pos.values == "WR") * np.isin(mo, (5, 6, 7, 8, 9, 10)) * r(z("e_x_gp_cur"), 3, 0) * r(z("e_x_team_games_cur"), 4, 1) * r(z("e_x_vacated"), -.02, -.12) * r(z("exp"), 1, 3) * r(V, 330, 250) * r(V, 30, 90)
+    return V * (1 - WR_CROWD * np.nan_to_num(w))
+
+
 # (Oliver 2026-12-24, his notes on 29 of the 93 swaps KTC had right and these values wrong) What the league weighed that day. Same
 # kind of rule as swap_review: soft (the right player higher), ramps, stats and depth charts only, no names. Floors only raise.
 # Caps lower on a log scale and only touch cheap players: full under $55, gone at $115 (FRINGE_JOB_TOP), so no real asset is cut.
@@ -2178,6 +2197,7 @@ def swap_review(V, R):
 #   RB_TWO        a back in years 2-3 second on the chart behind an ordinary lead (Ty Chandler 2023: "looked like the backup")
 #   RB_TWO_UP     the same with the lead hurt, whoever he is (Sione Vaki 2026)
 #   RB_SHOWED     a backup who beat his chances last season, before this one starts (Jordan Mason 2024: "proven ability when given chance")
+#   RB_NEXT_MAN   second on the chart the week the lead leaves a game hurt, before any tag shows (Darrel Williams 2021-10-13)
 #   RB_BACKUP     second on the chart with 5+ yards a carry over three seasons (Justin Jackson 2021: "proven as a backup")
 #   RB_LEADS      a drafted back under 26 who tops the chart as the season opens (MarShawn Lloyd 2026, Josh Jacobs not available)
 #   QB_SHOT       a rookie quarterback next in line behind a 31 -> 33 year old who scores little (Spencer Rattler 2024: "was going to
@@ -2200,13 +2220,16 @@ def swap_review(V, R):
 #   WR_ONE_HIT    a late pick with 1-3 big games and nothing before them (Travis Fulgham 2020)
 #   WR_REPLACE    a receiver 27+ outside the first five rounds, no top-55 season in four years, on a losing team (Nick Westbrook-Ikhine 2025)
 #   WR_FLUBBED    a former top-40 pick after three seasons without a top-48 one, scoring under his chances (Elijah Moore 2024)
+#   WR_PART       a receiver past his rookie year on 60% -> 45% of the snaps and 10 -> 8.5 points a game after three games; fades by
+#                 $160, not $115 (Mecole Hardman Jr. and Hunter Renfrow 2020)
 #   QB_OLD_BACKUP a 37 -> 39 year old on the bench without a top-12 season in six years (Joe Flacco 2024 and 2025)
 #   QB_LATE_PICK  a sixth-round-or-later quarterback in years 1-3 on a losing team, no top-12 season (Gardner Minshew 2020); the one
 #                 cap that reaches dearer players, down to 28% of the price at most
 ROLES = dict(STAR_ONCE=5.0, STAR_ONCE_RB=0.6, WR_WIDE_OPEN=12.0, WR_GIANTS=6.0, WR_BOOM=3.0, RB_ROOKIE_OLD=12.0, RB_TWO=6.0, RB_TWO_UP=9.0, RB_SHOWED=42.0,
              RB_BACKUP=9.2, RB_LEADS=35.0, QB_SHOT=14.0, QB_PAID=95.0, QB_SECOND=95.0, TE_SECOND=15.0, RB_SIGNED=8.0,
              RB_OLD_END=5.0, RB_THIRD=4.5, WR_NOTHING=7.0, RB_NO_JOB=10.0, RB_REPLACE=17.0, RB_POOR=6.0, RB_FADED=8.0, WR_ONE_HIT=16.0,
-             WR_REPLACE=10.0, WR_FLUBBED=11.0, QB_OLD_BACKUP=4.0, QB_LATE_PICK=85.0)
+             WR_REPLACE=10.0, WR_FLUBBED=11.0, QB_OLD_BACKUP=4.0, QB_LATE_PICK=85.0,
+             RB_NEXT_MAN=35.0, WR_PART=80.0)
 FRINGE_JOB_TOP = (55.0, 115.0)
 FRINGE_MAX_CUT = (0.75, 0.92)   # the most a cap takes off a price (Oliver 2026-12-24: a rule that cuts 95% "makes me less confident");
 #                                 the second only for a third back on the field for 12% -> 4% of the snaps ("special teams at best")
@@ -2230,6 +2253,8 @@ def fringe_roles(V, R, roles=None):
     early = ramp(tg, 6, 1); pre = ramp(days, -45, -30) * ramp(gp, 1, 0) * ramp(tg, 2, 0); best = c("e_x_best_rank_4y", 300)
     signed = (c("e_x_unsigned") < .5) & (c("e_x_suspended") <= 0) & (c("e_x_career_over") <= 0)
 
+    up = np.maximum(c("e_x_lead_out"), c("e_x_lead_left"))                             # the lead is out, or left his last game hurt
+
     def floor(k, w): np.maximum(lo, K.get(k, 0.0) * np.clip(np.nan_to_num(w), 0, 1), out=lo)
 
     def cap(k, w, scale=1.0, unused=0.0):
@@ -2246,6 +2271,7 @@ def fringe_roles(V, R, roles=None):
     lead = c("e_x_lead_ppg", 11.5); young2 = rb * season * ramp(exp, 0, 1) * ramp(exp, 4, 3) * ramp(pick, 230, 180) * ramp(age, 27, 26) * (dc < 2.5) * ramp(dc, 1, 2)
     floor("RB_TWO", young2 * signed * ramp(lead, 10.5, 9) * ~ir)
     floor("RB_TWO_UP", young2 * signed * c("e_x_lead_out") * ~ir)
+    floor("RB_NEXT_MAN", rb * season * fit * (dc < 9) * ramp(dc, 3, 2) * c("e_x_lead_left") * ramp(lead, 8, 12) * ramp(age, 32, 31) * signed)
     floor("RB_SHOWED", rb * pre * season * fit * ramp(exp, 0, 1) * ramp(exp, 4, 3) * ramp(c("e_x_l0_fpoe_pg"), .8, 1.1) * ramp(xs0, .12, .08) * ramp(snap0, .02, .06) * signed)
     floor("RB_BACKUP", rb * season * fit * (dc < 2.5) * ramp(dc, 1, 2) * ramp(c("e_x_ypc_3s"), 4.6, 5.1) * ramp(age, 29, 27.5) * ramp(gp, 0, 2))
     floor("RB_LEADS", rb * season * fit * ramp(tg, 3, 0) * ramp(dc, 2, 1) * ramp(age, 27, 26) * ramp(pick, 150, 110) * signed)
@@ -2259,11 +2285,12 @@ def fringe_roles(V, R, roles=None):
     cap("RB_OLD_END", rb * winter * ramp(age, 31, 32) * ramp(now, 12, 9))
     late = ramp(pick, 64, 100)
     quiet = ramp(c("e_x_lg_xfp"), 9, 6)                                               # a real share of the last game: he may be taking over
-    cap("RB_THIRD", ramp(V, 22, 37) * quiet * (dc < 9) * rb * season * late * ramp(dc, 2, 3) * ramp(snap, .30, .15) * ramp(cur, 7, 4.5) * ramp(gp, 0, 1) * (1 - c("e_x_lead_out")), 1 + 2 * np.maximum(ramp(snap, .04, .12), ramp(exp, 2, 0)), unused=ramp(snap, .12, .04) * ramp(exp, 0, 2))
+    part = wr * season * fit * (exp >= 1) * ramp(gp, 1, 3) * ramp(snap, .60, .45) * ramp(cur, 10, 8.5)
+    cap("RB_THIRD", ramp(V, 22, 37) * quiet * (dc < 9) * rb * season * late * ramp(dc, 2, 3) * ramp(snap, .30, .15) * ramp(cur, 7, 4.5) * ramp(gp, 0, 1) * (1 - up), 1 + 2 * np.maximum(ramp(snap, .04, .12), ramp(exp, 2, 0)), unused=ramp(snap, .12, .04) * ramp(exp, 0, 2))
     cap("WR_NOTHING", wr * np.minimum(season + winter, 1) * quiet * ramp(pick, 60, 80) * ramp(exp, 3, 1) * np.where(gp > 0, ramp(tg, 12, 16) * ramp(gp, 4, 8) * ramp(cur, 5, 3.5) * ramp(xs, .08, .055), (exp >= 1) * ramp(last, 4, 2.5) * ramp(snap0, .3, .2)))
     cap("RB_NO_JOB", rb * pre * season * ramp(pick, 80, 115) * ramp(exp, 0, 1) * ramp(exp, 4, 3) * ramp(np.nan_to_num(last, nan=0), 5, 4.3) * ramp(snap0, .25, .15) * ramp(c("e_x_vacated"), .10, .06) * ramp(dc, 1, 2) * ramp(c("e_x_l0_fpoe_pg"), .8, .2))
-    cap("RB_REPLACE", rb * season * ramp(pick, 180, 220) * ramp(exp, 2, 3) * ramp(dc, 1, 2) * (1 - c("e_x_lead_out")) * ramp(c("e_x_ypc_3s", 9), 4.2, 3.9) * ramp(best, 36, 50) * ramp(cur, 14, 11))
-    cap("RB_POOR", rb * season * ramp(pick, 180, 220) * ramp(exp, 1, 2) * ramp(gp, 0, 1) * ramp(raw("e_x_cur_fpoe_pg"), -1, -2) * ramp(best, 50, 80) * ramp(cur, 11, 9) * ramp(c("e_x_ypc_3s"), 4.7, 4.3))
+    cap("RB_REPLACE", rb * season * ramp(pick, 180, 220) * ramp(exp, 2, 3) * ramp(dc, 1, 2) * (1 - up) * ramp(c("e_x_ypc_3s", 9), 4.2, 3.9) * ramp(best, 36, 50) * ramp(cur, 14, 11))
+    cap("RB_POOR", rb * season * (1 - up) * ramp(pick, 180, 220) * ramp(exp, 1, 2) * ramp(gp, 0, 1) * ramp(raw("e_x_cur_fpoe_pg"), -1, -2) * ramp(best, 50, 80) * ramp(cur, 11, 9) * ramp(c("e_x_ypc_3s"), 4.7, 4.3))
     cap("RB_FADED", rb * season * fit * ramp(exp, 3, 4) * ramp(dc, 2, 3) * ramp(cur, 10, 9) * ramp(act, .6, .45) * ramp(gp, 0, 1) * ramp(tg, 5, 10))
     cap("WR_ONE_HIT", wr * season * ramp(pick, 120, 170) * ramp(exp, 0, 1) * ramp(gp, 5, 3) * ramp(best, 100, 160) * ramp(cur, 12, 16))
     cap("WR_REPLACE", wr * np.minimum(season + winter, 1) * ramp(pick, 150, 190) * ramp(age, 26.5, 27.5) * ramp(exp, 3, 4) * ramp(best, 45, 60) * ramp(now, 12, 10) * ramp(np.where(tg > 0, c("e_x_team_win_cur", 1), c("e_x_team_win_l0", 1)), .55, .35))
@@ -2273,6 +2300,10 @@ def fringe_roles(V, R, roles=None):
     out = np.nan_to_num(V, nan=1.0); cheap = ramp(out, FRINGE_JOB_TOP[1], FRINGE_JOB_TOP[0])
     for at, w in hi:
         w = w * cheap; out = np.where((w > 0) & (out > at), np.exp((1 - w) * np.log(np.maximum(out, 0.5)) + w * np.log(at)), out)
+    for k, w, top in (("WR_PART", part, (100.0, 160.0)),):
+        if K.get(k, 0.0) > 0:
+            w = np.clip(np.nan_to_num(w), 0, 1) * ramp(out, top[1], top[0])
+            out = np.where((w > 0) & (out > K[k]), np.exp((1 - w) * np.log(np.maximum(out, .5)) + w * np.log(K[k])), out)
     a = np.maximum(K.get("QB_LATE_PICK", 0.0), .28 * out)
     if K.get("QB_LATE_PICK", 0.0) > 0: out = np.where(out > a, np.exp((1 - late_qb) * np.log(np.maximum(out, .5)) + late_qb * np.log(a)), out)
     out = np.where(out < .97 * V, out, np.maximum(out, lo))                            # a player just capped gets no floor

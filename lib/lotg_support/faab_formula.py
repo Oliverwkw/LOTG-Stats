@@ -91,6 +91,18 @@ def bye_weeks(roster) -> dict:
     return out
 
 
+def reserve_codes(res):
+    """the reserve code of each RES row (gsis_id, week, status_description_abbr). Early 2020 rows, and a few later ones, carry no
+    code or still the active one (Marlon Mack, Achilles, weeks 2-6 of 2020): they take the code the same stay on reserve gets
+    in its first coded week. A stay that never gets one stays unknown."""
+    r = res[["gsis_id", "week"]].assign(code=res.status_description_abbr.where(~res.status_description_abbr.isin(["A01"])), at=np.arange(len(res)))
+    r = r.sort_values(["gsis_id", "week"], kind="stable")
+    gap = r.week - r.groupby("gsis_id").week.shift()
+    stay = (gap.isna() | (gap > 2)).cumsum()                     # one missing week inside a stay is a bye
+    r["code"] = r.groupby(stay).code.bfill()
+    return pd.Series(r.sort_values("at").code.values, index=res.index).astype(str)
+
+
 def carry_through_byes(t, res, byes):
     """(Oliver 2026-12-14, "are byes handled correctly?") the weekly status rows plus, for a player on IR / PUP / Out /
     Doubtful in the week before his team's bye, the same status in the bye week(s): nflverse has no roster or injury
@@ -257,7 +269,7 @@ class Formula:
         r = r[r.game_type == "REG"].dropna(subset=["gsis_id"])
         byes = bye_weeks(r); r_all = r
         r = r[r.status == "RES"]
-        code = r.status_description_abbr.astype(str)
+        code = reserve_codes(r)
         r = r.assign(injury_status=np.select([code.isin(NFLV_IR), code.isin(NFLV_PUP)], ["IR", "PUP"], ""), body_part="")
         r = r[r.injury_status != ""]
         try:

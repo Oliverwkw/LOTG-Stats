@@ -29,6 +29,7 @@ from . import faab_calls as LC
 ROOT = Path(__file__).resolve().parents[2]
 WORK = D.CACHE / "pipeline"
 ROUTE_TRADES = False      # route values / anchors through trade prices (off: see build(), Oliver's 2026-11-09 rule)
+FREE_PRICES = False       # a $0 waiver or free-agent pickup counts as a league price of $0
 KEEP = ["sid", "date", "gsis", "name", "pos", "age", "exp", "injury", "V_raw", "un_x", "d_rank"]
 
 
@@ -273,7 +274,7 @@ def backup_table(R, pa):
         E0 = Rd[["sid", "date", "pos", "exp"]].copy()
         out = backup_columns(E0, Rd.gsis.values, pa)
         out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
-                                              out[["e_x_dc_team", "e_x_dc_rank"]].reset_index(drop=True)], axis=1)))
+                                              out.reindex(columns=["e_x_dc_team", "e_x_dc_rank", *LEFT_EARLY]).reset_index(drop=True)], axis=1)))
         cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
                                          pd.to_datetime(Rd.date).values.astype("datetime64[ns]"), Rd.pos.astype(str).values])
@@ -283,17 +284,25 @@ def backup_table(R, pa):
         return None
 
 
+LEFT_EARLY = ("e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days")     # what rb_line reads a lead back's early exit from
+
+
 def rb_line(R):
     """for each running back on a team that day (needs every row of the grid, not only the exported ones): e_x_lead_out =
     1 when the best other back on his depth chart (points a game: this season's, shrunk by three games toward last
     season's) is Out / IR / PUP, e_x_lead_ppg = that back's points a game on the same blend, and e_x_line = his own place
     in line among the healthy backs (1 = next up). NaN for the rest. swap_review's RB rules read them (Oliver 2026-12-23:
-    who is hurt ahead of him decides a backup's worth), and faab_value.open_job reads e_x_lead_ppg."""
+    who is hurt ahead of him decides a backup's worth), and faab_value.open_job reads e_x_lead_ppg. e_x_lead_left (0-1): that
+    back left his last game early, by a third or more of his usual touches and 15 -> 22 points of snap share, until he
+    plays again (gone after two weeks): his injury tag only shows a week later (Clyde Edwards-Helaire and Darrel Williams, 2021-10-13)."""
     num = lambda k: pd.to_numeric(R[k], errors="coerce").values.astype(float)
-    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_lead_ppg", "e_x_line")}
+    n = len(R); out = {k: np.full(n, np.nan) for k in ("e_x_lead_out", "e_x_lead_ppg", "e_x_line", "e_x_lead_left")}
     team, dc = num("e_x_dc_team"), num("e_x_dc_rank"); gp = np.nan_to_num(num("e_x_gp_cur")); cur = num("e_x_ppg_cur")
     w = np.where(np.isnan(cur), 0.0, gp / (gp + 3.0)); q = w * np.nan_to_num(cur) + (1 - w) * np.nan_to_num(num("e_x_ppg_l0"))
     hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
+    ramp = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
+    left = ramp(num("e_x_last_opp_ratio"), .65, .55) * ramp(num("e_x_snap_jump"), -.15, -.22) * ramp(num("e_x_last_opp_days"), 14, 10) \
+        if set(LEFT_EARLY) <= set(R) else np.full(n, np.nan)
     day = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)
     m = np.nonzero((R.pos.values == "RB") & ~np.isnan(team))[0]; o = m[np.lexsort((team[m], day[m]))]
     if not len(o): return out
@@ -301,7 +310,7 @@ def rb_line(R):
         if len(g) < 2: continue
         d = np.where(np.isnan(dc[g]), 9, dc[g]); best = np.argsort(-q[g], kind="stable")
         for j, i in enumerate(g):
-            top = g[best[0] if best[0] != j else best[1]]; out["e_x_lead_out"][i] = float(hurt[top]); out["e_x_lead_ppg"][i] = q[top]
+            top = g[best[0] if best[0] != j else best[1]]; out["e_x_lead_out"][i] = float(hurt[top]); out["e_x_lead_ppg"][i] = q[top]; out["e_x_lead_left"][i] = left[top]
             if d[j] < 9: out["e_x_line"][i] = 1.0 + ((d < d[j]) & ~hurt[g]).sum()
     return out
 
@@ -487,7 +496,10 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
     # (Oliver 2026-11-09: a player's value must not change because he was in a trade) the base routes each player to
     # his last league price and its anchors read it; a trade's price is the trade itself, so only draft, waiver and
     # free-agent prices anchor a value (ROUTE_TRADES False). The frozen models' fit still learns from every channel.
+    # A $0 pickup is no price at all (FREE_PRICES False): nobody bid, he was simply there. It used to pull the base toward $0 the
+    # next day (Justin Herbert $1,202 -> $89 on 2020-09-24, the day after a free add). A real bid still counts.
     LRa = LR if ROUTE_TRADES else LR[LR.ch != "trade"]
+    if not FREE_PRICES: LRa = LRa[~(LRa.ch.isin(["waiver", "free"]) & (LRa.price.fillna(0) <= 0))]
     LRv = LRa[LRa.date <= (pd.Timestamp(end) if end else LRa.date.max())]
     Fg = F_all[F_all.date >= FZ.GRID_START]; del F_all       # one copy of the grid in memory while the base runs
     import os               # FAAB_PREDICT_CACHE=0: predict every row (the cache returns the same floats, only faster)
