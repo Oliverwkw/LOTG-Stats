@@ -764,6 +764,12 @@ IR_POS = ("RB", "WR", "TE")   # positions the IR relief reaches
 IR_QB = 1.0                   # 1 = QBs too (Oliver 2026-11-24, Lamar Jackson > Drake Maye)
 QB_PRE_BAD, QB_PRE_R, QB_PRE_SPAN = 1.25, 0.87, 0.04   # dock (log) on a hurt QB whose pre-injury PPR/g ran under QB_PRE_R of last season's (0 = off)
 IR_DOCKS = ("inj_ir", "availability", "severe", "not_back", "rookie_lost", "replacement line")   # the replacement line reads the injury-shortened season
+# (2026-12-24, columns c57 and c58, before a player's 3rd game of the season)
+#   TWO_WAY_DEEP  a two-way player fourth or lower on the receiver chart (none at second) plays mostly defense: -50% (Travis Hunter $913 in July 2026)
+#   SOPH_IDLE     a back, receiver or tight end entering his second year, not a first-round pick, who barely played as a rookie (under 20% of the snaps, none at
+#                 35%, or for a receiver under 8% of the targets, none at 11%) and scored little: -50%, full from $200 (none at $60). SOPH_UP: and no young-upside
+#                 lift (it reached x2.4: Trey Sermon 2022, Jonathon Brooks 2025, Kaleb Johnson 2026)
+TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 RET_GOOD, RET_GOOD_G, RET_GOOD_PPG = 0.6, 3, 9.0     # back from a long absence (under 4 games last season) and scoring: availability dock lifted
 QB_DC1 = 0.3                                         # a healthy QB first on the depth chart (named starter): availability dock lifted
 WR_BAD, WR_BAD_PPG, WR_BAD_L0 = 1.5, 6.0, 7.0        # a WR/TE in his 3rd+ year, deep on the depth chart, no snaps, scoring under these (log dock)
@@ -1589,6 +1595,13 @@ def apply_rules(R, p, X=None, explain=False):
             * ge(col(R, "e_x_ppg_since_inj"), RET_GOOD_PPG, 1.5) * (R.injury.fillna("").values == "") * (np.nan_to_num(col(R, "exp")) >= 1) \
             * (np.nan_to_num(col(R, "e_x_susp_last")) == 0)   # a suspension (Calvin Ridley 2023) is not an injury comeback
         T_["availability"] = np.where(T_["availability"] < 0, T_["availability"] * (1 - RET_GOOD * rg_), T_["availability"])
+    if TWO_WAY_DEEP:
+        T_["two_way_deep"] = np.log(1 - TWO_WAY_DEEP) * X["two_way"] * (pos == "WR") * np.clip((np.nan_to_num(col(R, "e_x_dc_rank")) - 2) / 2.0, 0, 1) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 2.0, 0, 1))
+    if SOPH_IDLE:
+        si_ = np.isin(pos, ["RB", "WR", "TE"]) * (np.nan_to_num(col(R, "exp")) == 1) * np.maximum(np.clip((.35 - np.nan_to_num(col(R, "e_x_l0_off_pct"), nan=.0)) / .15, 0, 1), (pos == "WR") * np.clip((.11 - np.nan_to_num(col(R, "e_x_l0_tgt_share"), nan=.0)) / .03, 0, 1)) * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=300.0) - 20) / 25.0, 0, 1) \
+            * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1)) * (1 - ge(col(R, "e_x_ppg_l0"), 7, 3)) * np.interp(raw, [60, 200], [0, 1])
+        T_["soph_idle"] = np.log(1 - SOPH_IDLE) * si_
+        T_["young_upside"] = np.where(T_["young_upside"] > 0, T_["young_upside"] * (1 - SOPH_UP * si_), T_["young_upside"])
     if QB_DC1 and "availability" in T_:   # (Oliver 2026-11-24, Anthony Richardson named the Colts' starter) a healthy QB first on the
         # depth chart has the job now: part of the missed-games dock goes
         # ... a young (under 26) first-round QB: his team's investment, not a stopgap (Sam Darnold / Tommy DeVito 2024 were priced low)
@@ -3170,6 +3183,18 @@ QB_NEVER, RB_FOURTH = 1.0, 2.0
 #              Mitchell read $1.70 in September 2025, similar backs $3 to $7
 #   RB_FOURTH_PRE  RB_FOURTH before the August charts exist: a snap share under 25% last season (none at 35%) says the same, for backs under $10 (none at $20)
 WRTE_DONE, TE_YOUNG, QB2_PAST = 1.0, 100.0, 3.0
+# (2026-12-24, columns c57 and c58) all but QB_FILL_IN act before the season and fade over QB_PRE_GAMES team games
+#   QB_FILL_IN    cap, in season: a quarterback picked after 120 (none at 75) in his first or second year, 4+ games, under 10 points a game (none at 13):
+#                 Aidan O'Connell read $80 in December 2023, the week he was traded for a $5 player
+#   QB_SAT        cap: a quarterback picked after 75 (none at 45) who hardly played as a rookie (none after one full game) and is not the starter: Jalen Milroe 2026
+#   RB_R1_BACK    floor: a first-round back (none at pick 50) healthy again after a lost rookie year: Travis Etienne Jr. 2022 read $168
+#   QB_YOUNG_JOB  floor: a second-year starting quarterback picked in the first two rounds (none at 110) at 14.5 points a game (none at 11): Tyler Shough read
+#                 $25 in the summer of 2026
+#   RB_NEXT_JOB   floor: a second-year back who ran well (rush yards over expected per carry .5, none at 0), first on the chart, whose team lost touches from last
+#                 season: Chase Brown 2024, Bhayshul Tuten 2026
+#   WRTE_STARTED  floor: a receiver or tight end who started as a rookie (60% of the snaps, none at 50%; 6 points a game, none at 4.5): Nico Collins read $5 in 2022
+QB_FILL_IN, QB_SAT, RB_R1_BACK = 25.0, 5.0, 400.0
+QB_YOUNG_JOB, RB_NEXT_JOB, WRTE_STARTED = 300.0, 120.0, 20.0
 RB_PAST, RB_FOURTH_PRE = 5.0, 1.0
 
 
@@ -3187,13 +3212,24 @@ def summer_roles(V, R):
     te = np.fmax(te, (pos == "TE") * ok * (exp_ >= 2) * (np.nan_to_num(dc, nan=1.0) <= 1) * r(rank, 9, 6) * r(pick, 32, 15) * r(best, 6, 7.5) * r(snap, .5, .6) * r(age, 26.5, 25.5) * TE_YOUNG)
     q2 = (pos == "QB") * ok * (dc == 2) * r(rank, 40, 30) * r(age, 32, 29) * QB2_PAST
     rb = np.fmax(rb, (pos == "RB") * ok * r(dc, 6, 3) * r(rank, 40, 30) * r(age, 30, 27.5) * RB_PAST)
-    out = np.fmax(V, np.fmax(np.fmax(np.fmax(te, wr), rb), q2))
+    rb = np.fmax(rb, (pos == "RB") * ok * (mv == 0) * (exp_ == 1) * (np.nan_to_num(dc, nan=1.0) == 1) * r(col(R, "e_x_vacated"), .04, .07) * r(pick, 200, 165) * r(col(R, "e_x_l0_games"), 6, 10) * r(col(R, "e_x_ppg_l0"), 3, 4.8) * r(col(R, "e_x_l0_ryoe"), 0, .5) * RB_NEXT_JOB)
+    wr = np.fmax(wr, np.isin(pos, ["WR", "TE"]) * ok * (exp_ == 1) * r(snap, .5, .6) * r(pick, 200, 135) * r(col(R, "e_x_ppg_l0"), 4.5, 6) * WRTE_STARTED)
+    rb = np.fmax(rb, (pos == "RB") * ok * (exp_ == 1) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * r(pick, 50, 32) * RB_R1_BACK)
+    job = np.where(np.isnan(dc), r(snap, .7, .85) * (mv == 0), dc == 1)
+    q1 = (pos == "QB") * ok * job * (exp_ == 1) * r(age, 29, 27) * r(pick, 110, 64) * r(col(R, "e_x_l0_games"), 5, 9) * r(col(R, "e_x_ppg_l0"), 11, 14.5) * QB_YOUNG_JOB
+    out = np.fmax(V, np.fmax(np.fmax(np.fmax(te, wr), rb), np.fmax(q1, q2)))
     if RB_DONE:
         w = (pos == "RB") * pre * r(exp_, 2, 3) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * r(rank, 45, 70) * r(pick, 50, 80) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
         out = np.where(out > RB_DONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_DONE) * w), out)
     if WRTE_DONE:
         w = np.isin(pos, ["WR", "TE"]) * pre * r(exp_, 2, 3) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * np.where(pos == "TE", r(rank, 45, 65), r(rank, 65, 90)) * r(pick, 25, 50) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .015, .008)
         out = np.where(out > WRTE_DONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(WRTE_DONE) * w), out)
+    if QB_SAT:
+        w = (pos == "QB") * pre * (exp_ == 1) * r(pick, 45, 75) * r(np.nan_to_num(col(R, "e_x_l0_games")) * np.nan_to_num(snap), 1, .3) * ~(dc <= 1)
+        out = np.where(out > QB_SAT, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_SAT) * w), out)
+    if QB_FILL_IN:
+        gp = np.nan_to_num(col(R, "e_x_gp_cur")); w = (pos == "QB") * r(exp_, 2, 1) * r(pick, 75, 120) * r(gp, 1, 4) * r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99.0), 13, 10)
+        out = np.where(out > QB_FILL_IN, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_FILL_IN) * w), out)
     if QB_NEVER:
         w = (pos == "QB") * pre * r(exp_, 1, 2) * r(rank, 55, 65) * r(np.nan_to_num(col(R, "e_x_l0_games")) * np.nan_to_num(snap), 1.5, .5) * ~(dc <= 1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .02, .01)
         out = np.where(out > QB_NEVER, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_NEVER) * w), out)
