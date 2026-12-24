@@ -381,11 +381,20 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_ended_ir=J["eir"][0], e_x_pup_open=J["eir"][1], e_x_post_ir=J["pir"], e_x_signed_week=J["swk"], e_x_new_team_days=J["ntd"])
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
+    E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
         E = E.assign(e_x_vet_deal_cap=J["contracts"][0], e_x_contract_left=J["contracts"][1])
     return E
+
+
+def open_case(gsis, date_v, cases):
+    """1 while a serious legal case against a player is open (data/faab_value/open_cases.csv: from its first filing to the decision), else 0"""
+    out = np.zeros(len(gsis)); g = np.asarray(gsis)
+    for r in cases.itertuples():
+        out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < np.datetime64(r.end))).astype(float))
+    return out
 
 
 _JOBS = None

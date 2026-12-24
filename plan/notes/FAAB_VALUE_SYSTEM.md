@@ -1146,6 +1146,17 @@ c61 goes from .916 to .920 (target .946), c87 from .822 to .829, c39 from .2284 
 
 - **Left out**: a harder cut for idle third-year players (60%; fails "Will Shipley over Tank Bigsby"); a stricter scoring test for `WR_FLASH` (takes Christian Watson 2024 to $121, away from the $204 Oliver called roughly right).
 
+### Older backs who move, an open case, top rookie quarterbacks (2026-12-24)
+
+- `RB_MOVED_CAP` ($200 at age 27 to $125 at 29): Oliver called Austin Ekeler ($440) and Tony Pollard ($365) too high for summer 2024, Ekeler "max
+  100-150". Now $125 and $192. Dalvin Cook summer 2023 $330 to $265. Derrick Henry 2024 (14.5 points a game) is spared.
+- `CASE_OPEN` (-50%) reads `data/faab_value/open_cases.csv`, a dated list like the suspensions file: Deshaun Watson from the first suits (March 17, 2021)
+  to the grand jury's decision (March 11, 2022). He read about $1,900 through a season Houston held him out of. A new case needs a line there.
+- `QB_TOP_ROOK` ($300): Tua Tagovailoa read $30 for most of fall 2020. At $500 metric 15 is lost; reaching pick 8 loses c100 (Michael Penix Jr.).
+
+c39 goes from .241 to .244 (target .248). Tried and left out: a trim for receivers of 26 and older (Justin Jefferson 2026 -35%, loses 15), a cut for
+late-round quarterbacks (halves Brock Purdy 2024), more than $900 for a first overall quarterback's second season (loses c46).
+
 ### New deals, draft picks and lost years before a season (2026-12-24)
 
 Aimed at c39 (value change a year after a pickup, .230 to .241, target .248; KTC .236). It also meets c120.

@@ -1281,15 +1281,32 @@ def test_deals_and_draft_picks_set_a_price_before_a_season():
     assert np.isclose(f(149, **wr), F.WR_YOUNG2) and np.isclose(f(149, **dict(wr, e_x_draft_pick=120.0, e_x_l0_off_pct=.7)), 149) and np.isclose(f(149, **dict(wr, age=26.5)), 149)
     rb = dict(pos="RB", exp=2.0, age=23.5, e_x_draft_pick=55.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=11.2, e_x_l0_games=0.0, e_x_best_rank_4y=24.0)
     assert np.isclose(f(76, **rb), F.RB_LOST) and np.isclose(f(76, **dict(rb, e_x_l0_games=8.0)), 76) and np.isclose(f(76, **dict(rb, e_x_ppg_l1=8.0)), 76) and np.isclose(f(76, **dict(rb, e_x_moved_off=1.0)), 76)
-    mv = dict(pos="RB", exp=5.0, age=27.5, e_x_ppg_l0=13.0, e_x_ppg_l1=13.0, e_x_l0_games=17.0, e_x_moved_off=1.0, e_x_best_rank_4y=8.0)
+    mv = dict(pos="RB", exp=5.0, age=26.2, e_x_ppg_l0=13.0, e_x_ppg_l1=13.0, e_x_l0_games=17.0, e_x_moved_off=1.0, e_x_best_rank_4y=8.0)
     assert np.isclose(f(888, **dict(mv, e_x_vet_deal_cap=.01)), 888 * (1 - F.RB_CHEAP)) and np.isclose(f(200, **dict(mv, e_x_vet_deal_cap=.01)), 200 * (1 - F.RB_CHEAP))
     assert f(700, **dict(mv, e_x_vet_deal_cap=.028)) < 400 and np.isclose(f(240, **dict(mv, e_x_vet_deal_cap=.031)), 240)                                    # Tony Pollard; Derrick Henry
     for k in (dict(e_x_vet_deal_cap=np.nan), dict(e_x_vet_deal_cap=.05), dict(e_x_vet_deal_cap=.01, e_x_moved_off=0.0), dict(e_x_vet_deal_cap=.01, e_x_gp_cur=4.0)): assert np.isclose(f(700, **dict(mv, **k)), 700), k
+    old = dict(mv, age=29.2, e_x_vet_deal_cap=.017)
+    assert np.isclose(f(1100, **old), F.RB_MOVED_CAP[1]) and np.isclose(f(1100, **dict(old, age=27.2, e_x_vet_deal_cap=.028)), np.interp(27.2, [27, 29], F.RB_MOVED_CAP))
+    assert np.isclose(f(240, **dict(old, e_x_ppg_l0=14.51, e_x_vet_deal_cap=.031)), 240) and np.isclose(f(60, **old), 60 * (1 - F.RB_CHEAP * (60 - 40) / 60 * .8))   # Derrick Henry; a cheap one
     te = dict(pos="TE", date="2022-10-06", injury="", age=25.9, e_x_team_games_cur=4.0, e_x_gp_cur=4.0, e_x_cur_off_pct=.75, e_x_cur_tgt_share=.1, e_x_ppg_cur=5.8, e_x_ppg_l0=10.94, e_x_l0_off_pct=.87, e_x_dc_rank=1.0,
               e_x_vet_deal_cap=.062, e_x_draft_pick=96.0, exp=3.0)
     g = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(te, **k)]))[0]
     assert np.isclose(g(8), F.TE_PAID) and np.isclose(g(300), 300)
     for k in (dict(injury="IR"), dict(e_x_vet_deal_cap=.02), dict(e_x_dc_rank=2.0), dict(e_x_ppg_l0=8.0), dict(age=31.0), dict(e_x_cur_off_pct=.5)): assert np.isclose(g(8, **k), 8), k
+
+
+def test_an_open_case_and_a_top_rookie_quarterback():
+    """Deshaun Watson 2021 (see CASE_OPEN), Tua Tagovailoa 2020 (see QB_TOP_ROOK)"""
+    from lotg_support import faab_pipeline as P
+    cases = pd.DataFrame(dict(gsis_id=["a"], start=pd.to_datetime(["2021-03-17"]), end=pd.to_datetime(["2022-03-11"])))
+    d = pd.to_datetime(["2021-03-16", "2021-03-17", "2022-03-10", "2022-03-11", "2021-06-01"]).values
+    assert P.open_case(["a", "a", "a", "a", "b"], d, cases).tolist() == [0, 1, 1, 0, 0]
+    assert np.allclose(F.swap_review(np.array([2000.0] * 2), _frame(2, pos="QB", age=26.0, exp=4.0, e_x_case=[1.0, 0.0])), [2000 * (1 - F.CASE_OPEN), 2000])
+    q = dict(pos="QB", date="2020-10-01", injury="", exp=0.0, age=22.6, e_x_draft_pick=5.0, e_x_team_games_cur=3.0, e_x_gp_cur=0.0, e_x_cur_off_pct=np.nan, e_x_cur_tgt_share=np.nan, e_x_ppg_l0=np.nan,
+             e_x_ppg_cur=np.nan, e_x_l0_off_pct=np.nan, e_x_dc_rank=2.0)
+    f = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(30), F.QB_TOP_ROOK) and np.isclose(f(30, e_x_draft_pick=10.0), 30) and np.isclose(f(30, exp=1.0), 30) and np.isclose(f(900), 900)
+    assert np.isclose(f(30, e_x_gp_cur=6.0), .6 * F.QB_TOP_ROOK)
 
 
 def test_a_traded_first_round_receiver_loses_his_floor():

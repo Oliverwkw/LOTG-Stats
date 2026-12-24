@@ -2122,6 +2122,9 @@ QB_BACKUP = 40.0
 QB_JOURNEY = 30.0
 QB_IR = 24.0
 JAILED = 3.0
+#  CASE_OPEN      cut while a serious legal case is open (data/faab_value/open_cases.csv): his team may not play him and a ban is likely. Deshaun Watson, March 2021 to
+#                 March 2022, read $1,700 to $2,300 through a season Houston held him out of
+CASE_OPEN = 0.5
 QB_MID = 60.0
 QB_MID_AGE = 0.33
 QB_MID_HI = 10.0
@@ -2184,6 +2187,8 @@ def swap_review(V, R):
     if QB_IR and "injury" in R:
         w = qb * np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * c("e_x_new_team") * ramp(age, 27, 28.5) * ramp(c("e_x_team_implied_cur", 99), 22.3, 21.3)
         out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
+    if CASE_OPEN:
+        out = out * (1 - CASE_OPEN * np.clip(c("e_x_case"), 0, 1))
     if JAILED:
         out = cap(out, JAILED, np.clip(c("e_x_jailed"), 0, 1))
     if UNSIGNED_PRE:
@@ -3368,6 +3373,9 @@ QB_ONCE, TE_ONCE, ONCE_PPG = 600.0, 450.0, (14.5, 16.5)
 #                 Leonard Fournette September 2020 $888, James Conner 2021 $626, Austin Ekeler 2024 $910, Tony Pollard 2024 $673. A traded back has no new deal and is left alone
 QB_SOPH, WR_YOUNG2, RB_LOST, RB_CHEAP = 900.0, 700.0, 400.0, 0.6
 CHEAP_CAP, CHEAP_CAP_HI = (.025, .015), (.045, .025)
+#   RB_MOVED_CAP  cap ($ at age 27, at 29): a back of 27.1 or older (none at 26.3) who joins a team on 2.8% of the cap or less (none at 4%) and scored under 13.3 a game
+#                 (none at 14.5), until he has played 4 games. Oliver on Austin Ekeler, summer 2024: "struggled to move for a fourth ... max 100-150"; he read $440
+RB_MOVED_CAP = (200.0, 125.0)
 
 def preseason_vets(V, R):
     """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
@@ -3401,6 +3409,11 @@ def preseason_vets(V, R):
         out = np.fmax(out, ok * (pos == "QB") * r(age_, 27, 25.8) * r(p1, *ONCE_PPG) * r(p0, 10, 12) * r(best, 14, 10) * r(col(R, "e_x_l0_games"), 6, 10) * ~gone * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) <= 1) * QB_ONCE)
     if TE_ONCE:
         out = np.fmax(out, ok * (pos == "TE") * r(age_, 25, 23.5) * r(pk, 32, 12) * r(p1, 9, 10.3) * r(best, 10, 7) * r(col(R, "e_x_l0_tgt_share"), .16, .22) * ~gone * TE_ONCE)
+    if RB_MOVED_CAP:
+        wm = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "RB") * gone * (np.nan_to_num(col(R, "exp")) >= 3) * r(age_, 26.3, 27.1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .04, .028) \
+            * r(np.nan_to_num(p0, nan=0.0), 14.5, 13.3)
+        top = np.interp(age_, [27, 29], RB_MOVED_CAP)
+        out = np.where(out > top, np.exp((1 - wm) * np.log(np.maximum(out, 1)) + wm * np.log(top)), out)
     if RB_PROD:
         rp = (pos == "RB") * r(col(R, "age"), 31.5, 30.7) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), 13.5, 15.5) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
         out = np.fmax(out, ok * rp * RB_PROD)
@@ -3472,6 +3485,8 @@ RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
 #   TE_PAID      a team's first tight end on 72% of the snaps (none at 60%), on 5.5% of the cap (none at 3.5%), at 10.5 points a game last season (none at 8.5), 28 or younger
 #                (none at 30). Dawson Knox read $8 in October 2022
 TE_PAID, QB_PAID = 80.0, 80.0
+#   QB_TOP_ROOK  a rookie quarterback picked in the top 6 (none at 8), 40% less once he has played 6 games (none at 2). Tua Tagovailoa read $30 until his first start
+QB_TOP_ROOK = 300.0
 QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
 
 def still_wrs(V, R):
@@ -3488,6 +3503,8 @@ def still_wrs(V, R):
     if TE_PAID:
         out = np.fmax(out, (pos == "TE") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 0, 1) * r(col(R, "e_x_vet_deal_cap"), .035, .055) * r(age, 30, 28) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1)
                       * r(col(R, "e_x_ppg_l0"), 8.5, 10.5) * r(np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=0), .6, .72) * TE_PAID)
+    if QB_TOP_ROOK:
+        out = np.fmax(out, (pos == "QB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), 8, 6) * (1 - .4 * r(np.nan_to_num(col(R, "e_x_gp_cur")), 2, 6)) * QB_TOP_ROOK)
     if QB_PAID:
         paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99), 9, 11)
         out = np.fmax(out, paid * QB_PAID)
