@@ -1234,6 +1234,23 @@ def test_young_top_receivers_and_productive_backs_before_a_season():
     assert np.isclose(f(15, **rb), F.RB_PROD) and np.isclose(f(15, **dict(rb, age=32.0)), 15) and np.isclose(f(15, **dict(rb, e_x_moved_off=1.0)), 15)
 
 
+def test_young_starting_quarterbacks_before_a_season():
+    """Jared Goff 2020 and 2021, not Jameis Winston as Drew Brees's backup (see QB_YOUNG_PROD)"""
+    q = dict(pos="QB", date="2020-09-09", injury="", exp=4.0, age=25.9, e_x_dc_rank=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_l0=17.0, e_x_ppg_l1=19.0, e_x_l0_games=16.0,
+             e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=7.0, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(200), F.QB_YOUNG_PROD) and np.isclose(f(200, e_x_moved_off=1.0), F.QB_YOUNG_PROD) and np.isclose(f(60, e_x_moved_off=1.0, e_x_vet_deal_cap=.006), 60)
+    assert np.isclose(f(200, age=29.0), 200) and np.isclose(f(200, e_x_ppg_l0=12.0), 200) and np.isclose(f(200, e_x_team_games_cur=10.0), 200)
+
+
+def test_a_traded_first_round_receiver_loses_his_floor():
+    """Jahan Dotson, August 2024 (see HOPE_MOVED)"""
+    q = dict(pos="WR", date="2024-08-29", injury="", exp=2.0, age=24.4, e_x_draft_pick=16.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=7.3, e_x_ppg_l1=10.9,
+             e_x_l0_games=17.0, e_x_l0_tgt_share=.13, e_x_l0_off_pct=.83, e_x_l0_yprr=1.0, e_x_moved_off=0.0)
+    f = lambda v, **k: F.young_wrs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(35), F.WR_HOPE) and np.isclose(f(35, e_x_moved_off=1.0), 35)
+
+
 def test_a_third_year_player_who_has_not_played_loses_the_young_lift():
     """Trey Sermon 2023, not a former starter or one playing now (see THIRD_UP)"""
     R = F.load_inputs(); p = F.load_params(); q = dict(pos="RB", exp=2.0, age=24.0, e_x_l0_off_pct=.05, e_x_ppg_l0=np.nan, e_x_gp_cur=0.0, e_x_cur_off_pct=np.nan, e_x_best_rank_4y=95.0, e_x_moved_off=0.0)
@@ -1251,6 +1268,8 @@ def test_a_hurt_top_rookie_back_and_a_weekly_starter_keep_a_price():
     assert np.isclose(f(100, e_x_team_games_cur=14.0), F.RB_TOP_HURT * (1 - F.RB_TOP_LATE)) and f(100, e_x_team_games_cur=12.5) > f(100, e_x_team_games_cur=14.0)
     qb = dict(pos="QB", injury="", exp=5.0, age=28.0, e_x_gp_cur=9.0, e_x_cur_off_pct=1.0, e_x_ppg_cur=15.0, e_x_dc_rank=1.0)
     assert np.isclose(f(48, **qb), F.QB_LIVE) and np.isclose(f(48, **dict(qb, e_x_dc_rank=2.0)), 48) and np.isclose(f(48, **dict(qb, e_x_ppg_cur=11.0)), 48)
+    paid = dict(qb, e_x_ppg_cur=11.5, e_x_vet_deal_cap=.17, age=32.5)      # Derek Carr, October 2023
+    assert np.isclose(f(13, **paid), F.QB_PAID) and np.isclose(f(13, **dict(paid, e_x_vet_deal_cap=.05)), 13) and np.isclose(f(13, **dict(paid, e_x_dc_rank=2.0)), 13) and np.isclose(f(13, **dict(paid, e_x_ppg_cur=8.9)), 13)
 
 
 def test_an_out_tag_does_not_jump_with_the_first_missed_game():
