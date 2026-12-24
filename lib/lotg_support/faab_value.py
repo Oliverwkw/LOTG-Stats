@@ -3291,9 +3291,12 @@ def preseason_backs(V, R):
 # (Oliver 2026-12-24, metric 43) Young receivers the league still paid for ("200 max prob less"):
 #   WR_AGAIN  he scores again this season: 10 -> 11.5 points a game (from team game 3 -> 6), 9.5 -> 10.5 in one of the last two seasons, a full
 #             role last season (60% -> 70% of the snaps, 17% -> 20% of the targets), age 28.5 -> 27.2: Rashid Shaheed read $23 in November 2025
-#   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (40% -> 60% of the snaps) and once averaged
-#             6.5 -> 8 points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024
+#   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (HOPE_SNAP of the snaps) and once averaged
+#             HOPE_PPG points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024, Jameson Williams $44 that August
+#   WR_FLASH  a receiver picked in the top 64 (none at 100), under 25.5 (none at 27), before his second to fourth season, whose last one was efficient: 9.5 -> 11 points a game and 1.35 -> 1.6 yards
+#             per route over 5 -> 8 games with 55% -> 70% of the snaps. Missed games had buried it: Christian Watson read $76 in August 2024
 WR_AGAIN, WR_HOPE = 140.0, 100.0
+HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
 
 
 def young_wrs(V, R):
@@ -3304,8 +3307,10 @@ def young_wrs(V, R):
     ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0)
     again = r(tg, 3, 6) * r(col(R, "e_x_ppg_cur"), 10, 11.5) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 9.5, 10.5) * r(age, 28.5, 27.2) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(col(R, "e_x_l0_tgt_share"), .17, .2)
     hope = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 32, 20) * r(age, 26, 24.8) * (np.nan_to_num(col(R, "exp")) <= 2) \
-        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 6.5, 8) * r(col(R, "e_x_l0_off_pct"), .4, .6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
-    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, hope * WR_HOPE)))
+        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+    flash = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 100, 64) * r(age, 27, 25.5) * (np.nan_to_num(col(R, "exp")) <= 3) * r(col(R, "e_x_ppg_l0"), 9.5, 11) \
+        * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(np.fmax(again * WR_AGAIN, hope * WR_HOPE), flash * WR_FLASH)))
 
 
 # (metric 43) A young passer drafted in the top 64 (none at 105) who starts and scores 17 -> 20 points a game over 1 -> 3 games this season has

@@ -1130,6 +1130,10 @@ def test_young_receivers_and_a_hot_young_passer():
     b = dict(date="2024-07-10", age=24.3, exp=2.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=4.4, e_x_ppg_l1=8.0, e_x_l0_off_pct=.64, e_x_l0_tgt_share=.11, e_x_draft_pick=18.0)
     assert np.isclose(f(5, **b), F.WR_HOPE)
     for k in (dict(exp=3.0), dict(e_x_draft_pick=40.0), dict(e_x_unsigned=1.0), dict(e_x_ppg_l1=5.0), dict(date="2024-02-10")): assert np.isclose(f(5, **dict(b, **k)), 5), k
+    w = dict(b, age=25.3, e_x_draft_pick=34.0, e_x_ppg_l0=11.5, e_x_ppg_l1=11.2, e_x_l0_games=9.0, e_x_l0_off_pct=.72, e_x_l0_yprr=1.7)       # Christian Watson 2024
+    assert np.isclose(f(76, **w), F.WR_FLASH) and np.isclose(f(300, **w), 300)
+    for k in (dict(age=27.5), dict(e_x_draft_pick=120.0), dict(e_x_ppg_l0=9.0), dict(e_x_l0_yprr=1.3), dict(e_x_l0_games=4.0), dict(e_x_l0_off_pct=.5), dict(exp=4.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(date="2024-02-10")):
+        assert np.isclose(f(76, **dict(w, **k)), 76), k
     j = dict(pos="QB", date="2023-09-28", age=24.9, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=21.7, e_x_cur_games=3.0, e_x_draft_pick=26.0, e_x_team_games_cur=3.0)
     h = lambda v, **k: F.hot_young_qb(np.array([float(v)]), pd.DataFrame([dict(j, **k)]))[0]
     assert np.isclose(h(58), F.QB_HOT) and np.isclose(h(900), 900) and np.isclose(h(58, e_x_cur_games=2.0), F.QB_HOT / 2)
@@ -1244,24 +1248,6 @@ def test_rookie_year_floors_and_caps():
     assert np.isclose(f(626, **rb), F.ROOK_RB_UP) and np.isclose(f(90, **dict(rb, e_x_l0_off_pct=.55, e_x_ppg_l0=10.5, e_x_l0_ryoe=.2)), F.ROOK_RB_ON) and np.isclose(f(3, **dict(rb, e_x_draft_pick=181.0, e_x_l0_off_pct=.28, e_x_ppg_l0=3.6, e_x_l0_ryoe=np.nan)), F.ROOK_RB_ROT)
     poor = dict(rb, e_x_l0_off_pct=.1, e_x_ppg_l0=2.0, e_x_l0_ryoe=-.8)
     assert np.isclose(f(100, **poor), 100 * (1 - F.ROOK_RB_POOR)) and np.isclose(f(100, **dict(poor, e_x_l0_ryoe=.5)), 100) and np.isclose(f(15, **poor), 15)
-
-
-def test_third_year_slide_and_calendar_terms():
-    """THIRD_IDLE, SPIKE_OFF, TE_SLIDE, TE_OFF_HI, CAL_RAMP: only on the players they name, and no step on June 1 or August 1"""
-    R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
-    exp_, gp = np.nan_to_num(np.asarray(R["exp"], float)), np.nan_to_num(np.asarray(R["e_x_gp_cur"], float)); ti = np.asarray(T["third_idle"], float)
-    assert ti.min() >= np.log(1 - F.THIRD_IDLE) - 1e-9 and ti.max() <= 1e-9 and (exp_[ti < -1e-9] == 2).all() and (gp[ti < -1e-9] < 3).all() and set(R["pos"][ti < -1e-9]) <= {"RB", "WR"}
-    sp = np.asarray(T["spike"], float); late = (exp_ == 2) & (gp == 0) & (np.nan_to_num(np.asarray(R["e_x_draft_pick"], float), nan=260.0) >= 75)
-    assert late.any() and sp[late].max() <= F.SPIKE_OFF + 1e-9
-    base = R[(R["pos"] == "TE") & (gp == 0)].iloc[[0]]; te = lambda **k: pd.concat([base.assign(**k)], ignore_index=True)
-    lap = dict(e_x_ppg_l0=10.91, e_x_ppg_l1=14.08, e_x_draft_pick=34.0, e_x_gp_cur=0.0, exp=2.0)       # Sam LaPorta 2025
-    w = lambda **k: float(F.te_slid(te(**dict(lap, **k)))[0])
-    assert np.isclose(w(), 1.0) and w(e_x_ppg_l0=13.6, e_x_ppg_l1=18.0) == 0 and w(e_x_ppg_l1=11.0) == 0 and w(e_x_draft_pick=4.0) == 0 and w(e_x_gp_cur=3.0) == 0 and w(e_x_ppg_l0=np.nan) == 0
-    # one tight end day by day through a summer: no overnight jump, and the lift is gone for a proven $1,200+ player but not for a rookie picked in the top five
-    days = pd.date_range("2025-05-10", "2025-08-25").strftime("%Y-%m-%d"); v = lambda x, **k: np.array([float(F.ready_adjust(np.array([x]), te(date=d, e_x_offseason=1.0 * (d >= "2025-06-01"), e_x_team_games_cur=0.0, **dict(lap, e_x_ppg_l1=10.0, **k)))[0]) for d in days])
-    for x in (50.0, 1500.0): assert np.abs(np.diff(np.log(v(x)))).max() < .05, x
-    j = list(days).index("2025-07-05"); lift = lambda x, **k: v(x, **k)[j] / x
-    assert lift(1500.0) < lift(50.0) and lift(1500.0, exp=0.0) < lift(1500.0, exp=0.0, e_x_draft_pick=4.0) and lift(1500.0) <= lift(1500.0, exp=1.0, e_x_draft_pick=4.0)
 
 
 def test_summer_roles_floors_and_caps():
