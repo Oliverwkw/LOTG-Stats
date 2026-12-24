@@ -681,7 +681,7 @@ PROD_BAND = (40.0, 80.0, 200.0, 300.0)
 # far-off #5 (Brooks 2024-12-09, "bigger cut for injury severity": he left his last game after 1 touch with a re-torn ACL;
 # no injury tag yet): a skill player with no tag whose last game's touches + targets fell under EXIT_R of his recent
 # average (an early exit or a benching) takes EXIT (a log term) until he plays again
-EXIT, EXIT_R = -1.25, 0.25     # was -1.5 (x0.22); -1.25 (x0.29) is free on trades, cuts, calls and far-off (2026-12-04)
+EXIT, EXIT_R = -0.8, 0.25      # was -1.25 (x0.29): no single rule should cut a price that far; -0.8 is x0.45 (Drake London Nov 2024)
 # the exit is news only until the next one: practice reports start about three days after a game and the last comes on the
 # fifth, so by then he is tagged (Out / IR price it) or he is fine. Without the fade it stayed until his next game (CeeDee
 # Lamb, rested in week 18 of 2025: $3,019 -> $1,000 for 44 days) and came back when an Out tag cleared (2026-12-23).
@@ -751,6 +751,7 @@ TWO_BAD, WR_TOP_TGT, QB_LOST, YU_DC, MID_TRADE = 0.5, 1.0, 1.0, 1.0, 1.0
 TWO_BAD_DOCK, WR_TOP_TGT_UP = 0.5, 0.2
 WR_TOP_IMPL = 21.0   # implied team points under this = a bottom-third offense (2026-11-24 board: 33rd pct 20.99)   # extra log dock / raise for the same narrow sets (Oliver 2026-11-24: bigger effects for the narrower WR sets)
 OLD_CAP, OLD_CAP_AGE = 90.0, 36.0          # a non-QB this old is worth at most OLD_CAP ($; 0 = off)
+PAID_LAST = 4.0                             # games of last season's scoring blended into QB_PAID's test: Derek Carr was $14 after three weak games of 2023
 QB_PAID_FLOOR = 300.0                      # a starting QB (1st on the chart) with 2+ contract years left, under 34: at least this ($)
 QB_YOUNG_FLOOR = 75.0                     # a young (under 26) first-round QB, 1st on the chart, 12+ games over 2 seasons: at least this ($)
 SCRATCH, SCRATCH_N = 0.4, 3.0              # healthy-scratch dock (log), full at this many scratches this season
@@ -2128,6 +2129,11 @@ CASE_OPEN = 0.5
 #  CAMP_IR        cut (backs, others) from roster cutdown until the injury tag starts: a player on injured reserve, PUP or the non-football injury list for week 1. Backs
 #                 fell about half once tagged, others about a fifth. J.K. Dobbins September 2021 read $1,184. A suspended player has his own rule
 CAMP_IR = (0.45, 0.2)
+#  RENTAL         weight toward RENTAL_CAP ($) over the first games of a season (RENTAL_WK) for a bit-part player whose NFL deal ends with it: he has no job after it, so
+#                 a buyer gets the weeks left. None from RENTAL_V[1] up, at a starter's scoring (RENTAL_PPG: quarterbacks, others), under RENTAL_AGE (undrafted: 24-25), while
+#                 injured or after a lost year. RENTAL_POS: how much of it a QB / RB / WR / TE gets. Mitchell Trubisky (December 23, 2020) read $70, Jeff Wilson $74
+RENTAL, RENTAL_WK, RENTAL_V, RENTAL_PPG, RENTAL_AGE, RENTAL_POS = 0.9, (0, 6), (90, 160), ((18.5, 15.5), (12.5, 10)), (25.3, 26.3), (1, 1, 0, 0.5)
+RENTAL_CAP = 25.0
 QB_MID = 60.0
 QB_MID_AGE = 0.33
 QB_MID_HI = 10.0
@@ -2190,6 +2196,14 @@ def swap_review(V, R):
     if QB_IR and "injury" in R:
         w = qb * np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * c("e_x_new_team") * ramp(age, 27, 28.5) * ramp(c("e_x_team_implied_cur", 99), 22.3, 21.3)
         out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
+    if RENTAL:
+        w = ramp(c("e_x_contract_left", 9), 1, 0) * np.maximum(ramp(age, *RENTAL_AGE), ramp(pick, 230, 262) * ramp(age, 24, 25)) \
+            * np.maximum(ramp(tg, *RENTAL_WK), ramp(days, 60, 100)) * ramp(days, 175, 130) * ramp(out, *RENTAL_V[::-1]) * fit * ramp(np.maximum(c("e_x_l0_games"), gp), 2, 6) \
+            * np.select([pos == "QB", pos == "RB", pos == "WR"], RENTAL_POS[:3], RENTAL_POS[3]) \
+            * np.where(pos == "QB", ramp(np.maximum(cur, last), *RENTAL_PPG[0]), ramp(np.maximum(cur, last * .9), *RENTAL_PPG[1]))
+        # a first-round pick in his fourth year may still have the fifth-year option, which the contract table does not show: only a quarterback who lost the job counts
+        w = w * (1 - ramp(pick, 40, 32) * np.where(pos == "QB", ramp(np.where(tg > 0, gp / np.maximum(tg, 1), c("e_x_l0_games") / 17), .65, .85), ramp(exp, 4, 3)))
+        out = cap(out, RENTAL_CAP, RENTAL * w)
     if CAMP_IR and "injury" in R:
         out = out * (1 - np.where(R.pos.values == "RB", *CAMP_IR) * np.clip(c("e_x_camp_ir"), 0, 1) * (c("e_x_pup_open") < .5) * (c("e_x_suspended") == 0) * (R.injury.fillna("").astype(str).values == ""))
     if CASE_OPEN:
@@ -3516,7 +3530,9 @@ def still_wrs(V, R):
     if QB_TOP_ROOK:
         out = np.fmax(out, (pos == "QB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), 8, 6) * (1 - .4 * r(np.nan_to_num(col(R, "e_x_gp_cur")), 2, 6)) * QB_TOP_ROOK)
     if QB_PAID:
-        paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99), 9, 11)
+        gq = np.nan_to_num(col(R, "e_x_gp_cur")); pc = np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99); l_ = np.nan_to_num(col(R, "e_x_ppg_l0"), nan=0); l_ = np.where(l_ > 0, l_, pc)
+        paid_ppg = np.where(pc > 98, pc, (pc * gq + l_ * PAID_LAST) / np.maximum(gq + PAID_LAST, 1e-9))
+        paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(paid_ppg, 9, 11)
         out = np.fmax(out, paid * QB_PAID)
     if QB_LIVE:
         live = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 2, 4) * r(col(R, "e_x_cur_off_pct"), .75, .9) * r(np.nan_to_num(col(R, "e_x_gp_cur")) / np.maximum(tg, 1), .4, .7) * r(col(R, "e_x_ppg_cur"), *QB_LIVE_PPG) * r(age, 36, 34) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1)
