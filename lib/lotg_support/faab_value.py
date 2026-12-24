@@ -713,6 +713,8 @@ SUSP_EASE = 1.0
 NOT_BACK, NOT_BACK_G = -0.3, 14
 NOT_BACK_IR = 1.0     # (Oliver 2026-12-10, T.J. Hockenson summer 2024 "insane") a player whose team had him on IR / PUP at its last
                       # regular-season game (or on PUP at cutdown) is not back either, however many games he played before it
+POST_IR = 1.0         # ... nor is a player hurt in the playoffs (e_x_post_ir): Zach Charbonnet's torn ACL and Bo Nix's broken ankle in January 2026 read as healthy
+POST_IR_QB = 0.5      # half for a passer
 NOT_BACK_NOUP = 1.0   # ... and a clean-record raise (avail_up) does not apply while he is not back
 NOT_BACK_PUP = -0.3   # on PUP at cutdown (2 weeks before kickoff to week 1): he misses at least the first four games
 NOT_BACK_SKIP = ("Out", "Doubtful", "Questionable")
@@ -1069,7 +1071,7 @@ def _group_rows(df, keys):
 # (Oliver 2026-12-24: "95% cut from the YPC rule is concerning") The most one rule may take off a price. A cut counts in full to half the limit (log
 # scale) and then eases toward it. Bad yards per carry took 95% off Saquon Barkley in 2022 and 93% off Rachaad White in 2024; the tight end production
 # line took 86% off Dallas Goedert for four seasons. 65% for yards per carry loses metric 4 by one trade and 65% for tight ends loses c31.
-RULE_MAX_CUT = {"ypc_bad": .7, "te_line": .75}
+RULE_MAX_CUT = {"ypc_bad": .7, "te_line": .75, "team_q_lo": .5}   # team_q_lo: a bad team took up to 67% off a cheap player (Tyjae Spears, $10 in September 2026)
 TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("vet_floor", "QB", "ins"): 1.1,
               ("draft_comp", "WR", "off"): 0.8}
 
@@ -1208,8 +1210,8 @@ def apply_rules(R, p, X=None, explain=False):
             else: bad_ = 0.0
             T_["cuff_act"] = T_["cuff_act"] * (1 - CUFF_SHORT * (1 - long_) * (1 - bad_))
     if NOT_BACK:   # (#20 Godwin 2022 "off injury") in the offseason, not yet back from the injury that ended last season
-        nb = (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * np.maximum(lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2),
-                                                                             NOT_BACK_IR * np.nan_to_num(col(R, "e_x_ended_ir"))) \
+        nb = np.maximum(POST_IR * np.where(pos == "QB", POST_IR_QB, 1.0) * np.nan_to_num(col(R, "e_x_post_ir")), (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * np.maximum(lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2),
+                                                                             NOT_BACK_IR * np.nan_to_num(col(R, "e_x_ended_ir")))) \
             * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) * (np.nan_to_num(col(R, "e_x_susp_last")) == 0) \
             * ~np.isin(R.injury.fillna("").values, NOT_BACK_SKIP)    # a game-week tag (Out) is this season's injury, priced by inj_out
         T_["not_back"] = NOT_BACK * nb * np.isin(pos, ["RB", "WR", "TE", "QB"])
@@ -3076,6 +3078,9 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 RB_TAKE, RB_WORK, RB_MOVED = 400.0, 400.0, 125.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
+# RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
+# than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
+RB_STAR_WELL = 0.25
 
 
 def preseason_backs(V, R):
@@ -3092,6 +3097,7 @@ def preseason_backs(V, R):
     out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
     rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); star = np.interp(rank, [1, 10], [RB_STAR, RB_STAR_LO])
     l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); star = star * (1 - r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13))
+    star = star * (1 - RB_STAR_WELL * r(np.nan_to_num(col(R, "e_x_l0_games")), 14, 17) * r(l0 - np.nan_to_num(l1), -1, 0))
     star = star * (1 + RB_STAR_PASS * r(rank, 4, 1) * r(col(R, "e_x_l0_tgt_share"), .14, .18))
     out = np.fmax(out, ok * dc * r(col(R, "e_x_draft_pick"), 64, 50) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(rank, 12, 10) * r(age, 27.5, 26.5) * star)
     return np.where(np.isnan(V), V, out)
@@ -3146,7 +3152,13 @@ def hot_young_qb(V, R):
 #   QB_CROWD  cap: a passer who joins a team that lost no starter (3% -> 8% of its expected points left with its passers), without a starter's
 #             contract (2% -> 6% of the cap), not listed first and still on his rookie deal (fifth season -> sixth). Justin Fields read $1,009 as Russell
 #             Wilson's backup in August 2024. Veterans are left out: Carson Wentz 2022 was traded for to start, and his salary is missing from the data
-WR_NEXT, RB_OPEN, TE_STAR, RB_DONE, QB_CROWD = 70.0, 100.0, 300.0, 3.0, 60.0
+WR_NEXT, RB_OPEN, TE_STAR, RB_DONE, QB_CROWD = 70.0, 100.0, 300.0, 1.0, 60.0
+# (2026-12-24, column c65) RB_DONE is $1 (was $3). Two more caps for players without a job:
+#   QB_NEVER   a passer in his third season or later (none in his second) who never finished in the top 65 (none at 55), hardly played last season and
+#              is neither first on the chart nor on a real deal (1% -> 2% of the cap): Hendon Hooker 2026, Kyle Trask 2023
+#   RB_FOURTH  a back in his fourth season or later (none in his third), third or lower on the chart, never in the top 55 (none at 40), under 4.5 points
+#              a game last season (none at 6), on a minimum deal: Trey Sermon read $8 and Zamir White $4 in September 2025
+QB_NEVER, RB_FOURTH = 1.0, 2.0
 
 
 def summer_roles(V, R):
@@ -3164,6 +3176,12 @@ def summer_roles(V, R):
     if RB_DONE:
         w = (pos == "RB") * pre * r(exp_, 2, 3) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * r(rank, 45, 70) * r(pick, 50, 80) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
         out = np.where(out > RB_DONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_DONE) * w), out)
+    if QB_NEVER:
+        w = (pos == "QB") * pre * r(exp_, 1, 2) * r(rank, 55, 65) * r(np.nan_to_num(col(R, "e_x_l0_games")) * np.nan_to_num(snap), 1.5, .5) * ~(dc <= 1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .02, .01)
+        out = np.where(out > QB_NEVER, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_NEVER) * w), out)
+    if RB_FOURTH:
+        w = (pos == "RB") * pre * r(exp_, 2, 3) * np.interp(np.nan_to_num(dc), [2, 3], [0, 1]) * r(rank, 40, 55) * r(np.nan_to_num(col(R, "e_x_ppg_l0")), 6, 4.5) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
+        out = np.where(out > RB_FOURTH, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_FOURTH) * w), out)
     if QB_CROWD:
         w = (pos == "QB") * pre * mv * ~(dc == 1) * r(exp_, 5, 4) * r(np.nan_to_num(col(R, "e_x_vacated"), nan=1.0), .08, .03) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .06, .02)
         out = np.where(out > QB_CROWD, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_CROWD) * w), out)
