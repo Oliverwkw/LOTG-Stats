@@ -2110,14 +2110,14 @@ def late_review(V, R):
 
 
 # Cheap players in season (readiness loop 2026-12-24). The bottom of the board was priced on production alone, so men with a job and men
-# without one read the same few dollars. Two broad rules, both small in dollars (at most $16 on any price):
+# without one read the same few dollars. Two broad rules, both small in dollars (at most $20 on any price):
 #   TE_ONE / WR_ONE / WR_TWO  a healthy tight end listed first, or receiver listed first or second, is worth more than a few dollars: he is on the field
-#            every week and one target away from a start in this league. Full under $8, none at $24, so the order between two of them never flips.
+#            every week and one target away from a start in this league. Full under $8, none at $20, so the order between two of them never flips.
 #   QB_EARLY a quarterback in his third to eighth season at $16-40 early in the season (none by day 75): his price is last year's name; by midseason those
 #            still playing have earned it. A listed starter scoring well is spared (from 14 points a game, fully at 18).
 # Not for anyone unsigned, suspended, retired or off the field. Any one = 1 turns it off.
-CHEAP = dict(TE_ONE=2.2, WR_ONE=2.0, WR_TWO=1.6, QB_EARLY=0.6)
-CHEAP_UP, CHEAP_QB, CHEAP_QB_PPG = (8, 24), (8, 16, 40, 80), (14, 18)
+CHEAP = dict(TE_ONE=2.2, WR_ONE=1.8, WR_TWO=1.55, QB_EARLY=0.5)
+CHEAP_UP, CHEAP_QB, CHEAP_QB_PPG = (8, 20), (8, 16, 40, 80), (14, 18)
 
 
 def cheap_review(V, R, rules=None):
