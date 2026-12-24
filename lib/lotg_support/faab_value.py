@@ -781,7 +781,7 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #   TE_OFF_HI   the summer lift TE:off was sized on cheap tight ends: it fades from $600 to gone at $1,200, half for a top-five pick in his second year. TE_OFF_ROOK: rookies too,
 #               unless picked in the top five (full from pick 13): Brock Bowers 2024, Dalton Kincaid 2023; Kyle Pitts Sr. 2021 was priced right
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
-THIRD_IDLE, SPIKE_OFF = 0.4, 0.6
+THIRD_IDLE, THIRD_DEEP, SPIKE_OFF = 0.4, 0.0, 0.6
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
 #   TE_PGY_HI   the same fade ($600 to $1,200, three quarters of it) for the winter lift TE:pgy_pre: Dalton Kincaid, Kyle Pitts Sr. and Tyler Warren after their rookie years
 #   TWO_WAY_IR  the two-way receiver's backup dock (TWO_WAY_DEEP) also applies on IR from late November: his season is over. Travis Hunter 2025, $1,356 on Dec 26
@@ -1627,7 +1627,8 @@ def apply_rules(R, p, X=None, explain=False):
         yr_, tg_ = np.nan_to_num(col(R, "e_x_l0_yprr"), nan=0.0), np.nan_to_num(col(R, "e_x_l0_tgt_share"), nan=0.0)
         ti_ = np.where(pos == "RB", np.clip((.35 - np.nan_to_num(col(R, "e_x_l0_off_pct"), nan=.0)) / .15, 0, 1) * (1 - ge(col(R, "e_x_ppg_l0"), 6, 3)), (pos == "WR") * np.clip((1.3 - yr_) / .35, 0, 1) * np.clip((.17 - tg_) / .04, 0, 1)) \
             * (np.nan_to_num(col(R, "exp")) == 2) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1))
-        T_["third_idle"] = np.log(1 - THIRD_IDLE) * ti_
+        deep_ = (pos == "WR") * (np.nan_to_num(col(R, "exp")) == 2) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1)) * np.clip((6.5 - np.nan_to_num(col(R, "e_x_ppg_l0"), nan=99.0)) / 2.5, 0, 1) * np.clip((9 - np.nan_to_num(col(R, "e_x_ppg_l1"))) / 2.0, 0, 1)
+        T_["third_idle"] = np.log(1 - THIRD_IDLE) * ti_ + np.log(1 - THIRD_DEEP) * deep_
     if TE_SLIDE:
         T_["te_slide"] = np.log(1 - TE_SLIDE) * te_slid(R)
     if SPIKE_OFF and "spike" in T_:
@@ -3294,6 +3295,7 @@ def preseason_backs(V, R):
 #   WR_HOPE   a first-round pick (full to pick 20) before his second or third season, who played (40% -> 60% of the snaps) and once averaged
 #             6.5 -> 8 points a game, age 26 -> 24.8: Treylon Burks read $5 in July 2024
 WR_AGAIN, WR_HOPE = 140.0, 100.0
+HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
 
 
 def young_wrs(V, R):
@@ -3304,8 +3306,10 @@ def young_wrs(V, R):
     ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0)
     again = r(tg, 3, 6) * r(col(R, "e_x_ppg_cur"), 10, 11.5) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 9.5, 10.5) * r(age, 28.5, 27.2) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(col(R, "e_x_l0_tgt_share"), .17, .2)
     hope = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 32, 20) * r(age, 26, 24.8) * (np.nan_to_num(col(R, "exp")) <= 2) \
-        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 6.5, 8) * r(col(R, "e_x_l0_off_pct"), .4, .6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
-    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, hope * WR_HOPE)))
+        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+    flash = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 100, 64) * r(age, 27, 25.5) * (np.nan_to_num(col(R, "exp")) <= 3) * r(col(R, "e_x_ppg_l0"), 9.5, 11) \
+        * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+    return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(np.fmax(again * WR_AGAIN, hope * WR_HOPE), flash * WR_FLASH)))
 
 
 # (metric 43) A young passer drafted in the top 64 (none at 105) who starts and scores 17 -> 20 points a game over 1 -> 3 games this season has
