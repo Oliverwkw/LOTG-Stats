@@ -794,7 +794,7 @@ def _pickup_twins(PA, V: Vals, ctx: Context) -> pd.DataFrame:
             # the build's checkpoints (lotg.py player_additions): end of season = Feb 1 after it; at pickup = that
             # day's value, or for a draftee his first value on the board after the draft
             refs = [("at pickup", on), ("at end of season", date(season + 1, 2, 1))] + \
-                   [(f"{n} year{'s' if n > 1 else ''} after pickup", FD.plus_years(on, n)) for n in (1, 2, 3, 4)]
+                   [(f"{n} year{'s' if n > 1 else ''} after pickup", FD.plus_years(on, n)) for n in (1, 2, 3, 4, 5)]
             v0 = V.player(sid, on) if on <= ctx.today else None
             if v0 is None and r.get("Addition type") == "Draft" and on <= ctx.today:
                 v0 = V.f.player_entering(sid, on)

@@ -629,11 +629,16 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **Targets and directions.** They are in `data/faab_value/scoreboard_targets.json`. `ge` means higher is better,
   `le` means lower is better, `abs_le` means within that distance of 0, and `eq_all` marks a must. Each row also
   carries the study's FAAB value and this scoreboard's 12-10 baseline.
-- **The 118 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
+- **The 134 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.
-- **Slot-adjusted pick columns on a log scale (Oliver, 2026-12-21).** The 24 Spearman columns built on a
-  "Pick-adjusted Difference" of a FAAB value (rookie_picks / non_rookie_picks; c51-c98, `"scale": "log_vs_ktc"`)
+- **One more year of KTC columns (Oliver, 2026-12-24): c119-c134.** The tests of the "3 years later" (trades, add_drops) and
+  "5 years after" (pick sheets, player_additions) columns repeat the last year's tests one checkpoint later, under the same
+  rule: FAAB's 12-10 history +10% where it led, else KTC +5%. c125 / c126 follow c45 / c46. c127-c130 rest on one rookie
+  class (2021, 28-32 picks), so one player moves them a lot. No O-Score reads these columns, so c99-c108, c113 and c114
+  do not move. They read n/a until the committed exports carry the KTC columns.
+- **Slot-adjusted pick columns on a log scale (Oliver, 2026-12-21).** The 28 Spearman columns built on a
+  "Pick-adjusted Difference" of a FAAB value (rookie_picks / non_rookie_picks; c51-c98 and c129, c130, c133, c134, `"scale": "log_vs_ktc"`)
   pass when FAAB beats KTC with both on a log scale. Each value goes through log1p before the build's own pick
   adjustment, and both are scored against the same outcome on the same rows; the target shown is KTC's log-scale
   score. The reason: on FAAB's steep dollar curve the slot-adjusted difference is dominated by the top picks, and
@@ -739,7 +744,7 @@ Points over expected also count only the best game's excess at half, the definit
 every grid date, valued with every rule and the committed `params.json`, sorted by date so git stores each week as
 a small delta) and `pick_prices.csv` (the slot medians `faab_inputs.Picks` prices picks with, one block per league
 draft day). `lotg_support.faab_history.FaabIndex` reads them for the build: every column in KTC value units has a
-"FAAB Value" twin beside it (53 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
+"FAAB Value" twin beside it (63 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
 The trades sheet's `FAAB Value difference` columns sum each side straight (Oliver 2026-11-29), where the KTC
 columns beside them keep their 0.6 depth tax: the fit scores trades as straight sums, so a tax on top counted
 consolidation twice (Dalvin Cook 2020-11-29: Luke +$1,039 taxed, Matthew +$1,777 straight; over 260 league trades a
@@ -1078,6 +1083,17 @@ Oliver: KTC is "roughly right for all of those (w/in 200 or so not strict)". KTC
 - **Left out**: a floor for Trey McBride. $500 to $675 costs 16b, c7, c8 and c100: the 4.06 pick that became him changed hands in five August 2022 trades, and he was sold for a late pick in
   March 2023, before he broke out, so his right price two years on ranks those trades wrongly. Also left out: a cap on the college-award lift for rookies (fails "Hunter over Addison", loses c48).
 
+### What a finished rookie year says, and column c54 (2026-12-24)
+
+c53 and c54 read rookie picks on February 1 after their rookie year. Five players were 73% of c54's gap, all plain misreads: Hendon Hooker $138 without a snap, Quentin Johnston $442 and Skyy Moore $198 after poor
+years, Travis Hunter $1,311 on injured reserve.
+
+- New stage `rookie_year` (after `summer_roles`), from November of the rookie year to the third game of the second season. Cuts and floors are listed at `ROOK_POOR`.
+- `TE_PGY_HI` fades the winter lift for expensive tight ends, and `TWO_WAY_IR` keeps the two-way dock on injured reserve.
+- c54 goes from .810 to .849 (target .8485), c53 from .780 to .820 (target .8515). Of the prices that moved over 12%, 69% moved toward the player's KTC rank, and the mean miss fell by a quarter.
+- **Left out**: a $14 floor for every drafted backup back (loses metric 15 and lowers c56 to c60); cutting low-usage backs who ran well (loses metric 33: A.J. Dillon and Chase Brown went on to produce);
+  the scoring floor for backs without the efficiency condition (Elijah Mitchell, James Robinson and Dameon Pierce overshoot, and 16a, c5, c59 and c60 fall).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
@@ -1112,3 +1128,16 @@ Oliver marked 29 of the 93 swaps KTC had right and FAAB had wrong. Each note bec
 - New input `e_x_new_team_days` (`faab_features.new_team_days`): days since a player joined another team in season, known before his first game there.
 - Thin: 46 clears by about .0003, and it is the sum of many small moves, not one rule.
 - Players on the wrong side of swaps most often: Jared Goff (always too high in 2020-21), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
+
+### A $0 pickup is not a price (2026-12-24)
+Found from Darrel Williams's swaps. The base pulls a player toward his last league price, and a free pickup counted as a price of $0, so
+his value collapsed the day after he was added (Justin Herbert $1,202 -> $89 on 2020-09-24; Jared Goff $425 -> $42 on 2021-10-16).
+- `faab_pipeline.FREE_PRICES` False drops $0 pickups from the base's prices; real bids and draft prices still count, trades already did not.
+  Of about 460 pickups worth $20+, falls of 20%+ on the next day go from 94 to 26. Dropping real bids too (tested) fails 9 calls and loses 8 targets.
+- `faab_formula.reserve_codes`: 48 players' 2020 stays on IR had no reserve code in nflverse and read as healthy (Christian McCaffrey, Saquon
+  Barkley, Dak Prescott, Marlon Mack). They take the code of the same stay's first coded week.
+- `RB_NEXT_MAN` $35 (in `ROLES`) on the new input `e_x_lead_left` (`faab_pipeline.rb_line`): the back behind a lead who left his last game
+  hurt. IR tags show about a week late in the history, so Darrel Williams read $7.50 when Clyde Edwards-Helaire went on IR.
+- `WR_CROWD` 25%: a veteran receiver whose team added more targets than it lost this summer. `WR_PART` $80: a part-time receiver under 10 points a game.
+- Costs: 33 (Jared Goff, August 2021: $279, Oliver's own price is $250-500; the target needs under about $95), 43 by .0004 (mostly Quentin
+  Johnston, 2025-09-23) and c69 (mostly Alec Pierce, August 2026).

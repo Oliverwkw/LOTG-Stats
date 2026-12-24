@@ -433,18 +433,24 @@ EQUATIONS = {
         'K(a, d0 + 1 year)',
     ('KTC value of player added 2 years later', 'add_drops'):
         'K(a, d0 + 2 years)',
+    ('KTC value of player added 3 years later', 'add_drops'):
+        'K(a, d0 + 3 years)',
     ('KTC value of player dropped at end of season', 'add_drops'):
         'K(r, eos(y0))',
     ('KTC value of player dropped 1 year later', 'add_drops'):
         'K(r, d0 + 1 year)',
     ('KTC value of player dropped 2 years later', 'add_drops'):
         'K(r, d0 + 2 years)',
+    ('KTC value of player dropped 3 years later', 'add_drops'):
+        'K(r, d0 + 3 years)',
     ('Net KTC value at end of season', 'add_drops'):
         'K(a, eos(y0)) − K(r, eos(y0))  (missing side = 0)',
     ('Net KTC value 1 year later', 'add_drops'):
         'K(a, d0+1y) − K(r, d0+1y)  (missing side = 0)',
     ('Net KTC value 2 years later', 'add_drops'):
         'K(a, d0+2y) − K(r, d0+2y)  (missing side = 0)',
+    ('Net KTC value 3 years later', 'add_drops'):
+        'K(a, d0+3y) − K(r, d0+3y)  (missing side = 0)',
     ('Player Added', 'add_drops'):
         'a = the p with adds(x)[p] = t  (labelled full_name(p))',
     ('Player Dropped', 'add_drops'):
@@ -484,7 +490,7 @@ EQUATIONS = {
     ('Wins added per season', 'add_drops / trades'):
         "WA(move) × 17 / |G|  (|G| = t's games from w0 to now; the 2026+ two-week final counts once); N/A when |G| = 0",
     ('O-Score', 'add_drops / trades / non_rookie_picks / rookie_picks'):
-        "mean_{j=1..4} pctl(v_j ; v_j over the sheet's rows), a v_j of exactly 0 ranked lowest in its tie; add_drops v = ⟨Avg net points adjusted by position⟩, ⟨Player addition value⟩, latest K checkpoint, ⟨% of starts made while rostered⟩; trades v = ⟨Avg net points adjusted by position⟩, ⟨Trade addition value⟩, latest K checkpoint, ⟨Trade impact score⟩; pick sheets v = ⟨Avg points added adjusted by position⟩, ⟨Pick-adjusted Difference in Player addition value⟩, latest pick-adjusted K, ⟨Pick-adjusted Difference in Avg career PPG adjusted by position⟩ (each pick sheet ranked separately); pure drop: ½ · the same mean",
+        "mean_{j=1..4} pctl(v_j ; v_j over the sheet's rows), a v_j of exactly 0 ranked lowest in its tie; add_drops v = ⟨Avg net points adjusted by position⟩, ⟨Player addition value⟩, latest K checkpoint (≤ d0+2y), ⟨% of starts made while rostered⟩; trades v = ⟨Avg net points adjusted by position⟩, ⟨Trade addition value⟩, latest K checkpoint (≤ d0+2y), ⟨Trade impact score⟩; pick sheets v = ⟨Avg points added adjusted by position⟩, ⟨Pick-adjusted Difference in Player addition value⟩, latest pick-adjusted K (≤ dd+4y), ⟨Pick-adjusted Difference in Avg career PPG adjusted by position⟩ (each pick sheet ranked separately); pure drop: ½ · the same mean",
     ('O-Score draft-slot de-trend', 'non_rookie_picks'):
         'clamp(O − 0.75 · ((α + β·ln n) − Ō), 0, 100),  n = overall pick number (startup then 2021 vet draft), (α, β) = least squares of O on ln n with β ≤ 0, Ō = mean O',
     ('Dropped avg points', 'add_drops'):
@@ -499,6 +505,8 @@ EQUATIONS = {
         'DT(A, d0+1y) − DT(B, d0+1y)',
     ('KTC value difference 2 years later', 'trades'):
         'DT(A, d0+2y) − DT(B, d0+2y)',
+    ('KTC value difference 3 years later', 'trades'):
+        'DT(A, d0+3y) − DT(B, d0+3y)',
     ('Pick swaps and protections', 'trades'):
         'for c ∈ C(x, t): E_σ[g_c(σ)] / E_σ[v(pick)],  σ = distinct slots 1..8 (fixed once drafted); g = v·1[σ∉S] + v_roll·1[σ∈S] (protected), (v − v_roll)·1[σ∈S] (removed), v(better) − v(own) (swap), v(better) (better of two)',
     ('Pick value received', 'trades'):
@@ -1523,6 +1531,8 @@ EQUATIONS = {
         'K(pl, dd(Y) + 3 years)',
     ('KTC 4 years after draft day', 'non_rookie_picks / rookie_picks'):
         'K(pl, dd(Y) + 4 years)',
+    ('KTC 5 years after draft day', 'non_rookie_picks / rookie_picks'):
+        'K(pl, dd(Y) + 5 years)',
     ('Pick-adjusted Difference in Player addition value', 'non_rookie_picks / rookie_picks'):
         'v(pk) − base(v), v = ⟨Player addition value⟩ of each pick',
     ('Pick-adjusted Difference in Avg PPG on team adjusted by position', 'non_rookie_picks / rookie_picks'):
@@ -1543,6 +1553,8 @@ EQUATIONS = {
         'v(pk) − base(v), v = ⟨KTC 3 years after draft day⟩ of each pick',
     ('Pick-adjusted Difference in KTC 4 years after draft day', 'non_rookie_picks / rookie_picks'):
         'v(pk) − base(v), v = ⟨KTC 4 years after draft day⟩ of each pick',
+    ('Pick-adjusted Difference in KTC 5 years after draft day', 'non_rookie_picks / rookie_picks'):
+        'v(pk) − base(v), v = ⟨KTC 5 years after draft day⟩ of each pick',
     ('Addition type', 'player_additions'):
         'type(x) ∈ {waiver, free_agent, commissioner} → Waiver / Free agency / Commissioner; trade → Trade; draft pick → Draft',
     ('Link to addition', 'player_additions'):
@@ -1580,7 +1592,7 @@ EQUATIONS = {
     ('KTC at end of season', 'player_additions'):
         'K(p, Feb 1 of y(d_a)+1); blank if in the future',
     ('KTC 1 year after pickup', 'player_additions'):
-        'K(p, d_a + N years), N = 1..4; blank if in the future',
+        'K(p, d_a + N years), N = 1..5; blank if in the future',
     ('KTC change by end of season', 'player_additions'):
         'K(p, checkpoint) − K(p, d_a)',
     ('PPG starter per rostered week', 'player_year / player_all_time'):
@@ -1710,12 +1722,13 @@ def faab_twin(col):
 # The Formulas rows (Stat, Sheet) whose columns are in KTC value units: each gets a twin row.
 KTC_UNIT_STATS = (
     [(f"{w} {t}", "add_drops") for w in ("KTC value of player added", "KTC value of player dropped", "Net KTC value")
-     for t in ("at deal time", "at end of season", "1 year later", "2 years later")]
+     for t in ("at deal time", "at end of season", "1 year later", "2 years later", "3 years later")]
     + [("Pick value received", "trades"), ("Change in pick value at draft time", "trades")]
-    + [(f"KTC value difference {t}", "trades") for t in ("at deal time", "at end of season", "1 year later", "2 years later")]
+    + [(f"KTC value difference {t}", "trades") for t in ("at deal time", "at end of season", "1 year later", "2 years later", "3 years later")]
     + [(p + c, "non_rookie_picks / rookie_picks") for c in ("KTC on draft day", "KTC at end of rookie year",
                                                            "KTC 1 year after draft day", "KTC 2 years after draft day",
-                                                           "KTC 3 years after draft day", "KTC 4 years after draft day")
+                                                           "KTC 3 years after draft day", "KTC 4 years after draft day",
+                                                           "KTC 5 years after draft day")
        for p in ("", "Pick-adjusted Difference in ")]
     + [(c, "player_additions") for c in ("KTC at pickup", "KTC at end of season", "KTC 1 year after pickup",
                                          "KTC change by end of season")]
