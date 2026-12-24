@@ -1319,7 +1319,7 @@ Meets c127 (.9135, target .9107) and lifts c128 from .807 to .834 (target .860).
 | Rule | What it says | Example |
 |---|---|---|
 | `RB_KEEP` $110 -> $125 | the listed starter who keeps a job he did well enough | Rhamondre Stevenson 2026, who read below Kenny Gainwell, a second-string back on a small deal |
-| `TE_WORKS` $60 floor | a signed starting tight end under 30, by his points a game over the last two seasons | Pat Freiermuth 2026: $6 -> about $30 |
+| `TE_WORKS` $60 floor | a signed starting tight end under 30, by his points a game over the last two seasons; gone after two team games | Pat Freiermuth 2026: $6 -> about $30 |
 | `QB_BEEN` $4 floor | a second- or third-string quarterback under 33 who held a job for a full season in the last four years | Zach Wilson 2026: $1 -> about $3 |
 | `QB_NEVER` $0.80 cap | a backup quarterback in his sixth season or later who never held one; same fades and price range as `BUST` | Trey Lance 2026: $3 -> $1 |
 
