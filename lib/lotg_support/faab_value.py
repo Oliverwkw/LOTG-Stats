@@ -735,6 +735,7 @@ ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-
 IR_EASE, IR_CONTRACT, IR_ROLE_SNAP = 0.5, 0.25, 0.5   # on IR with a proven role: share of the injury docks lifted (+ more with 2+ contract years left)
 RB_PASS_YPC, RB_PASS_RUN, RB_PASS_YPC_LO = 0.1, 0.18, 4.5   # round 7 middle tier (0 = off)
 VOL_EXP = 4   # VOL_SPIKE: a veteran (4+ seasons) with 5+ duds in 2 seasons: the volatility is established
+AW_NFL_OLD = 0.6                   # (Oliver 2026-12-24, Derrick Henry July 2025 at 31.5: "that's high. Maybe 1500?", he read $2,024) share of a back's All-Pro bonus gone by 31.5 (from 30)
 AW_NFL_YR = 0.7                    # (Oliver 2026-12-24) the college-award bonus after an ordinary NFL season (see apply_rules): Travis Hunter $1,525 in February 2026
 VOL_SPIKE, VOL_CV, TE_INCONS, TE_VOL, WR_LAPPED, AW_SNAP, CUFF_SMALL, WR_SHOWN = 0.75, 0.5, 0.4, 0.0, 0.5, 0.3, 0.3, 0.5
 # round 7 middle tier, part 2 (Oliver 2026-11-24; 0 = off)
@@ -1530,6 +1531,8 @@ def apply_rules(R, p, X=None, explain=False):
         # 30% of the offensive snaps (3+ games): the award was for a role he is not being given
         aw_ = gec(gpc_, 3, 2) * ~np.isnan(col(R, "e_x_cur_off_pct"))
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_SNAP * aw_ * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"))) / 0.2, 0, 1)), T_["aw_college"])
+    if AW_NFL_OLD and "aw_nfl" in T_:   # an All-Pro season says how good a back was, not how long he will last
+        T_["aw_nfl"] = np.where(T_["aw_nfl"] > 0, T_["aw_nfl"] * (1 - AW_NFL_OLD * (pos == "RB") * np.clip((np.nan_to_num(col(R, "age")) - 30.0) / 1.5, 0, 1)), T_["aw_nfl"])
     if AW_NFL_YR and "aw_college" in T_:   # an NFL season outweighs the college award: a receiver past his rookie year at 1.8 -> 1.45 yards per route
         wy_ = np.isin(pos, ["WR"]) * (np.nan_to_num(col(R, "exp")) >= 1) * np.nan_to_num(np.clip((1.8 - col(R, "e_x_l0_yprr")) / .35, 0, 1))
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_NFL_YR * wy_), T_["aw_college"])
@@ -3073,9 +3076,6 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 RB_TAKE, RB_WORK, RB_MOVED = 400.0, 400.0, 125.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
-# RB_STAR_DOWN (Oliver, "I'd put him as a low FRP ... Age plus previous top 2 season plus retained role"): what the floor falls to after that healthy worse
-# year, for a back with a top-2 finish (none at 4), age 27 -> 26, 10 -> 12 points a game: picks 1.06 to 1.08 were $886 to $625 in June 2026.
-RB_STAR_DOWN = 800.0
 
 
 def preseason_backs(V, R):
@@ -3091,8 +3091,7 @@ def preseason_backs(V, R):
     mv = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.nan_to_num(col(R, "e_x_moved_off"))
     out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
     rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); star = np.interp(rank, [1, 10], [RB_STAR, RB_STAR_LO])
-    l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); down = r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13)
-    star = star * (1 - down) + down * r(rank, 4, 2) * r(age, 27, 26) * r(l0, 10, 12) * RB_STAR_DOWN
+    l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); star = star * (1 - r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13))
     star = star * (1 + RB_STAR_PASS * r(rank, 4, 1) * r(col(R, "e_x_l0_tgt_share"), .14, .18))
     out = np.fmax(out, ok * dc * r(col(R, "e_x_draft_pick"), 64, 50) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(rank, 12, 10) * r(age, 27.5, 26.5) * star)
     return np.where(np.isnan(V), V, out)

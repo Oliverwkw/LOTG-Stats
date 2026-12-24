@@ -1112,9 +1112,20 @@ def test_the_star_back_floor_reads_health_and_catches():
     q = dict(pos="RB", date="2026-07-07", injury="", e_x_vacated=0.0, e_x_recent_max3=15.0, e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_l0_off_pct=.64, e_x_best_rank_4y=2.0,
              e_x_draft_pick=36.0, e_x_ppg_l0=12.98, e_x_ppg_l1=15.06, e_x_l0_games=16.0, e_x_l0_tgt_share=.10, age=25.1)
     f = lambda v, **k: F.preseason_backs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
-    assert np.isclose(f(545), F.RB_STAR_DOWN) and np.isclose(f(545, e_x_best_rank_4y=4.0), 545) and np.isclose(f(545, e_x_ppg_l0=9.5), 545) and f(545, e_x_l0_games=12.0) > 1800 and f(545, e_x_ppg_l0=15.0) > 1800
+    assert np.isclose(f(545), 545) and f(545, e_x_l0_games=12.0) > 1800 and f(545, e_x_ppg_l0=15.0) > 1800
     top = dict(e_x_best_rank_4y=1.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_l0_games=7.0)
     assert np.isclose(f(500, **top), F.RB_STAR) and np.isclose(f(500, **dict(top, e_x_l0_tgt_share=.18)), F.RB_STAR * (1 + F.RB_STAR_PASS))
+
+
+def test_the_all_pro_bonus_fades_for_an_old_back():
+    """(Oliver 2026-12-24) Derrick Henry, July 2025 at 31.5: "Maybe 1500?" (see AW_NFL_OLD)"""
+    R = F.load_inputs(); p = F.load_params(); keep = F.AW_NFL_OLD
+    f = lambda: np.asarray([x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]["aw_nfl"], float)
+    try:
+        a = f(); F.AW_NFL_OLD = 0.0; b = f()
+    finally: F.AW_NFL_OLD = keep
+    rb = (R.pos == "RB").values & (b > 0); old = rb & (R.age >= 31.5).values
+    assert old.any() and np.allclose(a[old], b[old] * (1 - keep)) and np.allclose(a[~(rb & (R.age > 30).values)], b[~(rb & (R.age > 30).values)])
 
 
 def test_a_lead_back_is_not_cut_for_a_young_teammate():
