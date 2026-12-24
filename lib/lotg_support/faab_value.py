@@ -3159,6 +3159,18 @@ WR_NEXT, RB_OPEN, TE_STAR, RB_DONE, QB_CROWD = 70.0, 100.0, 300.0, 1.0, 60.0
 #   RB_FOURTH  a back in his fourth season or later (none in his third), third or lower on the chart, never in the top 55 (none at 40), under 4.5 points
 #              a game last season (none at 6), on a minimum deal: Trey Sermon read $8 and Zamir White $4 in September 2025
 QB_NEVER, RB_FOURTH = 1.0, 2.0
+# (2026-12-24, columns c69 and c70)
+#   WRTE_DONE  cap, the RB_DONE idea for receivers and tight ends: fourth season or later (none in his third), 0 or 1 games last season (none at 4), never in
+#              the top 90 receivers or 65 tight ends (none at 65 / 45), not a first-round pick, on a minimum deal: Albert Okwuegbunam read $8 in August 2026
+#   TE_YOUNG   floor: a top-15 pick (none at 32) in his third season or later, under 25.5 (none at 26.5), still the starter, with a top-6 finish (none at 9)
+#              in the last four seasons: Kyle Pitts Sr. read $25 in the summer of 2025
+#   QB2_PAST   floor: a No. 2 passer under 29 (none at 32) with a top-30 season (none at 40) in the last four: Kenny Pickett read $0.70 in September 2026, the
+#              least of the 32 backups, below passers who have hardly started
+#   RB_PAST    floor: a back under 27.5 (none at 30) with a top-30 season (none at 40) in the last four, on the chart (two thirds at fourth, none at sixth): Elijah
+#              Mitchell read $1.70 in September 2025, similar backs $3 to $7
+#   RB_FOURTH_PRE  RB_FOURTH before the August charts exist: a snap share under 25% last season (none at 35%) says the same, for backs under $10 (none at $20)
+WRTE_DONE, TE_YOUNG, QB2_PAST = 1.0, 100.0, 3.0
+RB_PAST, RB_FOURTH_PRE = 5.0, 1.0
 
 
 def summer_roles(V, R):
@@ -3172,15 +3184,21 @@ def summer_roles(V, R):
     te = (pos == "TE") * ok * r(rank, 8, 3) * r(best, 10, 11.5) * r(snap, .6, .7) * r(age, 28, 27) * TE_STAR
     wr = (pos == "WR") * ok * (exp_ >= 1) * r(pick, 140, 100) * r(age, 26.5, 25) * r(snap, .6, .7) * r(col(R, "e_x_l0_tgt_share"), .16, .185) * r(col(R, "e_x_ppg_l0"), 8.5, 9.7) * r(col(R, "e_x_l0_yprr"), 1.5, 1.75) * WR_NEXT
     rb = (pos == "RB") * ok * mv * (dc == 1) * r(col(R, "e_x_vacated"), .11, .15) * r(best, 9, 11) * r(age, 28, 26) * RB_OPEN
-    out = np.fmax(V, np.fmax(np.fmax(te, wr), rb))
+    te = np.fmax(te, (pos == "TE") * ok * (exp_ >= 2) * (np.nan_to_num(dc, nan=1.0) <= 1) * r(rank, 9, 6) * r(pick, 32, 15) * r(best, 6, 7.5) * r(snap, .5, .6) * r(age, 26.5, 25.5) * TE_YOUNG)
+    q2 = (pos == "QB") * ok * (dc == 2) * r(rank, 40, 30) * r(age, 32, 29) * QB2_PAST
+    rb = np.fmax(rb, (pos == "RB") * ok * r(dc, 6, 3) * r(rank, 40, 30) * r(age, 30, 27.5) * RB_PAST)
+    out = np.fmax(V, np.fmax(np.fmax(np.fmax(te, wr), rb), q2))
     if RB_DONE:
         w = (pos == "RB") * pre * r(exp_, 2, 3) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * r(rank, 45, 70) * r(pick, 50, 80) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
         out = np.where(out > RB_DONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_DONE) * w), out)
+    if WRTE_DONE:
+        w = np.isin(pos, ["WR", "TE"]) * pre * r(exp_, 2, 3) * r(np.nan_to_num(col(R, "e_x_l0_games")), 4, 1) * np.where(pos == "TE", r(rank, 45, 65), r(rank, 65, 90)) * r(pick, 25, 50) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .015, .008)
+        out = np.where(out > WRTE_DONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(WRTE_DONE) * w), out)
     if QB_NEVER:
         w = (pos == "QB") * pre * r(exp_, 1, 2) * r(rank, 55, 65) * r(np.nan_to_num(col(R, "e_x_l0_games")) * np.nan_to_num(snap), 1.5, .5) * ~(dc <= 1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .02, .01)
         out = np.where(out > QB_NEVER, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_NEVER) * w), out)
     if RB_FOURTH:
-        w = (pos == "RB") * pre * r(exp_, 2, 3) * np.interp(np.nan_to_num(dc), [2, 3], [0, 1]) * r(rank, 40, 55) * r(np.nan_to_num(col(R, "e_x_ppg_l0")), 6, 4.5) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
+        w = (pos == "RB") * pre * r(exp_, 2, 3) * np.where(np.isnan(dc), RB_FOURTH_PRE * r(np.nan_to_num(snap), .35, .25) * r(np.nan_to_num(out), 20, 10), np.interp(np.nan_to_num(dc), [2, 3], [0, 1])) * r(rank, 40, 55) * r(np.nan_to_num(col(R, "e_x_ppg_l0")), 6, 4.5) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .01, .004)
         out = np.where(out > RB_FOURTH, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(RB_FOURTH) * w), out)
     if QB_CROWD:
         w = (pos == "QB") * pre * mv * ~(dc == 1) * r(exp_, 5, 4) * r(np.nan_to_num(col(R, "e_x_vacated"), nan=1.0), .08, .03) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .06, .02)
