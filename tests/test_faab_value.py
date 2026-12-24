@@ -663,6 +663,17 @@ def test_rb_line_reads_the_backs_ahead():
     assert np.allclose(o["e_x_lead_ppg"][[1, 2]], lead) and o["e_x_lead_ppg"][0] < 5 and np.isnan(o["e_x_lead_ppg"][3])
 
 
+def test_backup_table_passes_the_leads_early_exit_to_rb_line():
+    from lotg_support import faab_pipeline as P
+    R = pd.DataFrame(dict(sid=["1", "2"], gsis=["a", "b"], date="2021-10-13", pos="RB", exp=[1.0, 3.0], injury="", e_x_ppg_cur=[12.0, 6.7], e_x_ppg_l0=[12.0, 5.0], e_x_gp_cur=5.0))
+    was = P.backup_columns
+    try:      # the early-exit inputs come out of backup_columns, not from the grid frame
+        P.backup_columns = lambda E, gsis, pa: E.assign(e_x_dc_team=7.0, e_x_dc_rank=[1.0, 2.0], e_x_last_opp_ratio=[.5, 1.0], e_x_snap_jump=[-.3, .2], e_x_last_opp_days=2.0)
+        assert P.backup_table(R, None)["values"].e_x_lead_left.tolist() == [0.0, 1.0]
+    finally:
+        P.backup_columns = was
+
+
 def test_try_rule_scores_a_change_against_the_current_params():
     from lotg_support import faab_trials as FT
     ev = F.Evidence.load(); p = F.load_params()

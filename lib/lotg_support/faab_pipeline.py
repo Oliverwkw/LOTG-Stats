@@ -273,9 +273,8 @@ def backup_table(R, pa):
         Rd = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
         E0 = Rd[["sid", "date", "pos", "exp"]].copy()
         out = backup_columns(E0, Rd.gsis.values, pa)
-        out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]
-                                                 + [k for k in ("e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days") if k in Rd]].reset_index(drop=True),
-                                              out[["e_x_dc_team", "e_x_dc_rank"]].reset_index(drop=True)], axis=1)))
+        out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
+                                              out.reindex(columns=["e_x_dc_team", "e_x_dc_rank", *LEFT_EARLY]).reset_index(drop=True)], axis=1)))
         cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
                                          pd.to_datetime(Rd.date).values.astype("datetime64[ns]"), Rd.pos.astype(str).values])
@@ -283,6 +282,9 @@ def backup_table(R, pa):
     except Exception as e:          # noqa: BLE001 - a shortcut, but rb_line's inputs come from here alone: say so
         print(f"backup_table failed, e_x_lead_out / e_x_line will be missing: {e!r}", flush=True)
         return None
+
+
+LEFT_EARLY = ("e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days")     # what rb_line reads a lead back's early exit from
 
 
 def rb_line(R):
@@ -300,7 +302,7 @@ def rb_line(R):
     hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
     ramp = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
     left = ramp(num("e_x_last_opp_ratio"), .65, .55) * ramp(num("e_x_snap_jump"), -.15, -.22) * ramp(num("e_x_last_opp_days"), 14, 10) \
-        if {"e_x_last_opp_ratio", "e_x_snap_jump", "e_x_last_opp_days"} <= set(R) else np.full(n, np.nan)
+        if set(LEFT_EARLY) <= set(R) else np.full(n, np.nan)
     day = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)
     m = np.nonzero((R.pos.values == "RB") & ~np.isnan(team))[0]; o = m[np.lexsort((team[m], day[m]))]
     if not len(o): return out
