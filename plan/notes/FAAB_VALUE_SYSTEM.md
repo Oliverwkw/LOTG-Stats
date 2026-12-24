@@ -976,8 +976,10 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
   drafted receiver (`draft_comp`, `r1_wr`, `wr_backup`) are halved for a true #1 whose team has nobody else. New input
   `e_x_other_option` (`faab_features.other_options`): the best other receiver's share of the team's expected points last season, a tight
   end at three quarters. Full at .10, gone by .13. Terry McLaurin 2022 .077, Garrett Wilson 2026 .103. At .75 metric 34c is lost.
-  It moves a receiver and his teammate over the `PAIR_MIN` line at different times: Travis Hunter September 2025 loses a spike
-  ($793 -> $1,522 -> $789 before). That line is still a hard flip between two receivers of nearly equal value.
+- **`PAIR_NEAR`** 0.1 (Oliver: "Yes, smooth"): two receivers of one team both worth about $1,750 used to have the whole pair cut on
+  whichever read lower that day, so it jumped between them. Now it is shared while they are within 10% of each other. Travis Hunter
+  in September 2025 went $793 -> $1,522 -> $789; now $794 -> $1,038 -> $789. It averages pairs that kept swapping: DeVonta Smith and
+  A.J. Brown, Mike Evans and Chris Godwin Jr., DK Metcalf and Tyler Lockett, George Pickens and CeeDee Lamb.
 
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 

@@ -1026,6 +1026,18 @@ def test_drafted_receiver_cut_halves_for_a_lone_number_one():
     assert v[0] > v[1] * 1.2
 
 
+def test_pair_cut_is_shared_between_level_teammates():
+    """two $2,000 receivers on one team: a $1 move does not hand the whole cut from one to the other"""
+    R0 = F.load_inputs(); i = int(np.where((R0.pos == "WR") & (R0.V_raw > 1500) & (R0.injury.fillna("") == ""))[0][0])
+    R = pd.concat([R0.iloc[[i]]] * 2, ignore_index=True).copy(); p = F.load_params(); mate, lag = np.array([1, 0]), np.array([-1, -1])
+    for c in ("e_x_cur_tgt_share", "e_x_l0_tgt_share"): R[c] = .25
+    f = lambda a, b: F.post_rules(np.array([a, b], dtype=float), R, p, mate, lag)
+    x, y = f(2000, 2001), f(2001, 2000)
+    assert np.allclose(x, y, rtol=.01) and np.isclose(x[0], x[1], rtol=.01)
+    far = f(2000, 2600); alone = F.post_rules(np.array([2000.0, 2600.0]), R, p, np.array([-1, -1]), lag)
+    assert np.isclose(far[1], alone[1]) and far[0] < x[0] < alone[0]          # a clear #2 takes all of it, the #1 none
+
+
 def test_other_options_reads_the_room():
     """the best other receiver on his week-1 team, a tight end at three quarters, a rookie not at all"""
     import tempfile
