@@ -1223,6 +1223,29 @@ def test_third_year_slide_and_calendar_terms():
     assert lift(1500.0) < lift(50.0) and lift(1500.0, exp=0.0) < lift(1500.0, exp=0.0, e_x_draft_pick=4.0) and lift(1500.0) <= lift(1500.0, exp=1.0, e_x_draft_pick=4.0)
 
 
+def test_rookie_year_floors_and_caps():
+    """what a finished rookie year says (see ROOK_POOR): every named case at full size, and off outside its players and dates"""
+    q = dict(date="2026-02-10", injury="", exp=1.0, e_x_team_games_cur=np.nan, e_x_unsigned=0.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_draft_pick=60.0, e_x_ppg_l1=np.nan, e_x_ppg_l0=10.0, e_x_l0_games=17.0,
+             e_x_l0_off_pct=.7, e_x_l0_ryoe=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_cur_off_pct=np.nan, e_x_cur_ryoe=np.nan)
+    f = lambda v, **k: F.rookie_year(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    moore = dict(pos="WR", e_x_ppg_l0=3.1, e_x_l0_off_pct=.29, e_x_draft_pick=54.0)
+    assert np.isclose(f(300, **moore), 300 * (1 - F.ROOK_POOR) * (1 - F.ROOK_POOR2)) and np.isclose(f(300, **dict(moore, e_x_ppg_l0=5.0)), 300 * (1 - F.ROOK_POOR)) and np.isclose(f(300, **dict(moore, e_x_ppg_l0=8.0)), 300)
+    for k in (dict(e_x_draft_pick=np.nan), dict(e_x_ppg_l1=4.0), dict(exp=2.0), dict(e_x_team_games_cur=3.0), dict(e_x_l0_games=6.0), dict(exp=0.0, date="2025-07-01")): assert np.isclose(f(300, **dict(moore, **k)), 300), k
+    live = dict(moore, exp=0.0, e_x_team_games_cur=15.0, e_x_gp_cur=15.0, e_x_ppg_cur=3.1, e_x_ppg_l0=np.nan, e_x_l0_games=np.nan)      # the same season while it runs: in from November to Christmas
+    v = [f(300, **dict(live, date=d)) for d in pd.date_range("2025-10-25", "2025-12-31").strftime("%Y-%m-%d")]
+    assert np.isclose(v[0], 300) and np.isclose(v[-1], f(300, **moore)) and np.abs(np.diff(np.log(v))).max() < .05
+    hooker = dict(pos="QB", e_x_draft_pick=79.0, e_x_l0_games=0.0, e_x_ppg_l0=np.nan, e_x_l0_off_pct=np.nan)
+    assert np.isclose(f(138, **hooker), F.ROOK_QB_NONE) and np.isclose(f(138, **dict(hooker, e_x_draft_pick=20.0)), 138) and np.isclose(f(138, **dict(hooker, e_x_dc_rank=1.0)), 138) and np.isclose(f(4, **hooker), 4)
+    te = dict(pos="TE", e_x_ppg_l0=11.65, e_x_l0_off_pct=.76, e_x_draft_pick=67.0)                                                 # Harold Fannin Jr.
+    assert np.isclose(f(43, **te), F.ROOK_TE_ON) and np.isclose(f(900, **te), 900) and np.isclose(f(43, **dict(te, e_x_ppg_l0=7.5)), 43) and np.isclose(f(43, **dict(te, e_x_unsigned=1.0)), 43)
+    qb = dict(pos="QB", e_x_draft_pick=12.0, e_x_ppg_l0=18.7)                                                                     # Bo Nix; Tyler Shough
+    assert np.isclose(f(438, **qb), F.ROOK_QB_ON + F.ROOK_QB_UP) and np.isclose(f(58, **dict(qb, e_x_draft_pick=40.0, e_x_ppg_l0=14.5, e_x_l0_games=11.0)), F.ROOK_QB_ON) and np.isclose(f(58, **dict(qb, e_x_dc_rank=2.0)), 58)
+    rb = dict(pos="RB", e_x_draft_pick=84.0, e_x_l0_off_pct=.43, e_x_ppg_l0=17.3, e_x_l0_games=12.0, e_x_l0_ryoe=3.8)              # De'Von Achane; Tyrone Tracy Jr.; Kimani Vidal; Kaleb Johnson
+    assert np.isclose(f(626, **rb), F.ROOK_RB_UP) and np.isclose(f(90, **dict(rb, e_x_l0_off_pct=.55, e_x_ppg_l0=10.5, e_x_l0_ryoe=.2)), F.ROOK_RB_ON) and np.isclose(f(3, **dict(rb, e_x_draft_pick=181.0, e_x_l0_off_pct=.28, e_x_ppg_l0=3.6, e_x_l0_ryoe=np.nan)), F.ROOK_RB_ROT)
+    poor = dict(rb, e_x_l0_off_pct=.1, e_x_ppg_l0=2.0, e_x_l0_ryoe=-.8)
+    assert np.isclose(f(100, **poor), 100 * (1 - F.ROOK_RB_POOR)) and np.isclose(f(100, **dict(poor, e_x_l0_ryoe=.5)), 100) and np.isclose(f(15, **poor), 15)
+
+
 def test_summer_roles_floors_and_caps():
     """Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024 (see WR_NEXT)"""
     q = dict(date="2025-07-08", injury="", age=24.4, exp=2.0, e_x_team_games_cur=0.0, e_x_unsigned=0.0, e_x_ppg_l0=9.71, e_x_ppg_l1=5.97, e_x_l0_off_pct=.72, e_x_l0_tgt_share=.19, e_x_l0_yprr=1.84,

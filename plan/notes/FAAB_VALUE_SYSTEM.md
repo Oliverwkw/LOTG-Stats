@@ -1078,6 +1078,17 @@ Oliver: KTC is "roughly right for all of those (w/in 200 or so not strict)". KTC
 - **Left out**: a floor for Trey McBride. $500 to $675 costs 16b, c7, c8 and c100: the 4.06 pick that became him changed hands in five August 2022 trades, and he was sold for a late pick in
   March 2023, before he broke out, so his right price two years on ranks those trades wrongly. Also left out: a cap on the college-award lift for rookies (fails "Hunter over Addison", loses c48).
 
+### What a finished rookie year says, and column c54 (2026-12-24)
+
+c53 and c54 read rookie picks on February 1 after their rookie year. Five players were 73% of c54's gap, all plain misreads: Hendon Hooker $138 without a snap, Quentin Johnston $442 and Skyy Moore $198 after poor
+years, Travis Hunter $1,311 on injured reserve.
+
+- New stage `rookie_year` (after `summer_roles`), from November of the rookie year to the third game of the second season. Cuts and floors are listed at `ROOK_POOR`.
+- `TE_PGY_HI` fades the winter lift for expensive tight ends, and `TWO_WAY_IR` keeps the two-way dock on injured reserve.
+- c54 goes from .810 to .849 (target .8485), c53 from .780 to .820 (target .8515). Of the prices that moved over 12%, 69% moved toward the player's KTC rank, and the mean miss fell by a quarter.
+- **Left out**: a $14 floor for every drafted backup back (loses metric 15 and lowers c56 to c60); cutting low-usage backs who ran well (loses metric 33: A.J. Dillon and Chase Brown went on to produce);
+  the scoring floor for backs without the efficiency condition (Elijah Mitchell, James Robinson and Dameon Pierce overshoot, and 16a, c5, c59 and c60 fall).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
