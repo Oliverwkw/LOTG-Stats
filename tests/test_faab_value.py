@@ -1190,6 +1190,19 @@ def test_starters_in_season_and_backs_who_keep_or_lost_the_job():
     for k in (dict(e_x_dc_rank=2.0), dict(e_x_dc_rank=np.nan), dict(exp=2.0), dict(e_x_l0_games=5.0), dict(e_x_ppg_cur=9.0)): assert np.isclose(rb(57, **dict(away, **k)), 57), k
 
 
+def test_older_tight_ends_and_backs_after_two_poor_seasons():
+    """Darren Waller 2023, Javonte Williams 2025 (see TE_VET and RB_SPENT)"""
+    q = dict(pos="TE", date="2023-09-09", age=31.0, exp=8.0, injury="", e_x_unsigned=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_gp_cur=0.0, e_x_ppg_l0=10.6, e_x_ppg_l1=12.1, e_x_best_rank_4y=2.0, e_x_l0_games=9.0,
+             e_x_l0_tgt_share=.15, e_x_l0_off_pct=.6)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(28), F.TE_VET) and np.isclose(f(500), 500) and np.isnan(f(np.nan))
+    for k in (dict(pos="WR"), dict(e_x_dc_rank=2.0), dict(age=33.0), dict(e_x_ppg_l0=9.0), dict(e_x_ppg_l1=6.0), dict(e_x_best_rank_4y=6.0), dict(e_x_l0_games=5.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(e_x_team_games_cur=9.0), dict(date="2023-02-10")):
+        assert np.isclose(f(28, **k), 28), k
+    b = dict(pos="RB", date="2025-10-23", age=25.5, exp=4.0, e_x_team_games_cur=7.0, e_x_gp_cur=7.0, e_x_ppg_l0=9.3, e_x_ppg_l1=11.2)
+    assert np.isclose(f(1640, **b), 1640 * (1 - F.RB_SPENT)) and np.isclose(f(700, **b), 700)
+    for k in (dict(exp=2.0), dict(e_x_ppg_l1=15.0), dict(e_x_ppg_l0=np.nan), dict(e_x_gp_cur=2.0), dict(pos="WR")): assert np.isclose(f(1640, **dict(b, **k)), 1640), k
+
+
 def test_the_veteran_floor_reads_the_depth_chart():
     """a deep receiver or a benched veteran quarterback gets none of it, a quarterback filling in this week keeps it (see VET_FLOOR_CHART)"""
     R = F.load_inputs(); p = F.load_params(); term = lambda X: np.asarray([x for x in F.apply_rules(X, p, explain=True) if isinstance(x, dict)][0]["vet_floor"], float)
@@ -1211,6 +1224,42 @@ def test_the_star_back_floor_reads_health_and_catches():
     assert np.isclose(f(500, **top), F.RB_STAR) and np.isclose(f(500, **dict(top, e_x_l0_tgt_share=.18)), F.RB_STAR * (1 + F.RB_STAR_PASS))
 
 
+def test_young_top_receivers_and_productive_backs_before_a_season():
+    """Courtland Sutton and Mark Ingram, September 2020 (see WR_YOUNG1, RB_PROD)"""
+    q = dict(pos="WR", date="2020-09-09", injury="", exp=2.0, age=24.9, e_x_dc_rank=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_l0=13.9, e_x_ppg_l1=8.5, e_x_l0_games=16.0,
+             e_x_l0_tgt_share=.246, e_x_l0_off_pct=.92, e_x_best_rank_4y=19.0, e_x_moved_off=0.0)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(180), F.WR_YOUNG1) and np.isclose(f(180, age=27.0), 180) and np.isclose(f(180, e_x_ppg_l0=11.5), 180) and np.isclose(f(180, e_x_team_games_cur=10.0), 180)
+    rb = dict(pos="RB", age=30.7, e_x_ppg_l0=16.2, e_x_l0_tgt_share=.07, e_x_l0_off_pct=.48)
+    assert np.isclose(f(15, **rb), F.RB_PROD) and np.isclose(f(15, **dict(rb, age=32.0)), 15) and np.isclose(f(15, **dict(rb, e_x_moved_off=1.0)), 15)
+
+
+def test_a_third_year_player_who_has_not_played_loses_the_young_lift():
+    """Trey Sermon 2023, not a former starter or one playing now (see THIRD_UP)"""
+    R = F.load_inputs(); p = F.load_params(); q = dict(pos="RB", exp=2.0, age=24.0, e_x_l0_off_pct=.05, e_x_ppg_l0=np.nan, e_x_gp_cur=0.0, e_x_cur_off_pct=np.nan, e_x_best_rank_4y=95.0, e_x_moved_off=0.0)
+    up = lambda **k: np.asarray([x for x in F.apply_rules(R.head(3000).assign(**dict(q, **k)), p, explain=True) if isinstance(x, dict)][0]["young_upside"], float)
+    old = up(e_x_best_rank_4y=30.0); on = old > .05
+    assert on.any() and np.allclose(up()[on], 0) and (up(e_x_best_rank_4y=48.0)[on] < old[on]).all() and (up(e_x_cur_off_pct=.6)[on] > .05).all()
+
+
+def test_a_hurt_top_rookie_back_and_a_weekly_starter_keep_a_price():
+    """Jeremiyah Love on IR in November 2026, Baker Mayfield 2023 (see RB_TOP_HURT, QB_LIVE)"""
+    q = dict(pos="RB", date="2026-11-11", injury="IR", exp=0.0, age=21.4, e_x_draft_pick=3.0, e_x_team_games_cur=9.0, e_x_gp_cur=6.0, e_x_cur_off_pct=.43, e_x_cur_tgt_share=.06, e_x_ppg_l0=np.nan,
+             e_x_ppg_cur=8.9, e_x_l0_off_pct=np.nan, e_x_dc_rank=np.nan)
+    f = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(880), F.RB_TOP_HURT) and np.isclose(f(880, injury=""), 880) and np.isclose(f(700, e_x_draft_pick=40.0), 700)
+    assert np.isclose(f(100, e_x_team_games_cur=14.0), F.RB_TOP_HURT * (1 - F.RB_TOP_LATE)) and f(100, e_x_team_games_cur=12.5) > f(100, e_x_team_games_cur=14.0)
+    qb = dict(pos="QB", injury="", exp=5.0, age=28.0, e_x_gp_cur=9.0, e_x_cur_off_pct=1.0, e_x_ppg_cur=15.0, e_x_dc_rank=1.0)
+    assert np.isclose(f(48, **qb), F.QB_LIVE) and np.isclose(f(48, **dict(qb, e_x_dc_rank=2.0)), 48) and np.isclose(f(48, **dict(qb, e_x_ppg_cur=11.0)), 48)
+
+
+def test_an_out_tag_does_not_jump_with_the_first_missed_game():
+    """Tyler Warren fell from $981 to $705 the day his first missed game was recorded (see OUT_CLEAN_TO)"""
+    R = F.load_inputs(); p = F.load_params(); out = lambda rate: np.asarray([x for x in F.apply_rules(R.assign(injury="Out", e_x_inj_rate_2y=rate), p, explain=True) if isinstance(x, dict)][0]["inj_out"], float)
+    a, b, c = out(0.0), out(.04), out(.08); on = (a < -.05) & (c < a - .05)
+    assert on.any() and (b[on] < a[on]).all() and (b[on] > c[on]).all()
+
+
 def test_the_all_pro_bonus_fades_for_an_old_back():
     """(Oliver 2026-12-24) Derrick Henry, July 2025 at 31.5: "Maybe 1500?" (see AW_NFL_OLD)"""
     R = F.load_inputs(); p = F.load_params(); keep = F.AW_NFL_OLD
@@ -1220,6 +1269,13 @@ def test_the_all_pro_bonus_fades_for_an_old_back():
     finally: F.AW_NFL_OLD = keep
     rb = (R.pos == "RB").values & (b > 0); old = rb & (R.age >= 31.5).values
     assert old.any() and np.allclose(a[old], b[old] * (1 - keep)) and np.allclose(a[~(rb & (R.age > 30).values)], b[~(rb & (R.age > 30).values)])
+
+
+def test_the_all_pro_bonus_fades_for_an_old_tight_end():
+    """Travis Kelce, February 2025 at 35 (see AW_NFL_AGES)"""
+    R = F.load_inputs(); p = F.load_params(); aw = lambda age: np.asarray([x for x in F.apply_rules(R.assign(pos="TE", age=age), p, explain=True) if isinstance(x, dict)][0]["aw_nfl"], float)
+    a, b, c = aw(32.0), aw(34.0), aw(35.5); on = a > .1
+    assert on.any() and (b[on] < a[on]).all() and (c[on] < b[on]).all() and np.isclose(np.median(c[on] / a[on]), 1 - F.AW_NFL_AGES["TE"][2])
 
 
 def test_a_lead_back_is_not_cut_for_a_young_teammate():
