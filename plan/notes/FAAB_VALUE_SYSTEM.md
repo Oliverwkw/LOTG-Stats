@@ -1080,3 +1080,16 @@ most any mix reached with c21, c32, c40, c42 and c45 given up was 59.0%. New sta
   "Signed in midseason" reads `e_x_signed_week`, the week he first joins a roster: `e_x_new_team` is blank until his first game there.
 - Lessons: gains of single rules do not add up, so a linear solve over all of them is noise; re-measure every step. KTC gets 385 of the 819
   swaps right, fewer than FAAB. Trusting a back's last game against the experts (`RB:su`) costs c40 and c42, so it is left out.
+
+### fringe_roles: Oliver's notes on 29 swaps (2026-12-24)
+Oliver marked 29 of the 93 swaps KTC had right and FAAB had wrong. Each note became a general rule in the last stage, `fringe_roles`
+(constants `ROLES`, each explained above it in `faab_value.py`): 16 small floors and 12 caps by role, all ramps, no names, inputs known that day.
+- 27 of the 29 now read the right way, and metric 26 goes from .586 (480 of 819) to .619 (507), target .60, on the same rule rows, with nothing lost.
+- Still wrong: Kyren Williams $12 / Robert Tonyan $20 (2022-10-26; he had not played yet, so no usage to read) and Jalen Guyton $5.50 /
+  Anthony Schwartz $12.60 (2022-01-06; Schwartz was $50).
+- Caps are full under $55 and gone at $115 (`FRINGE_JOB_TOP`) and take off at most 75% (`FRINGE_MAX_CUT`; 92% only for a third back who plays special
+  teams only). `QB_LATE_PICK` is the one that reaches dearer players (Gardner Minshew II, December 2020: $756 -> $212). Without the 75% limit c46 fails or
+  sits on its edge: the price of a pickup that busts is what that column reads.
+- New input `e_x_new_team_days` (`faab_features.new_team_days`): days since a player joined another team in season, known before his first game there.
+- Thin: 46 clears by about .0003, and it is the sum of many small moves, not one rule.
+- Players on the wrong side of swaps most often: Jared Goff (always too high in 2020-21), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
