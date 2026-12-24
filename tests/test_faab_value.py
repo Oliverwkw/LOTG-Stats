@@ -1014,6 +1014,32 @@ def test_rookie_qb_target_boost_fades_into_the_season():
     assert F.rqb_season(d).tolist() == [1.0, 1.0, .5, 0.0, .5, 0.0, 0.0]
 
 
+def test_drafted_receiver_cut_halves_for_a_lone_number_one():
+    """a team's only target loses half as much to a drafted receiver (Terry McLaurin 2022, Garrett Wilson 2026)"""
+    d = pd.DataFrame([("WR", .077, .24), ("WR", .115, .24), ("WR", .16, .24), ("WR", .077, .15), ("RB", .077, .24), ("WR", np.nan, .24)], columns=["pos", "e_x_other_option", "e_x_l0_tgt_share"])
+    assert np.allclose(F.lone_wr1(d), [1, .5, 0, 0, 0, 0])
+    R0 = F.load_inputs(); p = F.load_params()
+    i = np.where((R0.pos == "WR") & (R0.e_x_draft_comp == 1) & (R0.exp >= 3) & (R0.age > 28) & R0.V_raw.between(250, 550) & (R0.e_x_l0_tgt_share > .21))[0]
+    assert len(i), "no veteran #1 with a drafted receiver in the inputs"
+    R = pd.concat([R0.iloc[[i[0]]]] * 2, ignore_index=True); R["e_x_other_option"] = [.08, .20]
+    v = F.apply_rules(R, p)
+    assert v[0] > v[1] * 1.2
+
+
+def test_other_options_reads_the_room():
+    """the best other receiver on his week-1 team, a tight end at three quarters, a rookie not at all"""
+    import tempfile
+    from lotg_support import faab_features as X
+    ep = [dict(season=2021, game_id=f"g{g}", player_id=q, total_fantasy_points_exp=x, total_fantasy_points_exp_team=100.0)
+          for q, x in (("a", 20.0), ("b", 8.0), ("t", 12.0)) for g in range(8)]
+    ro = [dict(season=2022, week=1, team=t, position=q, gsis_id=i, game_type="REG", status="ACT") for i, q, t in (("a", "WR", "WAS"), ("b", "WR", "WAS"), ("t", "TE", "WAS"), ("r", "WR", "WAS"), ("z", "WR", "NYJ"))]
+    with tempfile.TemporaryDirectory() as c:
+        pd.DataFrame(ep).to_parquet(Path(c) / "ep_weekly_2021.parquet"); pd.DataFrame(ro).to_parquet(Path(c) / "roster_weekly_2022.parquet")
+        rows = pd.DataFrame(dict(gsis=["a", "b", "z", "t", "a"], pos=["WR", "WR", "WR", "TE", "WR"], date=["2022-09-20", "2023-01-10", "2022-09-20", "2022-09-20", "2023-04-01"]))
+        out = X.other_options(rows, c)
+    assert np.allclose(out, [.09, .20, 0.0, np.nan, np.nan], equal_nan=True)
+
+
 def test_lead_wr_floor_needs_a_proven_durable_number_one():
     """a floor for a years-long #1 receiver on a bad offense (Terry McLaurin); each condition alone takes it away"""
     b = dict(pos="WR", age=27.0, injury="", e_x_l0_tgt_share=.22, e_x_l0_off_pct=.9, e_x_ppg_l0=12.5, e_x_ppg_l1=13.0, e_x_big_games=46.0, e_x_inj_rate_2y=.05,
