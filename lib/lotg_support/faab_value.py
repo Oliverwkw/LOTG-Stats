@@ -791,7 +791,7 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #               unless picked in the top five (full from pick 13): Brock Bowers 2024, Dalton Kincaid 2023; Kyle Pitts Sr. 2021 was priced right
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
 THIRD_UP = 1.0
-THIRD_IDLE, SPIKE_OFF = 0.4, 0.6
+THIRD_IDLE, SPIKE_OFF = 0.4, 0.3
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
 #   TE_PGY_HI   the same fade ($600 to $1,200, three quarters of it) for the winter lift TE:pgy_pre: Dalton Kincaid, Kyle Pitts Sr. and Tyler Warren after their rookie years
 #   TWO_WAY_IR  the two-way receiver's backup dock (TWO_WAY_DEEP) also applies on IR from late November: his season is over. Travis Hunter 2025, $1,356 on Dec 26
@@ -2030,7 +2030,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = preseason_roles(out, R)
     if RB_TAKE or RB_WORK:
         out = preseason_backs(out, R)
-    if TE_VET or RB_SPENT or WR_YOUNG1 or RB_PROD:
+    if TE_VET or RB_SPENT or WR_YOUNG1 or RB_PROD or QB_YOUNG_PROD:
         out = preseason_vets(out, R)
     if WR_AGAIN or WR_HOPE:
         out = young_wrs(out, R)
@@ -3348,6 +3348,10 @@ RB_STAR_WELL = 0.25
 #             Ingram September 2020 was $15 with a second-round rookie behind him
 TE_VET, RB_SPENT = 120.0, 0.35
 WR_YOUNG1, RB_PROD = 400.0, 90.0
+#   QB_YOUNG_PROD floor before a season: a quarterback of 26 or younger (none at 28) who started 14 games (none at 10) and scored 16 a game (none at 13). Not one
+#             who signed elsewhere for a backup's pay (under 3% of the cap, none held back at 6%; a traded one's pay is not known). Oliver's guesses for Jared
+#             Goff, September 2020 and fall 2021, were $500 and $250-500 where he read $238 and $104
+QB_YOUNG_PROD, QB_YOUNG_PPG = 550.0, (13.0, 16.0)
 
 def preseason_vets(V, R):
     """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
@@ -3362,6 +3366,10 @@ def preseason_vets(V, R):
     if WR_YOUNG1:
         w1 = (pos == "WR") * r(col(R, "age"), 26, 25) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), 12, 13.8) * r(col(R, "e_x_l0_tgt_share"), .19, .23) * r(col(R, "e_x_l0_off_pct"), .75, .85)
         out = np.fmax(out, ok * w1 * WR_YOUNG1)
+    if QB_YOUNG_PROD:
+        qy = (pos == "QB") * r(col(R, "age"), 28, 26) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), *QB_YOUNG_PPG) \
+            * (1 - (np.nan_to_num(col(R, "e_x_moved_off")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .06, .03))
+        out = np.fmax(out, ok * qy * QB_YOUNG_PROD)
     if RB_PROD:
         rp = (pos == "RB") * r(col(R, "age"), 31.5, 30.7) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), 13.5, 15.5) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
         out = np.fmax(out, ok * rp * RB_PROD)
@@ -3402,6 +3410,7 @@ def preseason_backs(V, R):
 #   WR_STILL  a proven receiver in a quieter season whose role has not changed: 12 -> 13.5 points a game last season with 70% -> 80% of the snaps, and now 65% -> 75% of the snaps, 15% -> 19% of the
 #             targets and 7.5 -> 9 points a game, from team game 3 -> 5, age 31 -> 30. Jakobi Meyers read $9 the week he was traded to Jacksonville in November 2025, Calvin Ridley $42 in October 2024
 WR_AGAIN, WR_HOPE, WR_STILL = 140.0, 100.0, 80.0
+HOPE_MOVED = 1.0         # ... and not one his team has traded away (Jahan Dotson 2024 $95, Jalen Reagor 2022 $92)
 HOPE_PPG, HOPE_SNAP, WR_FLASH = (5.5, 6.7), (.35, .5), 170.0
 
 
@@ -3413,7 +3422,7 @@ def young_wrs(V, R):
     ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0)
     again = r(tg, 3, 6) * r(col(R, "e_x_ppg_cur"), 10, 11.5) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 9.5, 10.5) * r(age, 28.5, 27.2) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(col(R, "e_x_l0_tgt_share"), .17, .2)
     hope = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 32, 20) * r(age, 26, 24.8) * (np.nan_to_num(col(R, "exp")) <= 2) \
-        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+        * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), *HOPE_PPG) * r(col(R, "e_x_l0_off_pct"), *HOPE_SNAP) * (1 - HOPE_MOVED * (np.nan_to_num(col(R, "e_x_moved_off")) > 0)) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
     flash = r(doy, 60, 120) * (1 - r(tg, 0, QB_PRE_GAMES)) * r(col(R, "e_x_draft_pick"), 100, 64) * r(age, 27, 25.5) * (np.nan_to_num(col(R, "exp")) <= 3) * r(col(R, "e_x_ppg_l0"), 9.5, 11) \
         * r(col(R, "e_x_l0_games"), 5, 8) * r(col(R, "e_x_l0_off_pct"), .55, .7) * r(col(R, "e_x_l0_yprr"), 1.35, 1.6) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
     return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, np.fmax(hope * WR_HOPE, flash * WR_FLASH))))
@@ -3426,6 +3435,9 @@ def young_wrs(V, R):
 #   QB_LIVE      a quarterback who has started 40 -> 70% of his team's games on 75 -> 90% of the snaps and scores 12 -> 14 a game: he fills a lineup spot
 #                every week (Baker Mayfield 2023 $48, Desmond Ridder 2023 $56). Not a listed backup; gone at 36.
 RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
+#   QB_PAID      a listed quarterback signed for 13% of the cap (none at 8%): a team that pays that keeps starting him through a poor stretch (Derek Carr read $13 in
+#                October 2023). 11 points a game this season (none at 9), age 37 -> 34
+QB_PAID = 80.0
 QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
 
 def still_wrs(V, R):
@@ -3439,6 +3451,9 @@ def still_wrs(V, R):
     if RB_TOP_HURT:
         hurt = np.isin(R.injury.fillna("").values, ["Out", "IR", "PUP"]) * (pos == "RB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(col(R, "e_x_draft_pick"), 20, 10) * r(age, 23.5, 22.5) * r(tg, 1, 3)
         out = np.fmax(out, hurt * RB_TOP_HURT * (1 - RB_TOP_LATE * r(tg, 11, 14)))
+    if QB_PAID:
+        paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=99), 9, 11)
+        out = np.fmax(out, paid * QB_PAID)
     if QB_LIVE:
         live = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 2, 4) * r(col(R, "e_x_cur_off_pct"), .75, .9) * r(np.nan_to_num(col(R, "e_x_gp_cur")) / np.maximum(tg, 1), .4, .7) * r(col(R, "e_x_ppg_cur"), *QB_LIVE_PPG) * r(age, 36, 34) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1)
         out = np.fmax(out, live * QB_LIVE)
