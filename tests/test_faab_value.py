@@ -1354,6 +1354,16 @@ def test_a_committed_quarterback_and_a_hurt_star_back():
     assert np.isclose(f(2600, pos="RB", exp=2.0, injury="IR"), 2600 * (1 - F.RB_HURT_STAR)) and f(2600, pos="RB", exp=2.0) == 2600 and f(400, pos="RB", injury="IR") == 400
 
 
+def test_a_listed_receiver_in_his_prime():
+    """DK Metcalf 2025, against Jerry Jeudy on a poor offense (see WR_PRIME)"""
+    w = dict(exp=6.0, age=27.5, e_x_dc_rank=1.0, e_x_team_implied_cur=22.0, e_x_l0_off_pct=.9)
+    f = lambda v, pos="WR", **k: F.late_review(np.array([float(v)]), _frame(1, pos=pos, **dict(w, **k)))[0]
+    assert np.isclose(f(800), 800 * (1 + F.WR_PRIME)) and np.isclose(f(800, e_x_dc_rank=np.nan), f(800)) and f(3200) == 3200 and f(150) == 150
+    for off in (dict(exp=5.0), dict(age=31.5), dict(e_x_dc_rank=2.0), dict(e_x_team_implied_cur=17.5), dict(pos="TE")): assert f(800, **off) == 800, off
+    x = [f(v) for v in range(150, 3300, 25)]; assert all(a <= b for a, b in zip(x, x[1:]))
+    assert f(800, date="2025-02-01") == 800 and 800 < f(800, date="2025-03-01") < f(800, date="2025-06-01") == f(800)     # a new season counts gradually
+
+
 def test_a_traded_first_round_receiver_loses_his_floor():
     """Jahan Dotson, August 2024 (see HOPE_MOVED)"""
     q = dict(pos="WR", date="2024-08-29", injury="", exp=2.0, age=24.4, e_x_draft_pick=16.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=7.3, e_x_ppg_l1=10.9,
