@@ -1018,6 +1018,9 @@ Oliver: "95% cut from the YPC rule is concerning." `RULE_MAX_CUT` limits what on
 every rule loses 3, 10 and c31; 80% on every rule loses 10 (.2255 vs .225).
 
 - Star back floor: "Breece too high, CMC prob higher". A healthy back who scored less loses the floor (`RB_STAR`); an elite pass catcher gets 30% more (`RB_STAR_PASS`).
+- `RB_STAR_DOWN` $800: Breece Hall's June 2026 price as a low first ("age plus previous top 2 season plus retained role"). It costs c100 (.7144 vs .7155)
+  through one trade (July 10, 2026), at any size from $660 up. Fading Derrick Henry's All-Pro bonus past 30 does not win it back and fails a call.
+- `RB_YOUNG_LEAD`, `CUFF_THIRD`: a lead back is no longer cut for a young teammate (Kenneth Walker III 2025); a third back gets no proven-handcuff floor (Dameon Pierce 2025).
 - **`summer_roles`** (`WR_NEXT`, `RB_OPEN`, `TE_STAR`, `RB_DONE`, `QB_CROWD`) and `AW_NFL_YR` fix prices that KTC and the player's career both
   contradicted: Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024, Travis Hunter 2026. Meets c66.
 - **Left out**: a floor for every early-drafted young tight end (T.J. Hockenson 2020, Kyle Pitts Sr. 2025). At $80 to $160 it loses 3, 4, 9b, 10 and 15; at $50 to $100 it loses 3, 4 and 15.

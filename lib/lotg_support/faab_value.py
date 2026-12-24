@@ -793,6 +793,10 @@ VAC_OWN = 0.06    # ... for a player who had a role last season (his share of hi
 TD_SPIKE, TD_SPIKE_SNAP, TD_SPIKE_V = -1.2, 0.55, (1000.0, 1500.0)
 RUN_UP = 0.0
 RUN_UP_BAND = (-2.0, -1.0, 250.0, 400.0)   # rb_run_team: a young RB (under 27) at a base under $250
+# (Oliver 2026-12-24, limiting what one rule can cut) RB_YOUNG_LEAD: rb_young_comp took 59% off Kenneth Walker III in summer 2025 while he was still the lead
+# back; it lifts at 55% -> 63% of the snaps and 13 -> 15 points a game last season. CUFF_THIRD: the proven-handcuff floor needs more than a third back's
+# role (30% -> 20% of the snaps): Dameon Pierce went $5, $33, $6 in August 2025.
+RB_YOUNG_LEAD, CUFF_THIRD = 1.0, 1.0
 RB_YOUNG_G = 1   # rb_young_comp before this many games this season (the offseason read; in-season his own games say)
 SPIKE_ROOKIE_COMP = 0.6   # ... when young teammates (under 28) hold 60%+ of the position's share (Kittle, Deebo)
 UPSIDE_BAND = (200.0, 300.0, 1e9, 2e9)   # ... at a base of $300+ (a priced-in prospect; a cheap backup's upside is the bet)
@@ -1418,7 +1422,8 @@ def apply_rules(R, p, X=None, explain=False):
     # (far-off #2, White 2025 "lost his job to Bucky"): an RB 25+ whose team's other RBs include a young one (their
     # average age under 24) holding 45-60% of the RB share: the job is going to him (RB_YOUNG_COMP, lower only)
     T_["rb_young_comp"] = RB_YOUNG_COMP * (pos == "RB") * ge(col(R, "age"), 25, 1.0) * le(np.nan_to_num(col(R, "e_x_comp_age"), nan=99), 24, 1.0) \
-        * np.interp(np.nan_to_num(col(R, "e_x_comp_share")), (0.3, 0.45, 0.6, 0.72), (0, 1, 1, 0)) * (np.nan_to_num(col(R, "e_x_gp_cur")) < RB_YOUNG_G)   # a share past 72%: he is the star's handcuff (a cuff premium), not losing a committee
+        * np.interp(np.nan_to_num(col(R, "e_x_comp_share")), (0.3, 0.45, 0.6, 0.72), (0, 1, 1, 0)) * (np.nan_to_num(col(R, "e_x_gp_cur")) < RB_YOUNG_G) \
+        * (1 - RB_YOUNG_LEAD * np.clip((np.nan_to_num(col(R, "e_x_l0_off_pct")) - 0.55) / 0.08, 0, 1) * np.clip((np.nan_to_num(col(R, "e_x_ppg_l0")) - 13.0) / 2.0, 0, 1))   # a share past 72%: he is the star's handcuff (a cuff premium), not losing a committee
     # a fresh start (followed his coach to a new team): the role-based docks (TE line, replacement line) are lifted
     # and the move is priced by its own strength (fresh_start, held on Oliver's call). Only for a player who would
     # otherwise be worth under $200 (Oliver): a valued player's price already carries his role
@@ -1669,7 +1674,8 @@ def apply_rules(R, p, X=None, explain=False):
     if CUFF_PROVEN_FLOOR:   # (Oliver 2026-11-24, Brian Robinson Jr. behind Bijan Robinson: "has shown he can handle the role") a back who
         # has finished top-CUFF_PROVEN_RANK at RB in the last 4 seasons, under CUFF_PROVEN_AGE, now his team's RB2/RB3: a handcuff who can carry the job
         cp_ = (R.pos.values == "RB") * lef(col(R, "e_x_best_rank_4y"), CUFF_PROVEN_RANK, 8) * lef(col(R, "age"), CUFF_PROVEN_AGE, 1.0) \
-            * np.isin(np.nan_to_num(col(R, "e_x_dc_rank"), nan=0), [2, 3])
+            * np.isin(np.nan_to_num(col(R, "e_x_dc_rank"), nan=0), [2, 3]) \
+            * (1 - CUFF_THIRD * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=0) == 3) * np.clip((0.3 - np.nan_to_num(np.fmax(col(R, "e_x_l0_off_pct"), col(R, "e_x_cur_off_pct")), nan=1.0)) / 0.1, 0, 1))
         # ... behind a star (the team's RB1 at CUFF_PROVEN_LEAD+ stats base): the long-term handcuff to a lead worth protecting
         tm_ = pd.Series(np.nan_to_num(col(R, "e_x_dc_team"), nan=-1)); dt_ = pd.Series(R["date"].values if "date" in R else np.zeros(len(R)))
         l1_ = pd.Series(np.where((R.pos.values == "RB") & (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) == 1), np.nan_to_num(col(R, "V_raw")), 0.0))
@@ -3067,6 +3073,9 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 RB_TAKE, RB_WORK, RB_MOVED = 400.0, 400.0, 125.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
+# RB_STAR_DOWN (Oliver, "I'd put him as a low FRP ... Age plus previous top 2 season plus retained role"): what the floor falls to after that healthy worse
+# year, for a back with a top-2 finish (none at 4), age 27 -> 26, 10 -> 12 points a game: picks 1.06 to 1.08 were $886 to $625 in June 2026.
+RB_STAR_DOWN = 800.0
 
 
 def preseason_backs(V, R):
@@ -3082,7 +3091,8 @@ def preseason_backs(V, R):
     mv = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.nan_to_num(col(R, "e_x_moved_off"))
     out = np.fmax(out, mv * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 15, 12) * r(np.fmax(col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")), 11, 13) * r(age, 28.5, 27.6) * RB_MOVED)
     rank = np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99); star = np.interp(rank, [1, 10], [RB_STAR, RB_STAR_LO])
-    l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); star = star * (1 - r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13))
+    l0, l1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1"); down = r(np.nan_to_num(col(R, "e_x_l0_games")), 12, 15) * r(l1 - l0, .5, 2) * r(l0, 14, 13)
+    star = star * (1 - down) + down * r(rank, 4, 2) * r(age, 27, 26) * r(l0, 10, 12) * RB_STAR_DOWN
     star = star * (1 + RB_STAR_PASS * r(rank, 4, 1) * r(col(R, "e_x_l0_tgt_share"), .14, .18))
     out = np.fmax(out, ok * dc * r(col(R, "e_x_draft_pick"), 64, 50) * r(col(R, "e_x_l0_off_pct"), .5, .6) * r(rank, 12, 10) * r(age, 27.5, 26.5) * star)
     return np.where(np.isnan(V), V, out)
