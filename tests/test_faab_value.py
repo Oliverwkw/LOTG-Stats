@@ -1288,6 +1288,8 @@ def test_deals_and_draft_picks_set_a_price_before_a_season():
     old = dict(mv, age=29.2, e_x_vet_deal_cap=.017)
     assert np.isclose(f(1100, **old), F.RB_MOVED_CAP[1]) and np.isclose(f(1100, **dict(old, age=27.2, e_x_vet_deal_cap=.028)), np.interp(27.2, [27, 29], F.RB_MOVED_CAP))
     assert np.isclose(f(240, **dict(old, e_x_ppg_l0=14.51, e_x_vet_deal_cap=.031)), 240) and np.isclose(f(60, **old), 60 * (1 - F.RB_CHEAP * (60 - 40) / 60 * .8))   # Derrick Henry; a cheap one
+    jj = dict(pos="WR", exp=4.0, age=24.7, e_x_draft_pick=62.0, e_x_ppg_l0=14.6, e_x_l0_games=16.0, e_x_l0_tgt_share=.2, e_x_vet_deal_cap=.04)                    # JuJu Smith-Schuster 2021
+    assert np.isclose(f(900, **jj), 900 * (1 - F.WR_CHEAP)) and np.isclose(f(900, **dict(jj, e_x_vet_deal_cap=.08)), 900) and np.isclose(f(900, **dict(jj, e_x_gp_cur=4.0)), 900)
     te = dict(pos="TE", date="2022-10-06", injury="", age=25.9, e_x_team_games_cur=4.0, e_x_gp_cur=4.0, e_x_cur_off_pct=.75, e_x_cur_tgt_share=.1, e_x_ppg_cur=5.8, e_x_ppg_l0=10.94, e_x_l0_off_pct=.87, e_x_dc_rank=1.0,
               e_x_vet_deal_cap=.062, e_x_draft_pick=96.0, exp=3.0)
     g = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(te, **k)]))[0]
@@ -1307,6 +1309,21 @@ def test_an_open_case_and_a_top_rookie_quarterback():
     f = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(30), F.QB_TOP_ROOK) and np.isclose(f(30, e_x_draft_pick=10.0), 30) and np.isclose(f(30, exp=1.0), 30) and np.isclose(f(900), 900)
     assert np.isclose(f(30, e_x_gp_cur=6.0), .6 * F.QB_TOP_ROOK)
+
+
+def test_injured_reserve_in_camp_counts_before_week_one():
+    """J.K. Dobbins, September 2021 (see CAMP_IR and faab_features.camp_ir)"""
+    import tempfile
+    from lotg_support import faab_features as X
+    R = pd.DataFrame(dict(gsis_id=["a", "b", "c", "a"], season=[2021] * 4, week=[1, 1, 1, 2], status=["RES", "ACT", "RES", "ACT"], status_description_abbr=["R01", "A01", "R06", "A01"]))
+    with tempfile.TemporaryDirectory() as t:
+        R.to_parquet(f"{t}/roster_weekly_2021.parquet"); ko = pd.Timestamp(X.KO_ALL[2021])
+        rows = pd.DataFrame(dict(gsis=["a", "a", "a", "a", "b", "c"], date=[ko - pd.Timedelta(days=n) for n in (10, 9, -6, -7, 2, 2)]))
+        assert X.camp_ir(rows, t).tolist() == [0, 1, 1, 0, 0, 0]
+    k = dict(age=22.7, exp=1.0, e_x_camp_ir=[1.0, 0.0])
+    assert np.allclose(F.swap_review(np.array([1184.0] * 2), _frame(2, pos="RB", **k)), [1184 * (1 - F.CAMP_IR[0]), 1184])
+    assert np.allclose(F.swap_review(np.array([1184.0] * 2), _frame(2, pos="WR", **k)), [1184 * (1 - F.CAMP_IR[1]), 1184])
+    for off in (dict(injury="IR"), dict(e_x_pup_open=1.0), dict(e_x_suspended=.3)): assert np.allclose(F.swap_review(np.array([1184.0] * 2), _frame(2, pos="RB", **k, **off)), 1184), off
 
 
 def test_a_traded_first_round_receiver_loses_his_floor():
