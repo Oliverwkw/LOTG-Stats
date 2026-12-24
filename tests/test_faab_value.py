@@ -1492,6 +1492,7 @@ def test_job_notes_floors_and_caps():
     works = dict(pos="TE", age=27.7, exp=5.0, date="2026-08-20", e_x_dc_rank=1.0, e_x_l0_off_pct=.5, e_x_ppg_l0=11.0, e_x_ppg_l1=10.0, e_x_best_rank_4y=9.0)
     assert job(6.0, **works) == J["TE_WORKS"] and 6.0 < job(6.0, **{**works, "e_x_ppg_l0": 7.6}) < J["TE_WORKS"]
     assert job(6.0, **{**works, "e_x_dc_rank": 2.0}) == 6.0 == job(6.0, **{**works, "age": 31.0}) == job(6.0, **{**works, "e_x_unsigned": 1.0}) == job(6.0, **{**works, "e_x_team_games_cur": 2.0})
+    assert job(6.0, **{**works, "e_x_dc_rank": np.nan}) == J["TE_WORKS"] and job(6.0, **{**works, "e_x_dc_rank": np.nan, "e_x_l0_off_pct": .3}) == 6.0
     been = dict(pos="QB", age=26.9, exp=5.0, date="2026-08-20", e_x_dc_rank=3.0, e_x_l0_off_pct=.11, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_ppg_cur=np.nan, e_x_vet_deal_cap=.03,
                 e_x_qb_full_4y=1.0, e_x_best_rank_4y=29.0)
     assert job(1.0, **been) == J["QB_BEEN"] and job(1.0, **{**been, "age": 33.5}) == 1.0 == job(1.0, **{**been, "e_x_dc_rank": 4.0}) == job(1.0, **{**been, "e_x_unsigned": 1.0})

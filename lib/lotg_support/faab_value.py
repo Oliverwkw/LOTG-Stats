@@ -3760,7 +3760,7 @@ def rookie_year(V, R):
 #               games). It acts only on cheap prices: full under $4 (none over $12), and in season under $2 (none over $6), because a higher price then
 #               means he has just been handed work: Geno Smith October 2021, Justice Hill September 2023. Kyle Trask, Dee Eskridge 2026
 #   TE_WORKS    floor: a signed starting tight end under 30 (full at 28.8), by his points a game last season (none at 6, full at 11) or 60% of that for the
-#               season before. Gone after two team games: this season's usage says more by then (it cost metric 26 three swaps). Pat Freiermuth 2026 was $6 at 27.7, starting, after 7.6 and 10.0 points a game
+#               season before. With no depth chart on file, half of last season's snaps (none at 35%) stands in for the job. Gone after two team games: this season's usage says more by then (it cost metric 26 three swaps). Pat Freiermuth 2026 was $6 at 27.7, starting, after 7.6 and 10.0 points a game
 #   QB_BEEN     floor: a signed second- or third-string quarterback under 33 (full at 30) who has held a job for a full season in the last four years. Teams turn
 #               to him first when the starter goes down. Zach Wilson 2026 was $1, under quarterbacks who have never had a job
 #   QB_NEVER    cap, the other side: a signed backup quarterback in his sixth season or later (none at four) with no full season as a starter in four years,
@@ -3795,7 +3795,7 @@ def job_notes(V, R, jobs=None):
     seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * (tg == 0) * r(V, 10, 25), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
     fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * k["RB_STARTS"])
     works = np.fmax(r(ppg, 6, 11), .6 * r(z("e_x_ppg_l1"), 6, 11))
-    fl = np.fmax(fl, (pos == "TE") * ok * ~(z("e_x_career_over") > 0) * (dc <= 1) * r(age, 30, 28.8) * (1 - r(tg, 0, 2)) * works * k["TE_WORKS"])
+    fl = np.fmax(fl, (pos == "TE") * ok * ~(z("e_x_career_over") > 0) * np.where(np.isnan(col(R, "e_x_dc_rank")), r(snap, .35, .5), dc <= 1) * r(age, 30, 28.8) * (1 - r(tg, 0, 2)) * works * k["TE_WORKS"])
     sat = (pos == "QB") * ~(z("e_x_career_over") > 0) * ~(z("e_x_unsigned") > 0) * (dc >= 1.5) * (dc < 9)
     fl = np.fmax(fl, sat * (dc <= 3.5) * r(z("e_x_qb_full_4y"), 0, 1) * r(age, 33, 30) * k["QB_BEEN"])
     out = np.fmax(V, fl)
