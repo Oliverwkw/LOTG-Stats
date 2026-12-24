@@ -696,10 +696,11 @@ XFP_JUMP, XFP_JUMP_LO, XFP_JUMP_HI, XFP_JUMP_BAND = 3.0, 0.08, 0.18, (-2.0, -1.0
 RQB_OFF = True
 RQB_WR, RQB_PICK, RQB_SH, RQB_BAND = 2.0, 12, 0.2, (-2.0, -1.0, 300.0, 600.0)   # (trial) top target of a top-12 rookie QB
 # (2026-12-24, column c46) The boost used to end on September 2 with nothing new known: Terry McLaurin, Jayden Daniels' top
-# target, went $840 -> $140 overnight in 2024 and then had 15.5 points a game. A top-three pick starts at once, so his top target
+# target, went $840 -> $140 overnight in 2024 and then had 15.5 points a game. A top-two pick starts at once, so his top target
 # keeps the boost into the season, fading over RQB_FADE team games as the target's own season takes over. A later pick often
-# sits first (Tua Tagovailoa 2020, Michael Penix Jr. 2024): none of it from pick RQB_STARTS[1] on.
-RQB_FADE, RQB_STARTS = 4.0, (3, 5)
+# sits first (Tua Tagovailoa 2020, Michael Penix Jr. 2024): none of it from pick RQB_STARTS[1] on (Oliver: too high for Michael
+# Pittman Jr. 2023, behind the #4 pick).
+RQB_FADE, RQB_STARTS = 4.0, (2, 4)
 # (#57 Herbert, #19 "cuff premium"): a young RB behind one lead back (that back holds CUFF_PREM_COMP+ of the other RBs'
 # share) with a role of his own this season (CUFF_PREM_SH+ of the team's expected points): one injury from the job
 CUFF_PREM, CUFF_PREM_COMP, CUFF_PREM_SH, CUFF_PREM_AGE, CUFF_PREM_BAND = 1.0, 0.65, 0.10, 26.0, (-2.0, -1.0, 80.0, 160.0)
@@ -2936,16 +2937,20 @@ def rookie_open(V, R):
 # has been the #1 for years, plays every week and produced on bad offenses keeps a price: one drafted rookie, one cold month
 # or an old contract does not end it. A floor of $LEAD_WR; every condition ramps:
 #   role     17% -> 20.5% of the targets and 75% -> 85% of the snaps last season
-#   record   10 -> 11.9 points a game last season, 10.5 -> 12.5 the season before; 30 -> 45 career games on half the snaps
-#   health   missed 15% -> 7% of the last two years; not on IR, PUP or out today
+#   record   10 -> 11.9 points a game last season (the season before if he hardly played), 10.5 -> 12.5 the season before; 30 -> 45
+#            career games on half the snaps
+#   health   missed 15% -> 7% of the last two years, 20 points more by age 26.5 (none extra at 28.5: Oliver asked why Garrett Wilson,
+#            back from a knee injury at 26, was not covered); not on IR, PUP or out today
+#   draft    a pick after 100 fades to LEAD_WR_LATE of it by pick 200 (Oliver: too high for the undrafted Jakobi Meyers)
 #   offense  his team scored under 23 -> 21 a game last season by the betting lines: the numbers came in spite of it
 #   age      all of it to 29.2, none at 30.5
-#   season   as this season's games pile up (3 -> 8 team games), only while he scores 7 -> 10.5 a game
-LEAD_WR = 360.0
+#   season   as this season's games pile up (3 -> 8 team games), only while he scores 7 -> 10.5 a game and
+#            LEAD_WR_FORM of last season's average (Michael Pittman Jr. 2024 fell from 15.8 to 10.4; Oliver: too high for him)
+LEAD_WR, LEAD_WR_FORM, LEAD_WR_LATE = 360.0, (.7, .8), .33
 
 
 def rqb_season(R):
-    """how much of the rookie-QB target boost applies on the day: all of it in the offseason, then the top-three-pick fade (see RQB_FADE)"""
+    """how much of the rookie-QB target boost applies on the day: all of it in the offseason, then the top-pick fade (see RQB_FADE)"""
     rq, tg = np.nan_to_num(col(R, "e_x_rookie_qb_pick"), nan=99), np.nan_to_num(col(R, "e_x_team_games_cur"))
     fall = pd.to_datetime(R.date).dt.month.values >= 9 if "date" in R else np.zeros(len(R), bool)
     fade = fall * np.interp(rq, RQB_STARTS, [1, 0]) * (1 - np.clip(tg / RQB_FADE, 0, 1))
@@ -2957,10 +2962,15 @@ def lead_wr(V, R):
     if not LEAD_WR or "e_x_l0_off_pct" not in R or "e_x_tnow_implied_l0" not in R: return V
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
     pos = R.pos.values if "pos" in R else np.full(len(V), ""); tg = np.nan_to_num(col(R, "e_x_team_games_cur"))
-    w = (pos == "WR") * r(col(R, "e_x_l0_tgt_share"), .17, .205) * r(col(R, "e_x_l0_off_pct"), .75, .85) * r(col(R, "e_x_ppg_l0"), 10, 11.9)
-    w = w * r(col(R, "e_x_ppg_l1"), 10.5, 12.5) * r(col(R, "e_x_big_games"), 30, 45) * r(np.nan_to_num(col(R, "e_x_inj_rate_2y"), nan=1.0), .15, .07)
-    w = w * r(col(R, "e_x_tnow_implied_l0"), 23, 21) * r(np.nan_to_num(col(R, "age"), nan=40.0), 30.5, 29.2)
-    w = w * (1 - r(tg, 3, 8) * (1 - r(col(R, "e_x_ppg_cur"), 7, 10.5))) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
+    age, cur, l1 = np.nan_to_num(col(R, "age"), nan=40.0), col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l1")
+    l0 = np.where(np.isnan(col(R, "e_x_ppg_l0")), l1, col(R, "e_x_ppg_l0"))
+    w = (pos == "WR") * r(col(R, "e_x_l0_tgt_share"), .17, .205) * r(col(R, "e_x_l0_off_pct"), .75, .85) * r(l0, 10, 11.9)
+    w = w * r(l1, 10.5, 12.5) * r(col(R, "e_x_big_games"), 30, 45) * r(col(R, "e_x_tnow_implied_l0"), 23, 21) * r(age, 30.5, 29.2)
+    young = .2 * r(age, 28.5, 26.5)
+    w = w * r(np.nan_to_num(col(R, "e_x_inj_rate_2y"), nan=1.0) - young, .15, .07) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
+    w = w * np.maximum(r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), 200, 100), LEAD_WR_LATE)
+    form = r(cur, 7, 10.5) * r(cur / np.maximum(l0, 1), *LEAD_WR_FORM)
+    w = w * (1 - r(tg, 3, 8) * (1 - form))
     return np.where(np.isnan(V), V, np.maximum(V, w * LEAD_WR))
 
 

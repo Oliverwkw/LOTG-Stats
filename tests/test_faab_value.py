@@ -1008,8 +1008,8 @@ def test_rookie_open_floor_reads_the_room():
 
 
 def test_rookie_qb_target_boost_fades_into_the_season():
-    """the top target of a top-three rookie QB keeps the boost on opening day and loses it over four games (Terry McLaurin 2024)"""
-    d = pd.DataFrame([("2024-08-20", 1, 0, 2), ("2024-09-02", 0, 0, 2), ("2024-09-17", 0, 2, 2), ("2024-10-05", 0, 4, 2), ("2024-09-02", 0, 0, 4),
+    """the top target of a top-two rookie QB keeps the boost on opening day and loses it over four games (Terry McLaurin 2024)"""
+    d = pd.DataFrame([("2024-08-20", 1, 0, 2), ("2024-09-02", 0, 0, 2), ("2024-09-17", 0, 2, 2), ("2024-10-05", 0, 4, 2), ("2024-09-02", 0, 0, 3),
                       ("2024-09-02", 0, 0, 8), ("2024-02-10", 0, 0, 2)], columns=["date", "e_x_offseason", "e_x_team_games_cur", "e_x_rookie_qb_pick"])
     assert F.rqb_season(d).tolist() == [1.0, 1.0, .5, 0.0, .5, 0.0, 0.0]
 
@@ -1017,13 +1017,18 @@ def test_rookie_qb_target_boost_fades_into_the_season():
 def test_lead_wr_floor_needs_a_proven_durable_number_one():
     """a floor for a years-long #1 receiver on a bad offense (Terry McLaurin); each condition alone takes it away"""
     b = dict(pos="WR", age=27.0, injury="", e_x_l0_tgt_share=.22, e_x_l0_off_pct=.9, e_x_ppg_l0=12.5, e_x_ppg_l1=13.0, e_x_big_games=46.0, e_x_inj_rate_2y=.05,
-             e_x_tnow_implied_l0=20.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan)
+             e_x_tnow_implied_l0=20.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan, e_x_draft_pick=76.0)
     rows = [b, dict(b, e_x_team_games_cur=9.0, e_x_ppg_cur=11.0), dict(b, pos="RB"), dict(b, age=31.0), dict(b, injury="IR"), dict(b, e_x_l0_tgt_share=.16),
-            dict(b, e_x_l0_off_pct=.7), dict(b, e_x_ppg_l0=9.0), dict(b, e_x_ppg_l1=np.nan), dict(b, e_x_big_games=25.0), dict(b, e_x_inj_rate_2y=.2),
+            dict(b, e_x_l0_off_pct=.7), dict(b, e_x_ppg_l0=9.0), dict(b, e_x_ppg_l1=np.nan), dict(b, e_x_big_games=25.0), dict(b, e_x_inj_rate_2y=.4),
             dict(b, e_x_tnow_implied_l0=24.0), dict(b, e_x_team_games_cur=9.0, e_x_ppg_cur=6.0)]
     out = F.lead_wr(np.full(len(rows), 60.0), pd.DataFrame(rows))
     assert np.allclose(out, [F.LEAD_WR] * 2 + [60.0] * 11)
     assert F.lead_wr(np.full(len(rows), 900.0), pd.DataFrame(rows)).tolist() == [900.0] * len(rows)      # a floor, never a cut
+    one = lambda **k: F.lead_wr(np.array([60.0]), pd.DataFrame([dict(b, **k)]))[0]
+    assert np.isclose(one(e_x_draft_pick=np.nan), F.LEAD_WR * F.LEAD_WR_LATE)                            # undrafted (Jakobi Meyers)
+    assert one(e_x_team_games_cur=9.0, e_x_ppg_cur=10.6, e_x_ppg_l0=15.8) == 60                         # far below last season (Michael Pittman Jr. 2024)
+    hurt = dict(e_x_ppg_l0=np.nan, e_x_ppg_l1=14.8, e_x_inj_rate_2y=.26)
+    assert np.isclose(one(age=26.2, **hurt), F.LEAD_WR) and one(age=29.0, **hurt) == 60                  # one lost year is forgiven young (Garrett Wilson 2026)
     half = F.lead_wr(np.array([60.0]), pd.DataFrame([dict(b, e_x_ppg_l0=10.95)]))[0]
     assert 60 < half < F.LEAD_WR                                                                         # the conditions ramp
 
