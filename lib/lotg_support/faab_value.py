@@ -2019,6 +2019,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = summer_roles(out, R)
     if ROOK_POOR or ROOK_QB_NONE or ROOK_WR_ON:
         out = rookie_year(out, R)
+    if any(JOBS.values()):
+        out = job_notes(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -3506,6 +3508,46 @@ def rookie_year(V, R):
         out = np.fmax(out, w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (pos == "RB") * r(g, 7, 12) * np.maximum(r(snap, .35, .5) * r(ppg, 7.5, 10) * ROOK_RB_ON, r(snap, .3, .42) * r(ppg, 10, 16) * r(ryoe, .7, 1.8) * ROOK_RB_UP))
     if ROOK_RB_ROT:
         out = np.fmax(out, ok * (pos == "RB") * r(g, 5, 9) * r(snap, .15, .27) * r(pick, 260, 200) * ROOK_RB_ROT)
+    return np.where(np.isnan(V), V, out)
+
+
+# (2026-12-24) Preseason jobs and draft picks the older rules read wrong. Everything ramps; 0 turns a line off.
+#   RB_WAITING  floor: a top-64 back (none at 100) before his second season whose team let another back go. A.J. Dillon 2021
+#   TE_THIRD    floor: a top-64 tight end (none at 110) before his third season, his team's first tight end on 60% of the snaps (none at 50%), at 7.5
+#               points a game (none at 6). Irv Smith 2021
+#   WR_KEPT     floor: a receiver first on the chart, on a real deal (6% of the cap, none at 4%), at 12.5 points a game (none at 11), under 28 (none at 29),
+#               whose team let another receiver go (15% of its touches, none at 8%). Christian Watson 2026
+#   PICK_PAST   cap: a receiver or tight end in his fourth season or later who barely got on the field (15% of the snaps or fewer, none at 30%; 2 points a
+#               game, none at 4) and has a small deal, never a top-60 receiver in the last four years (full from 85). Skyy Moore 2026
+#   QB_THIRD    cap: a quarterback in his fourth season or later, third on the chart, who hardly played last season, on a small deal. Trey Lance 2025
+#   RB_STARTS   floor, from kickoff to his team's 3rd game (gone by the 6th): a back under 26 (none at 28) who was a backup last season (40% of the snaps,
+#               none at 50%) and is now first on the chart: on 70% of the snaps (none at 60%) with 14 expected points a game (none at 11), or before his first
+#               game with a 21-point game among his recent ones (and worth $25 already, none at $10). The preseason floor ended at kickoff:
+#               Alexander Mattison read $360, then $35, on September 8, 2023
+JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0)
+
+
+def job_notes(V, R, jobs=None):
+    """preseason floors and caps for jobs the older rules misread, and a floor for a new starting back early in the season (see JOBS)"""
+    if "e_x_l0_off_pct" not in R or "e_x_draft_pick" not in R: return V
+    k = {**JOBS, **(jobs or {})}
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); z = lambda c, n=0.0: np.nan_to_num(col(R, c), nan=n)
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; pre = r(doy, 60, 120) * (1 - r(z("e_x_team_games_cur"), 0, QB_PRE_GAMES))
+    ok = pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * ~(z("e_x_unsigned") > 0); stay = z("e_x_moved_off") == 0
+    age, exp_, pick, snap = z("age", 40.0), z("exp"), z("e_x_draft_pick", 260.0), z("e_x_l0_off_pct"); dc, deal, left = z("e_x_dc_rank", 1.0), z("e_x_vet_deal_cap"), z("e_x_vacated"); ppg = z("e_x_ppg_l0")
+    wrte = np.isin(pos, ["WR", "TE"])
+    fl = (pos == "RB") * ok * stay * (exp_ == 1) * r(pick, 100, 64) * r(left, .07, .12) * k["RB_WAITING"]
+    fl = np.fmax(fl, (pos == "TE") * ok * stay * (exp_ == 2) * (dc <= 1) * r(pick, 110, 64) * r(snap, .5, .6) * r(ppg, 6, 7.5) * (z("e_x_team_rank_l0", 9) <= 1) * k["TE_THIRD"])
+    fl = np.fmax(fl, (pos == "WR") * ok * stay * (dc <= 1) * r(deal, .04, .06) * r(ppg, 11, 12.5) * r(age, 29, 28) * r(left, .08, .15) * k["WR_KEPT"])
+    tg, gp = z("e_x_team_games_cur"), z("e_x_gp_cur"); live = (doy > 245) & (z("e_x_offseason", 1) == 0) & (col(R, "e_x_dc_rank") == 1) & ~(z("e_x_unsigned") > 0) & ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
+    seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * (tg == 0) * r(V, 10, 25), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
+    fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * k["RB_STARTS"])
+    out = np.fmax(V, fl)
+
+    def cap(out, w, c): return np.where((c > 0) & (out > max(c, 1e-9)), np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(max(c, 1e-9)) * w), out)
+
+    out = cap(out, wrte * pre * r(exp_, 2, 3) * r(snap, .3, .15) * r(ppg, 4, 2) * r(deal, .015, .008) * r(z("e_x_best_rank_4y", 260.0), 60, 85) * r(out, 60, 30), k["PICK_PAST"])
+    out = cap(out, (pos == "QB") * pre * r(exp_, 2, 3) * r(dc, 2, 3) * r(z("e_x_l0_games") * snap, 3, 1.5) * r(deal, .02, .01) * r(z("e_x_best_rank_4y", 99.0), 25, 35) * r(out, 60, 30), k["QB_THIRD"])
     return np.where(np.isnan(V), V, out)
 
 
