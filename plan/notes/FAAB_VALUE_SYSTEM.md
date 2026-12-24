@@ -989,7 +989,8 @@ it from .468 to .480 of .486. `preseason_roles` (all fading over the first four 
 
 - **`QB_SLIDE`**: a cut for a passer whose EPA per dropback fell (Matt Ryan .186 -> .027, Jared Goff .200 -> .094). Without the limits on
   experience, price and team record it also cut Patrick Mahomes, Lamar Jackson and Justin Herbert, and lost 4, c46 and c100 (metric 4 on Ryan
-  Tannehill's June 2022 trade). It also cuts Russell Wilson 2022 and Baker Mayfield 2026.
+  Tannehill's June 2022 trade). It also cuts Russell Wilson 2022 and Baker Mayfield 2026 (about -60%
+  before the season). It fades out by $2,600 on a log scale (by $1,300, Baker Mayfield tripled in two weeks) and spares a recent MVP.
 - **`QB_PROVEN`** $430: a very efficient passer (Matthew Stafford .222) or a recent MVP on a winner (Aaron Rodgers).
 - **`QB_JOB`** $35: an early pick whose team's starter left (Sam Darnold, Jameis Winston, Marcus Mariota 2022, Baker Mayfield 2023).
 - **`QB_DEAL`** $60: a new passer on under 1% of the cap with no open job is a backup (Jameis Winston behind Drew Brees read $943 in 2020).

@@ -1059,9 +1059,9 @@ def test_preseason_passers_read_efficiency_and_the_job():
              e_x_vet_deal_cap=np.nan, e_x_dc_rank=np.nan, e_x_l0_off_pct=.9)
     f = lambda v, **k: F.preseason_roles(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(500), 500 * np.exp(F.QB_SLIDE))                                       # Matt Ryan 2020
-    for k in (dict(exp=3.0), dict(e_x_tnow_win_l0=.7), dict(e_x_l1_epa_db=.03), dict(e_x_ppg_l0=20.0, e_x_best_rank_4y=20.0), dict(e_x_team_games_cur=4.0), dict(date="2020-01-20"), dict(pos="RB")):
+    for k in (dict(exp=3.0), dict(e_x_tnow_win_l0=.7), dict(e_x_aw_mvp=.7), dict(e_x_l1_epa_db=.03), dict(e_x_ppg_l0=20.0, e_x_best_rank_4y=20.0), dict(e_x_team_games_cur=4.0), dict(date="2020-01-20"), dict(pos="RB")):
         assert np.isclose(f(500, **k), 500), k
-    assert np.isclose(f(2000), 2000)
+    assert np.isclose(f(2600), 2600) and all(f(b) >= f(a) for a, b in zip(range(500, 3000, 50), range(550, 3050, 50)))   # never pays a dearer passer less
     sharp = dict(e_x_l0_epa_db=.22, e_x_l1_epa_db=.01)
     assert np.isclose(f(118, **sharp), F.QB_PROVEN) and np.isclose(f(118, age=41.0, **sharp), 118) and np.isclose(f(900, **sharp), 900)      # Matthew Stafford 2020
     job = dict(e_x_draft_pick=3.0, e_x_vacated=.2, e_x_l0_epa_db=0.0, e_x_l1_epa_db=0.0, age=24.0)

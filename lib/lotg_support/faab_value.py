@@ -2987,7 +2987,9 @@ def rqb_season(R):
 #   slide    a passer whose EPA per dropback fell from the season before (QB_SLIDE = the cut at a .16 fall, log scale), to under .08
 #            -> .13: Matt Ryan .186 -> .027, Jared Goff .200 -> .094. Only a passer past his third season (a young one is bought on
 #            upside), who played (10 -> 14 games), scored under 18 -> 19 a game and whose team won less than 58% -> 68% (a winner keeps
-#            the league's trust: Ryan Tannehill still brought about $470 in June 2022). None under $60 or over $1,300, all from $150 to $1,000
+#            the league's trust: Ryan Tannehill still brought about $470 in June 2022), and not an MVP of the last two seasons (Lamar Jackson
+#            2026). None under $60, all from $150 to $900, fading out by $2,600 (QB_SLIDE_TOP, on a log scale: a quicker fade let Baker
+#            Mayfield jump from $400 to $1,300 when his base rose by a third)
 #   proven   the floor for a passer with a top-7 finish in four years (none at 10) and 15 -> 17 points a game last season, who was
 #            either very efficient (.17 -> .21 EPA per dropback: Matthew Stafford .222) or a recent MVP on a winning team (Aaron
 #            Rodgers), same team, all of it to age 37, none at 40
@@ -2995,6 +2997,7 @@ def rqb_season(R):
 #   deal     nobody pays a starter 1% of the cap: a passer on a new team for under 1% (none at 3%), with no open job there, is worth at
 #            most QB_DEAL (Jameis Winston, Drew Brees' backup in 2020, read $943; Cam Newton had Tom Brady's job open)
 QB_SLIDE, QB_PROVEN, QB_JOB, QB_DEAL, QB_PRE_GAMES = -1.05, 430.0, 35.0, 60.0, 4.0
+QB_SLIDE_TOP = (900.0, 2600.0)
 # A starting tight end whose partner left has the whole job: Tyler Higbee 2021 (Gerald Everett left; the 7th pick of the vet draft
 # read $23). 60% -> 70% of the snaps, 7 -> 8.5 points a game, a top-10 -> top-14 finish in four years, 5% -> 7% of the expected points gone
 TE_JOB = 60.0
@@ -3009,7 +3012,8 @@ def preseason_roles(V, R):
     ok = ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0); qb = (pos == "QB") * pre
     e0, e1, ppg, moved = col(R, "e_x_l0_epa_db"), col(R, "e_x_l1_epa_db"), col(R, "e_x_ppg_l0"), np.nan_to_num(col(R, "e_x_moved_off"))
     out = V * np.exp(qb * QB_SLIDE * r(e1 - e0, 0, .16) * r(e0, .13, .08) * r(col(R, "exp"), 3, 4) * r(col(R, "e_x_l0_games"), 10, 14)
-                     * r(ppg, 19, 18) * r(col(R, "e_x_tnow_win_l0"), .68, .58) * r(V, 60, 150) * r(V, 1300, 1000))
+                     * r(ppg, 19, 18) * r(col(R, "e_x_tnow_win_l0"), .68, .58) * r(np.nan_to_num(col(R, "e_x_aw_mvp")), .7, .55)
+                     * r(V, 60, 150) * r(np.log(np.maximum(V, 1.0)), np.log(QB_SLIDE_TOP[1]), np.log(QB_SLIDE_TOP[0])))
     sharp = r(e0, .17, .21); mvp = r(np.nan_to_num(col(R, "e_x_aw_mvp")), .2, .35) * r(col(R, "e_x_tnow_win_l0"), .55, .7)
     best = r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 10, 7)
     out = np.fmax(out, qb * ok * (1 - moved) * best * r(ppg, 15, 17) * np.maximum(sharp, mvp) * r(age, 40, 37) * QB_PROVEN)
