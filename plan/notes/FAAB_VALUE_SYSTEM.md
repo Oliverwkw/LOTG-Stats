@@ -1133,6 +1133,19 @@ c125 is met (-.004 to .002, target 0) and nothing is lost. Metric 34 goes from .
 
 - **Left out**: not counting a healthy backup quarterback's bench weeks as missed games (it lifts third-stringers and loses 4, 15, c26 and c54); a full healthy season easing the older missed games (votes down); an age fade on receivers' All-Pro bonus (fails "Hunter over Addison"); Out relief for young tight ends (fails two Tyler Warren calls); a floor for every weekly starting quarterback without the points test (loses 15, then 4 and c46).
 
+### Third-year players and young quarterbacks before a season (2026-12-24)
+
+Aimed at c61 and c62, which read a draft pick two years on.
+
+- `SPIKE_OFF` .6 to .3: a third-year player picked after 75 keeps less of last year's big weeks (Josh Downs June 2025 $436 to about $300, where Oliver called $211 roughly right; Isiah Pacheco 2024, Rhamondre Stevenson 2023).
+- `HOPE_MOVED`: the floor for first-round receivers does not follow one his team traded away (Jahan Dotson 2024 $95 to $31, Jalen Reagor 2022 $92 to $10).
+- `QB_YOUNG_PROD` ($550 floor): a quarterback of 26 or younger who started and scored 16 a game. Jared Goff September 2020 $238 to $453 and Trevor Lawrence 2023 $407 to $550. Oliver's guesses for Goff were $500 and, for fall 2021, $250-500.
+- `QB_PAID` ($80 floor in season): a listed quarterback signed for 13% of the cap who scores 11 a game keeps his job through a poor stretch (Derek Carr October 2023 $13).
+
+c61 goes from .916 to .920 (target .946), c87 from .822 to .829, c39 from .2284 to .2299. Nothing is lost.
+
+- **Left out**: a harder cut for idle third-year players (60%; fails "Will Shipley over Tank Bigsby"); a stricter scoring test for `WR_FLASH` (takes Christian Watson 2024 to $121, away from the $204 Oliver called roughly right).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
