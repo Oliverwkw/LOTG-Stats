@@ -710,6 +710,15 @@ def test_unsigned_cap_ramps_to_4_by_week_5():
     assert abs(out[0] - 200) < 1e-6 and abs(out[1] - np.sqrt(200 * 4)) < 0.01 and abs(out[2] - 4) < 1e-9 and out[3] == 200, out
 
 
+def test_cheap_late_career_players():
+    """Tyler Lockett 2024, Kareem Hunt December 2025 (see WR_LATE_CAREER, RB_LATE_YEAR)"""
+    f = lambda v, pos, day, **k: F.late_review(np.array([float(v)]), _frame(1, pos=pos, date=day, **dict(dict(exp=9.0, e_x_gp_cur=9.0, e_x_ppg_cur=8.0, e_x_ppg_l0=8.0), **k)))[0]
+    assert np.isclose(f(25, "WR", "2024-11-10"), 25 * F.WR_LATE_CAREER) and f(25, "WR", "2024-11-10", e_x_ppg_cur=15.0) == 25 and f(25, "WR", "2024-11-10", exp=6.0) == 25
+    hunt = lambda day, **k: f(30, "RB", day, **dict(dict(exp=8.0), **k))
+    assert np.isclose(hunt("2025-12-15"), 30 * F.RB_LATE_YEAR) and hunt("2025-10-01") == 30 and hunt("2025-12-15", e_x_ppg_cur=14.0) == 30 and hunt("2026-02-27") > 29
+    x = [f(v, "WR", "2024-11-10") for v in range(3, 90)]; assert all(a <= b for a, b in zip(x, x[1:])) and x[0] == 3 and x[-1] == 89        # never puts a cheaper one above a dearer one
+
+
 if __name__ == "__main__":
     for fn in [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]:
         print(f"{fn.__name__}:")

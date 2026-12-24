@@ -5,35 +5,35 @@ FAAB readiness: 39/44 metric targets met, 113/133 column targets met; all calls 
   ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.216  target <=0.225
   ok     2 Trades: median |log ratio| / random median: 0.213  target <=0.225
   ok     3 Trades: Spearman of the two sides: 0.934  target >=0.929
-  ok     4 Trades: share one side over 2x the other (+$25 pad): 0.097  target <=0.1
-  ok     5 Trades: share within 50%: 0.695  target >=0.6667
+  ok     4 Trades: share one side over 2x the other (+$25 pad): 0.093  target <=0.1
+  ok     5 Trades: share within 50%: 0.691  target >=0.6667
   ok     6 Picks-only trades (held out of the fit): normalized error: 0.179  target <=0.185
-  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.527  target <=0.58
+  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.529  target <=0.58
   ok    9a Summer (May-Jul) trades: normalized error: 0.201  target <=0.225
-  ok    9b August trades: normalized error: 0.225  target <=0.225
-  ok    10 Players-for-picks trades: normalized error: 0.222  target <=0.225
-  --    13 Depth bias: side with more pieces (+ = rated too high): 0.120  target |x|<=0.075
+  ok    9b August trades: normalized error: 0.224  target <=0.225
+  ok    10 Players-for-picks trades: normalized error: 0.223  target <=0.225
+  --    13 Depth bias: side with more pieces (+ = rated too high): 0.121  target |x|<=0.075
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.113  target |x|<=0.125
-  ok    15 Youth bias: side with a 0-1 year player: 0.046  target |x|<=0.05
-  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.252  target >=0.19
-  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.180  target >=0.17
+  ok    15 Youth bias: side with a 0-1 year player: 0.045  target |x|<=0.05
+  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.251  target >=0.19
+  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.178  target >=0.17
 
 [waivers]
-  ok    17 Winning bids incl. $0 vs value (Spearman, within season-phase): 0.261  target >=0.25  [pooled/unweighted 0.296]
-  ok    18 Winning bids > $0 vs value (Spearman, within season-phase): 0.262  target >=0.25  [pooled/unweighted 0.259]
-  --    19 Highest failed bid vs value (Spearman, within season-phase): 0.271  target >=0.33  [pooled/unweighted 0.356]
-  ok    20 Number of bidders vs value (Spearman, within season-phase): 0.211  target >=0.15  [pooled/unweighted 0.213]
-  ok    21 Top bid incl. failed vs value (Spearman, within season-phase): 0.240  target >=0.225  [pooled/unweighted 0.280]
-  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.667  target >=0.625  [pooled/unweighted 0.490]
+  ok    17 Winning bids incl. $0 vs value (Spearman, within season-phase): 0.264  target >=0.25  [pooled/unweighted 0.299]
+  ok    18 Winning bids > $0 vs value (Spearman, within season-phase): 0.262  target >=0.25  [pooled/unweighted 0.260]
+  --    19 Highest failed bid vs value (Spearman, within season-phase): 0.281  target >=0.33  [pooled/unweighted 0.356]
+  ok    20 Number of bidders vs value (Spearman, within season-phase): 0.210  target >=0.15  [pooled/unweighted 0.212]
+  ok    21 Top bid incl. failed vs value (Spearman, within season-phase): 0.242  target >=0.225  [pooled/unweighted 0.282]
+  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.666  target >=0.625  [pooled/unweighted 0.492]
   ok    23 $0 pickups valued over $100 (2022+, FAAB seasons): 0.010  target <=0.025
-  ok    24 $0 pickups valued over $25 (2022+, FAAB seasons): 0.212  target <=0.25
+  ok    24 $0 pickups valued over $25 (2022+, FAAB seasons): 0.202  target <=0.25
   ok   24b $0 pickups valued over $50 (2022+, FAAB seasons): 0.035  target <=0.05
-  ok    25 Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed: 0.835  target <=1.125  [pooled/unweighted 1.166]
-  ok    26 Add-for-drop swaps: added worth more than dropped: 0.601  target >=0.6
+  ok    25 Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed: 0.835  target <=1.125  [pooled/unweighted 1.163]
+  ok    26 Add-for-drop swaps: added worth more than dropped: 0.602  target >=0.6
 
 [cuts]
   ok    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.718  target >=0.65
-  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.141  target <=0.1
+  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.142  target <=0.1
   ok    29 Cuts valued over $100 the day before (2022+, FAAB seasons): 0.005  target <=0.025
   ok   29b Drops valued over $200 on the drop day (count, 2020+, every drop): 22.000  target <=22
 
@@ -61,15 +61,15 @@ FAAB readiness: 39/44 metric targets met, 113/133 column targets met; all calls 
   ok   42b O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST): yes  
 
 [chat]
-  ok    43 League chat prices vs value (Spearman): 0.836  target >=0.83
-  ok    44 League chat valuations only (Spearman): 0.853  target >=0.79
+  ok    43 League chat prices vs value (Spearman): 0.834  target >=0.83
+  ok    44 League chat valuations only (Spearman): 0.852  target >=0.79
 
 [stability]
   ok    45 Week-to-week rank stability (Spearman): 0.995  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.016  target <=0.0175
 
-[columns] 113/133 met; misses: c30 0.485 (target >=0.541); c43 0.088 (target >=0.108); c50 0.185 (target <=0.172); c53 0.825 (target >=0.852); c61 0.923 (target >=0.946); c62 0.877 (target >=0.900); c74 0.659 (target >=0.728); c75 0.639 (target >=0.740); c79 0.763 (target >=0.826); c80 0.766 (target >=0.827); c83 0.759 (target >=0.825); c84 0.727 (target >=0.790); c87 0.831 (target >=0.863); c88 0.671 (target >=0.718); c107 0.517 (target >=0.547); c108 0.664 (target >=0.726); c111 0.260 (target >=0.260); c113 0.807 (target >=0.884); c114 0.670 (target >=0.719); c116 0.581 (target >=0.641)
+[columns] 113/133 met; misses: c30 0.486 (target >=0.541); c43 0.090 (target >=0.108); c50 0.185 (target <=0.172); c53 0.825 (target >=0.852); c61 0.923 (target >=0.946); c62 0.877 (target >=0.900); c74 0.659 (target >=0.728); c75 0.639 (target >=0.740); c79 0.763 (target >=0.826); c80 0.766 (target >=0.827); c83 0.760 (target >=0.825); c84 0.727 (target >=0.790); c87 0.833 (target >=0.863); c88 0.670 (target >=0.718); c107 0.517 (target >=0.547); c108 0.664 (target >=0.726); c111 0.260 (target >=0.260); c113 0.807 (target >=0.884); c114 0.670 (target >=0.719); c116 0.581 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #8
 
-(34s)
+(24s)
 ```
