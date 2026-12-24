@@ -1362,3 +1362,23 @@ Before a depth chart exists (February to August until 2025) last season's snap s
 chart appears. Jerry Jeudy (June 2025, on a 3-14 team) is why the offense matters: the league paid about half our price. A sixth-season lift (Nico Collins, July 2026) costs c100.
 
 The three rules in `late_review` count a new season of experience over 90 days from February 1 (`EXP_DAYS`). Counted at once, it moved prices up to 25% overnight.
+
+### Cheap players with a job, in season (2026-12-24)
+
+Meets c27 (value of the player dropped, against the points he had scored: .3354, target .3346: thin). Nothing is lost locally, and metric 46 (overnight rank moves) gains room
+(.0171 -> .0161, limit .0175). Metric 9b is thinner (.22497, limit .225): its scale is the spread of all trades, which this narrows. Last stage, `cheap_review`; no price
+moves by more than $20.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `TE_ONE` x2.2, `WR_ONE` x1.8, `WR_TWO` x1.55 | in season, a healthy tight end listed first, or receiver listed first or second. Full under $8, none at $20, so two of them never swap places | Dalton Schultz, December 2020: $8 -> $18; Cooper Kupp, December 2025: $8 -> $12 |
+| `QB_EARLY` x0.5 | a quarterback in his third to eighth season at $16-40 (none at $8 or $80), from kickoff to about day 60. A listed starter scoring 14-18 points a game or more is spared | Mitchell Trubisky, September 2021: $30 -> $15 |
+
+Neither applies to anyone unsigned, suspended, retired or off the field (Henry Ruggs was still listed first the day after his arrest).
+
+How they were found: group every dated price by position, depth chart place, price and part of the season, and compare it with our own typical price at the player's KTC rank
+in the same year (a design check, never an input). Cheap listed starters read 2.3 to 2.9 times too low in every season, 2020 to 2026. Of the moved prices that can be checked,
+79% get closer.
+
+Tried and left out: a set of eight rules picked by searching for c27 itself. It gained the same target, but only two of the eight clearly moved prices closer to KTC, three moved more of them away, and one put Mike Evans and Amari Cooper at exactly $500 for the week of the 2023 opener. Meeting a target is not enough: check
+the direction and print who moves.

@@ -1364,6 +1364,21 @@ def test_a_listed_receiver_in_his_prime():
     assert f(800, date="2025-02-01") == 800 and 800 < f(800, date="2025-03-01") < f(800, date="2025-06-01") == f(800)     # a new season counts gradually
 
 
+def test_a_cheap_starter_in_season_and_an_early_season_quarterback():
+    """Dalton Schultz December 2020, Mitchell Trubisky September 2021 (see CHEAP)"""
+    q = dict(date="2023-11-01", injury="", exp=4.0, e_x_dc_rank=1.0, e_x_ppg_cur=5.0)
+    f = lambda v, pos="TE", **k: F.cheap_review(np.array([float(v)]), _frame(1, pos=pos, **dict(q, **k)))[0]
+    assert np.isclose(f(8), 8 * F.CHEAP["TE_ONE"]) and np.isclose(f(8, "WR"), 8 * F.CHEAP["WR_ONE"]) and np.isclose(f(8, "WR", e_x_dc_rank=2.0), 8 * F.CHEAP["WR_TWO"])
+    for off in (dict(e_x_dc_rank=2.0), dict(e_x_dc_rank=np.nan), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(e_x_jailed=1.0), dict(date="2023-06-01"), dict(pos="RB")): assert f(8, **off) == 8, off
+    g = lambda v, **k: f(v, "QB", **{"date": "2023-10-10", **k})
+    assert np.isclose(g(30), 30 * F.CHEAP["QB_EARLY"]) and g(8) == 8 and np.isclose(g(80), 80) and np.isclose(g(30, date="2023-12-20"), 30)
+    assert g(30, exp=1.0) == 30 and g(30, exp=9.0) == 30 and np.isclose(g(30, e_x_ppg_cur=20.0), 30) and np.isclose(g(30, e_x_ppg_cur=20.0, e_x_dc_rank=2.0), 30 * F.CHEAP["QB_EARLY"])
+    x = _frame(4, pos=["TE", "WR", "QB", "RB"], **dict(q, date="2023-10-10"))
+    for off in (0, 1): assert np.allclose(F.cheap_review(np.array([8.0, 8.0, 30.0, 8.0]), x, {n: off for n in F.CHEAP}), [8, 8, 30, 8]), off
+    for h in (f, lambda v: f(v, "WR"), g):                                                      # never puts a cheaper one above a dearer one
+        x = [h(v) for v in np.arange(1, 120, .5)]; assert all(a <= b + 1e-9 for a, b in zip(x, x[1:]))
+
+
 def test_a_traded_first_round_receiver_loses_his_floor():
     """Jahan Dotson, August 2024 (see HOPE_MOVED)"""
     q = dict(pos="WR", date="2024-08-29", injury="", exp=2.0, age=24.4, e_x_draft_pick=16.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=7.3, e_x_ppg_l1=10.9,
