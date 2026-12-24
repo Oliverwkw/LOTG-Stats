@@ -1127,7 +1127,7 @@ Oliver marked 29 of the 93 swaps KTC had right and FAAB had wrong. Each note bec
   sits on its edge: the price of a pickup that busts is what that column reads.
 - New input `e_x_new_team_days` (`faab_features.new_team_days`): days since a player joined another team in season, known before his first game there.
 - Thin: 46 clears by about .0003, and it is the sum of many small moves, not one rule.
-- Players on the wrong side of swaps most often: Jared Goff (always too high in 2020-21), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
+- Players on the wrong side of swaps most often: Jared Goff (Oliver: rightly $250-500 in fall 2021, a unique case, no rule), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
 
 ### A $0 pickup is not a price (2026-12-24)
 Found from Darrel Williams's swaps. The base pulls a player toward his last league price, and a free pickup counted as a price of $0, so
