@@ -783,6 +783,9 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
 THIRD_IDLE, SPIKE_OFF = 0.4, 0.6
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
+#   TE_PGY_HI   the same fade ($600 to $1,200, three quarters of it) for the winter lift TE:pgy_pre: Dalton Kincaid, Kyle Pitts Sr. and Tyler Warren after their rookie years
+#   TWO_WAY_IR  the two-way receiver's backup dock (TWO_WAY_DEEP) also applies on IR from late November: his season is over. Travis Hunter 2025, $1,356 on Dec 26
+TE_PGY_HI, TWO_WAY_IR = 0.75, 1.0
 RET_GOOD, RET_GOOD_G, RET_GOOD_PPG = 0.6, 3, 9.0     # back from a long absence (under 4 games last season) and scoring: availability dock lifted
 QB_DC1 = 0.3                                         # a healthy QB first on the depth chart (named starter): availability dock lifted
 WR_BAD, WR_BAD_PPG, WR_BAD_L0 = 1.5, 6.0, 7.0        # a WR/TE in his 3rd+ year, deep on the depth chart, no snaps, scoring under these (log dock)
@@ -1609,7 +1612,12 @@ def apply_rules(R, p, X=None, explain=False):
             * (np.nan_to_num(col(R, "e_x_susp_last")) == 0)   # a suspension (Calvin Ridley 2023) is not an injury comeback
         T_["availability"] = np.where(T_["availability"] < 0, T_["availability"] * (1 - RET_GOOD * rg_), T_["availability"])
     if TWO_WAY_DEEP:
-        T_["two_way_deep"] = np.log(1 - TWO_WAY_DEEP) * X["two_way"] * (pos == "WR") * np.clip((np.nan_to_num(col(R, "e_x_dc_rank")) - 2) / 2.0, 0, 1) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 2.0, 0, 1))
+        two_ir = np.zeros(len(pos))
+        if TWO_WAY_IR and "date" in R and "injury" in R:   # season over: on IR from late November to mid March
+            d_ = pd.to_datetime(R.date).dt.dayofyear.values
+            two_ir = np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * np.where(d_ < 75, 1.0, np.clip((d_ - 320) / 30.0, 0, 1)) * np.clip((X["two_way"] - .1) / .2, 0, 1)
+        T_["two_way_deep"] = np.log(1 - TWO_WAY_DEEP) * X["two_way"] * (pos == "WR") * np.clip((np.nan_to_num(col(R, "e_x_dc_rank")) - 2) / 2.0, 0, 1) * np.maximum(1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 2.0, 0, 1),
+            TWO_WAY_IR * two_ir)
     if SOPH_IDLE:
         si_ = np.isin(pos, ["RB", "WR", "TE"]) * (np.nan_to_num(col(R, "exp")) == 1) * np.maximum(np.clip((.35 - np.nan_to_num(col(R, "e_x_l0_off_pct"), nan=.0)) / .15, 0, 1), (pos == "WR") * np.clip((.11 - np.nan_to_num(col(R, "e_x_l0_tgt_share"), nan=.0)) / .03, 0, 1)) * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=300.0) - 20) / 25.0, 0, 1) \
             * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1)) * (1 - ge(col(R, "e_x_ppg_l0"), 7, 3)) * np.interp(raw, [60, 200], [0, 1])
@@ -2009,6 +2017,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = hot_young_qb(out, R)
     if WR_NEXT or RB_OPEN or TE_STAR or RB_DONE or QB_CROWD:
         out = summer_roles(out, R)
+    if ROOK_POOR or ROOK_QB_NONE or ROOK_WR_ON:
+        out = rookie_year(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -2927,6 +2937,8 @@ def ready_adjust(V, R):
         hi = 1.0
         if k == "TE:off":
             hi = (1 - TE_OFF_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1) * np.maximum(np.clip(np.nan_to_num(col(R, "exp")) / 2.0, 0, 1), TE_OFF_ROOK * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0) - 5) / 8.0, 0, 1))) * (1 - te_slid(R) if TE_SLIDE else 1.0)
+        if k == "TE:pgy_pre" and TE_PGY_HI:
+            hi = np.where(b * T[term] > 0, 1 - TE_PGY_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1), 1.0)
         t += b * T[term] * hi * (pos == P)
     return np.where(np.isnan(V), V, V * np.exp(t))
 
@@ -3403,6 +3415,61 @@ def summer_roles(V, R):
     if QB_CROWD:
         w = (pos == "QB") * pre * mv * ~(dc == 1) * r(exp_, 5, 4) * r(np.nan_to_num(col(R, "e_x_vacated"), nan=1.0), .08, .03) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .06, .02)
         out = np.where(out > QB_CROWD, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(QB_CROWD) * w), out)
+    return np.where(np.isnan(V), V, out)
+
+
+# (readiness loop, 2026-12-24; columns c53-c56) What a finished rookie year says. Fades in from November 1 to Christmas of the rookie year, holds through the winter and
+# summer, and is gone by his team's third game of his second season. Every edge ramps. Cuts:
+#   ROOK_POOR     a drafted receiver under 5.5-7 points a game over 12 games (none at 7 games): up to -65%, and ROOK_POOR2 up to -60% more from 5 down to 3.5 points.
+#                 Skyy Moore 2022, Quentin Johnston 2023, Tre' Harris 2025
+#   ROOK_RB_POOR  a back on under 15% of the snaps (none at 30%) who scored little and ran below expectation, or barely ran: up to -60%. Kaleb Johnson 2025
+#   ROOK_QB_NONE  cap: a quarterback picked after 75 (none before 45) who never played, or (ROOK_QB_BAD share of it) scored under 6 a game (none at 10), and is not
+#                 the starter. Hendon Hooker 2023, Malik Willis 2022
+# Floors, for players with a team who have not moved:
+#   ROOK_WR_ON    a receiver on 65% of the snaps (none at 50%) at 7 points a game (none at 5), up to ROOK_WR_UP more at 9.5. Alec Pierce 2022, Elic Ayomanor 2025
+#   ROOK_TE_ON    a top-110 tight end (none at 200) at 11 points a game (none at 8). Harold Fannin Jr. 2025 was $43
+#   ROOK_QB_ON    a top-64 quarterback (none at 110) at 14.5 points a game over 9 games (none at 12, 6 games), up to ROOK_QB_UP more for a first-rounder at 18.5.
+#                 Tyler Shough 2025, Bo Nix 2024, Joe Burrow 2020
+#   ROOK_RB_ON    a back on half the snaps (none at 35%) at 10 points a game (none at 7.5). Tyrone Tracy Jr. 2024. ROOK_RB_UP: one at 16 points (none at 10) who beat his
+#                 expected rush yards by 1.8 a carry (none at .7). De'Von Achane 2023
+#   ROOK_RB_ROT   a drafted back already in the rotation, 27% of the snaps (none at 15%): one injury from a job. Kimani Vidal 2024 was $3
+ROOK_POOR, ROOK_QB_NONE, ROOK_WR_ON = 0.65, 10.0, 50.0
+ROOK_POOR2, ROOK_RB_UP, ROOK_RB_ROT = 0.6, 1100.0, 15.0
+ROOK_WR_UP, ROOK_RB_ON, ROOK_RB_POOR = 60.0, 200.0, 0.6
+ROOK_QB_BAD = 0.7
+ROOK_TE_ON, ROOK_QB_ON, ROOK_QB_UP = 600.0, 300.0, 900.0
+
+
+def rookie_year(V, R):
+    """what a finished rookie year says, from late in it until his second season's third game (see ROOK_POOR)"""
+    if "e_x_l0_off_pct" not in R or "e_x_draft_pick" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; exp_ = np.nan_to_num(col(R, "exp"), nan=9)
+    tg = np.nan_to_num(col(R, "e_x_team_games_cur")); live = (exp_ == 0) & (tg > 0); pick = np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0)
+    g = np.where(live, col(R, "e_x_gp_cur"), col(R, "e_x_l0_games")); ppg = np.where(live, col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0")); snap = np.where(live, col(R, "e_x_cur_off_pct"), col(R, "e_x_l0_off_pct"))
+    w = np.where(exp_ == 0, np.where(doy > 240, r(doy, 305, 360), (doy < 75) * 1.0), (exp_ == 1) * np.isnan(col(R, "e_x_ppg_l1")) * (1 - r(tg, 0, 3)))
+    out = V; tg_done = np.where(live, tg, 17); ryoe = np.where(live, col(R, "e_x_cur_ryoe"), col(R, "e_x_l0_ryoe"))
+    if ROOK_POOR:
+        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * r(np.nan_to_num(V), 40, 120)
+        out = out * np.exp(np.log(1 - ROOK_POOR) * k + np.log(1 - ROOK_POOR2) * k * r(np.nan_to_num(ppg, nan=99.0), 5, 3.5))
+    if ROOK_RB_POOR:
+        k = w * (pos == "RB") * r(np.nan_to_num(snap), .3, .15) * r(np.nan_to_num(ppg), 6, 3.5) * np.where(np.isnan(ryoe), .7 * r(np.nan_to_num(ppg), 3, 1.5), r(ryoe, 0, -.6)) * r(tg_done, 7, 12) * np.where(np.isin(R.injury.fillna("").values, ["IR", "PUP"]), r(np.nan_to_num(g), 8, 12), r(np.nan_to_num(g), 4, 8)) * r(np.nan_to_num(V), 20, 60)
+        out = out * np.exp(np.log(1 - ROOK_RB_POOR) * k)
+    if ROOK_QB_NONE:
+        k = w * (pos == "QB") * r(pick, 45, 75) * np.maximum(r(np.nan_to_num(g) * np.fmax(np.nan_to_num(snap), .2), 1, .3), ROOK_QB_BAD * r(np.nan_to_num(ppg, nan=99.0), 10, 6)) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1)
+        out = np.where(out > ROOK_QB_NONE, np.exp(np.log(np.maximum(out, 1e-9)) * (1 - k) + np.log(ROOK_QB_NONE) * k), out)
+    if ROOK_WR_ON:
+        ok = ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
+        out = np.fmax(out, w * ok * (pos == "WR") * r(g, 7, 12) * r(snap, .5, .65) * r(ppg, 5, 7) * r(pick, 200, 135) * (ROOK_WR_ON + ROOK_WR_UP * r(ppg, 7, 9.5)))
+    ok = w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
+    if ROOK_TE_ON:
+        out = np.fmax(out, ok * (pos == "TE") * r(g, 8, 13) * r(snap, .5, .65) * r(ppg, 8, 11) * r(pick, 200, 110) * ROOK_TE_ON)
+    if ROOK_QB_ON:
+        out = np.fmax(out, ok * (pos == "QB") * r(g, 6, 9) * r(pick, 110, 64) * r(ppg, 12, 14.5) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1) * (ROOK_QB_ON + ROOK_QB_UP * r(ppg, 16, 18.5) * r(pick, 64, 32)))
+    if ROOK_RB_ON:
+        out = np.fmax(out, w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (pos == "RB") * r(g, 7, 12) * np.maximum(r(snap, .35, .5) * r(ppg, 7.5, 10) * ROOK_RB_ON, r(snap, .3, .42) * r(ppg, 10, 16) * r(ryoe, .7, 1.8) * ROOK_RB_UP))
+    if ROOK_RB_ROT:
+        out = np.fmax(out, ok * (pos == "RB") * r(g, 5, 9) * r(snap, .15, .27) * r(pick, 260, 200) * ROOK_RB_ROT)
     return np.where(np.isnan(V), V, out)
 
 
