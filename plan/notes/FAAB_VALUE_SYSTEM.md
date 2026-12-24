@@ -629,11 +629,16 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **Targets and directions.** They are in `data/faab_value/scoreboard_targets.json`. `ge` means higher is better,
   `le` means lower is better, `abs_le` means within that distance of 0, and `eq_all` marks a must. Each row also
   carries the study's FAAB value and this scoreboard's 12-10 baseline.
-- **The 118 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
+- **The 134 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.
-- **Slot-adjusted pick columns on a log scale (Oliver, 2026-12-21).** The 24 Spearman columns built on a
-  "Pick-adjusted Difference" of a FAAB value (rookie_picks / non_rookie_picks; c51-c98, `"scale": "log_vs_ktc"`)
+- **One more year of KTC columns (Oliver, 2026-12-24): c119-c134.** The tests of the "3 years later" (trades, add_drops) and
+  "5 years after" (pick sheets, player_additions) columns repeat the last year's tests one checkpoint later, under the same
+  rule: FAAB's 12-10 history +10% where it led, else KTC +5%. c125 / c126 follow c45 / c46. c127-c130 rest on one rookie
+  class (2021, 28-32 picks), so one player moves them a lot. No O-Score reads these columns, so c99-c108, c113 and c114
+  do not move. They read n/a until the committed exports carry the KTC columns.
+- **Slot-adjusted pick columns on a log scale (Oliver, 2026-12-21).** The 28 Spearman columns built on a
+  "Pick-adjusted Difference" of a FAAB value (rookie_picks / non_rookie_picks; c51-c98 and c129, c130, c133, c134, `"scale": "log_vs_ktc"`)
   pass when FAAB beats KTC with both on a log scale. Each value goes through log1p before the build's own pick
   adjustment, and both are scored against the same outcome on the same rows; the target shown is KTC's log-scale
   score. The reason: on FAAB's steep dollar curve the slot-adjusted difference is dominated by the top picks, and
@@ -739,7 +744,7 @@ Points over expected also count only the best game's excess at half, the definit
 every grid date, valued with every rule and the committed `params.json`, sorted by date so git stores each week as
 a small delta) and `pick_prices.csv` (the slot medians `faab_inputs.Picks` prices picks with, one block per league
 draft day). `lotg_support.faab_history.FaabIndex` reads them for the build: every column in KTC value units has a
-"FAAB Value" twin beside it (53 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
+"FAAB Value" twin beside it (63 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
 The trades sheet's `FAAB Value difference` columns sum each side straight (Oliver 2026-11-29), where the KTC
 columns beside them keep their 0.6 depth tax: the fit scores trades as straight sums, so a tax on top counted
 consolidation twice (Dalvin Cook 2020-11-29: Luke +$1,039 taxed, Matthew +$1,777 straight; over 260 league trades a

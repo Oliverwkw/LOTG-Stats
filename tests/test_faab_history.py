@@ -125,10 +125,10 @@ def test_every_ktc_unit_column_has_its_twin_beside_it():
             i, j = cols.index(stat), cols.index(FE.faab_twin(stat))
             assert 0 < j - i <= 3, (sh, stat, i, j)          # right after it (picks: after its pick-adjusted pair)
             n += 1
-    assert n == 46          # 34 Formulas rows, the pick rows on both pick sheets; multi-column rows make it 53
+    assert n == 54          # 40 Formulas rows, the pick rows on both pick sheets; multi-column rows make it 63
     twins = [c for sh in ("add_drops", "trades", "rookie_picks", "non_rookie_picks", "player_additions")
              for c in plan[sh] if "FAAB Value" in c]
-    assert len(twins) == 53, len(twins)
+    assert len(twins) == 63, len(twins)
 
 
 def test_committed_pick_table_matches_faab_inputs():
