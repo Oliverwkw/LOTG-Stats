@@ -1146,6 +1146,19 @@ c61 goes from .916 to .920 (target .946), c87 from .822 to .829, c39 from .2284 
 
 - **Left out**: a harder cut for idle third-year players (60%; fails "Will Shipley over Tank Bigsby"); a stricter scoring test for `WR_FLASH` (takes Christian Watson 2024 to $121, away from the $204 Oliver called roughly right).
 
+### Bit-part players on ending deals, leaving a game early (2026-12-24)
+
+No new target; c44 moves -.0864 to -.0786 (target -.0705) and c43 .0738 to .0805 (target .1084). Nothing lost.
+
+- `RENTAL` (toward $25 over the first six games): a quarterback, back or (at half strength) tight end below a starter's scoring whose NFL deal ends this season
+  has no job after it. December 2020: Mitchell Trubisky $70 to $28, Jeff Wilson $74 to $30. It fades out through February. The contract table counts an extension from
+  the year it was signed and has no fifth-year options, so a first-round quarterback who still starts (Jared Goff 2022, Baker Mayfield 2021) and other first-round
+  picks in their fourth year are spared.
+- `EXIT` -1.25 to -0.8: leaving a game early cuts 55%, not 71% (Drake London, November 5, 2024: $923 to $992 after smoothing).
+- `PAID_LAST`: a paid starter's floor blends four games of last season's scoring, so a slow start does not switch it off (Derek Carr, October 3, 2023: $14 to $56).
+
+Tried and left out: the ending-deal rule for receivers and for veterans with a year left on small deals (both lose c26); a ceiling for every fill-in quarterback (loses 26).
+
 ### Injured reserve in camp, receivers on small deals (2026-12-24)
 
 These two meet c39 (.2445 to .2491, target .2484).
