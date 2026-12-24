@@ -43,18 +43,18 @@ FAAB readiness: 37/44 metric targets met, 87/117 column targets met; all calls p
   ok    33 2021 vet draft: Spearman of order with value the day before: 0.600  target >=0.6
 
 [votes]
-   ?    34 Votes A/B: share agreeing (each voter 1 unit per board, single-voter boards x0.5): 0.799  target >=0.88
-  ok   34a Vote items with one vote (A/B pairs + price checks): share FAAB agrees: 0.704  target >=0.6
-  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.758  target >=0.75
+   ?    34 Votes A/B: share agreeing (each voter 1 unit per board, single-voter boards x0.5): 0.802  target >=0.88
+  ok   34a Vote items with one vote (A/B pairs + price checks): share FAAB agrees: 0.709  target >=0.6
+  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.762  target >=0.75
   ok   34c Vote items won 2-1 / 3-2: share FAAB agrees with the winner: 0.652  target >=0.65
-   ?   35a Votes A/B: share agreeing, unweighted: 0.731  target >=0.88
-   ?   35b Votes A/B: share agreeing, each team weighs the same: 0.745  target >=0.88
-  --    36 Votes where FAAB and KTC disagree: share FAAB is right (weighted as 34): 0.373  target >=0.75  [pooled/unweighted 0.205]
-   ?    37 Votes with 2+ teams: share agreeing with the majority: 0.795  target >=0.95
-  --    38 Votes 'even': mean |log ratio| of the pair: 0.268  target <=0.2
-   ?    39 Verdict 'lower than shown': share now lower (weighted): 0.886  target >=0.8
-   ?    40 Verdict 'higher than shown': share now higher (weighted): 0.668  target >=0.8
-   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.452  target >=0.6
+   ?   35a Votes A/B: share agreeing, unweighted: 0.738  target >=0.88
+   ?   35b Votes A/B: share agreeing, each team weighs the same: 0.749  target >=0.88
+  --    36 Votes where FAAB and KTC disagree: share FAAB is right (weighted as 34): 0.378  target >=0.75  [pooled/unweighted 0.211]
+   ?    37 Votes with 2+ teams: share agreeing with the majority: 0.803  target >=0.95
+  --    38 Votes 'even': mean |log ratio| of the pair: 0.267  target <=0.2
+   ?    39 Verdict 'lower than shown': share now lower (weighted): 0.885  target >=0.8
+   ?    40 Verdict 'higher than shown': share now higher (weighted): 0.669  target >=0.8
+   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.469  target >=0.6
 
 [calls]
   ok 42_all Every league call passes (MUST): yes  
@@ -68,8 +68,8 @@ FAAB readiness: 37/44 metric targets met, 87/117 column targets met; all calls p
   ok    45 Week-to-week rank stability (Spearman): 0.995  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.017  target <=0.0175
 
-[columns] 87/117 met; misses: c27 0.266 (target >=0.335); c30 0.497 (target >=0.541); c39 0.208 (target >=0.248); c43 0.061 (target >=0.108); c44 -0.084 (target >=-0.070); c50 0.190 (target <=0.172); c53 0.773 (target >=0.852); c54 0.806 (target >=0.849); c57 0.772 (target >=0.833); c58 0.822 (target >=0.878); c61 0.886 (target >=0.946); c62 0.851 (target >=0.900); c65 0.907 (target >=0.946); c66 0.790 (target >=0.815); c69 0.884 (target >=0.934); c70 0.634 (target >=0.714); c73 0.469 (target >=0.486); c74 0.644 (target >=0.728); c75 0.642 (target >=0.740); c79 0.764 (target >=0.826); c80 0.765 (target >=0.827); c83 0.757 (target >=0.825); c84 0.725 (target >=0.790); c87 0.812 (target >=0.863); c88 0.669 (target >=0.718); c107 0.520 (target >=0.547); c108 0.663 (target >=0.726); c113 0.807 (target >=0.884); c114 0.671 (target >=0.719); c116 0.582 (target >=0.641)
+[columns] 87/117 met; misses: c27 0.266 (target >=0.335); c30 0.496 (target >=0.541); c39 0.209 (target >=0.248); c43 0.061 (target >=0.108); c44 -0.084 (target >=-0.070); c50 0.190 (target <=0.172); c53 0.773 (target >=0.852); c54 0.806 (target >=0.849); c57 0.772 (target >=0.833); c58 0.822 (target >=0.878); c61 0.886 (target >=0.946); c62 0.851 (target >=0.900); c65 0.907 (target >=0.946); c66 0.790 (target >=0.815); c69 0.884 (target >=0.934); c70 0.635 (target >=0.714); c73 0.468 (target >=0.486); c74 0.645 (target >=0.728); c75 0.642 (target >=0.740); c79 0.764 (target >=0.826); c80 0.765 (target >=0.827); c83 0.757 (target >=0.825); c84 0.725 (target >=0.790); c87 0.812 (target >=0.863); c88 0.669 (target >=0.718); c107 0.520 (target >=0.547); c108 0.663 (target >=0.726); c113 0.807 (target >=0.884); c114 0.671 (target >=0.719); c116 0.582 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #8
 
-(32s)
+(24s)
 ```
