@@ -1111,7 +1111,7 @@ These columns read a player five years after a pickup or a pick, so September 20
 - `VET_FLOOR_CHART`, `VET_FLOOR_QB2`: the veteran starter floor no longer lifts deep receivers or veteran backup quarterbacks. 85% of those prices move toward the market.
 - `QB_NOW` ($350 floor, new stage `qb_now`): the listed starter who scores 19 a game this season (Daniel Jones 2025 $274, Sam Darnold 2024 $195).
 
-c125 goes from -.0118 to .0004 (target 0) and c126 from -.2645 to -.2584 (target -.26). c125's margin is thin. c127 and c128 read 32 picks of one draft class, half of them within a few dollars of zero, and stay short.
+On top of PR #780, c126 is met (target -.26) and c125 goes from -.0162 to -.0043 (target 0), so it stays just short: #780 rightly raised backs who took over a job (Darrel Williams 2021-10-13, Justin Jackson 2020-10-07), and a dearer pickup has more to lose over five years. c127 and c128 read 32 picks of one draft class, half of them within a few dollars of zero, and stay short.
 
 - **Left out**: no starter's floor for young backups (Mac Jones 2026 is priced right with it, and c69 falls short without it); `QB_NOW` at $700 (loses c31).
 
@@ -1148,4 +1148,17 @@ Oliver marked 29 of the 93 swaps KTC had right and FAAB had wrong. Each note bec
   sits on its edge: the price of a pickup that busts is what that column reads.
 - New input `e_x_new_team_days` (`faab_features.new_team_days`): days since a player joined another team in season, known before his first game there.
 - Thin: 46 clears by about .0003, and it is the sum of many small moves, not one rule.
-- Players on the wrong side of swaps most often: Jared Goff (always too high in 2020-21), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
+- Players on the wrong side of swaps most often: Jared Goff (Oliver: rightly $250-500 in fall 2021, a unique case, no rule), Samaje Perine, Jameis Winston, Mike Gesicki, Gus Edwards, Jeff Wilson.
+
+### A $0 pickup is not a price (2026-12-24)
+Found from Darrel Williams's swaps. The base pulls a player toward his last league price, and a free pickup counted as a price of $0, so
+his value collapsed the day after he was added (Justin Herbert $1,202 -> $89 on 2020-09-24; Jared Goff $425 -> $42 on 2021-10-16).
+- `faab_pipeline.FREE_PRICES` False drops $0 pickups from the base's prices; real bids and draft prices still count, trades already did not.
+  Of about 460 pickups worth $20+, falls of 20%+ on the next day go from 94 to 26. Dropping real bids too (tested) fails 9 calls and loses 8 targets.
+- `faab_formula.reserve_codes`: 48 players' 2020 stays on IR had no reserve code in nflverse and read as healthy (Christian McCaffrey, Saquon
+  Barkley, Dak Prescott, Marlon Mack). They take the code of the same stay's first coded week.
+- `RB_NEXT_MAN` $35 (in `ROLES`) on the new input `e_x_lead_left` (`faab_pipeline.rb_line`): the back behind a lead who left his last game
+  hurt. IR tags show about a week late in the history, so Darrel Williams read $7.50 when Clyde Edwards-Helaire went on IR.
+- `WR_CROWD` 25%: a veteran receiver whose team added more targets than it lost this summer. `WR_PART` $80: a part-time receiver under 10 points a game.
+- Costs: 33 (Jared Goff, August 2021: $279, Oliver's own price is $250-500; the target needs under about $95), 43 by .0004 (mostly Quentin
+  Johnston, 2025-09-23) and c69 (mostly Alec Pierce, August 2026).
