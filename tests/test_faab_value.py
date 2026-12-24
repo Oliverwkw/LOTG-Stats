@@ -1176,6 +1176,23 @@ def test_second_year_and_two_way_terms():
     assert set(R["name"][tw < -1e-9]) <= {"Travis Hunter"} and (gp[tw < -1e-9] < 2).all()
 
 
+def test_third_year_slide_and_calendar_terms():
+    """THIRD_IDLE, SPIKE_OFF, TE_SLIDE, TE_OFF_HI, CAL_RAMP: only on the players they name, and no step on June 1 or August 1"""
+    R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
+    exp_, gp = np.nan_to_num(np.asarray(R["exp"], float)), np.nan_to_num(np.asarray(R["e_x_gp_cur"], float)); ti = np.asarray(T["third_idle"], float)
+    assert ti.min() >= np.log(1 - F.THIRD_IDLE) - 1e-9 and ti.max() <= 1e-9 and (exp_[ti < -1e-9] == 2).all() and (gp[ti < -1e-9] < 3).all() and set(R["pos"][ti < -1e-9]) <= {"RB", "WR"}
+    sp = np.asarray(T["spike"], float); late = (exp_ == 2) & (gp == 0) & (np.nan_to_num(np.asarray(R["e_x_draft_pick"], float), nan=260.0) >= 75)
+    assert late.any() and sp[late].max() <= F.SPIKE_OFF + 1e-9
+    base = R[(R["pos"] == "TE") & (gp == 0)].iloc[[0]]; te = lambda **k: pd.concat([base.assign(**k)], ignore_index=True)
+    lap = dict(e_x_ppg_l0=10.91, e_x_ppg_l1=14.08, e_x_draft_pick=34.0, e_x_gp_cur=0.0, exp=2.0)       # Sam LaPorta 2025
+    w = lambda **k: float(F.te_slid(te(**dict(lap, **k)))[0])
+    assert np.isclose(w(), 1.0) and w(e_x_ppg_l0=13.6, e_x_ppg_l1=18.0) == 0 and w(e_x_ppg_l1=11.0) == 0 and w(e_x_draft_pick=4.0) == 0 and w(e_x_gp_cur=3.0) == 0 and w(e_x_ppg_l0=np.nan) == 0
+    # one tight end day by day through a summer: no overnight jump, and the lift is gone for a proven $1,200+ player but not for a rookie
+    days = pd.date_range("2025-05-10", "2025-08-25").strftime("%Y-%m-%d"); v = lambda x, **k: np.array([float(F.ready_adjust(np.array([x]), te(date=d, e_x_offseason=1.0 * (d >= "2025-06-01"), e_x_team_games_cur=0.0, **dict(lap, e_x_ppg_l1=10.0, **k)))[0]) for d in days])
+    for x in (50.0, 1500.0): assert np.abs(np.diff(np.log(v(x)))).max() < .05, x
+    j = list(days).index("2025-07-05"); assert v(1500.0)[j] < v(1500.0, exp=1.0)[j] < v(1500.0, exp=0.0)[j] * 1.5 and v(1500.0)[j] / 1500 < v(50.0)[j] / 50
+
+
 def test_summer_roles_floors_and_caps():
     """Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024 (see WR_NEXT)"""
     q = dict(date="2025-07-08", injury="", age=24.4, exp=2.0, e_x_team_games_cur=0.0, e_x_unsigned=0.0, e_x_ppg_l0=9.71, e_x_ppg_l1=5.97, e_x_l0_off_pct=.72, e_x_l0_tgt_share=.19, e_x_l0_yprr=1.84,
@@ -1211,6 +1228,9 @@ def test_summer_roles_floors_and_caps():
     brown = dict(y2, pos="RB", e_x_draft_pick=163.0, e_x_l0_games=11.0, e_x_ppg_l0=4.86, e_x_vacated=.093, e_x_l0_ryoe=.9)
     assert np.isclose(f(10, **brown), F.RB_NEXT_JOB)
     for k in (dict(e_x_l0_ryoe=-.6), dict(e_x_vacated=0.0), dict(e_x_dc_rank=2.0), dict(e_x_moved_off=1.0)): assert np.isclose(f(10, **dict(brown, **k)), 10), k
+    etienne = dict(pos="RB", age=24.6, exp=2.0, e_x_draft_pick=25.0, e_x_dc_rank=1.0, e_x_ppg_l0=12.06, e_x_l0_off_pct=.59, e_x_l0_ryoe=.6, e_x_l0_games=17.0, e_x_best_rank_4y=17.0)       # Travis Etienne Jr. 2023
+    assert np.isclose(f(211, **etienne), F.RB_LEAD_Y) and np.isclose(f(700, **etienne), 700)
+    for k in (dict(e_x_dc_rank=2.0), dict(e_x_l0_off_pct=.45), dict(age=26.5), dict(e_x_l0_ryoe=-.3), dict(e_x_moved_off=1.0), dict(injury="IR")): assert np.isclose(f(211, **dict(etienne, **k)), 211), k
     collins = dict(y2, pos="WR", e_x_draft_pick=89.0, e_x_l0_games=14.0, e_x_ppg_l0=6.0, e_x_l0_off_pct=.61, e_x_l0_tgt_share=.13)
     assert np.isclose(f(5, **collins), F.WRTE_STARTED) and np.isclose(f(5, **dict(collins, e_x_l0_off_pct=.4)), 5) and np.isclose(f(5, **dict(collins, exp=2.0)), 5)
     etienne = dict(y2, pos="RB", e_x_draft_pick=25.0, e_x_l0_games=0.0, e_x_ppg_l0=np.nan)

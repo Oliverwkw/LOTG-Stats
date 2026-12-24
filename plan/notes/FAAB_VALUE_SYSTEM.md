@@ -1059,6 +1059,25 @@ These columns read a rookie pick one year after the draft. Most of the gap was s
 - **Left out**: `WRTE_STARTED` above $20 (metric 15, trade bias toward young players, fails from $25); the quarterback floor for third- and fourth-year starters (loses c31 and
   c46); the Travis Hunter cut in season (fails "Hunter over Addison"); a cut for late-round backs whose team adds a veteran (hits Keaton Mitchell and Gus Edwards, moves nothing).
 
+### Oliver's six summer prices, and the summer tight end lift (2026-12-24)
+
+Oliver: KTC is "roughly right for all of those (w/in 200 or so not strict)". KTC-rank price = our price at the player's KTC rank that day (design check only, never an input).
+
+| Player and day | Before | After | KTC-rank price given to Oliver |
+|---|---|---|---|
+| Travis Etienne Jr., Aug 29, 2023 | $211 | $450 | $631 |
+| Isiah Pacheco, Aug 25, 2024 | $835 | $502 | $410 |
+| Sam LaPorta, June 10, 2025 | $2,149 | $863 | $705 |
+| Josh Downs, June 10, 2025 | $752 | $436 | $211 |
+| Christian Watson, Aug 27, 2024 | $76 | $76 | $204 |
+| Trey McBride, Aug 27, 2024 | $228 | $228 | $835 |
+
+- Rules: `SPIKE_OFF`, `TE_SLIDE`, `RB_LEAD_Y`, and `THIRD_IDLE` (columns c61 and c62). See the comments at each.
+- `CAL_RAMP`: the June 1 and August 1 calendar terms were steps (+38% and -44% for every tight end). They now ramp over 30 days.
+- `TE_OFF_HI`: the summer tight end lift was sized on cheap players and put proven stars at 1.5 to 6 times their KTC-rank price (George Kittle June 2023: $3,050 against $528, now $2,150).
+- **Left out**: a floor for Trey McBride. $500 to $675 costs 16b, c7, c8 and c100: the 4.06 pick that became him changed hands in five August 2022 trades, and he was sold for a late pick in
+  March 2023, before he broke out, so his right price two years on ranks those trades wrongly. Also left out: a cap on the college-award lift for rookies (fails "Hunter over Addison", loses c48).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
