@@ -830,6 +830,14 @@ def test_fringe_roles_floors_and_caps():
     assert np.isnan(role(np.nan)) and role(40.0) == 40.0
 
 
+def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
+    from lotg_support.faab_formula import reserve_codes
+    r = pd.DataFrame([("a", 2, "A01"), ("a", 3, None), ("a", 4, None), ("a", 6, "R01"), ("b", 2, None), ("b", 7, "R01"), ("c", 5, "R59")],
+                     columns=["gsis_id", "week", "status_description_abbr"])
+    assert reserve_codes(r).tolist()[:4] == ["R01"] * 4 and reserve_codes(r).tolist()[5:] == ["R01", "R59"]
+    assert reserve_codes(r).iloc[4] not in ("R01", "R59")         # another stay's code says nothing about this one
+
+
 def test_new_team_days_counts_from_the_week_he_joins_another_team():
     import tempfile
     from lotg_support import faab_features as X
