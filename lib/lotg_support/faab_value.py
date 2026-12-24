@@ -1257,6 +1257,8 @@ def apply_rules(R, p, X=None, explain=False):
         m_ = np.minimum(np.minimum(T_["draft_comp"], T_["r1_wr"]), wb_)
         nb_ = yw_ > 0                     # only inside comp_young's reach (position and base band)
         T_["draft_comp"] = np.where(nb_, m_ - wb_, T_["draft_comp"]); T_["r1_wr"] = np.where(nb_, 0.0, T_["r1_wr"])
+    lone_ = 1 - LONE_WR1 * lone_wr1(R)
+    T_["draft_comp"] = T_["draft_comp"] * lone_; T_["r1_wr"] = T_["r1_wr"] * lone_
     T_["wr_adv"] = p.get("wr_adv", 0.0) * X["wr_adv"] * np.interp(raw, WR_ADV_BAND, [0, 1, 1, 0])
     T_["soph_fall"] = p.get("soph_fall", 0.0) * X["soph_fall"]
     T_["wr_room"] = p.get("wr_room", 0.0) * X["wr_room"]
@@ -1597,7 +1599,7 @@ def apply_rules(R, p, X=None, explain=False):
     v2 = np.where(np.isnan(z) | (w <= 0), v, np.exp((1 - w) * np.log(np.maximum(v, 1)) + w * np.log(u)))
     v3 = np.where(v2 > 2000, 2000 * (np.maximum(v2, 2000) / 2000) ** p["top_g"], v2)
     TF = final_terms(R, v3, p, X)
-    TF["wr_backup"] = TF["wr_backup"] * (1 - p.get("comp_young", 0.0) * yw_)
+    TF["wr_backup"] = TF["wr_backup"] * (1 - p.get("comp_young", 0.0) * yw_) * lone_
     # round 6 (Oliver 2026-11-22, Kenneth Walker: "huge success in a new place this year"): a player on a new NFL team
     # this season (e_x_new_team) scoring NEW_HOME_PPG+ PPR a game more than last season over NEW_HOME_G+ games. Applied
     # after the top compression: it is a star-level jump the top end otherwise flattens (x2.4 in rules = x1.15 at $2,300)
@@ -2947,6 +2949,22 @@ def rookie_open(V, R):
 #   season   as this season's games pile up (3 -> 8 team games), only while he scores 7 -> 10.5 a game and
 #            LEAD_WR_FORM of last season's average (Michael Pittman Jr. 2024 fell from 15.8 to 10.4; Oliver: too high for him)
 LEAD_WR, LEAD_WR_FORM, LEAD_WR_LATE = 360.0, (.7, .8), .33
+
+
+# (Oliver 2026-12-24) "Try out a lesser cut for Cooper/Jahan situations where there are zero other options on the team": the docks for a
+# drafted receiver (draft_comp, r1_wr, wr_backup) cut a team's only target as hard as one of three good ones: Terry McLaurin 2022
+# (Jahan Dotson; the next man had 8% of the expected points) and Garrett Wilson 2026 (Omar Cooper Jr.; 10%). With nobody else to
+# throw to, the rookie joins him instead of replacing him. LONE_WR1 = the share of those docks spared, full when the best other
+# option (e_x_other_option) had LONE_ROOM[0] of the team's expected points last season, none from [1], and only for a true #1
+# (17% -> 20.5% of the targets last season).
+LONE_WR1, LONE_ROOM = .5, (.10, .13)
+
+
+def lone_wr1(R):
+    """0-1: a #1 receiver with no other real option on his team (see LONE_WR1)"""
+    if "e_x_other_option" not in R or "pos" not in R: return np.zeros(len(R))
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    return (R.pos.values == "WR") * r(col(R, "e_x_other_option"), LONE_ROOM[1], LONE_ROOM[0]) * r(col(R, "e_x_l0_tgt_share"), .17, .205)
 
 
 def rqb_season(R):

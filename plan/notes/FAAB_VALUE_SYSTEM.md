@@ -972,6 +972,13 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
   a receiver under about 27 is forgiven one lost year. Garrett Wilson reads $360 instead of $107-315 (Omar Cooper Jr.'s arrival cut him 78%).
   It also lifts Brandin Cooks 2022 ($297 at most), DJ Moore 2025, DK Metcalf 2026, Sterling Shepard 2020 and Jamison Crowder 2021.
 
+- **`LONE_WR1`** 0.5 (Oliver: "a lesser cut for Cooper/Jahan situations where there are zero other options on the team"): the cuts for a
+  drafted receiver (`draft_comp`, `r1_wr`, `wr_backup`) are halved for a true #1 whose team has nobody else. New input
+  `e_x_other_option` (`faab_features.other_options`): the best other receiver's share of the team's expected points last season, a tight
+  end at three quarters. Full at .10, gone by .13. Terry McLaurin 2022 .077, Garrett Wilson 2026 .103. At .75 metric 34c is lost.
+  It moves a receiver and his teammate over the `PAIR_MIN` line at different times: Travis Hunter September 2025 loses a spike
+  ($793 -> $1,522 -> $789 before). That line is still a hard flip between two receivers of nearly equal value.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

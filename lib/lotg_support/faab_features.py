@@ -1955,6 +1955,38 @@ def rookie_room(rows, cache=None, min_games=6):
     return tuple(out)
 
 
+OPTION_TE = .75            # other_options: a tight end counts for this much of a wide receiver as another option
+
+
+def other_options(rows, cache=None, min_games=6):
+    """per wide receiver row: the best other option in his team's passing game when the season opens. It is the largest share of
+    a team's expected fantasy points last season (ffopportunity, min_games+ games) among the other wide receivers on the
+    week-1 roster, or OPTION_TE of that for a tight end. A rookie has no last season, so he never counts. 0 = nobody. Terry
+    McLaurin 2022: .077; Garrett Wilson 2026: .103; a normal room: .15-.20. The room is the week-1 roster's all season from
+    March 1 (the same small hindsight as vacated_role). rows: gsis, date, pos."""
+    import glob
+    cache = Path(cache or D.CACHE); out = np.full(len(rows), np.nan)
+    fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); rs = sorted(glob.glob(str(cache / "roster_weekly_*.parquet")))
+    if not fs or not rs: return out
+    G = pd.concat([pd.read_parquet(f, columns=["season", "game_id", "player_id", "total_fantasy_points_exp", "total_fantasy_points_exp_team"]) for f in fs]).dropna(subset=["player_id"])
+    G = G.assign(player_id=G.player_id.astype(str), season=G.season.astype(int))
+    g = G.groupby(["player_id", "season"]).agg(x=("total_fantasy_points_exp", "sum"), t=("total_fantasy_points_exp_team", "sum"), n=("game_id", "nunique"))
+    share = (g.x / g.t)[(g.n >= min_games) & (g.t > 0)].to_dict()
+    W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status"]) for f in rs])
+    W = W[(W.game_type == "REG") & (W.week == 1) & W.gsis_id.notna() & W.position.isin(["WR", "TE"]) & ~W.status.isin(["CUT", "RET", "TRC"])]
+    W = W.assign(season=W.season.astype(int), gsis_id=W.gsis_id.astype(str), team=W.team.replace(TEAM_FIX)).drop_duplicates(["gsis_id", "season"])
+    W["v"] = [share.get((p, y - 1), 0.0) * (OPTION_TE if q == "TE" else 1.0) for p, y, q in zip(W.gsis_id, W.season, W.position)]
+    nxt = {}
+    for (y, t), k in W.groupby(["season", "team"]):
+        v = np.sort(k.v.values)[::-1]; first, second = v[0], (v[1] if len(v) > 1 else 0.0)
+        lead = k.gsis_id.values[int(k.v.values.argmax())]
+        for q in k.gsis_id: nxt[(q, y)] = round(float(second if q == lead else first), 4)
+    d = pd.to_datetime(pd.Series(rows["date"]).values); y = np.where(d.month >= 3, d.year, d.year - 1).astype(int)
+    gs = pd.Series(rows["gsis"]).astype(str).values; wr = pd.Series(rows["pos"]).astype(str).values == "WR"
+    out[wr] = [nxt.get((q, int(a)), np.nan) for q, a in zip(gs[wr], y[wr])]
+    return out
+
+
 def suspended_last(rows, susp):
     """per row: the share of last season's 17-18 weeks he was suspended (data/suspensions.csv; the season starts
     March 1), 0 if none. A suspension is not an injury: the availability dock reads those games as missed.
