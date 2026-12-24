@@ -1094,6 +1094,13 @@ years, Travis Hunter $1,311 on injured reserve.
 - **Left out**: a $14 floor for every drafted backup back (loses metric 15 and lowers c56 to c60); cutting low-usage backs who ran well (loses metric 33: A.J. Dillon and Chase Brown went on to produce);
   the scoring floor for backs without the efficiency condition (Elijah Mitchell, James Robinson and Dameon Pierce overshoot, and 16a, c5, c59 and c60 fall).
 
+### Young receivers whose injuries hid a good season (2026-12-24)
+
+Two receivers read far below their market rank before their third season, both after missed games. `WR_FLASH` ($170) covers the efficient one (Christian Watson, August 2024), and a wider `WR_HOPE`
+(`HOPE_PPG`, `HOPE_SNAP`) covers the first-rounder who had played little (Jameson Williams, August 2024). Neither meets a target on its own. c61 and c62 are the columns they were built for and both stay short.
+
+- **Left out**: a deeper third-year cut for low-scoring receivers. It lost nothing, but its gains were too small to carry a rule.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
