@@ -2018,6 +2018,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = preseason_roles(out, R)
     if RB_TAKE or RB_WORK:
         out = preseason_backs(out, R)
+    if TE_VET or RB_SPENT:
+        out = preseason_vets(out, R)
     if WR_AGAIN or WR_HOPE:
         out = young_wrs(out, R)
     if QB_HOT:
@@ -3281,6 +3283,27 @@ RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
 # than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
 RB_STAR_WELL = 0.25
+
+
+# (column c44: three years after a pickup) Two veteran groups the rules read wrong:
+#   TE_VET    floor before a season: a tight end listed first who scored 9.5 -> 10.6 points a game over 6 -> 9 games last season and 7 -> 11 the season before, with a
+#             top-5 -> top-2 finish in four years, age 32.6 -> 31.2. Darren Waller read $28 in September 2023, after the Giants traded for him
+#   RB_SPENT  35% off a breakout ($700 -> $1,200) from his fourth season on when neither of the last two seasons reached 14.5 -> 12.5 points a game, from game 2 -> 5: one hot
+#             season does not undo two poor ones. Javonte Williams read $1,640 in October 2025, D'Andre Swift $1,173 in fall 2024
+TE_VET, RB_SPENT = 120.0, 0.35
+
+
+def preseason_vets(V, R):
+    """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
+    if "e_x_l0_tgt_share" not in R or "e_x_dc_rank" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; age = np.nan_to_num(col(R, "age"), nan=40.0)
+    ok = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES)) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1)
+    p0, p1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")
+    te = (pos == "TE") * r(p0, 9.5, 10.6) * r(p1, 7, 11) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 5, 2) * r(age, 32.6, 31.2) * r(col(R, "e_x_l0_games"), 6, 9)
+    out = np.fmax(V, ok * te * TE_VET)
+    sp = (pos == "RB") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.fmax(np.nan_to_num(p0, nan=99), np.nan_to_num(p1, nan=99)), 14.5, 12.5) * r(np.nan_to_num(col(R, "e_x_gp_cur")), 2, 5) * r(out, 700, 1200)
+    return np.where(np.isnan(V), V, out * (1 - RB_SPENT * sp))
 
 
 def preseason_backs(V, R):

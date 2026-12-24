@@ -1158,6 +1158,19 @@ def test_starters_in_season_and_backs_who_keep_or_lost_the_job():
     for k in (dict(e_x_dc_rank=2.0), dict(e_x_dc_rank=np.nan), dict(exp=2.0), dict(e_x_l0_games=5.0), dict(e_x_ppg_cur=9.0)): assert np.isclose(rb(57, **dict(away, **k)), 57), k
 
 
+def test_older_tight_ends_and_backs_after_two_poor_seasons():
+    """Darren Waller 2023, Javonte Williams 2025 (see TE_VET and RB_SPENT)"""
+    q = dict(pos="TE", date="2023-09-09", age=31.0, exp=8.0, injury="", e_x_unsigned=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_gp_cur=0.0, e_x_ppg_l0=10.6, e_x_ppg_l1=12.1, e_x_best_rank_4y=2.0, e_x_l0_games=9.0,
+             e_x_l0_tgt_share=.15, e_x_l0_off_pct=.6)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(28), F.TE_VET) and np.isclose(f(500), 500) and np.isnan(f(np.nan))
+    for k in (dict(pos="WR"), dict(e_x_dc_rank=2.0), dict(age=33.0), dict(e_x_ppg_l0=9.0), dict(e_x_ppg_l1=6.0), dict(e_x_best_rank_4y=6.0), dict(e_x_l0_games=5.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(e_x_team_games_cur=9.0), dict(date="2023-02-10")):
+        assert np.isclose(f(28, **k), 28), k
+    b = dict(pos="RB", date="2025-10-23", age=25.5, exp=4.0, e_x_team_games_cur=7.0, e_x_gp_cur=7.0, e_x_ppg_l0=9.3, e_x_ppg_l1=11.2)
+    assert np.isclose(f(1640, **b), 1640 * (1 - F.RB_SPENT)) and np.isclose(f(700, **b), 700)
+    for k in (dict(exp=2.0), dict(e_x_ppg_l1=15.0), dict(e_x_ppg_l0=np.nan), dict(e_x_gp_cur=2.0), dict(pos="WR")): assert np.isclose(f(1640, **dict(b, **k)), 1640), k
+
+
 def test_the_veteran_floor_reads_the_depth_chart():
     """a deep receiver or a benched veteran quarterback gets none of it, a quarterback filling in this week keeps it (see VET_FLOOR_CHART)"""
     R = F.load_inputs(); p = F.load_params(); term = lambda X: np.asarray([x for x in F.apply_rules(X, p, explain=True) if isinstance(x, dict)][0]["vet_floor"], float)
