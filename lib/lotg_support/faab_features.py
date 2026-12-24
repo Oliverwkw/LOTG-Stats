@@ -1650,11 +1650,12 @@ def vacated_role(rows, cache=None):
     ps = G.groupby(["player_id", "posteam", "season"]).total_fantasy_points_exp.sum().reset_index()
     ps["share"] = ps.total_fantasy_points_exp.values / ts.reindex(pd.MultiIndex.from_arrays([ps.posteam, ps.season])).values
     sh = ps.set_index(["player_id", "posteam", "season"]).share
-    W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "draft_number", "rookie_year"]) for f in rs])
+    W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status", "draft_number", "rookie_year"]) for f in rs])
     W = W[(W.game_type == "REG") & W.gsis_id.notna()].sort_values(["season", "week"], kind="mergesort")
     W["season"] = W.season.astype(int); W["team"] = W.team.replace(TEAM_FIX)
     g = W.groupby(["gsis_id", "season"]); FT = g.team.first(); LT = g.team.last(); PO = g.position.last()
-    wk1 = W[W.week == W.groupby("season").week.transform("min")]
+    here = W[~W.status.isin(["RET", "CUT"])]      # a retired or cut player can stay listed (Drew Brees, New Orleans 2021): he left
+    wk1 = here[here.week == here.groupby("season").week.transform("min")]
     first = {(t, s): set(v) for (t, s), v in wk1.groupby(["team", "season"]).gsis_id}
     LTd = LT.reset_index(); LTd["pos"] = PO.values
     ends = {k: v for k, v in LTd.groupby(["team", "season", "pos"])}

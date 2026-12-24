@@ -1940,6 +1940,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = rookie_open(out, R)
     if LEAD_WR:
         out = lead_wr(out, R)
+    if QB_PRE_GAMES:
+        out = preseason_roles(out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -2977,6 +2979,47 @@ def rqb_season(R):
     fall = pd.to_datetime(R.date).dt.month.values >= 9 if "date" in R else np.zeros(len(R), bool)
     fade = fall * np.interp(rq, RQB_STARTS, [1, 0]) * (1 - np.clip(tg / RQB_FADE, 0, 1))
     return np.where(np.nan_to_num(col(R, "e_x_offseason")) > 0, 1.0, fade)
+
+
+# (Oliver 2026-12-24, column c73; his guesses for the 2020 startup and the 2021 vet draft: "Goff around 500, Ryan around 200, rodgers
+# around 400, Stafford around 450, Darnold 2021 around 35, Winston 25. Guesstimates not calls") Passers before a season were priced
+# on fantasy points alone. Each rule fades over the first QB_PRE_GAMES team games, as this season takes over.
+#   slide    a passer whose EPA per dropback fell from the season before (QB_SLIDE = the cut at a .16 fall, log scale), to under .08
+#            -> .13: Matt Ryan .186 -> .027, Jared Goff .200 -> .094. Only a passer past his third season (a young one is bought on
+#            upside), who played (10 -> 14 games), scored under 18 -> 19 a game and whose team won less than 58% -> 68% (a winner keeps
+#            the league's trust: Ryan Tannehill still brought about $470 in June 2022). None under $60 or over $1,300, all from $150 to $1,000
+#   proven   the floor for a passer with a top-7 finish in four years (none at 10) and 15 -> 17 points a game last season, who was
+#            either very efficient (.17 -> .21 EPA per dropback: Matthew Stafford .222) or a recent MVP on a winning team (Aaron
+#            Rodgers), same team, all of it to age 37, none at 40
+#   job      the floor for a former early pick (pick 10, none at 32) whose team's last starter left: Sam Darnold, Jameis Winston 2021
+#   deal     nobody pays a starter 1% of the cap: a passer on a new team for under 1% (none at 3%), with no open job there, is worth at
+#            most QB_DEAL (Jameis Winston, Drew Brees' backup in 2020, read $943; Cam Newton had Tom Brady's job open)
+QB_SLIDE, QB_PROVEN, QB_JOB, QB_DEAL, QB_PRE_GAMES = -1.05, 430.0, 35.0, 60.0, 4.0
+# A starting tight end whose partner left has the whole job: Tyler Higbee 2021 (Gerald Everett left; the 7th pick of the vet draft
+# read $23). 60% -> 70% of the snaps, 7 -> 8.5 points a game, a top-10 -> top-14 finish in four years, 5% -> 7% of the expected points gone
+TE_JOB = 60.0
+
+
+def preseason_roles(V, R):
+    """passers and tight ends before a season (see QB_SLIDE and TE_JOB)"""
+    if "e_x_l0_epa_db" not in R or "e_x_vacated" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values
+    pre = r(doy, 90, 152) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES))
+    ok = ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]); age = np.nan_to_num(col(R, "age"), nan=40.0); qb = (pos == "QB") * pre
+    e0, e1, ppg, moved = col(R, "e_x_l0_epa_db"), col(R, "e_x_l1_epa_db"), col(R, "e_x_ppg_l0"), np.nan_to_num(col(R, "e_x_moved_off"))
+    out = V * np.exp(qb * QB_SLIDE * r(e1 - e0, 0, .16) * r(e0, .13, .08) * r(col(R, "exp"), 3, 4) * r(col(R, "e_x_l0_games"), 10, 14)
+                     * r(ppg, 19, 18) * r(col(R, "e_x_tnow_win_l0"), .68, .58) * r(V, 60, 150) * r(V, 1300, 1000))
+    sharp = r(e0, .17, .21); mvp = r(np.nan_to_num(col(R, "e_x_aw_mvp")), .2, .35) * r(col(R, "e_x_tnow_win_l0"), .55, .7)
+    best = r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 10, 7)
+    out = np.fmax(out, qb * ok * (1 - moved) * best * r(ppg, 15, 17) * np.maximum(sharp, mvp) * r(age, 40, 37) * QB_PROVEN)
+    early = r(col(R, "e_x_draft_pick"), 32, 10) * r(np.nan_to_num(col(R, "e_x_big_games")), 10, 16) * r(age, 32, 29)
+    out = np.fmax(out, qb * ok * early * r(col(R, "e_x_vacated"), .10, .15) * QB_JOB)
+    d = qb * moved * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) != 1) * (1 - r(col(R, "e_x_vacated"), .10, .15)) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .03, .01)
+    out = np.where(out > QB_DEAL, np.exp((1 - d) * np.log(np.maximum(out, 1)) + d * np.log(QB_DEAL)), out)
+    te = (pos == "TE") * pre * ok * (1 - moved) * r(col(R, "e_x_l0_off_pct"), .6, .7) * r(ppg, 7, 8.5) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 14, 10)
+    out = np.fmax(out, te * r(col(R, "e_x_vacated"), .05, .07) * r(age, 32, 29) * TE_JOB)
+    return np.where(np.isnan(V), V, out)
 
 
 def lead_wr(V, R):

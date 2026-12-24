@@ -1052,6 +1052,41 @@ def test_other_options_reads_the_room():
     assert np.allclose(out, [.09, .20, 0.0, np.nan, np.nan], equal_nan=True)
 
 
+def test_preseason_passers_read_efficiency_and_the_job():
+    """Oliver's 2020-21 passers: a fallen one is cut, a sharp one floored, an open job or a backup deal is read (see QB_SLIDE)"""
+    q = dict(pos="QB", date="2020-09-01", age=30.0, exp=6.0, injury="", e_x_team_games_cur=0.0, e_x_l0_epa_db=.03, e_x_l1_epa_db=.19, e_x_ppg_l0=17.5, e_x_l0_games=16.0,
+             e_x_tnow_win_l0=.44, e_x_aw_mvp=0.0, e_x_best_rank_4y=5.0, e_x_moved_off=0.0, e_x_draft_pick=40.0, e_x_big_games=60.0, e_x_vacated=0.0,
+             e_x_vet_deal_cap=np.nan, e_x_dc_rank=np.nan, e_x_l0_off_pct=.9)
+    f = lambda v, **k: F.preseason_roles(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(500), 500 * np.exp(F.QB_SLIDE))                                       # Matt Ryan 2020
+    for k in (dict(exp=3.0), dict(e_x_tnow_win_l0=.7), dict(e_x_l1_epa_db=.03), dict(e_x_ppg_l0=20.0, e_x_best_rank_4y=20.0), dict(e_x_team_games_cur=4.0), dict(date="2020-01-20"), dict(pos="RB")):
+        assert np.isclose(f(500, **k), 500), k
+    assert np.isclose(f(2000), 2000)
+    sharp = dict(e_x_l0_epa_db=.22, e_x_l1_epa_db=.01)
+    assert np.isclose(f(118, **sharp), F.QB_PROVEN) and np.isclose(f(118, age=41.0, **sharp), 118) and np.isclose(f(900, **sharp), 900)      # Matthew Stafford 2020
+    job = dict(e_x_draft_pick=3.0, e_x_vacated=.2, e_x_l0_epa_db=0.0, e_x_l1_epa_db=0.0, age=24.0)
+    assert np.isclose(f(10, **job), F.QB_JOB) and np.isclose(f(10, **dict(job, e_x_vacated=0.0)), 10)                                        # Sam Darnold 2021
+    deal = dict(e_x_moved_off=1.0, e_x_vet_deal_cap=.006, e_x_l0_epa_db=.07, e_x_l1_epa_db=.07)
+    assert np.isclose(f(943, **deal), F.QB_DEAL) and np.isclose(f(943, **dict(deal, e_x_dc_rank=1.0)), 943) and np.isclose(f(148, **dict(deal, e_x_vacated=.2)), 148)
+    te = dict(pos="TE", e_x_l0_off_pct=.78, e_x_ppg_l0=8.55, e_x_best_rank_4y=8.0, e_x_vacated=.074, age=28.6)
+    assert np.isclose(f(23, **te), F.TE_JOB) and np.isclose(f(23, **dict(te, e_x_vacated=0.0)), 23) and np.isclose(f(23, **dict(te, e_x_l0_off_pct=.5)), 23)   # Tyler Higbee 2021
+
+
+def test_vacated_role_counts_a_retired_player_as_gone():
+    """Drew Brees stayed on the 2021 list as retired: his share of the offense is open"""
+    import tempfile
+    from lotg_support import faab_features as X
+    ep = [dict(season=2020, game_id=f"g{g}", player_id=q, posteam="NO", total_fantasy_points_exp=x, total_fantasy_points_exp_team=100.0) for q, x in (("brees", 20.0), ("winston", 1.0)) for g in range(8)]
+    ro = lambda y, st: [dict(season=y, week=1, team="NO", position="QB", gsis_id=q, game_type="REG", status=st if q == "brees" else "ACT", draft_number=1.0, rookie_year=2010) for q in ("brees", "winston")]
+    got = {}
+    for st in ("ACT", "RET"):
+        with tempfile.TemporaryDirectory() as c:
+            pd.DataFrame(ep).to_parquet(Path(c) / "ep_weekly_2020.parquet")
+            for y, t in ((2020, "ACT"), (2021, st)): pd.DataFrame(ro(y, t)).to_parquet(Path(c) / f"roster_weekly_{y}.parquet")
+            got[st] = X.vacated_role(pd.DataFrame(dict(gsis=["winston"], pos=["QB"], date=["2021-08-28"])), c)[0]
+    assert np.isclose(got["RET"], .20) and np.isclose(got["ACT"], 0)
+
+
 def test_lead_wr_floor_needs_a_proven_durable_number_one():
     """a floor for a years-long #1 receiver on a bad offense (Terry McLaurin); each condition alone takes it away"""
     b = dict(pos="WR", age=27.0, injury="", e_x_l0_tgt_share=.22, e_x_l0_off_pct=.9, e_x_ppg_l0=12.5, e_x_ppg_l1=13.0, e_x_big_games=46.0, e_x_inj_rate_2y=.05,

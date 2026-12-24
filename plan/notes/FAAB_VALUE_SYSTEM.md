@@ -981,6 +981,22 @@ Oliver asked which failing targets were held back by five or fewer rows, then ga
   in September 2025 went $793 -> $1,522 -> $789; now $794 -> $1,038 -> $789. It averages pairs that kept swapping: DeVonta Smith and
   A.J. Brown, Mike Evans and Chris Godwin Jr., DK Metcalf and Tyler Lockett, George Pickens and CeeDee Lamb.
 
+### c73: passers before a season (2026-12-24)
+
+c73 compares the value on draft day with the draft order of the 2020 startup and the 2021 vet draft. Oliver's guesses: Jared Goff $500,
+Matt Ryan $200, Aaron Rodgers $400, Matthew Stafford $450 (2020), Sam Darnold $35, Jameis Winston $25 (2021), "not calls". Alone they take
+it from .468 to .480 of .486. `preseason_roles` (all fading over the first four team games):
+
+- **`QB_SLIDE`**: a cut for a passer whose EPA per dropback fell (Matt Ryan .186 -> .027, Jared Goff .200 -> .094). Without the limits on
+  experience, price and team record it also cut Patrick Mahomes, Lamar Jackson and Justin Herbert, and lost 4, c46 and c100 (metric 4 on Ryan
+  Tannehill's June 2022 trade). It also cuts Russell Wilson 2022 and Baker Mayfield 2026.
+- **`QB_PROVEN`** $430: a very efficient passer (Matthew Stafford .222) or a recent MVP on a winner (Aaron Rodgers).
+- **`QB_JOB`** $35: an early pick whose team's starter left (Sam Darnold, Jameis Winston, Marcus Mariota 2022, Baker Mayfield 2023).
+- **`QB_DEAL`** $60: a new passer on under 1% of the cap with no open job is a backup (Jameis Winston behind Drew Brees read $943 in 2020).
+- **`TE_JOB`** $60: a starting tight end whose partner left (Tyler Higbee 2021). It is the row that takes c73 over the line.
+- **Bug**: `vacated_role` counted retired and cut players still on the week-1 list as on the team (Drew Brees 2021). Fixed; about 25 backs and
+  receivers a season move by .01-.04, and no target changes with it alone.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
