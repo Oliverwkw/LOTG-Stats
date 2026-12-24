@@ -3641,11 +3641,22 @@ def rookie_year(V, R):
 #   PICK_PAST   cap: a receiver or tight end in his fourth season or later who barely got on the field (15% of the snaps or fewer, none at 30%; 2 points a
 #               game, none at 4) and has a small deal, never a top-60 receiver in the last four years (full from 85). Skyy Moore 2026
 #   QB_THIRD    cap: a quarterback in his fourth season or later, third on the chart, who hardly played last season, on a small deal. Trey Lance 2025
-#   RB_STARTS   floor, from kickoff to his team's 3rd game (gone by the 6th): a back under 26 (none at 28) who was a backup last season (40% of the snaps,
+#   RB_STARTS   floor, from three days before kickoff to his team's 3rd game (gone by the 6th): a back under 26 (none at 28) who was a backup last season (40% of the snaps,
 #               none at 50%) and is now first on the chart: on 70% of the snaps (none at 60%) with 14 expected points a game (none at 11), or before his first
 #               game with a 21-point game among his recent ones (and worth $25 already, none at $10). The preseason floor ended at kickoff:
 #               Alexander Mattison read $360, then $35, on September 8, 2023
-JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0)
+#   TE_PRIME    floor: a top-3 tight end of the last four years (none past 8th), first on the chart, with a 13-point season in the last two (none at 10),
+#               on 70% of the snaps (none at 60%), aged 29 or less (none at 30.5). Darren Waller 2020
+#   RB_AGAIN    floor: the lead back his team kept, 27.5 or younger (none at 28.5), with a 15-point season in the last two (none at 12), whose team let
+#               another back go (15% of its touches, none at 8%). Chuba Hubbard 2026
+#   BUST        cap: a player in his fourth season or later (none at two) who never had a useful one: outside BUST_HI at his position in each of the last four
+#               years (none inside BUST_LO), under 4 points a game (none at 6), on a small deal and not first on the chart. A backup quarterback one injury
+#               from a job is spared (third on the chart or lower only). It grows over the summer (BUST_DAYS) and fades over the season (BUST_FADE team
+#               games). It acts only on cheap prices: full under $4 (none over $12), and in season under $2 (none over $6), because a higher price then
+#               means he has just been handed work: Geno Smith October 2021, Justice Hill September 2023. Kyle Trask, Dee Eskridge 2026
+JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0, TE_PRIME=450.0, RB_AGAIN=160.0, BUST=0.1)
+BUST_FADE, BUST_DAYS, BUST_FROM, BUST_LIVE = 17, (60, 210), (12, 4), (6, 2)
+BUST_LO, BUST_HI = dict(QB=37, RB=60, TE=40), dict(QB=60, RB=80, TE=55)  # best positional finish of the last four seasons; WR 62 -> 82
 
 
 def job_notes(V, R, jobs=None):
@@ -3660,6 +3671,9 @@ def job_notes(V, R, jobs=None):
     fl = (pos == "RB") * ok * stay * (exp_ == 1) * r(pick, 100, 64) * r(left, .07, .12) * k["RB_WAITING"]
     fl = np.fmax(fl, (pos == "TE") * ok * stay * (exp_ == 2) * (dc <= 1) * r(pick, 110, 64) * r(snap, .5, .6) * r(ppg, 6, 7.5) * (z("e_x_team_rank_l0", 9) <= 1) * k["TE_THIRD"])
     fl = np.fmax(fl, (pos == "WR") * ok * stay * (dc <= 1) * r(deal, .04, .06) * r(ppg, 11, 12.5) * r(age, 29, 28) * r(left, .08, .15) * k["WR_KEPT"])
+    rank = z("e_x_best_rank_4y", 260.0); best = np.fmax(z("e_x_ppg_l0"), z("e_x_ppg_l1"))
+    fl = np.fmax(fl, (pos == "RB") * ok * stay * (dc <= 1) * r(age, 28.5, 27.5) * r(best, 12, 15) * r(left, .08, .15) * k["RB_AGAIN"])
+    fl = np.fmax(fl, (pos == "TE") * ok * (dc <= 1) * r(rank, 8, 3) * r(best, 10, 13) * r(snap, .6, .7) * r(age, 30.5, 29) * k["TE_PRIME"])
     tg, gp = z("e_x_team_games_cur"), z("e_x_gp_cur"); live = (doy > 245) & (z("e_x_offseason", 1) == 0) & (col(R, "e_x_dc_rank") == 1) & ~(z("e_x_unsigned") > 0) & ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
     seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * (tg == 0) * r(V, 10, 25), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
     fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * k["RB_STARTS"])
@@ -3669,6 +3683,9 @@ def job_notes(V, R, jobs=None):
 
     out = cap(out, wrte * pre * r(exp_, 2, 3) * r(snap, .3, .15) * r(ppg, 4, 2) * r(deal, .015, .008) * r(z("e_x_best_rank_4y", 260.0), 60, 85) * r(out, 60, 30), k["PICK_PAST"])
     out = cap(out, (pos == "QB") * pre * r(exp_, 2, 3) * r(dc, 2, 3) * r(z("e_x_l0_games") * snap, 3, 1.5) * r(deal, .02, .01) * r(z("e_x_best_rank_4y", 99.0), 25, 35) * r(out, 60, 30), k["QB_THIRD"])
+    lo, hi = (pd.Series(pos).map(d).fillna(n).values.astype(float) for d, n in ((BUST_LO, 62), (BUST_HI, 82)))
+    when = np.where(tg > 0, 1 - r(tg, 0, BUST_FADE), r(doy, *BUST_DAYS))
+    out = cap(out, when * r(exp_, 2, 4) * r((rank - lo) / (hi - lo), 0, 1) * (z("e_x_dc_rank", 9) > 1 + (pos == "QB")) * r(np.fmax(best, z("e_x_ppg_cur")), 6, 4) * r(deal, .02, .01) * np.where(z("e_x_offseason", 1) > 0, r(out, *BUST_FROM), r(out, *BUST_LIVE)), k["BUST"])
     return np.where(np.isnan(V), V, out)
 
 

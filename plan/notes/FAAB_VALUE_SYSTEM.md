@@ -1206,3 +1206,30 @@ still read `e_x_vacated`.
 Tried and left out: a cap on receivers' hot starts (Quentin Johnston 2025; it cost metric 4 and also hit Nico Collins 2023 and Deebo Samuel Sr. 2021),
 a floor for efficient young lead backs (Damien Harris 2021; it cost metric 15), and a cap on aging quarterbacks on one-year deals (Cam Newton 2021; it
 also hit Matthew Stafford 2021).
+
+### Values five years later (2026-12-24)
+
+Three more `JOBS` lines, aimed at the 5-year columns (c124, c127, c128). Local scoring meets c124 and loses nothing.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `BUST` $0.10 cap | year four or later, no useful season in the last four years, small deal, not first on the chart: the draft hope is gone | Kyle Trask and Dee Eskridge 2026: about $0.50 |
+| `RB_AGAIN` $160 floor | a lead back under about 28 his team kept over another back, with a 15-point season in the last two | Chuba Hubbard 2026: $47 |
+| `TE_PRIME` $450 floor | a top-3 tight end of the last four years, still the starter, 29 or younger | Darren Waller, September 2020: $128 |
+
+`BUST` moves only prices of a few dollars, but many players in the "years later" columns are worth that little by then, so their order counts. It
+leaves alone anyone with a price that says he was just handed work (over $6 in season, over $12 before it) and second-string quarterbacks.
+It costs metric 26 about three swaps of 819 and uses most of the room in 46, so it grows over the summer and fades over the season instead of
+switching.
+
+c127 (.898 of .911) and c128 (.807 of .860) rest on one class, 2021, with 32 and 28 players. What is left is mostly hindsight (Najee Harris, who
+was third on the chart in August 2026, and Kenny Gainwell).
+
+Tried and left out:
+- A floor for lead backs aged 28 (Rhamondre Stevenson 2026). It meets neither column and costs metric 4: the league traded Tony Pollard, the same
+  kind of back, for less in August 2025.
+- Floors for every producing tight end ($45 and $120: the higher one costs 4, 26 and 43), for second-year tight ends (costs c126) and for top-64
+  rookies at the September 2020 startup (costs 15, 32, c10 and c73).
+- The 2020-21 veteran draft columns (c74, c75, c79, c80, c83, c84, c87, c88) miss by .04 to .09 over about 180 picks. No single player's price moves one
+  by more than about .012.
+- c119 and c120 (trades three years later): the rows that hurt most are trades whose result nobody could know, such as Justin Jefferson's in 2022.
