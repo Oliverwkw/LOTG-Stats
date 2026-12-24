@@ -1298,3 +1298,19 @@ Tried and left out:
 - The 2020-21 veteran draft columns (c74, c75, c79, c80, c83, c84, c87, c88) miss by .04 to .09 over about 180 picks. No single player's price moves one
   by more than about .012.
 - c119 and c120 (trades three years later): the rows that hurt most are trades whose result nobody could know, such as Justin Jefferson's in 2022.
+
+### Values five years later, second round (2026-12-24)
+
+Meets c127 (.9135, target .9107) and lifts c128 from .807 to .834 (target .860). Nothing is lost locally.
+
+| Rule | What it says | Example |
+|---|---|---|
+| `RB_KEEP` $110 -> $125 | the listed starter who keeps a job he did well enough | Rhamondre Stevenson 2026, who read below Kenny Gainwell, a second-string back on a small deal |
+| `TE_WORKS` $60 floor | a signed starting tight end under 30, by his points a game over the last two seasons | Pat Freiermuth 2026: $6 -> about $30 |
+| `QB_BEEN` $4 floor | a second- or third-string quarterback under 33 who held a job for a full season in the last four years | Zach Wilson 2026: $1 -> about $3 |
+| `QB_NEVER` $0.80 cap | a backup quarterback in his sixth season or later who never held one; same fades and price range as `BUST` | Trey Lance 2026: $3 -> $1 |
+
+Tried and left out: a preseason floor for every proven veteran. At $120 for starters and backups up to age 40 it loses 15 met targets, mostly through
+Alvin Kamara (2026), Adam Thielen, Jonnu Smith and Austin Ekeler (2025), whom the league gave away. Limited to listed starters under an age line
+(running backs 28, receivers and tight ends 30, quarterbacks 35) it still loses six and meets none of the veteran draft columns (c84 .727 of .790, c88 .673 of .718), so only the
+tight end part stays. A narrower "useful season" line for running backs in `BUST` costs c65.

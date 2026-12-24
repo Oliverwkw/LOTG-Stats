@@ -3340,7 +3340,7 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 #   RB_AWAY   a cap: he missed all of last season (none at three games) and is third or lower on the chart from his fourth season on, until he scores (4 -> 8
 #             points a game). A.J. Dillon read $57 as Philadelphia's fourth back in August 2025, on his 2023 season
-RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 110.0, 10.0
+RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 125.0, 10.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
 # than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
@@ -3743,7 +3743,14 @@ def rookie_year(V, R):
 #               from a job is spared (third on the chart or lower only). It grows over the summer (BUST_DAYS) and fades over the season (BUST_FADE team
 #               games). It acts only on cheap prices: full under $4 (none over $12), and in season under $2 (none over $6), because a higher price then
 #               means he has just been handed work: Geno Smith October 2021, Justice Hill September 2023. Kyle Trask, Dee Eskridge 2026
-JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0, TE_PRIME=450.0, RB_AGAIN=160.0, BUST=0.1)
+#   TE_WORKS    floor: a signed starting tight end under 30 (full at 28.8), by his points a game last season (none at 6, full at 11) or 60% of that for the
+#               season before. Pat Freiermuth 2026 was $6 at 27.7, starting, after 7.6 and 10.0 points a game
+#   QB_BEEN     floor: a signed second- or third-string quarterback under 33 (full at 30) who has held a job for a full season in the last four years. Teams turn
+#               to him first when the starter goes down. Zach Wilson 2026 was $1, under quarterbacks who have never had a job
+#   QB_NEVER    cap, the other side: a signed backup quarterback in his sixth season or later (none at four) with no full season as a starter in four years,
+#               outside the top 55 (none inside 40) in each of them and under 6 points a game (none at 10). Same season fade and price range as BUST. Trey Lance 2026
+JOBS = dict(RB_WAITING=140.0, TE_THIRD=60.0, WR_KEPT=220.0, PICK_PAST=1.0, QB_THIRD=2.0, RB_STARTS=250.0, TE_PRIME=450.0, RB_AGAIN=160.0, BUST=0.1,
+            TE_WORKS=60.0, QB_BEEN=4.0, QB_NEVER=0.8)
 BUST_FADE, BUST_DAYS, BUST_FROM, BUST_LIVE = 17, (60, 210), (12, 4), (6, 2)
 BUST_LO, BUST_HI = dict(QB=37, RB=60, TE=40), dict(QB=60, RB=80, TE=55)  # best positional finish of the last four seasons; WR 62 -> 82
 
@@ -3766,6 +3773,10 @@ def job_notes(V, R, jobs=None):
     tg, gp = z("e_x_team_games_cur"), z("e_x_gp_cur"); live = (doy > 245) & (z("e_x_offseason", 1) == 0) & (col(R, "e_x_dc_rank") == 1) & ~(z("e_x_unsigned") > 0) & ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
     seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * (tg == 0) * r(V, 10, 25), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
     fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * k["RB_STARTS"])
+    works = np.fmax(r(ppg, 6, 11), .6 * r(z("e_x_ppg_l1"), 6, 11))
+    fl = np.fmax(fl, (pos == "TE") * ok * ~(z("e_x_career_over") > 0) * (dc <= 1) * r(age, 30, 28.8) * works * k["TE_WORKS"])
+    sat = (pos == "QB") * ~(z("e_x_career_over") > 0) * ~(z("e_x_unsigned") > 0) * (dc >= 1.5) * (dc < 9)
+    fl = np.fmax(fl, sat * (dc <= 3.5) * r(z("e_x_qb_full_4y"), 0, 1) * r(age, 33, 30) * k["QB_BEEN"])
     out = np.fmax(V, fl)
 
     def cap(out, w, c): return np.where((c > 0) & (out > max(c, 1e-9)), np.exp(np.log(np.maximum(out, 1e-9)) * (1 - w) + np.log(max(c, 1e-9)) * w), out)
@@ -3775,6 +3786,7 @@ def job_notes(V, R, jobs=None):
     lo, hi = (pd.Series(pos).map(d).fillna(n).values.astype(float) for d, n in ((BUST_LO, 62), (BUST_HI, 82)))
     when = np.where(tg > 0, 1 - r(tg, 0, BUST_FADE), r(doy, *BUST_DAYS))
     out = cap(out, when * r(exp_, 2, 4) * r((rank - lo) / (hi - lo), 0, 1) * (z("e_x_dc_rank", 9) > 1 + (pos == "QB")) * r(np.fmax(best, z("e_x_ppg_cur")), 6, 4) * r(deal, .02, .01) * np.where(z("e_x_offseason", 1) > 0, r(out, *BUST_FROM), r(out, *BUST_LIVE)), k["BUST"])
+    out = cap(out, sat * when * r(exp_, 3, 5) * r(z("e_x_qb_full_4y"), 1, 0) * r(rank, 40, 55) * r(np.fmax(best, z("e_x_ppg_cur")), 10, 6) * np.where(z("e_x_offseason", 1) > 0, r(out, *BUST_FROM), r(out, *BUST_LIVE)), k["QB_NEVER"])
     return np.where(np.isnan(V), V, out)
 
 
