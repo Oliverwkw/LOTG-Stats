@@ -1047,6 +1047,18 @@ All in `summer_roles`, for the months before the season:
   wide floor for early-drafted tight ends lost up to five targets; this one needs a top-9 finish and the starting job.
 - **Left out**: letting the no-job caps last into the season until the player plays. It changes no target.
 
+### Second-year players, and columns c57 and c58 (2026-12-24)
+
+These columns read a rookie pick one year after the draft. Most of the gap was second-year players whose rookie year was misread. All act before the season except `QB_FILL_IN`.
+
+- Floors in `summer_roles`: `QB_YOUNG_JOB` $300 (Tyler Shough 2026), `RB_R1_BACK` $400 (Travis Etienne Jr. 2022), `RB_NEXT_JOB` $120 (Chase Brown 2024, Bhayshul Tuten 2026),
+  `WRTE_STARTED` $20 (Nico Collins 2022, Elic Ayomanor 2026).
+- Caps in `summer_roles`: `QB_SAT` $5 (Jalen Milroe 2026), `QB_FILL_IN` $25 (Aidan O'Connell 2023; also helps metrics 3, 10 and 19).
+- Rule terms: `SOPH_IDLE` with `SOPH_UP` (Trey Sermon 2022, Jonathon Brooks 2025, Skyy Moore 2023) and `TWO_WAY_DEEP` (Travis Hunter 2026).
+- c57 goes from .776 to .837 (target .833), c58 from .829 to .880 (target .8783).
+- **Left out**: `WRTE_STARTED` above $20 (metric 15, trade bias toward young players, fails from $25); the quarterback floor for third- and fourth-year starters (loses c31 and
+  c46); the Travis Hunter cut in season (fails "Hunter over Addison"); a cut for late-round backs whose team adds a veteran (hits Keaton Mitchell and Gus Edwards, moves nothing).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

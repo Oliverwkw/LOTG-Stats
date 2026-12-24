@@ -1166,6 +1166,16 @@ def test_one_rule_can_only_cut_so_much():
         assert np.exp(np.nanmin(x)) < .55, k       # it still bites
 
 
+def test_second_year_and_two_way_terms():
+    """SOPH_IDLE / SOPH_UP / TWO_WAY_DEEP on every committed row: never more than their size, and only on the players they name"""
+    R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
+    exp_, gp = np.nan_to_num(np.asarray(R["exp"], float)), np.nan_to_num(np.asarray(R["e_x_gp_cur"], float))
+    si, tw = np.asarray(T["soph_idle"], float), np.asarray(T["two_way_deep"], float)
+    assert si.min() >= np.log(1 - F.SOPH_IDLE) - 1e-9 and tw.min() >= np.log(1 - F.TWO_WAY_DEEP) - 1e-9 and si.max() <= 1e-9 and tw.max() <= 1e-9
+    assert (si < -.1).any() and (exp_[si < -1e-9] == 1).all() and (gp[si < -1e-9] < 3).all() and (np.asarray(R["e_x_draft_pick"], float)[si < -1e-9] > 20).sum() + np.isnan(np.asarray(R["e_x_draft_pick"], float)[si < -1e-9]).sum() == (si < -1e-9).sum()
+    assert set(R["name"][tw < -1e-9]) <= {"Travis Hunter"} and (gp[tw < -1e-9] < 2).all()
+
+
 def test_summer_roles_floors_and_caps():
     """Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024 (see WR_NEXT)"""
     q = dict(date="2025-07-08", injury="", age=24.4, exp=2.0, e_x_team_games_cur=0.0, e_x_unsigned=0.0, e_x_ppg_l0=9.71, e_x_ppg_l1=5.97, e_x_l0_off_pct=.72, e_x_l0_tgt_share=.19, e_x_l0_yprr=1.84,
@@ -1180,7 +1190,7 @@ def test_summer_roles_floors_and_caps():
     out = dict(pos="RB", exp=3.0, e_x_l0_games=0.0, e_x_best_rank_4y=74.0, e_x_draft_pick=np.nan, e_x_vet_deal_cap=0.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan)
     assert np.isclose(f(37, **out), F.RB_DONE) and np.isclose(f(37, **dict(out, exp=2.0)), 37) and np.isclose(f(37, **dict(out, e_x_best_rank_4y=20.0)), 37) and np.isclose(f(1, **out), 1)
     third = dict(pos="QB", exp=3.0, e_x_l0_games=0.0, e_x_l0_off_pct=np.nan, e_x_best_rank_4y=67.0, e_x_dc_rank=4.0, e_x_vet_deal_cap=0.0)       # Hendon Hooker 2026
-    assert np.isclose(f(13, **third), F.QB_NEVER) and np.isclose(f(13, **dict(third, exp=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_dc_rank=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_best_rank_4y=30.0)), 13)
+    assert np.isclose(f(13, **third), F.QB_NEVER) and np.isclose(f(13, **dict(third, exp=1.0)), F.QB_SAT) and np.isclose(f(13, **dict(third, e_x_dc_rank=1.0)), 13) and np.isclose(f(13, **dict(third, e_x_best_rank_4y=30.0)), 13)
     deep = dict(pos="RB", exp=4.0, e_x_l0_games=17.0, e_x_l0_off_pct=.22, e_x_ppg_l0=3.59, e_x_best_rank_4y=66.0, e_x_dc_rank=4.0, e_x_draft_pick=88.0, e_x_vet_deal_cap=0.0)       # Trey Sermon 2025
     assert np.isclose(f(8, **deep), F.RB_FOURTH) and np.isclose(f(8, **dict(deep, e_x_dc_rank=2.0)), 8) and np.isclose(f(8, **dict(deep, e_x_ppg_l0=8.0)), 8) and np.isclose(f(8, **dict(deep, exp=2.0)), 8)
     idle = dict(pos="TE", exp=5.0, e_x_l0_games=0.0, e_x_best_rank_4y=99.0, e_x_draft_pick=118.0, e_x_vet_deal_cap=0.0)       # Albert Okwuegbunam 2026
@@ -1194,6 +1204,21 @@ def test_summer_roles_floors_and_caps():
     assert np.isclose(f(1.7, **past), F.RB_PAST) and np.isclose(f(1.7, **dict(past, e_x_dc_rank=4.0)), F.RB_PAST * 2 / 3) and np.isclose(f(1.7, **dict(past, e_x_dc_rank=np.nan)), 1.7) and np.isclose(f(1.7, **dict(past, age=30.5)), 1.7) and np.isclose(f(1.7, **dict(past, e_x_best_rank_4y=45.0)), 1.7)
     early = dict(deep, e_x_dc_rank=np.nan)       # Trey Sermon in June 2025, before the charts
     assert np.isclose(f(8, **early), F.RB_FOURTH) and np.isclose(f(8, **dict(early, e_x_l0_off_pct=.5)), 8) and np.isclose(f(40, **early), 40)
+    y2 = dict(exp=1.0, e_x_ppg_l1=np.nan, e_x_best_rank_4y=40.0)       # second-year players (columns c57 and c58)
+    shough = dict(y2, pos="QB", age=26.8, e_x_draft_pick=40.0, e_x_dc_rank=1.0, e_x_l0_games=11.0, e_x_ppg_l0=14.5, e_x_l0_off_pct=.83)
+    assert np.isclose(f(26, **shough), F.QB_YOUNG_JOB)
+    for k in (dict(e_x_dc_rank=2.0), dict(e_x_ppg_l0=10.0), dict(e_x_draft_pick=150.0), dict(exp=2.0)): assert f(26, **dict(shough, **k)) < 27, k
+    brown = dict(y2, pos="RB", e_x_draft_pick=163.0, e_x_l0_games=11.0, e_x_ppg_l0=4.86, e_x_vacated=.093, e_x_l0_ryoe=.9)
+    assert np.isclose(f(10, **brown), F.RB_NEXT_JOB)
+    for k in (dict(e_x_l0_ryoe=-.6), dict(e_x_vacated=0.0), dict(e_x_dc_rank=2.0), dict(e_x_moved_off=1.0)): assert np.isclose(f(10, **dict(brown, **k)), 10), k
+    collins = dict(y2, pos="WR", e_x_draft_pick=89.0, e_x_l0_games=14.0, e_x_ppg_l0=6.0, e_x_l0_off_pct=.61, e_x_l0_tgt_share=.13)
+    assert np.isclose(f(5, **collins), F.WRTE_STARTED) and np.isclose(f(5, **dict(collins, e_x_l0_off_pct=.4)), 5) and np.isclose(f(5, **dict(collins, exp=2.0)), 5)
+    etienne = dict(y2, pos="RB", e_x_draft_pick=25.0, e_x_l0_games=0.0, e_x_ppg_l0=np.nan)
+    assert np.isclose(f(168, **etienne), F.RB_R1_BACK) and np.isclose(f(168, **dict(etienne, injury="IR")), 168) and np.isclose(f(168, **dict(etienne, e_x_draft_pick=88.0)), 168)
+    milroe = dict(y2, pos="QB", e_x_draft_pick=92.0, e_x_l0_games=0.0, e_x_l0_off_pct=np.nan, e_x_dc_rank=2.0, e_x_ppg_l0=np.nan)
+    assert np.isclose(f(24, **milroe), F.QB_SAT) and np.isclose(f(24, **dict(milroe, e_x_dc_rank=1.0)), 24) and np.isclose(f(24, **dict(milroe, e_x_draft_pick=26.0)), 24) and np.isclose(f(24, **dict(milroe, e_x_l0_games=1.0, e_x_l0_off_pct=1.0)), 24)
+    fill = dict(pos="QB", date="2023-12-07", exp=0.0, e_x_draft_pick=135.0, e_x_gp_cur=6.0, e_x_ppg_cur=9.1, e_x_team_games_cur=12.0, e_x_dc_rank=1.0)       # Aidan O'Connell 2023
+    assert np.isclose(f(80, **fill), F.QB_FILL_IN) and np.isclose(f(80, **dict(fill, e_x_ppg_cur=15.0)), 80) and np.isclose(f(80, **dict(fill, e_x_draft_pick=10.0)), 80)
     qb = dict(pos="QB", e_x_moved_off=1.0, e_x_vacated=-.03, e_x_best_rank_4y=6.0)
     assert np.isclose(f(1009, **qb), F.QB_CROWD) and np.isclose(f(1009, **dict(qb, e_x_vacated=.2)), 1009) and np.isclose(f(1009, **dict(qb, e_x_dc_rank=1.0)), 1009) and np.isclose(f(1009, **dict(qb, e_x_vet_deal_cap=.1)), 1009)
     assert np.isclose(f(361, **dict(qb, exp=6.0)), 361)       # Carson Wentz 2022, traded for to start
