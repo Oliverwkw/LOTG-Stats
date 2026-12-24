@@ -855,7 +855,10 @@ def test_next_man_part_time_and_crowded_receivers():
 
 
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
-    from lotg_support.faab_formula import reserve_codes
+    try:
+        from lotg_support.faab_formula import reserve_codes
+    except ImportError:  # sklearn missing outside the FAAB jobs (build.yml); the FAAB smoke test runs it
+        return
     r = pd.DataFrame([("a", 2, "A01"), ("a", 3, None), ("a", 4, None), ("a", 6, "R01"), ("b", 2, None), ("b", 7, "R01"), ("c", 5, "R59")],
                      columns=["gsis_id", "week", "status_description_abbr"])
     assert reserve_codes(r).tolist()[:4] == ["R01"] * 4 and reserve_codes(r).tolist()[5:] == ["R01", "R59"]
@@ -1163,7 +1166,9 @@ def test_young_receivers_and_a_hot_young_passer():
     assert np.isclose(f(5, **b), F.WR_HOPE)
     for k in (dict(exp=3.0), dict(e_x_draft_pick=40.0), dict(e_x_unsigned=1.0), dict(e_x_ppg_l1=5.0), dict(date="2024-02-10")): assert np.isclose(f(5, **dict(b, **k)), 5), k
     w = dict(b, age=25.3, e_x_draft_pick=34.0, e_x_ppg_l0=11.5, e_x_ppg_l1=11.2, e_x_l0_games=9.0, e_x_l0_off_pct=.72, e_x_l0_yprr=1.7)       # Christian Watson 2024
+    w['e_x_best_rank_4y'] = 41.0
     assert np.isclose(f(76, **w), F.WR_FLASH) and np.isclose(f(300, **w), 300)
+    assert np.isclose(f(76, **dict(w, e_x_best_rank_4y=63.0)), 76)                                                     # Rondale Moore 2023
     for k in (dict(age=27.5), dict(e_x_draft_pick=120.0), dict(e_x_ppg_l0=9.0), dict(e_x_l0_yprr=1.3), dict(e_x_l0_games=4.0), dict(e_x_l0_off_pct=.5), dict(exp=4.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(date="2024-02-10")):
         assert np.isclose(f(76, **dict(w, **k)), 76), k
     j = dict(pos="QB", date="2023-09-28", age=24.9, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=21.7, e_x_cur_games=3.0, e_x_draft_pick=26.0, e_x_team_games_cur=3.0)
@@ -1240,7 +1245,51 @@ def test_young_starting_quarterbacks_before_a_season():
              e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=7.0, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan)
     f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(200), F.QB_YOUNG_PROD) and np.isclose(f(200, e_x_moved_off=1.0), F.QB_YOUNG_PROD) and np.isclose(f(60, e_x_moved_off=1.0, e_x_vet_deal_cap=.006), 60)
-    assert np.isclose(f(200, age=29.0), 200) and np.isclose(f(200, e_x_ppg_l0=12.0), 200) and np.isclose(f(200, e_x_team_games_cur=10.0), 200)
+    assert np.isclose(f(200, age=29.0), 200) and np.isclose(f(200, e_x_ppg_l0=12.0, e_x_ppg_l1=12.0), 200) and np.isclose(f(200, e_x_team_games_cur=10.0), 200)
+
+
+def test_young_players_keep_a_price_after_a_lost_or_down_year():
+    """C.J. Stroud 2025, Kyle Pitts Sr. 2023, Jameson Williams and Cam Skattebo after their rookie years, not Rondale Moore 2023 (see QB_ONCE, TE_ONCE, ROOK_HURT, FLASH_RANK)"""
+    q = dict(date="2025-08-28", injury="", exp=2.0, age=23.9, e_x_dc_rank=1.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_l0_games=17.0, e_x_l0_tgt_share=0.0, e_x_l0_off_pct=.93, e_x_moved_off=0.0,
+             e_x_vet_deal_cap=np.nan)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    qb = dict(pos="QB", e_x_draft_pick=2.0, e_x_ppg_l0=12.96, e_x_ppg_l1=18.4, e_x_best_rank_4y=9.0)
+    assert np.isclose(f(268, **qb), F.QB_ONCE) and np.isclose(f(900, **qb), 900)
+    for k in (dict(age=27.5), dict(e_x_ppg_l1=15.0), dict(e_x_dc_rank=2.0), dict(e_x_moved_off=1.0), dict(e_x_ppg_l0=9.0), dict(e_x_team_games_cur=10.0)): assert np.isclose(f(268, **dict(qb, **k)), 268), k
+    te = dict(pos="TE", e_x_draft_pick=4.0, age=22.9, e_x_ppg_l0=7.6, e_x_ppg_l1=10.4, e_x_l0_games=10.0, e_x_l0_tgt_share=.26, e_x_best_rank_4y=6.0)
+    assert np.isclose(f(227, **te), F.TE_ONCE)
+    for k in (dict(e_x_draft_pick=40.0), dict(e_x_ppg_l1=8.5), dict(age=25.5), dict(e_x_l0_tgt_share=.12), dict(e_x_moved_off=1.0)): assert np.isclose(f(227, **dict(te, **k)), 227), k
+    k0 = dict(date="2026-02-10", injury="IR", exp=1.0, e_x_team_games_cur=np.nan, e_x_unsigned=0.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_ppg_l1=np.nan, e_x_ppg_l0=2.0, e_x_l0_games=6.0, e_x_l0_off_pct=.2,
+              e_x_l0_ryoe=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_cur_off_pct=np.nan, e_x_cur_ryoe=np.nan, e_x_l0_yprr=np.nan)
+    g = lambda v, **k: F.rookie_year(np.array([float(v)]), pd.DataFrame([dict(k0, **k)]))[0]
+    assert np.isclose(g(236, pos="WR", e_x_draft_pick=12.0), F.ROOK_HURT + F.ROOK_HURT1) and np.isclose(g(44, pos="WR", e_x_draft_pick=43.0), F.ROOK_HURT) and np.isclose(g(44, pos="WR", e_x_draft_pick=70.0), 44)
+    assert np.isclose(g(44, pos="WR", e_x_draft_pick=43.0, e_x_l0_games=12.0, e_x_ppg_l0=8.0, e_x_l0_off_pct=.4), 44) and np.isclose(g(44, pos="WR", e_x_draft_pick=43.0, e_x_moved_off=1.0), 44)
+    rb = dict(pos="RB", e_x_draft_pick=105.0, e_x_ppg_l0=15.96, e_x_l0_games=8.0, e_x_l0_off_pct=.52)
+    assert np.isclose(g(343, **rb), F.ROOK_RB_CUT) and np.isclose(g(343, **dict(rb, e_x_ppg_l0=9.0)), 343) and np.isclose(g(343, **dict(rb, e_x_l0_off_pct=.3)), 343)
+
+
+def test_deals_and_draft_picks_set_a_price_before_a_season():
+    """Drake Maye 2025, DJ Chark 2020, J.K. Dobbins 2022, Leonard Fournette 2020, Tony Pollard and Derrick Henry 2024, Dawson Knox 2022 (see QB_SOPH, WR_YOUNG2, RB_LOST, RB_CHEAP, TE_PAID)"""
+    q = dict(date="2025-07-13", injury="", exp=1.0, age=22.9, e_x_dc_rank=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_l0_games=13.0, e_x_l0_tgt_share=0.0, e_x_l0_off_pct=.8, e_x_moved_off=0.0,
+             e_x_vet_deal_cap=np.nan, e_x_ppg_l1=np.nan, e_x_best_rank_4y=22.0, e_x_draft_pick=3.0)
+    f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    qb = dict(pos="QB", e_x_ppg_l0=13.6)
+    assert np.isclose(f(398, **qb), F.QB_SOPH)
+    for k in (dict(e_x_draft_pick=15.0), dict(e_x_ppg_l0=9.8), dict(e_x_l0_games=9.0), dict(e_x_moved_off=1.0), dict(e_x_team_games_cur=10.0)): assert np.isclose(f(398, **dict(qb, **k)), 398), k
+    assert np.isclose(f(150, pos="QB", exp=2.0, e_x_ppg_l0=12.0), 150)
+    wr = dict(pos="WR", exp=2.0, age=24.0, e_x_draft_pick=61.0, e_x_ppg_l0=15.4, e_x_l0_games=15.0, e_x_l0_tgt_share=.22)
+    assert np.isclose(f(149, **wr), F.WR_YOUNG2) and np.isclose(f(149, **dict(wr, e_x_draft_pick=120.0, e_x_l0_off_pct=.7)), 149) and np.isclose(f(149, **dict(wr, age=26.5)), 149)
+    rb = dict(pos="RB", exp=2.0, age=23.5, e_x_draft_pick=55.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=11.2, e_x_l0_games=0.0, e_x_best_rank_4y=24.0)
+    assert np.isclose(f(76, **rb), F.RB_LOST) and np.isclose(f(76, **dict(rb, e_x_l0_games=8.0)), 76) and np.isclose(f(76, **dict(rb, e_x_ppg_l1=8.0)), 76) and np.isclose(f(76, **dict(rb, e_x_moved_off=1.0)), 76)
+    mv = dict(pos="RB", exp=5.0, age=27.5, e_x_ppg_l0=13.0, e_x_ppg_l1=13.0, e_x_l0_games=17.0, e_x_moved_off=1.0, e_x_best_rank_4y=8.0)
+    assert np.isclose(f(888, **dict(mv, e_x_vet_deal_cap=.01)), 888 * (1 - F.RB_CHEAP)) and np.isclose(f(200, **dict(mv, e_x_vet_deal_cap=.01)), 200 * (1 - F.RB_CHEAP))
+    assert f(700, **dict(mv, e_x_vet_deal_cap=.028)) < 400 and np.isclose(f(240, **dict(mv, e_x_vet_deal_cap=.031)), 240)                                    # Tony Pollard; Derrick Henry
+    for k in (dict(e_x_vet_deal_cap=np.nan), dict(e_x_vet_deal_cap=.05), dict(e_x_vet_deal_cap=.01, e_x_moved_off=0.0), dict(e_x_vet_deal_cap=.01, e_x_gp_cur=4.0)): assert np.isclose(f(700, **dict(mv, **k)), 700), k
+    te = dict(pos="TE", date="2022-10-06", injury="", age=25.9, e_x_team_games_cur=4.0, e_x_gp_cur=4.0, e_x_cur_off_pct=.75, e_x_cur_tgt_share=.1, e_x_ppg_cur=5.8, e_x_ppg_l0=10.94, e_x_l0_off_pct=.87, e_x_dc_rank=1.0,
+              e_x_vet_deal_cap=.062, e_x_draft_pick=96.0, exp=3.0)
+    g = lambda v, **k: F.still_wrs(np.array([float(v)]), pd.DataFrame([dict(te, **k)]))[0]
+    assert np.isclose(g(8), F.TE_PAID) and np.isclose(g(300), 300)
+    for k in (dict(injury="IR"), dict(e_x_vet_deal_cap=.02), dict(e_x_dc_rank=2.0), dict(e_x_ppg_l0=8.0), dict(age=31.0), dict(e_x_cur_off_pct=.5)): assert np.isclose(g(8, **k), 8), k
 
 
 def test_a_traded_first_round_receiver_loses_his_floor():
