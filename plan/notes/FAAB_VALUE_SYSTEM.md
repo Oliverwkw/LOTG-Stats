@@ -1011,6 +1011,17 @@ White 2026 $180 at most, Rashid Shaheed 2025 and Treylon Burks 2024 under $200, 
 - **Left out**: Austin Ekeler 2024 at $25 (Oliver) costs 16b, c7 and c100 through one July 2022 trade. Jake Ferguson, April 2026 ("$25 max", ours $340)
   has no stat reason yet: he had just finished as the TE5.
 
+### A limit on single rules, and summer price errors (2026-12-24)
+
+Oliver: "95% cut from the YPC rule is concerning." `RULE_MAX_CUT` limits what one rule may take off a price: 70% for bad yards per carry
+(it reached 95%) and 75% for the tight end production line (86%). On prices of $300 or more, the other scored rules peak at 78%. A 70% limit on
+every rule loses 3, 10 and c31; 80% on every rule loses 10 (.2255 vs .225).
+
+- Star back floor: "Breece too high, CMC prob higher". A healthy back who scored less loses the floor (`RB_STAR`); an elite pass catcher gets 30% more (`RB_STAR_PASS`).
+- **`summer_roles`** (`WR_NEXT`, `RB_OPEN`, `TE_STAR`, `RB_DONE`, `QB_CROWD`) and `AW_NFL_YR` fix prices that KTC and the player's career both
+  contradicted: Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024, Travis Hunter 2026. Meets c66.
+- **Left out**: a floor for every early-drafted young tight end (T.J. Hockenson 2020, Kyle Pitts Sr. 2025). At $80 to $160 it loses 3, 4, 9b, 10 and 15; at $50 to $100 it loses 3, 4 and 15.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
