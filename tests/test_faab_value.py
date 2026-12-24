@@ -1083,7 +1083,7 @@ def test_preseason_backs_floor_the_inheritor_and_the_young_starter():
         assert np.isclose(f(50, **k), 50), k
     assert np.isclose(f(50, e_x_team_games_cur=2.0), max(50, F.RB_WORK / 2))
     assert np.isclose(f(50, e_x_draft_pick=2.0), F.RB_STAR) and np.isclose(f(50, e_x_draft_pick=48.0, e_x_best_rank_4y=10.0), F.RB_STAR_LO)     # Barkley 2022, Mixon 2021
-    assert np.isclose(f(50, e_x_draft_pick=2.0, age=27.0), F.RB_WORK / 2) and np.isclose(f(3000, e_x_draft_pick=2.0), 3000)
+    assert np.isclose(f(50, e_x_draft_pick=2.0, age=27.0), F.RB_STAR / 2) and np.isclose(f(3000, e_x_draft_pick=2.0), 3000)
     left = dict(e_x_moved_off=1.0, e_x_dc_rank=2.0, e_x_best_rank_4y=4.0, e_x_ppg_l0=8.4, e_x_ppg_l1=13.3, age=27.5)
     assert np.isclose(f(9, **left), F.RB_MOVED) and np.isclose(f(9, **dict(left, e_x_best_rank_4y=20.0)), 9) and np.isclose(f(9, **dict(left, age=29.0)), 9)   # White 2026
     took = dict(e_x_l0_off_pct=.25, e_x_best_rank_4y=39.0, e_x_ppg_l0=5.2, e_x_vacated=.17, e_x_recent_max3=26.3)
@@ -1105,6 +1105,42 @@ def test_young_receivers_and_a_hot_young_passer():
     h = lambda v, **k: F.hot_young_qb(np.array([float(v)]), pd.DataFrame([dict(j, **k)]))[0]
     assert np.isclose(h(58), F.QB_HOT) and np.isclose(h(900), 900) and np.isclose(h(58, e_x_cur_games=2.0), F.QB_HOT / 2)
     for k in (dict(e_x_dc_rank=2.0), dict(age=28.0), dict(e_x_ppg_cur=16.0), dict(e_x_draft_pick=200.0), dict(injury="IR")): assert np.isclose(h(58, **k), 58), k
+
+
+def test_the_star_back_floor_reads_health_and_catches():
+    """(Oliver 2026-12-24) Breece Hall 2026 came down after a healthy year of less scoring, Christian McCaffrey 2022 went up"""
+    q = dict(pos="RB", date="2026-07-07", injury="", e_x_vacated=0.0, e_x_recent_max3=15.0, e_x_moved_off=0.0, e_x_dc_rank=1.0, e_x_team_games_cur=0.0, e_x_l0_off_pct=.64, e_x_best_rank_4y=2.0,
+             e_x_draft_pick=36.0, e_x_ppg_l0=12.98, e_x_ppg_l1=15.06, e_x_l0_games=16.0, e_x_l0_tgt_share=.10, age=25.1)
+    f = lambda v, **k: F.preseason_backs(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(545), 545) and f(545, e_x_l0_games=12.0) > 1800 and f(545, e_x_ppg_l0=15.0) > 1800
+    top = dict(e_x_best_rank_4y=1.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_l0_games=7.0)
+    assert np.isclose(f(500, **top), F.RB_STAR) and np.isclose(f(500, **dict(top, e_x_l0_tgt_share=.18)), F.RB_STAR * (1 + F.RB_STAR_PASS))
+
+
+def test_one_rule_can_only_cut_so_much():
+    """(Oliver 2026-12-24, "95% cut from the YPC rule is concerning") RULE_MAX_CUT on every committed row"""
+    R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]
+    for k, most in F.RULE_MAX_CUT.items():
+        x = np.asarray(T[k], float); assert np.nanmin(x) >= np.log(1 - most) - 1e-9, k
+        assert np.exp(np.nanmin(x)) < .5, k       # it still bites
+
+
+def test_summer_roles_floors_and_caps():
+    """Nico Collins 2023, Javonte Williams 2025, Sam LaPorta 2026, Jaret Patterson 2024, Justin Fields 2024 (see WR_NEXT)"""
+    q = dict(date="2025-07-08", injury="", age=24.4, exp=2.0, e_x_team_games_cur=0.0, e_x_unsigned=0.0, e_x_ppg_l0=9.71, e_x_ppg_l1=5.97, e_x_l0_off_pct=.72, e_x_l0_tgt_share=.19, e_x_l0_yprr=1.84,
+             e_x_l0_games=10.0, e_x_best_rank_4y=77.0, e_x_draft_pick=89.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_vacated=0.0, e_x_vet_deal_cap=np.nan)
+    f = lambda v, **k: F.summer_roles(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(10, pos="WR"), F.WR_NEXT) and np.isclose(f(500, pos="WR"), 500) and np.isnan(f(np.nan, pos="WR"))
+    for k in (dict(age=27.0), dict(e_x_l0_tgt_share=.12), dict(injury="IR"), dict(date="2025-02-10"), dict(e_x_team_games_cur=9.0)): assert np.isclose(f(10, pos="WR", **k), 10), k
+    b = dict(pos="RB", age=25.3, exp=4.0, e_x_moved_off=1.0, e_x_dc_rank=1.0, e_x_vacated=.16, e_x_ppg_l1=11.2, e_x_l0_games=17.0, e_x_best_rank_4y=17.0, e_x_draft_pick=35.0)
+    assert np.isclose(f(19, **b), F.RB_OPEN) and np.isclose(f(19, **dict(b, e_x_dc_rank=2.0)), 19) and np.isclose(f(19, **dict(b, e_x_vacated=.05)), 19)
+    te = dict(pos="TE", age=25.6, exp=3.0, e_x_best_rank_4y=1.0, e_x_ppg_l0=11.88, e_x_l0_off_pct=.91)
+    assert np.isclose(f(80, **te), F.TE_STAR) and np.isclose(f(80, **dict(te, e_x_best_rank_4y=9.0)), 80)
+    out = dict(pos="RB", exp=3.0, e_x_l0_games=0.0, e_x_best_rank_4y=74.0, e_x_draft_pick=np.nan, e_x_vet_deal_cap=0.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan)
+    assert np.isclose(f(37, **out), F.RB_DONE) and np.isclose(f(37, **dict(out, exp=2.0)), 37) and np.isclose(f(37, **dict(out, e_x_best_rank_4y=20.0)), 37) and np.isclose(f(1, **out), 1)
+    qb = dict(pos="QB", e_x_moved_off=1.0, e_x_vacated=-.03, e_x_best_rank_4y=6.0)
+    assert np.isclose(f(1009, **qb), F.QB_CROWD) and np.isclose(f(1009, **dict(qb, e_x_vacated=.2)), 1009) and np.isclose(f(1009, **dict(qb, e_x_dc_rank=1.0)), 1009) and np.isclose(f(1009, **dict(qb, e_x_vet_deal_cap=.1)), 1009)
+    assert np.isclose(f(361, **dict(qb, exp=6.0)), 361)       # Carson Wentz 2022, traded for to start
 
 
 def test_a_new_team_counts_at_once_in_the_winter_stages():
