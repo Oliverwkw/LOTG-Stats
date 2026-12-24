@@ -29,7 +29,7 @@ from . import faab_calls as LC
 ROOT = Path(__file__).resolve().parents[2]
 WORK = D.CACHE / "pipeline"
 ROUTE_TRADES = False      # route values / anchors through trade prices (off: see build(), Oliver's 2026-11-09 rule)
-ROUTE_PICKUPS = False     # the same for waiver and free-agent pickups
+FREE_PRICES = False       # a $0 waiver or free-agent pickup counts as a league price of $0
 KEEP = ["sid", "date", "gsis", "name", "pos", "age", "exp", "injury", "V_raw", "un_x", "d_rank"]
 
 
@@ -488,9 +488,10 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
     # (Oliver 2026-11-09: a player's value must not change because he was in a trade) the base routes each player to
     # his last league price and its anchors read it; a trade's price is the trade itself, so only draft, waiver and
     # free-agent prices anchor a value (ROUTE_TRADES False). The frozen models' fit still learns from every channel.
-    # The same for a pickup (ROUTE_PICKUPS False): a claim or free-agent add, most of them at $0, pulled the base toward that price
-    # the next day (Justin Herbert $1,202 -> $89 on 2020-09-24, the day after a free add). Draft prices still anchor.
-    LRa = LR[~LR.ch.isin([ch for ch, on in (("trade", ROUTE_TRADES), ("waiver", ROUTE_PICKUPS), ("free", ROUTE_PICKUPS)) if not on])]
+    # A $0 pickup is no price at all (FREE_PRICES False): nobody bid, he was simply there. It used to pull the base toward $0 the
+    # next day (Justin Herbert $1,202 -> $89 on 2020-09-24, the day after a free add). A real bid still counts.
+    LRa = LR if ROUTE_TRADES else LR[LR.ch != "trade"]
+    if not FREE_PRICES: LRa = LRa[~(LRa.ch.isin(["waiver", "free"]) & (LRa.price.fillna(0) <= 0))]
     LRv = LRa[LRa.date <= (pd.Timestamp(end) if end else LRa.date.max())]
     Fg = F_all[F_all.date >= FZ.GRID_START]; del F_all       # one copy of the grid in memory while the base runs
     import os               # FAAB_PREDICT_CACHE=0: predict every row (the cache returns the same floats, only faster)
