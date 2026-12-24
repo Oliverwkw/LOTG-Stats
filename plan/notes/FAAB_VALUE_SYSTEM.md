@@ -1101,6 +1101,20 @@ Two receivers read far below their market rank before their third season, both a
 
 - **Left out**: a deeper third-year cut for low-scoring receivers. It lost nothing, but its gains were too small to carry a rule.
 
+### Five years on: columns c125 to c128 (2026-12-24)
+
+These columns read a player five years after a pickup or a pick, so September 2025 to December 2026. Setting each price to our price at the player's KTC rank that day showed which ones hold them back. Most were plain misreads:
+
+- `RB_KEEP` ($110 floor): a listed starter who keeps the job after a solid season (Rhamondre Stevenson September 2026 $16, Tony Pollard September 2025 $50).
+- `RB_AWAY` ($10 cap): a back who missed the whole last season and is third or lower on the chart (A.J. Dillon 2025 $57).
+- `WR_STILL` ($80 floor, new stage `still_wrs` after the form stages): a proven receiver in a quieter season with the same role (Jakobi Meyers November 2025 $9, Calvin Ridley 2024 $42).
+- `VET_FLOOR_CHART`, `VET_FLOOR_QB2`: the veteran starter floor no longer lifts deep receivers or veteran backup quarterbacks. 85% of those prices move toward the market.
+- `QB_NOW` ($350 floor, new stage `qb_now`): the listed starter who scores 19 a game this season (Daniel Jones 2025 $274, Sam Darnold 2024 $195).
+
+On top of PR #780, c126 is met (target -.26) and c125 goes from -.0162 to -.0043 (target 0), so it stays just short: #780 rightly raised backs who took over a job (Darrel Williams 2021-10-13, Justin Jackson 2020-10-07), and a dearer pickup has more to lose over five years. c127 and c128 read 32 picks of one draft class, half of them within a few dollars of zero, and stay short.
+
+- **Left out**: no starter's floor for young backups (Mac Jones 2026 is priced right with it, and c69 falls short without it); `QB_NOW` at $700 (loses c31).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
