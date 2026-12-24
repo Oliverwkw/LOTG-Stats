@@ -1146,6 +1146,17 @@ c61 goes from .916 to .920 (target .946), c87 from .822 to .829, c39 from .2284 
 
 - **Left out**: a harder cut for idle third-year players (60%; fails "Will Shipley over Tank Bigsby"); a stricter scoring test for `WR_FLASH` (takes Christian Watson 2024 to $121, away from the $204 Oliver called roughly right).
 
+### Injured reserve in camp, receivers on small deals (2026-12-24)
+
+These two meet c39 (.2445 to .2491, target .2484).
+
+- `CAMP_IR` (-45% for backs, -20% for others) and its input `e_x_camp_ir` (faab_features.camp_ir): the injury tag starts with week 1's games, so a player
+  lost in camp read as healthy until mid-September. J.K. Dobbins $1,184 to about $650 and Travis Etienne Jr. $1,062 to about $585 in September 2021. It runs from nine days
+  before kickoff and is read from the week-1 roster, as `pup_open` is. One flat -40% cut met c39 too, but lost 46 and c65.
+- `WR_CHEAP` (up to -50% before a season): JuJu Smith-Schuster summer 2021 $906 to $615, Antonio Brown September 2020 $546 to $320.
+
+Tried and left out: a $1,200 floor for a young quarterback whose last season was cut short (Joe Burrow 2021 $794, Jayden Daniels 2026 $973); it loses metric 15 by .00003.
+
 ### Older backs who move, an open case, top rookie quarterbacks (2026-12-24)
 
 - `RB_MOVED_CAP` ($200 at age 27 to $125 at 29): Oliver called Austin Ekeler ($440) and Tony Pollard ($365) too high for summer 2024, Ekeler "max

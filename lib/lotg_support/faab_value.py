@@ -2125,6 +2125,9 @@ JAILED = 3.0
 #  CASE_OPEN      cut while a serious legal case is open (data/faab_value/open_cases.csv): his team may not play him and a ban is likely. Deshaun Watson, March 2021 to
 #                 March 2022, read $1,700 to $2,300 through a season Houston held him out of
 CASE_OPEN = 0.5
+#  CAMP_IR        cut (backs, others) from roster cutdown until the injury tag starts: a player on injured reserve, PUP or the non-football injury list for week 1. Backs
+#                 fell about half once tagged, others about a fifth. J.K. Dobbins September 2021 read $1,184. A suspended player has his own rule
+CAMP_IR = (0.45, 0.2)
 QB_MID = 60.0
 QB_MID_AGE = 0.33
 QB_MID_HI = 10.0
@@ -2187,6 +2190,8 @@ def swap_review(V, R):
     if QB_IR and "injury" in R:
         w = qb * np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * c("e_x_new_team") * ramp(age, 27, 28.5) * ramp(c("e_x_team_implied_cur", 99), 22.3, 21.3)
         out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
+    if CAMP_IR and "injury" in R:
+        out = out * (1 - np.where(R.pos.values == "RB", *CAMP_IR) * np.clip(c("e_x_camp_ir"), 0, 1) * (c("e_x_pup_open") < .5) * (c("e_x_suspended") == 0) * (R.injury.fillna("").astype(str).values == ""))
     if CASE_OPEN:
         out = out * (1 - CASE_OPEN * np.clip(c("e_x_case"), 0, 1))
     if JAILED:
@@ -3376,6 +3381,9 @@ CHEAP_CAP, CHEAP_CAP_HI = (.025, .015), (.045, .025)
 #   RB_MOVED_CAP  cap ($ at age 27, at 29): a back of 27.1 or older (none at 26.3) who joins a team on 2.8% of the cap or less (none at 4%) and scored under 13.3 a game
 #                 (none at 14.5), until he has played 4 games. Oliver on Austin Ekeler, summer 2024: "struggled to move for a fourth ... max 100-150"; he read $440
 RB_MOVED_CAP = (200.0, 125.0)
+#   WR_CHEAP      cut: a receiver in his fourth season or later on a new deal of 4% of the cap or less (none at 5.5%), from $600 up (none at $300): the league had its chance to pay
+#                 him as a starter. Fades over his first 4 games. JuJu Smith-Schuster summer 2021 read $906
+WR_CHEAP = 0.5
 
 def preseason_vets(V, R):
     """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
@@ -3409,6 +3417,8 @@ def preseason_vets(V, R):
         out = np.fmax(out, ok * (pos == "QB") * r(age_, 27, 25.8) * r(p1, *ONCE_PPG) * r(p0, 10, 12) * r(best, 14, 10) * r(col(R, "e_x_l0_games"), 6, 10) * ~gone * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) <= 1) * QB_ONCE)
     if TE_ONCE:
         out = np.fmax(out, ok * (pos == "TE") * r(age_, 25, 23.5) * r(pk, 32, 12) * r(p1, 9, 10.3) * r(best, 10, 7) * r(col(R, "e_x_l0_tgt_share"), .16, .22) * ~gone * TE_ONCE)
+    if WR_CHEAP:
+        out = out * (1 - WR_CHEAP * r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "WR") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .055, .04) * r(out, 300, 600))
     if RB_MOVED_CAP:
         wm = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "RB") * gone * (np.nan_to_num(col(R, "exp")) >= 3) * r(age_, 26.3, 27.1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .04, .028) \
             * r(np.nan_to_num(p0, nan=0.0), 14.5, 13.3)

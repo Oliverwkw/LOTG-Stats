@@ -1883,6 +1883,22 @@ def ended_ir(rows, cache=None):
     return a, b
 
 
+def camp_ir(rows, cache=None):
+    """1 for a player on injured reserve, PUP or the non-football injury list on his team's week-1 roster, from nine days before kickoff (cutdown, when teams make
+    those placements) to a week after it; the injury tag itself only starts with week 1's games. J.K. Dobbins tore his ACL on August 28, 2021 and read as healthy
+    until September 14. Read from the week-1 roster, as pup_open is. rows: gsis, date. 0 without data."""
+    import glob
+    N = len(rows); on = set()
+    for f in sorted(glob.glob(str(Path(cache or D.CACHE) / "roster_weekly_*.parquet"))):
+        r = pd.read_parquet(f); r = r[(r.week == 1) & r.status.isin(["RES", "PUP"]) & r.gsis_id.notna()]
+        if "status_description_abbr" in r: r = r[(r.season.astype(int) <= 2020) | r.status_description_abbr.isin(["R01", "R04", "R05", "R40", "R48"])]
+        on |= set(zip(r.gsis_id.astype(str), r.season.astype(int)))
+    d = pd.to_datetime(rows.date); y = d.dt.year.values
+    ko = pd.to_datetime([str(KO_ALL.get(int(v), f"{int(v)}-09-08")) for v in y])
+    win = (d.values >= (ko - pd.Timedelta(days=9)).values) & (d.values < (ko + pd.Timedelta(days=7)).values); g = rows.gsis.astype(str).values
+    return np.array([win[i] and (g[i], int(y[i])) in on for i in range(N)], dtype=float)
+
+
 def signed_week(rows, cache=None):
     """the week of the row's season (August on) in which the player first appears on an NFL roster, practice squads
     included (1 = there from the start), from three days before that week's Sunday slate (the day `unsigned` ends) to
