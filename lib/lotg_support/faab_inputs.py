@@ -6,7 +6,7 @@
   league_frame           the stats frame on each league transaction's date (kp.build + e_x features)
   ktc_panel              monthly KTC per player (dynasty-daddy history + the repo's KTC backfill and provenance),
                          the stats translator's training scale, with its stats frame
-  grid_frame             every rostered player on the valuation grid: daily Sept 1 - Feb 15, Tuesdays otherwise,
+  grid_frame             every rostered player on the valuation grid: daily Sept 1 - Feb 15, Tuesdays and the day free agency opens otherwise,
                          plus every evidence date
   evidence               owned-player evidence for the holding-value map: trades and drafts, and the league chat's
                          valuations (data/faab_value/chat_evidence.csv: sid, date, log price, weight, kind; no names)
@@ -27,6 +27,7 @@ import pandas as pd
 
 from . import faab_frame as kp
 from . import faab_pick_schedule as PSCHED
+from .faab_features import fa_open
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPORTS = ROOT / "exports"
@@ -194,7 +195,8 @@ def ktc_panel(repo=ROOT):
 
 def grid_dates(start="2020-09-09", end=None):
     days = pd.date_range(start, end or pd.Timestamp.today().normalize(), freq="D")
-    return days[((days.month >= 9) | (days.month == 1) | ((days.month == 2) & (days.day <= 15))) | (days.dayofweek == 1)]
+    opens = pd.DatetimeIndex([fa_open(y) for y in range(days.min().year, days.max().year + 1)]) if len(days) else days
+    return days[((days.month >= 9) | (days.month == 1) | ((days.month == 2) & (days.day <= 15))) | (days.dayofweek == 1) | days.isin(opens)]
 
 
 def grid_frame(pa, extra, start="2020-09-09", end=None, dates=()):

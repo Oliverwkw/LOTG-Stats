@@ -998,6 +998,19 @@ it from .468 to .480 of .486. `preseason_roles` (all fading over the first four 
 - **Bug**: `vacated_role` counted retired and cut players still on the week-1 list as on the team (Drew Brees 2021). Fixed; about 25 backs and
   receivers a season move by .01-.04, and no target changes with it alone.
 
+### Metric 43: league chat prices (2026-12-24)
+
+43 is the rank correlation of our values with 785 prices the league named in chat. It was .798 of .83; pricing about ten rows right passes it.
+Oliver's rough prices: Isaiah Likely about $10 before the Giants signed him and a late 2nd after, Alexander Mattison 2023 $400 at most, Rachaad
+White 2026 $180 at most, Rashid Shaheed 2025 and Treylon Burks 2024 under $200, Saquon Barkley 2022 at least $1,500, Joe Mixon 2021 a bit less.
+
+- **`preseason_backs`**: `RB_TAKE` $400, `RB_WORK` $400, `RB_STAR` $1,900 to $1,500, `RB_MOVED` $125. **`young_wrs`**: `WR_AGAIN` $140, `WR_HOPE` $130.
+- **`hot_young_qb`** `QB_HOT` $600: Jordan Love read $58 in September 2023 at 22 points a game. `TE_JOB` now reaches Mark Andrews 2026.
+- **Free agency**: a signing counts from the day free agency opens (`faab_features.FA_OPEN`, the Monday before the league year) instead of March 15.
+  That day is on the valuation grid, and the winter blend and smoothing let a new team through at once.
+- **Left out**: Austin Ekeler 2024 at $25 (Oliver) costs 16b, c7 and c100 through one July 2022 trade. Jake Ferguson, April 2026 ("$25 max", ours $340)
+  has no stat reason yet: he had just finished as the TE5.
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The
