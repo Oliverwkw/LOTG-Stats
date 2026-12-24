@@ -2247,7 +2247,7 @@ def _preserve_na(col: str) -> bool:
     if col_l in {"% of players drafted", "% of 3rd year+ players drafted"}:
         return True
     # KTC value differences: 'at deal time' / 'at end of season' / '1 year
-    # later' / '2 years later'. A blank here means the reference date is
+    # later' / '2 years later' / '3 years later'. A blank here means the reference date is
     # in the future, or at least one side of the trade had no resolvable
     # KTC value (e.g. pre-2022 trades where DynastyProcess data is
     # sparse). Both cases are distinct from 'the diff is actually zero',
@@ -8099,6 +8099,7 @@ def build_all(repo_root: Path) -> None:
                                 "KTC value difference at end of season": None,
                                 "KTC value difference 1 year later": None,
                                 "KTC value difference 2 years later": None,
+                                "KTC value difference 3 years later": None,
                                 "Pick value received": None,
                                 "Change in pick value at draft time": None,
                                 "Assets retained now": None,
@@ -11809,16 +11810,18 @@ def build_all(repo_root: Path) -> None:
     # back to 2020-04-01 (see scripts/ktc_direct_backfill.py). We use the
     # superflex series (see ktc_value_col below), not 1QB.
     #
-    # Reference points per trade (4):
+    # Reference points per trade (5):
     #   - deal time:       the trade date itself
     #   - end of season:   the Monday after (trade.Season)'s championship game
     #                      (the NEXT championship after the deal)
     #   - 1 year later:    exactly 1 calendar year after the deal date
     #   - 2 years later:   exactly 2 calendar years after the deal date
+    #   - 3 years later:   exactly 3 calendar years after the deal date (shown
+    #                      only: no O-Score reads it)
     # 'End of season' is anchored to the Monday after the season's fantasy
     # championship game (Phase 6F) rather than a fixed Jan-5, so it tracks the
-    # actual season end. The 1- and 2-year columns are simply the deal date
-    # plus 1/2 calendar years — a fixed horizon from the move itself.
+    # actual season end. The 1-, 2- and 3-year columns are simply the deal date
+    # plus 1/2/3 calendar years — a fixed horizon from the move itself.
     #
     # Per transaction row: KTC of added, dropped, and net at deal time.
     # --------------------------
@@ -11861,8 +11864,8 @@ def build_all(repo_root: Path) -> None:
             return week1_sunday + timedelta(weeks=16) + timedelta(days=1)
 
         # Exactly N calendar years after a date (Feb 29 -> Feb 28 in non-leap
-        # years). Used for the '1 year later' / '2 years later' KTC references,
-        # which are a fixed horizon from the deal date itself.
+        # years). Used for the '1 year later' .. '3 years later' KTC
+        # references, which are a fixed horizon from the deal date itself.
         def _plus_years(d: date, n: int) -> date:
             try:
                 return d.replace(year=d.year + n)
@@ -12465,6 +12468,7 @@ def build_all(repo_root: Path) -> None:
                 ("KTC value difference at end of season", _championship_monday(season_i)),
                 ("KTC value difference 1 year later",     _plus_years(trade_date, 1)),
                 ("KTC value difference 2 years later",     _plus_years(trade_date, 2)),
+                ("KTC value difference 3 years later",     _plus_years(trade_date, 3)),
             ]
             for col_name, ref_date in ref_points:
                 # Floor at the trade date — an end-of-season ref earlier
@@ -12517,9 +12521,9 @@ def build_all(repo_root: Path) -> None:
         except Exception as e:
             _log_exc(debug, "pick_swaps_protections_column", e)
 
-        # --- Transactions pass: 4 reference points × 3 columns each ---
+        # --- Transactions pass: 5 reference points × 3 columns each ---
         # For each transaction we look up the added and dropped players'
-        # KTC values at four moments: the transaction date itself, then
+        # KTC values at five moments: the transaction date itself, then
         # the same championship-Monday ladder we use for trades. Net
         # is added − dropped (missing side treated as zero). Future-
         # dated references stay N/A via _preserve_na.
@@ -12540,6 +12544,7 @@ def build_all(repo_root: Path) -> None:
             ("at end of season", "end"),
             ("1 year later",     "y1"),
             ("2 years later",    "y2"),
+            ("3 years later",    "y3"),
         ]
         for tx_row in add_drop_rows:
             ds = tx_row.get("Date")
@@ -12572,9 +12577,9 @@ def build_all(repo_root: Path) -> None:
                     if ref < tx_date:
                         ref = tx_date
                 else:
-                    # 1/2 years later = exactly 1/2 calendar years after the
+                    # 1/2/3 years later = exactly 1/2/3 calendar years after the
                     # transaction date itself.
-                    ref = _plus_years(tx_date, 1 if tag == "y1" else 2)
+                    ref = _plus_years(tx_date, int(tag[1:]))
                 if ref > today:
                     continue
                 v_a, v_d, v_net = _tx_value_at(ref, added_pid, dropped_pid)
@@ -12636,7 +12641,8 @@ def build_all(repo_root: Path) -> None:
                     if season_i is not None:
                         _refs += [("FAAB Value difference at end of season", max(_championship_monday(season_i), trade_date)),
                                   ("FAAB Value difference 1 year later", _plus_years(trade_date, 1)),
-                                  ("FAAB Value difference 2 years later", _plus_years(trade_date, 2))]
+                                  ("FAAB Value difference 2 years later", _plus_years(trade_date, 2)),
+                                  ("FAAB Value difference 3 years later", _plus_years(trade_date, 3))]
                     for _cn, _rd in _refs:
                         _v = _fh.trade_diff(_fidx, _rd, today, r_ids, s_ids, r_pk, s_pk, r_f, s_f)
                         if _v is not None:
@@ -12708,7 +12714,7 @@ def build_all(repo_root: Path) -> None:
                                 continue
                             ref = max(_championship_monday(season_i), tx_date)
                         else:
-                            ref = _plus_years(tx_date, 1 if tag == "y1" else 2)
+                            ref = _plus_years(tx_date, int(tag[1:]))
                         if ref > today:
                             continue
                         _va = _fidx.player(_a_pid, ref) if _a_pid else None
@@ -13517,12 +13523,12 @@ def build_all(repo_root: Path) -> None:
             _log_exc(debug, "picks_ppg_8c", e)
 
         # --- Phase 8D: KTC-over-time columns on picks ---
-        # The drafted player's KeepTradeCut value (superflex sf_trade_value) at five
+        # The drafted player's KeepTradeCut value (superflex sf_trade_value) at seven
         # checkpoints relative to the draft (anchor = the season's REAL draft
         # day via _draft_anchor, which swings from mid-June to mid-September):
         #   KTC on draft day            the draft anchor itself
         #   KTC at end of rookie year   ≈ Feb 1 of the year AFTER the draft
-        #   KTC 1 / 2 / 3 / 4 years after draft day
+        #   KTC 1 / 2 / 3 / 4 / 5 years after draft day (no O-Score reads year 5)
         # Uses the same dynasty-daddy KTC index (_ktc_idx) that powers the
         # transactions/trades KTC columns. N/A for an unmade pick, an untracked
         # player, or a checkpoint date in the future / before KTC history began
@@ -13531,6 +13537,7 @@ def build_all(repo_root: Path) -> None:
             "KTC on draft day", "KTC at end of rookie year",
             "KTC 1 year after draft day", "KTC 2 years after draft day",
             "KTC 3 years after draft day", "KTC 4 years after draft day",
+            "KTC 5 years after draft day",
         ]
         try:
             from lotg_support.ktc import asset_value_at as _ktc_value_at
@@ -13568,6 +13575,7 @@ def build_all(repo_root: Path) -> None:
                         ("KTC 2 years after draft day", _pick_plus_years(_anchor, 2)),
                         ("KTC 3 years after draft day", _pick_plus_years(_anchor, 3)),
                         ("KTC 4 years after draft day", _pick_plus_years(_anchor, 4)),
+                        ("KTC 5 years after draft day", _pick_plus_years(_anchor, 5)),
                     ]
                     for _col, _tgt in _checkpoints:
                         # A checkpoint still in the FUTURE has no KTC yet — leave
@@ -13586,7 +13594,7 @@ def build_all(repo_root: Path) -> None:
         except Exception as e:
             _log_exc(debug, "picks_ktc_8d", e)
 
-        # --- FAAB Value twins of the six pick checkpoints (same dates) ---
+        # --- FAAB Value twins of the seven pick checkpoints (same dates) ---
         _pick_faab_cols = [_c.replace("KTC", "FAAB Value", 1) for _c in _pick_ktc_cols]
         try:
             if not ph.empty and {"Year", "Player Picked"}.issubset(set(ph.columns)):
@@ -13611,7 +13619,7 @@ def build_all(repo_root: Path) -> None:
                         except ValueError:
                             return _d.replace(year=_d.year + _n, day=28)
 
-                    _targets = [_anchor, date(_yr + 1, 2, 1)] + [_fv_plus(_anchor, _n) for _n in (1, 2, 3, 4)]
+                    _targets = [_anchor, date(_yr + 1, 2, 1)] + [_fv_plus(_anchor, _n) for _n in (1, 2, 3, 4, 5)]
                     for _ci, (_col, _tgt) in enumerate(zip(_pick_faab_cols, _targets)):
                         if _tgt > _fv_today:
                             continue
@@ -13768,9 +13776,11 @@ def build_all(repo_root: Path) -> None:
             "KTC on draft day", "KTC at end of rookie year",
             "KTC 1 year after draft day", "KTC 2 years after draft day",
             "KTC 3 years after draft day", "KTC 4 years after draft day",
+            "KTC 5 years after draft day",
             "FAAB Value on draft day", "FAAB Value at end of rookie year",
             "FAAB Value 1 year after draft day", "FAAB Value 2 years after draft day",
             "FAAB Value 3 years after draft day", "FAAB Value 4 years after draft day",
+            "FAAB Value 5 years after draft day",
         ]
         try:
             if not ph.empty and {"Year", "Number"}.issubset(set(ph.columns)):
@@ -22927,6 +22937,8 @@ def build_all(repo_root: Path) -> None:
         "__MOST_RECENT_KTC__", "Pick-adjusted Difference in Avg career PPG adjusted by position"]
     # KTC component is the PICK-ADJUSTED KTC difference (most-recent populated), so a
     # pick's market value is judged vs its draft-slot window, not in absolute terms.
+    # The 5-year pick columns and the 3-year trade / add-drop columns are left out of
+    # every O-Score on purpose (Oliver, 2026-12-24): grades keep reading up to year 4 / 2.
     _pick_oscore_ktc = [
         "Pick-adjusted Difference in KTC 4 years after draft day",
         "Pick-adjusted Difference in KTC 3 years after draft day",
@@ -23902,6 +23914,7 @@ def build_all(repo_root: Path) -> None:
             ktc_2 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 2)) if pickup_dt else None
             ktc_3 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 3)) if pickup_dt else None
             ktc_4 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 4)) if pickup_dt else None
+            ktc_5 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 5)) if pickup_dt else None
 
             def _kdiff(_later, _base):
                 if _later is None or _base is None:
@@ -23920,7 +23933,7 @@ def build_all(repo_root: Path) -> None:
                 _v0 = _fidx.player_entering(pid, pickup_dt)
                 fv_pick = None if _v0 is None else round(float(_v0), 1)
             fv_end = _pa_fv(_date_pa(season + 1, 2, 1)) if (pickup_dt and season) else None
-            fv_n = [_pa_fv(_pa_plus_years(pickup_dt, _n)) if pickup_dt else None for _n in (1, 2, 3, 4)]
+            fv_n = [_pa_fv(_pa_plus_years(pickup_dt, _n)) if pickup_dt else None for _n in (1, 2, 3, 4, 5)]
 
             def _fvdiff(_later, _base):
                 if _later is None or _base is None:
@@ -23969,22 +23982,26 @@ def build_all(repo_root: Path) -> None:
                 "KTC 2 years after pickup": ktc_2,
                 "KTC 3 years after pickup": ktc_3,
                 "KTC 4 years after pickup": ktc_4,
+                "KTC 5 years after pickup": ktc_5,
                 "KTC change by end of season": _kdiff(ktc_end, ktc_pick),
                 "KTC change 1 year after pickup": _kdiff(ktc_1, ktc_pick),
                 "KTC change 2 years after pickup": _kdiff(ktc_2, ktc_pick),
                 "KTC change 3 years after pickup": _kdiff(ktc_3, ktc_pick),
                 "KTC change 4 years after pickup": _kdiff(ktc_4, ktc_pick),
+                "KTC change 5 years after pickup": _kdiff(ktc_5, ktc_pick),
                 "FAAB Value at pickup": fv_pick,
                 "FAAB Value at end of season": fv_end,
                 "FAAB Value 1 year after pickup": fv_n[0],
                 "FAAB Value 2 years after pickup": fv_n[1],
                 "FAAB Value 3 years after pickup": fv_n[2],
                 "FAAB Value 4 years after pickup": fv_n[3],
+                "FAAB Value 5 years after pickup": fv_n[4],
                 "FAAB Value change by end of season": _fvdiff(fv_end, fv_pick),
                 "FAAB Value change 1 year after pickup": _fvdiff(fv_n[0], fv_pick),
                 "FAAB Value change 2 years after pickup": _fvdiff(fv_n[1], fv_pick),
                 "FAAB Value change 3 years after pickup": _fvdiff(fv_n[2], fv_pick),
                 "FAAB Value change 4 years after pickup": _fvdiff(fv_n[3], fv_pick),
+                "FAAB Value change 5 years after pickup": _fvdiff(fv_n[4], fv_pick),
                 "Weeks between pickup and start": sc.get("_weeks_before_start"),
                 "Link to next transaction": next_link,
                 # Inputs to the price / points-above-expectation pass below;
