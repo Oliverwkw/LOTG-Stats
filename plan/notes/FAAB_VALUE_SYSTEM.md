@@ -1115,6 +1115,22 @@ On top of PR #780, c126 is met (target -.26) and c125 goes from -.0162 to -.0043
 
 - **Left out**: no starter's floor for young backups (Mac Jones 2026 is priced right with it, and c69 falls short without it); `QB_NOW` at $700 (loses c31).
 
+### Older tight ends, hurt rookies and rookie years (2026-12-24)
+
+Prices found by listing the votes ours get wrong and the rows that hold back c43, c44 and c53.
+
+- `TE_VET` ($120 floor before a season): a proven tight end listed first (Darren Waller 2023 $28, Mark Andrews 2025 $49).
+- `RB_SPENT` (up to 35% off): a back whose breakout follows two poor seasons (Javonte Williams 2025 $1,432 to $931, D'Andre Swift 2024).
+- `AW_NFL_AGES`: the All-Pro bonus now fades for a tight end from 32.5 to 35, as it did for backs. Travis Kelce in February 2025, at 35, went from $1,178 to $588.
+- `RB_TOP_HURT` ($1,300 floor): a top-10 rookie back on Out or IR keeps his price until his team has played 11 to 14 games. Three teams voted Jeremiyah Love above players at $1,100-1,650 in November 2026, when he read $742-883.
+- `OUT_CLEAN_TO`: the relief an Out tag gives a player with a clean record vanished the day his first missed game was recorded (Tyler Warren $981 to $705 on October 27, 2026). It now fades out over about three missed games.
+- `QB_LIVE` ($80 floor): a quarterback who starts most weeks and scores 14 a game (Baker Mayfield 2023 $48).
+- Rookie years: `ROOK_WR_HI`, `ROOK_QB_SPOT` (floors) and `ROOK_POOR_AT` / `ROOK_POOR_YPRR` (the cut for low scorers now reaches cheap receivers who also gained little per route).
+
+No target is met by these, and none is lost. Metric 34 goes from .801 to .821, 36 from .378 to .418, 38 from .269 to .261, c44 from -.083 to -.079 and c53 from .8195 to .8209. Oliver (2026-12-24): Derrick Henry's September 2020 and July 2023 prices are right, so c44 cannot be met through them.
+
+- **Left out**: not counting a healthy backup quarterback's bench weeks as missed games (it lifts third-stringers and loses 4, 15, c26 and c54); a full healthy season easing the older missed games (votes down); an age fade on receivers' All-Pro bonus (fails "Hunter over Addison"); Out relief for young tight ends (fails two Tyler Warren calls); a floor for every weekly starting quarterback without the points test (loses 15, then 4 and c46).
+
 ## Swaps, third round: form, workload and jumps (2026-12-23)
 
 Oliver: "Max it out losing only the 5 hindsight columns, then win those back" (metric 26, target 60% of 819 add-for-drop swaps). The

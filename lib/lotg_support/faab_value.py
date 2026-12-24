@@ -409,7 +409,7 @@ def characteristics(R, youth_age=26.0):
     pk = col(R, "e_x_draft_pick"); top_pick = np.where(np.isnan(pk), 0, np.clip((16 - pk) / 15, 0, 1))
     pick_boom = top_pick * (exp_ <= 4) * gec(cur_gp, 3, 2) * np.where(~np.isnan(fp_c) & ~np.isnan(fp_0), np.clip((fp_c - fp_0) / 6, 0, 1.5), 0.0)
     # trial (votes 2026-11-10): an Out tag on a player with a clean record (no games missed over two seasons, has played)
-    out_clean = ((np.nan_to_num(col(R, "e_x_inj_rate_2y")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) + np.nan_to_num(col(R, "e_x_cur_games")) > 0)).astype(float)
+    out_clean = np.clip(1 - np.nan_to_num(col(R, "e_x_inj_rate_2y")) / OUT_CLEAN_TO, 0, 1) * ((np.nan_to_num(col(R, "e_x_l0_games")) + np.nan_to_num(col(R, "e_x_cur_games"))) > 0).astype(float)
     # an Out tag's weight with its clean-record sparing (what inj_out multiplies); exit_early uses the same
     out_w = 1.0 - OUT_CLEAN * out_clean * (1.0 + OUT_LONG * np.clip(np.nan_to_num(col(R, "e_x_gp_since_inj")) / 34.0, 0, 1))
     # RBs fall off a cliff from 29, whatever their value
@@ -588,6 +588,7 @@ YPG_THR, YPG_SPAN, YPG_MIN_V = 230.0, 40.0, 1000.0   # qb_ypg: passing yards a g
 SNAP_CAP_GAMES = 2               # snap_cap: fewer than this many career games on half the snaps -> at most his league draft price
 SNAP_CAP_LAST = 0.8              # that cap, applied to the finished value: this share of the price (snap_cap_last; 0 = the old rule term)
 SNAP_CAP_POS = ("QB",)          # ... at these positions (every position: trades worse, +0.005)
+OUT_CLEAN_TO = 0.08   # ... fading out by 8% of games missed over two seasons, about three (it used to vanish the day the first missed game was recorded: Tyler Warren 2026-10-27)
 OUT_CLEAN = 0.5                  # an Out tag on a clean record (no games missed over two seasons, has played): half its discount spared
 OUT_LONG = 1.0                   # ... rising to all of it with 34+ games since his last absence (Oliver 2026-11-10, votes)
 ROOKIE_LOST = -0.4               # a rookie on IR/PUP with <= 1 NFL game and 75%+ of team games missed: rookie year lost (x0.67, Oliver 2026-11-10)
@@ -741,6 +742,7 @@ ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-
 IR_EASE, IR_CONTRACT, IR_ROLE_SNAP = 0.5, 0.25, 0.5   # on IR with a proven role: share of the injury docks lifted (+ more with 2+ contract years left)
 RB_PASS_YPC, RB_PASS_RUN, RB_PASS_YPC_LO = 0.1, 0.18, 4.5   # round 7 middle tier (0 = off)
 VOL_EXP = 4   # VOL_SPIKE: a veteran (4+ seasons) with 5+ duds in 2 seasons: the volatility is established
+AW_NFL_AGES = {"TE": (32.5, 35.0, 0.8)}      # the same fade for a tight end: Travis Kelce Feb 2025, 35, was 2.8x for his All-Pro years
 AW_NFL_OLD = 0.6                   # (Oliver 2026-12-24, Derrick Henry July 2025 at 31.5: "that's high. Maybe 1500?", he read $2,024) share of a back's All-Pro bonus gone by 31.5 (from 30)
 AW_NFL_YR = 0.7                    # (Oliver 2026-12-24) the college-award bonus after an ordinary NFL season (see apply_rules): Travis Hunter $1,525 in February 2026
 VOL_SPIKE, VOL_CV, TE_INCONS, TE_VOL, WR_LAPPED, AW_SNAP, CUFF_SMALL, WR_SHOWN = 0.75, 0.5, 0.4, 0.0, 0.5, 0.3, 0.3, 0.5
@@ -1564,6 +1566,9 @@ def apply_rules(R, p, X=None, explain=False):
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_SNAP * aw_ * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"))) / 0.2, 0, 1)), T_["aw_college"])
     if AW_NFL_OLD and "aw_nfl" in T_:   # an All-Pro season says how good a back was, not how long he will last
         T_["aw_nfl"] = np.where(T_["aw_nfl"] > 0, T_["aw_nfl"] * (1 - AW_NFL_OLD * (pos == "RB") * np.clip((np.nan_to_num(col(R, "age")) - 30.0) / 1.5, 0, 1)), T_["aw_nfl"])
+    if "aw_nfl" in T_:   # ... and the same for a tight end, who lasts longer
+        for ps_, (a0_, a1_, k_) in AW_NFL_AGES.items():
+            T_["aw_nfl"] = np.where(T_["aw_nfl"] > 0, T_["aw_nfl"] * (1 - k_ * (pos == ps_) * np.clip((np.nan_to_num(col(R, "age")) - a0_) / (a1_ - a0_), 0, 1)), T_["aw_nfl"])
     if AW_NFL_YR and "aw_college" in T_:   # an NFL season outweighs the college award: a receiver past his rookie year at 1.8 -> 1.45 yards per route
         wy_ = np.isin(pos, ["WR"]) * (np.nan_to_num(col(R, "exp")) >= 1) * np.nan_to_num(np.clip((1.8 - col(R, "e_x_l0_yprr")) / .35, 0, 1))
         T_["aw_college"] = np.where(T_["aw_college"] > 0, T_["aw_college"] * (1 - AW_NFL_YR * wy_), T_["aw_college"])
@@ -2018,6 +2023,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = preseason_roles(out, R)
     if RB_TAKE or RB_WORK:
         out = preseason_backs(out, R)
+    if TE_VET or RB_SPENT:
+        out = preseason_vets(out, R)
     if WR_AGAIN or WR_HOPE:
         out = young_wrs(out, R)
     if QB_HOT:
@@ -3314,6 +3321,27 @@ RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 RB_STAR_WELL = 0.25
 
 
+# (column c44: three years after a pickup) Two veteran groups the rules read wrong:
+#   TE_VET    floor before a season: a tight end listed first who scored 9.5 -> 10.6 points a game over 6 -> 9 games last season and 7 -> 11 the season before, with a
+#             top-5 -> top-2 finish in four years, age 32.6 -> 31.2. Darren Waller read $28 in September 2023, after the Giants traded for him
+#   RB_SPENT  35% off a breakout ($700 -> $1,200) from his fourth season on when neither of the last two seasons reached 14.5 -> 12.5 points a game, from game 2 -> 5: one hot
+#             season does not undo two poor ones. Javonte Williams read $1,640 in October 2025, D'Andre Swift $1,173 in fall 2024
+TE_VET, RB_SPENT = 120.0, 0.35
+
+
+def preseason_vets(V, R):
+    """a floor for proven older tight ends before a season, and a trim for backs who break out after two poor seasons (see TE_VET)"""
+    if "e_x_l0_tgt_share" not in R or "e_x_dc_rank" not in R: return V
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
+    pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values; age = np.nan_to_num(col(R, "age"), nan=40.0)
+    ok = r(doy, 60, 120) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES)) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1)
+    p0, p1 = col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_l1")
+    te = (pos == "TE") * r(p0, 9.5, 10.6) * r(p1, 7, 11) * r(np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99), 5, 2) * r(age, 32.6, 31.2) * r(col(R, "e_x_l0_games"), 6, 9)
+    out = np.fmax(V, ok * te * TE_VET)
+    sp = (pos == "RB") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.fmax(np.nan_to_num(p0, nan=99), np.nan_to_num(p1, nan=99)), 14.5, 12.5) * r(np.nan_to_num(col(R, "e_x_gp_cur")), 2, 5) * r(out, 700, 1200)
+    return np.where(np.isnan(V), V, out * (1 - RB_SPENT * sp))
+
+
 def preseason_backs(V, R):
     """floors for running backs before a season (see RB_TAKE and RB_WORK)"""
     if "e_x_vacated" not in R or "e_x_recent_max3" not in R: return V
@@ -3365,6 +3393,15 @@ def young_wrs(V, R):
     return np.where(np.isnan(V), V, np.fmax(V, ok * np.fmax(again * WR_AGAIN, np.fmax(hope * WR_HOPE, flash * WR_FLASH))))
 
 
+# Two more floors in the same stage, for the season under way.
+#   RB_TOP_HURT  a rookie back picked in the top 10 (none at 20) who is Out or on IR: an injury costs him weeks, not the job he was drafted for. Three teams
+#                voted Jeremiyah Love above players at $1,100-1,650 in November 2026, when he read $742-883. RB_TOP_LATE of it is gone once his team has
+#                played 11 -> 14 games, when the rookie year is lost (on 2026-12-10 he was voted even with a $626 player). Age 23.5 -> 22.5.
+#   QB_LIVE      a quarterback who has started 40 -> 70% of his team's games on 75 -> 90% of the snaps and scores 12 -> 14 a game: he fills a lineup spot
+#                every week (Baker Mayfield 2023 $48, Desmond Ridder 2023 $56). Not a listed backup; gone at 36.
+RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
+QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
+
 def still_wrs(V, R):
     """a floor for proven receivers whose role has not changed (see WR_STILL); after the form stages, which read the fringe of a roster"""
     if "e_x_cur_off_pct" not in R or "e_x_cur_tgt_share" not in R: return V
@@ -3372,7 +3409,14 @@ def still_wrs(V, R):
     pos = R.pos.values if "pos" in R else np.full(len(V), ""); tg = np.nan_to_num(col(R, "e_x_team_games_cur")); age = np.nan_to_num(col(R, "age"), nan=40.0)
     ok = (pos == "WR") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
     still = r(tg, 3, 5) * r(col(R, "e_x_ppg_l0"), 12, 13.5) * r(col(R, "e_x_l0_off_pct"), .7, .8) * r(col(R, "e_x_cur_off_pct"), .65, .75) * r(col(R, "e_x_cur_tgt_share"), .15, .19) * r(col(R, "e_x_ppg_cur"), 7.5, 9) * r(age, 31, 30)
-    return np.where(np.isnan(V), V, np.fmax(V, ok * still * WR_STILL))
+    out = np.fmax(V, ok * still * WR_STILL)
+    if RB_TOP_HURT:
+        hurt = np.isin(R.injury.fillna("").values, ["Out", "IR", "PUP"]) * (pos == "RB") * (np.nan_to_num(col(R, "exp"), nan=9) == 0) * r(col(R, "e_x_draft_pick"), 20, 10) * r(age, 23.5, 22.5) * r(tg, 1, 3)
+        out = np.fmax(out, hurt * RB_TOP_HURT * (1 - RB_TOP_LATE * r(tg, 11, 14)))
+    if QB_LIVE:
+        live = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 2, 4) * r(col(R, "e_x_cur_off_pct"), .75, .9) * r(np.nan_to_num(col(R, "e_x_gp_cur")) / np.maximum(tg, 1), .4, .7) * r(col(R, "e_x_ppg_cur"), *QB_LIVE_PPG) * r(age, 36, 34) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1)
+        out = np.fmax(out, live * QB_LIVE)
+    return np.where(np.isnan(V), V, out)
 
 
 # (metric 43) A young passer drafted in the top 64 (none at 105) who starts and scores 17 -> 20 points a game over 1 -> 3 games this season has
@@ -3518,6 +3562,10 @@ ROOK_POOR, ROOK_QB_NONE, ROOK_WR_ON = 0.65, 10.0, 50.0
 ROOK_POOR2, ROOK_RB_UP, ROOK_RB_ROT = 0.6, 1100.0, 15.0
 ROOK_WR_UP, ROOK_RB_ON, ROOK_RB_POOR = 60.0, 200.0, 0.6
 ROOK_QB_BAD = 0.7
+#   ROOK_WR_HI    a receiver picked in the top 80 (none at 130) on 60% of the snaps (none at 45%) at 13 points a game (none at 10): Tee Higgins February 2021 was $272
+#   ROOK_QB_SPOT  a listed quarterback who started 6 games' worth of snaps (none at 3) at 10.5 points (none at 8.5): Shedeur Sanders 2025 was $15
+#   ROOK_POOR_AT  ROOK_POOR fades out on cheap players from $120 to $40; for one under .8 yards per route (none at 1.1) only from $40 to $10. Ja'Lynn Polk 2024
+ROOK_WR_HI, ROOK_QB_SPOT, ROOK_POOR_AT, ROOK_POOR_YPRR = 400.0, 25.0, (10.0, 40.0), (1.1, 0.8)
 ROOK_TE_ON, ROOK_QB_ON, ROOK_QB_UP = 600.0, 300.0, 900.0
 
 
@@ -3531,7 +3579,7 @@ def rookie_year(V, R):
     w = np.where(exp_ == 0, np.where(doy > 240, r(doy, 305, 360), (doy < 75) * 1.0), (exp_ == 1) * np.isnan(col(R, "e_x_ppg_l1")) * (1 - r(tg, 0, 3)))
     out = V; tg_done = np.where(live, tg, 17); ryoe = np.where(live, col(R, "e_x_cur_ryoe"), col(R, "e_x_l0_ryoe"))
     if ROOK_POOR:
-        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * r(np.nan_to_num(V), 40, 120)
+        k = w * (pos == "WR") * r(g, 7, 12) * r(pick, 260, 220) * r(np.nan_to_num(ppg, nan=99.0), 7, 5) * np.maximum(r(np.nan_to_num(V), 40, 120), r(np.nan_to_num(V), *ROOK_POOR_AT) * r(np.nan_to_num(col(R, "e_x_l0_yprr"), nan=9.0), *ROOK_POOR_YPRR))
         out = out * np.exp(np.log(1 - ROOK_POOR) * k + np.log(1 - ROOK_POOR2) * k * r(np.nan_to_num(ppg, nan=99.0), 5, 3.5))
     if ROOK_RB_POOR:
         k = w * (pos == "RB") * r(np.nan_to_num(snap), .3, .15) * r(np.nan_to_num(ppg), 6, 3.5) * np.where(np.isnan(ryoe), .7 * r(np.nan_to_num(ppg), 3, 1.5), r(ryoe, 0, -.6)) * r(tg_done, 7, 12) * np.where(np.isin(R.injury.fillna("").values, ["IR", "PUP"]), r(np.nan_to_num(g), 8, 12), r(np.nan_to_num(g), 4, 8)) * r(np.nan_to_num(V), 20, 60)
@@ -3543,6 +3591,10 @@ def rookie_year(V, R):
         ok = ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0)
         out = np.fmax(out, w * ok * (pos == "WR") * r(g, 7, 12) * r(snap, .5, .65) * r(ppg, 5, 7) * r(pick, 200, 135) * (ROOK_WR_ON + ROOK_WR_UP * r(ppg, 7, 9.5)))
     ok = w * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) * (np.nan_to_num(col(R, "e_x_moved_off")) == 0)
+    if ROOK_WR_HI:
+        out = np.fmax(out, ok * (pos == "WR") * r(g, 7, 12) * r(snap, .45, .6) * r(ppg, 10, 13) * r(pick, 130, 80) * ROOK_WR_HI)
+    if ROOK_QB_SPOT:
+        out = np.fmax(out, ok * (pos == "QB") * r(np.nan_to_num(g) * np.nan_to_num(snap), 3, 6) * r(ppg, 8.5, 10.5) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1) * ROOK_QB_SPOT)
     if ROOK_TE_ON:
         out = np.fmax(out, ok * (pos == "TE") * r(g, 8, 13) * r(snap, .5, .65) * r(ppg, 8, 11) * r(pick, 200, 110) * ROOK_TE_ON)
     if ROOK_QB_ON:
