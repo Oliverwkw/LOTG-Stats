@@ -1382,3 +1382,18 @@ in the same year (a design check, never an input). Cheap listed starters read 2.
 
 Tried and left out: a set of eight rules picked by searching for c27 itself. It gained the same target, but only two of the eight clearly moved prices closer to KTC, three moved more of them away, and one put Mike Evans and Amari Cooper at exactly $500 for the week of the 2023 opener. Meeting a target is not enough: check
 the direction and print who moves.
+
+### Cheap late-career players, and how far this method goes (2026-12-24)
+
+| Rule | What it says | Example |
+|---|---|---|
+| `WR_LATE_CAREER` 0.6 | a receiver in his ninth season or later priced $16-40 loses 40% unless he still scores 11-14 points a game | Tyler Lockett 2024: about $25 -> $15 |
+| `RB_LATE_YEAR` 0.6 | the same for a back in his sixth to ninth season from week 8 to the end of the season (out at 10-13 points a game) | Kareem Hunt, December 2025: about $31 -> $19 |
+
+No new target; nothing is lost, and metrics 4, 15 and 19 get slack.
+
+**The ceiling.** Take every group of players (position, seasons, one or two traits, price band) whose KTC order says we misprice them in the same direction across at least eight
+players: 2,872 groups. Move them one after the other toward the KTC order and ignore every other target. Share of each open column's gap that closes at best:
+c27 119% (met), c43 115%, c87 104%, c62 100%, c53 93%, c88 93%, c74 69%, c61 65%, c84 57%, c79 54%, c83 50%, c80 48%, c75 38%. The last seven cannot be met this way at any cost.
+The others reach their line only by giving up five to nine targets that are met now. c43's best honest stack gets to about .100 of .108: its one strong lever is cheap young backs,
+and lifting them breaks the youth-bias target (15), c27 and 9b first. Metric 38 gets from .260 to .232 of .200 (third-year and first-round receivers who start) and costs metric 4.

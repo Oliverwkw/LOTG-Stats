@@ -2096,9 +2096,14 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 (none at $200), fading $1,800 -> $3,000. Before a chart exists, last season's snaps say who starts (85%, none at 70%), so it holds through the summer
 QB_COMMIT = (220.0, 0.4)
 RB_HURT_STAR = 0.1
+#  WR_LATE_CAREER a receiver in his ninth season or later (none in the eighth) priced $16-40 (none under $8 or over $60) keeps this share of it unless he scores 14 a game (full
+#                 cut at 11): only his name holds the price, and the league drops him (Tyler Lockett 2024, Cooper Kupp late 2025)
+#  RB_LATE_YEAR   the same for a back in his sixth to ninth season from week 8 on (full by week 11), unless he scores 13 a game (full cut at 10): what is left of this
+#                 season is all he is worth (Kareem Hunt 2025). Gone again by the end of February
 #  EXP_DAYS       a season of experience is added on February 1; these rules let it count over this many days, so no price steps overnight
 WR_PRIME, WR_PRIME_EXP = 0.25, (5.0, 6.0)
 EXP_DAYS = 90.0
+WR_LATE_CAREER, RB_LATE_YEAR = 0.6, 0.6
 
 
 def late_review(V, R):
@@ -2106,8 +2111,10 @@ def late_review(V, R):
     ramp = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
     c = lambda n, nan=0.0: np.nan_to_num(np.asarray(col(R, n), dtype=float), nan=nan)
     exp, pick = c("exp"), c("e_x_draft_pick", 260)
+    if "date" in R:
+        d = pd.to_datetime(R["date"])
     if "date" in R and EXP_DAYS:
-        d = pd.to_datetime(R["date"]); since = (d - pd.to_datetime(d.dt.year.astype(str) + "-02-01")).dt.days.values
+        since = (d - pd.to_datetime(d.dt.year.astype(str) + "-02-01")).dt.days.values
         exp = np.where((since >= 0) & (exp > 0), exp - 1 + np.clip(since / EXP_DAYS, 0, 1), exp)
     if RB_HURT_STAR and "injury" in R:
         hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
@@ -2117,6 +2124,14 @@ def late_review(V, R):
         listed = np.where(np.isnan(dc), ramp(c("e_x_l0_off_pct"), .7, .85), ramp(np.nan_to_num(dc, nan=9), 2, 1))
         w = (pos == "WR") * listed * ramp(exp, *WR_PRIME_EXP) * ramp(exp, 10, 8) * ramp(age, 31, 29) * ramp(c("e_x_team_implied_cur", 22), 18, 20.5)
         out = out * (1 + WR_PRIME) ** (w * ramp(out, 200, 400) * ramp(out, 3000, 1800))
+    if (WR_LATE_CAREER < 1 or RB_LATE_YEAR < 1) and "date" in R:
+        from .faab_features import KO_ALL
+        lv = np.log(np.maximum(out, 0.5)); lr = lambda a, b: ramp(lv, np.log(a), np.log(b)); band = lr(8.5, 16) * lr(60, 40)     # wide enough at the bottom that a $16 player never drops below a $10 one
+        ppg = np.where(c("e_x_gp_cur") > 2, c("e_x_ppg_cur"), c("e_x_ppg_l0"))
+        y = d.dt.year - (d.dt.month < 3); ko = pd.to_datetime(y.map(lambda q: KO_ALL.get(int(q), f"{int(q)}-09-08"))); days = (d - ko).dt.days.values
+        cut = (pos == "WR") * ramp(exp, 7, 8) * ramp(ppg, 14, 11) * np.log(WR_LATE_CAREER)
+        cut = cut + (pos == "RB") * ramp(exp, 4, 5) * ramp(exp, 9, 8) * ramp(ppg, 13, 10) * ramp(days, 50, 75) * ramp(days, 170, 130) * np.log(RB_LATE_YEAR)
+        out = out * np.exp(cut * band)
     if QB_COMMIT[1]:
         at, k = QB_COMMIT
         w = k * (pos == "QB") * ramp(exp, 2, 3) * ramp(pick, 110, 90) * ramp(c("e_x_contract_left"), 1, 3) * ramp(out, 20, 40)
