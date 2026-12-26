@@ -81,11 +81,14 @@ PRE_FULL, PRE_NONE = 5, 8      # an injured player's preseason value: full weigh
 # (Oliver 2026-12-25) a young player's draft price fades over his third season as games are played, not over the offseason
 # before it. The floor used to end when a second year of experience was added in February, so the base of Trevor Lawrence
 # went $1,265 -> $400 and Marvin Harrison Jr. $1,780 -> $495 between February and June with no game played. In year 3 it
-# is his draft price x how he produced last season (YEAR3_UNSEEN for one who has hardly played), and it is gone after
-# YEAR3_GAMES games. YEAR3_CUT_GAMES: the third-year discount on the model's value phases in over the same games. 0 = off.
-YEAR3_GAMES = 12
-YEAR3_UNSEEN = 0.5
-YEAR3_CUT_GAMES = True
+# is his draft price x how he has produced, and it is gone after YEAR3_GAMES games; the third-year discount on the model's
+# value phases in over the same games. How he has produced = his PPR a game last season (the year before if he missed it),
+# handing over to this season's as he plays, from nothing at YEAR3_PPG's first number to all of it at the second: a player who
+# has shown nothing in two years gets no third-year grace (J.J. McCarthy, Xavier Legette). A back gets YEAR3_RB of it: his
+# third year is already half of a short prime, so his draft slot says less by then. YEAR3_GAMES 0 = off.
+YEAR3_GAMES = 7
+YEAR3_PPG = {"QB": (12.0, 18.0), "RB": (8.0, 14.0), "WR": (8.0, 14.0), "TE": (6.0, 10.0)}
+YEAR3_RB = 0.3
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
@@ -470,15 +473,21 @@ class Formula:
 
     @staticmethod
     def year3(d):
-        """1 before a player's third season, falling to 0 over the first YEAR3_GAMES games he plays in it"""
-        gp = np.nan_to_num((d.c_gp_raw if "c_gp_raw" in d else d.c_gp).values.astype(float))
-        return (d.st.values == 2) * np.clip(1 - gp / max(YEAR3_GAMES, 1e-9), 0, 1)
+        """0-1: how much of a player's draft price still stands in his third season (see YEAR3_GAMES); 0 outside it"""
+        if YEAR3_GAMES <= 0: return np.zeros(len(d))
+        f = lambda c: d[c].values.astype(float)
+        gp = np.nan_to_num(f("c_gp_raw") if "c_gp_raw" in d else f("c_gp")); cur = f("c_ppg_raw") if "c_ppg_raw" in d else f("c_ppg")
+        was = np.where(np.nan_to_num(f("n_gp_l0")) >= 3, f("n_ppg_l0"), np.where(np.nan_to_num(f("n_gp_l1")) >= 3, f("n_ppg_l1"), np.nan))
+        lo, hi = (d.pos.map({k: v[n] for k, v in YEAR3_PPG.items()}).values.astype(float) for n in (0, 1))
+        made = lambda x: np.nan_to_num(np.clip((x - lo) / (hi - lo), 0, 1))
+        played = np.clip(gp / YEAR3_GAMES, 0, 1)
+        return (d.st.values == 2) * (1 - played) * ((1 - played) * made(was) + played * made(cur)) * np.where(d.pos.values == "RB", YEAR3_RB, 1.0)
 
     def final(self, d, date, off, recal, slotv, ROB):
         """final2 + final3 of the research run (prime term off; scale 1.0)"""
         self._ROB = ROB
-        w3_ = self.year3(d) if YEAR3_CUT_GAMES else 0.0
-        Lf = np.where((d.st.values == 2) & (d.Lf.values >= np.log1p(30)), d.Lf.values - 0.35 * (1 - w3_), d.Lf.values)
+        w3 = self.year3(d)
+        Lf = np.where((d.st.values == 2) & (d.Lf.values >= np.log1p(30)), d.Lf.values - 0.35 * (1 - w3), d.Lf.values)
         now = self.robust_now(d, ROB); elite_now = np.nan_to_num(now) >= d.pos.map(TOP5).values.astype(float)
         Lb = recal(Lf) + yqb_exp(d, -0.5) + oldqb(d, P["oldqb"]) + np.where(elite_now, 0.0, old_rb(d, P["oldrb"]))
         a0 = d.pos.map({k: v[0] for k, v in FADE.items()}).values.astype(float); a1 = d.pos.map({k: v[1] for k, v in FADE.items()}).values.astype(float)
@@ -494,12 +503,8 @@ class Formula:
         prodf = np.where((cg < 3) | np.isnan(now), 1.0, np.clip((np.nan_to_num(now) - lo) / (hi - lo), 0, 1))
         young = (d.st.values <= 1) & (dp > 0)
         L = np.where(young, smax(L, np.log1p(P["young_floor"] * dp * prodf)), L)
-        if YEAR3_GAMES > 0:
-            w3 = self.year3(d); third = (d.st.values == 2) & (dp > 0) & (w3 > 0)
-            l0, l1 = d.n_ppg_l0.values.astype(float), d.n_ppg_l1.values.astype(float)
-            was = np.where(np.nan_to_num(d.n_gp_l0.values.astype(float)) >= 3, l0, np.where(np.nan_to_num(d.n_gp_l1.values.astype(float)) >= 3, l1, np.nan))
-            pf = np.where(np.isnan(was), YEAR3_UNSEEN, np.clip((np.nan_to_num(was) - lo) / (hi - lo), 0, 1))
-            L = np.where(third, L + w3 * (smax(L, np.log1p(P["young_floor"] * dp * pf)) - L), L)
+        third = (d.st.values == 2) & (dp > 0) & (w3 > 0)
+        L = np.where(third, L + w3 * (smax(L, np.log1p(P["young_floor"] * dp)) - L), L)
         # an estimated (pre-league-draft) price is a floor only: it never pulls a rookie the stats rate higher down
         est = d.dp_est.values.astype(bool) if "dp_est" in d else np.zeros(len(d), dtype=bool)
         r0 = (d.st.values == 0) & (dp > 0) & ~est; L = np.where(r0, (1 - P["rookie_w"]) * L + P["rookie_w"] * np.log1p(dp), L)

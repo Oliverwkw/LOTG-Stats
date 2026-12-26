@@ -937,7 +937,7 @@ def lead_lost(R):
     w = np.nan_to_num(col(R, "e_x_tgt_lead_w")); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
     before = 17.0 * (1 - w) - gp                             # his games between the last week he led and this season's first
     return np.select([before > 0.5, before > -0.5], [1.0, np.maximum(r(tg - gp, *LEAD_MISSED), r(tg, *LEAD_TEAM_G))],
-                     np.maximum(r(tg - gp, *LEAD_MISSED), r(np.nan_to_num(col(R, "e_x_last_opp_ratio")), *LEAD_OPP)))
+                     np.maximum(r(tg - gp, *LEAD_MISSED), r(np.nan_to_num(col(R, "e_x_wk_opp_ratio")), *LEAD_OPP)))
 
 
 def rb_moved(R):
@@ -2180,7 +2180,7 @@ RB_HURT_STAR = 0.1
 #  EXP_DAYS       a season of experience is added on February 1; these rules let it count over this many days, so no price steps overnight
 #  CANCER_BACK    (Oliver 2026-12-26) lift for a player who came back from cancer, for the rest of his career: this league likes to have him, and pays
 #                 for it. From a dated list with public sources (data/faab_value/cancer_comebacks.csv), open to anyone it happens to. 1 = off
-CANCER_BACK = 1.25
+CANCER_BACK = 1.15
 WR_PRIME, WR_PRIME_EXP = 0.25, (5.0, 6.0)
 EXP_DAYS = 90.0
 WR_LATE_CAREER, RB_LATE_YEAR = 0.6, 0.6
@@ -3955,6 +3955,12 @@ BUST_FADE, BUST_DAYS, BUST_FROM, BUST_LIVE = 17, (60, 210), (12, 4), (6, 2)
 BUST_LO, BUST_HI = dict(QB=37, RB=60, TE=40), dict(QB=60, RB=80, TE=55)  # best positional finish of the last four seasons; WR 62 -> 82
 
 
+# RB_STARTS is a job, and an Out tag for a week in September does not lose it: the floor keeps this much of itself while he is
+# Out and, before his first game, fades over his team's first three (it ended the day after week 1: Zack Moss, $250 -> $35 on
+# 2023-09-12, back to $271 a week later; 2026-12-26)
+RB_STARTS_OUT = 0.5
+
+
 def job_notes(V, R, jobs=None):
     """preseason floors and caps for jobs the older rules misread, and a floor for a new starting back early in the season (see JOBS)"""
     if "e_x_l0_off_pct" not in R or "e_x_draft_pick" not in R: return V
@@ -3970,9 +3976,9 @@ def job_notes(V, R, jobs=None):
     rank = z("e_x_best_rank_4y", 260.0); best = np.fmax(z("e_x_ppg_l0"), z("e_x_ppg_l1"))
     fl = np.fmax(fl, (pos == "RB") * ok * stay * (dc <= 1) * r(age, 28.5, 27.5) * r(best, 12, 15) * r(left, .08, .15) * k["RB_AGAIN"])
     fl = np.fmax(fl, (pos == "TE") * ok * (dc <= 1) * r(rank, 8, 3) * r(best, 10, 13) * r(snap, .6, .7) * r(age, 30.5, 29) * k["TE_PRIME"])
-    tg, gp = z("e_x_team_games_cur"), z("e_x_gp_cur"); live = (doy > 245) & (z("e_x_offseason", 1) == 0) & (col(R, "e_x_dc_rank") == 1) & ~(z("e_x_unsigned") > 0) & ~np.isin(R.injury.fillna("").values, ["IR", "PUP", "Out"])
-    seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * (tg == 0) * r(V, 10, 25), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
-    fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * k["RB_STARTS"])
+    tg, gp = z("e_x_team_games_cur"), z("e_x_gp_cur"); live = (doy > 245) & (z("e_x_offseason", 1) == 0) & (col(R, "e_x_dc_rank") == 1) & ~(z("e_x_unsigned") > 0) & ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
+    seen = np.where(gp == 0, r(col(R, "e_x_recent_max3"), 18, 21) * r(tg, 3, 1) * np.where(tg == 0, r(V, 10, 25), 1.0), r(col(R, "e_x_cur_off_pct"), .6, .7) * r(col(R, "e_x_cur_xfp_pg"), 11, 14))
+    fl = np.fmax(fl, (pos == "RB") * live * stay * r(tg, 6, 3) * (exp_ >= 1) * r(snap, .5, .4) * r(age, 28, 26) * seen * np.where(R.injury.fillna("").values == "Out", RB_STARTS_OUT, 1.0) * k["RB_STARTS"])
     works = np.fmax(r(ppg, 6, 11), .6 * r(z("e_x_ppg_l1"), 6, 11))
     fl = np.fmax(fl, (pos == "TE") * ok * ~(z("e_x_career_over") > 0) * np.where(np.isnan(col(R, "e_x_dc_rank")), r(snap, .35, .5), dc <= 1) * r(age, 30, 28.8) * (1 - r(tg, 0, 2)) * works * k["TE_WORKS"])
     sat = (pos == "QB") * ~(z("e_x_career_over") > 0) * ~(z("e_x_unsigned") > 0) * (dc >= 1.5) * (dc < 9)
