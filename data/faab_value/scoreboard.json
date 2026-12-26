@@ -1,7 +1,7 @@
 {
  "summary": {
   "core_met": 39,
-  "core_n": 44,
+  "core_n": 49,
   "cols_met": 113,
   "cols_n": 133,
   "all_calls": true,
@@ -269,6 +269,61 @@
    "target": 0.05,
    "dir": "le",
    "met": true,
+   "ref": null,
+   "extra": null
+  },
+  {
+   "id": "24c",
+   "group": "waivers",
+   "name": "Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "value": 0.0543580131,
+   "target": 0.025,
+   "dir": "le",
+   "met": false,
+   "ref": null,
+   "extra": 0.038943221
+  },
+  {
+   "id": "24d",
+   "group": "waivers",
+   "name": "Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "value": 0.1726211257,
+   "target": 0.05,
+   "dir": "le",
+   "met": false,
+   "ref": null,
+   "extra": 0.1544009006
+  },
+  {
+   "id": "24e",
+   "group": "waivers",
+   "name": "Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "value": 0.1416256158,
+   "target": 0.05,
+   "dir": "le",
+   "met": false,
+   "ref": null,
+   "extra": 0.1144781145
+  },
+  {
+   "id": "24f",
+   "group": "waivers",
+   "name": "Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "value": 0.3270013569,
+   "target": 0.08,
+   "dir": "le",
+   "met": false,
+   "ref": null,
+   "extra": 0.2918932919
+  },
+  {
+   "id": "24g",
+   "group": "waivers",
+   "name": "Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size",
+   "value": 5.0,
+   "target": 2.0,
+   "dir": "le",
+   "met": false,
    "ref": null,
    "extra": null
   },
@@ -2059,6 +2114,81 @@
   "24b_all": 0.16908212560386474,
   "n_waiver_runs": 698,
   "n_fa_adds": 621,
+  "24c": 0.054358013120899724,
+  "24c_pooled": 0.03894322099486386,
+  "24c_by_season": {
+   "2022": 0.0544,
+   "2023": 0.0464,
+   "2024": 0.0316,
+   "2025": 0.027,
+   "2026": 0.0317
+  },
+  "24d": 0.17262112572248733,
+  "24d_pooled": 0.1544009005839724,
+  "24d_by_season": {
+   "2022": 0.2031,
+   "2023": 0.1795,
+   "2024": 0.1552,
+   "2025": 0.1003,
+   "2026": 0.1224
+  },
+  "24e": 0.1416256157635468,
+  "24e_pooled": 0.11447811447811448,
+  "24e_by_season": {
+   "2022": 0.1262,
+   "2023": 0.1416,
+   "2024": 0.1167,
+   "2025": 0.1068,
+   "2026": 0.0747
+  },
+  "24f": 0.32700135685210313,
+  "24f_pooled": 0.2918932918932919,
+  "24f_by_season": {
+   "2022": 0.3267,
+   "2023": 0.314,
+   "2024": 0.327,
+   "2025": 0.2786,
+   "2026": 0.2011
+  },
+  "24g": 5.0,
+  "24g_by_season": {
+   "2022": 3,
+   "2023": 5,
+   "2024": 2,
+   "2025": 4,
+   "2026": 3
+  },
+  "24g_players": {
+   "2022": [
+    "2307",
+    "8171",
+    "8210"
+   ],
+   "2023": [
+    "7567",
+    "7583",
+    "7585",
+    "8157",
+    "8161"
+   ],
+   "2024": [
+    "11256",
+    "3161"
+   ],
+   "2025": [
+    "11557",
+    "2307",
+    "7527",
+    "9230"
+   ],
+   "2026": [
+    "12510",
+    "12538",
+    "4017"
+   ]
+  },
+  "n_unowned_per_week": 342.48192771084337,
+  "unowned_through": "2026-12-22",
   "29_all": 0.02986425339366516,
   "n_cuts": 1105,
   "n_30_years": 6,
