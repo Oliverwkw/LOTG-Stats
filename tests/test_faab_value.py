@@ -1036,6 +1036,19 @@ def test_sixth_round_notes():
     assert z / a > .75                                            # (TE_FLAT) no 30% drop from July to August
 
 
+def test_seventh_round_offseason():
+    """(2026-12-26) prices that rose from January to April with no news: HEIR_TRIED, QB_YOUNG_LATE, RENTAL_END, QB_L1"""
+    b = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2022-04-20"), age=25.0, exp=4.0, e_x_draft_pick=10.0, e_x_vacated=.25, e_x_big_games=16.0, e_x_career_over=0.0, e_x_team_games_cur=np.nan, e_x_dc_rank=np.nan)
+    heir = lambda **k: float(F.qb_heir(np.array([5.0]), pd.DataFrame([dict(b, **k)]))[0])
+    assert heir() == 5.0 and heir(e_x_big_games=2.0) == F.QB_HEIR == heir(exp=1.0) and heir(exp=1.0, e_x_career_over=1.0) == 5.0      # Josh Rosen; Jordan Love; Dwayne Haskins
+    y = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2024-03-05"), age=23.5, exp=2.0, e_x_l0_games=17.0, e_x_ppg_l0=15.15, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0,
+             e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=16.0, e_x_dc_rank=np.nan, e_x_ppg_l1=np.nan)
+    young = lambda **k: float(F.preseason_vets(np.array([200.0]), pd.DataFrame([dict(y, **k)]))[0])
+    assert young(e_x_draft_pick=144.0) < 215 and young(e_x_draft_pick=20.0) > 350                                                            # Sam Howell
+    d = dict(sid="1", pos="QB", injury="", age=30.0, exp=7.0, e_x_draft_pick=135.0, e_x_top12_6y=0.0, e_x_ppg_l1=15.4, e_x_ppg_l0=np.nan, e_x_ppg_cur=np.nan, e_x_gp_cur=0.0, e_x_l0_games=2.0, e_x_team_games_cur=np.nan)
+    assert float(F.swap_review(np.array([125.0]), pd.DataFrame([dict(d, date=pd.Timestamp("2025-01-28"))]))[0]) < 60                  # Joshua Dobbs
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
@@ -1426,7 +1439,7 @@ def test_young_top_receivers_and_productive_backs_before_a_season():
 def test_young_starting_quarterbacks_before_a_season():
     """Jared Goff 2020 and 2021, not Jameis Winston as Drew Brees's backup (see QB_YOUNG_PROD)"""
     q = dict(pos="QB", date="2020-09-09", injury="", exp=4.0, age=25.9, e_x_dc_rank=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_l0=17.0, e_x_ppg_l1=19.0, e_x_l0_games=16.0,
-             e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=7.0, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan)
+             e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=7.0, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan, e_x_draft_pick=1.0)
     f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(200), F.QB_YOUNG_PROD) and np.isclose(f(200, e_x_moved_off=1.0), F.QB_YOUNG_PROD) and np.isclose(f(60, e_x_moved_off=1.0, e_x_vet_deal_cap=.006), 60)
     assert np.isclose(f(200, age=29.0), 200) and np.isclose(f(200, e_x_ppg_l0=12.0, e_x_ppg_l1=12.0), 200) and np.isclose(f(200, e_x_team_games_cur=10.0), 200)
@@ -1522,7 +1535,7 @@ def test_a_bit_part_player_on_an_ending_deal_is_worth_the_weeks_left():
     first = dict(pos="QB", ppg=15.0, e_x_draft_pick=1.0)                                             # Jared Goff 2022 kept his job, Mitchell Trubisky 2020 had lost his
     assert np.isclose(f(e_x_gp_cur=13.0, **first), 74) and np.isclose(f(e_x_gp_cur=8.0, **first), want)
     late = dict(e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, ppg=np.nan, e_x_ppg_l0=9.0)               # the season's counts reset in late January; the price does not jump back
-    assert np.isclose(f(date="2021-01-16", **late), want) and f(date="2021-01-16", **late) < f(date="2021-02-15", **late) < 74 and np.isclose(f(date="2021-03-02", **late), 74)
+    assert np.isclose(f(date="2021-01-16", **late), want) and np.isclose(f(date="2021-02-15", **late), want) and np.isclose(f(date="2021-03-02", **late), want) and want < f(date="2021-03-30", **late) < 74 and np.isclose(f(date="2021-04-20", **late), 74)
     a = [f(e_x_team_games_cur=float(n)) for n in range(8)]
     assert all(x >= y for x, y in zip(a, a[1:])) and max(x / y for x, y in zip(a, a[1:])) < 1.25      # a ramp, not a step
 
