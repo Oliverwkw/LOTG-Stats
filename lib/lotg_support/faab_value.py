@@ -232,6 +232,7 @@ def summer_weight(R):
 # birthday drained away between February and September with no game played (Bijan Robinson 2026, x5.75 -> x2.14). His age for it stands still from
 # the end of the season and catches up over the next one, by his team's games. False = the calendar age.
 AGE_BY_GAMES, AGE_GAMES = True, 7.0
+AGE_JAN = True
 
 
 def played_age(R):
@@ -240,6 +241,7 @@ def played_age(R):
     if "date" not in R: return age
     d = pd.to_datetime(R.date); feb = pd.to_datetime((d.dt.year - (d.dt.month < 2)).astype(str) + "-02-01")
     since = (d - feb).dt.days.values / 365.25; tg = np.nan_to_num(col(R, "e_x_team_games_cur"))
+    if AGE_JAN: tg = np.where(d.dt.month.values == 1, AGE_GAMES, tg)          # his season is played, also after its games became "last season's" (late January)
     return age - np.clip(since, 0, 1) * (1 - np.clip(tg / AGE_GAMES, 0, 1))
 
 
@@ -2047,7 +2049,7 @@ def team_now(R):
 #                 rival drafted during his own first season (Ladd McConkey, February 2026: $1,000 -> $330 -> $1,300 with no news)
 PRE_IN, HEIR_IN, VAC_IN = (22, 62), (90, 152), (121, 152)
 SEASON_ROLL, ROOK_COMP_DAYS = 140, 30.0
-ROOK_OVER = True
+ROOK_OVER = False          # True also ends his rookie-without-a-game rules then, not on February 1: smoother, but prices at the end of the rookie year follow later production a little worse (c54)
 ROOK_COMP = ("e_x_rookie_backup", "e_x_draft_comp", "e_x_draft_comp_r1")
 
 

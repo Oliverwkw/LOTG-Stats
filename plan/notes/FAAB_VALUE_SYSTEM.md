@@ -1415,7 +1415,7 @@ Oliver: "the offseason variance is suspect", and a scan for calendar flaws over 
 New floors and caps in `NOTES`: `RB_LET_GO`, `RB_THIRD`, `RB_IDLE`, `QB_STEP`, `QB_LAPPED`. Trade-level calls are `TRADE_CALLS`, checked by a test on the committed history.
 
 Known and left: before 2025 depth charts are blank until kickoff, and a blank one still reads as "not a starter" (`AUG0_GAMES`, `CHART_BLANK`; either costs c44 and c46). The cut for a player on no chart also
-reaches hurt starters three weeks in (`NODC_HURT`; costs c44); `IDLE_STEP` now spreads it out. The summer term still ends three days before kickoff (`OFF_GAMES`; costs 3, 29b, c73). `ROLL_LATE`, `UPSIDE_GAMES`: tried, off.
+reaches hurt starters three weeks in (`NODC_HURT`; costs c44); `IDLE_STEP` now spreads it out. The summer term still ends three days before kickoff (`OFF_GAMES`; costs 3, 29b, c73). `ROLL_LATE`, `UPSIDE_GAMES`: tried, off. `ROOK_OVER` smooths rookies' late January (moves a fifth smaller) but costs c54.
 
 ### The price review, first round (2026-12-26)
 

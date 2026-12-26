@@ -557,11 +557,11 @@ def test_target_lead_needs_a_typical_catch_rate():
     assert np.isclose(t[0], 0.5 * 0.53) and t[1] == 0 and np.isclose(t[2], 0.5 * 0.53 * 0.5) and np.isclose(t[3], 0.5 * 0.53) and np.isclose(t[4], 0.5 * 0.53)
 
 
-def test_summer_weight_fades_in_before_the_nfl_draft_and_runs_through_week_1():
+def test_summer_weight_fades_in_before_the_nfl_draft_and_ends_by_games():
     from lotg_support.faab_features import KO, NFL_DRAFT
     nd, ko = pd.Timestamp(NFL_DRAFT[2025]), pd.Timestamp(KO[2025])
     R = pd.DataFrame(dict(date=[nd - pd.Timedelta(days=F.SUMMER_FADE_IN + 1), nd - pd.Timedelta(days=F.SUMMER_FADE_IN / 2), nd,
-                                ko + pd.Timedelta(days=F.SUMMER_END - 1), ko + pd.Timedelta(days=F.SUMMER_END), pd.Timestamp("2026-11-09")]))
+                                ko + pd.Timedelta(days=F.SUMMER_END - 1), ko + pd.Timedelta(days=F.SUMMER_END), pd.Timestamp("2026-11-09")], e_x_team_games_cur=[0, 0, 0, 0, F.SUMMER_GAMES, 9]))
     w = F.summer_weight(R)
     assert w[0] == 0 and np.isclose(w[1], 0.5) and w[2] == 1 and w[3] == 1 and w[4] == 0 and w[5] == 0
 
@@ -779,10 +779,18 @@ def test_summer_cut_ends_by_games_and_slower_after_a_bad_start():
     assert w[0] == w[1] == 1 and np.isclose(w[2], 1 - 1 / F.SUMMER_GAMES) and np.isclose(w[3], 1 - .5 / F.SUMMER_GAMES) and w[4] == 0
 
 
+def test_played_age_is_level_through_the_end_of_january():
+    """late in January the finished season's games stop counting as this season's; nobody gets a year younger for a week"""
+    R = pd.DataFrame(dict(date=pd.to_datetime(["2026-01-10", "2026-01-28", "2026-02-02", "2026-08-01"]), age=[24.0, 24.05, 24.06, 24.56], e_x_team_games_cur=[17.0, 0.0, 0.0, 0.0]))
+    assert np.allclose(F.played_age(R), 24.03, atol=.04)
+
+
 def test_season_over_ends_last_springs_rookie_rules():
     """after the season a second-year player stops paying for his own class, and a rookie without a game is no longer one"""
     R = pd.DataFrame(dict(date=pd.to_datetime(["2025-12-20", "2026-01-30", "2026-02-20"]), exp=[0.0, 0.0, 1.0], e_x_draft_comp=1.0, e_x_rookie_backup=1.0))
-    out = F.season_over(R)
+    old, F.ROOK_OVER = F.ROOK_OVER, True
+    try: out = F.season_over(R.copy())
+    finally: F.ROOK_OVER = old
     assert out.exp.tolist() == [0, 1, 1] and out.e_x_draft_comp.tolist() == [1, 0, 0]
 
 
@@ -1258,12 +1266,12 @@ def test_young_receivers_and_a_hot_young_passer():
         assert np.isclose(f(23, **k), 23), k
     b = dict(date="2024-07-10", age=24.3, exp=2.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=4.4, e_x_ppg_l1=8.0, e_x_l0_off_pct=.64, e_x_l0_tgt_share=.11, e_x_draft_pick=18.0)
     assert np.isclose(f(5, **b), F.WR_HOPE)
-    for k in (dict(exp=3.0), dict(e_x_draft_pick=40.0), dict(e_x_unsigned=1.0), dict(e_x_ppg_l1=5.0), dict(date="2024-02-10")): assert np.isclose(f(5, **dict(b, **k)), 5), k
+    for k in (dict(exp=3.0), dict(e_x_draft_pick=40.0), dict(e_x_unsigned=1.0), dict(e_x_ppg_l1=5.0), dict(date="2024-01-10")): assert np.isclose(f(5, **dict(b, **k)), 5), k
     w = dict(b, age=25.3, e_x_draft_pick=34.0, e_x_ppg_l0=11.5, e_x_ppg_l1=11.2, e_x_l0_games=9.0, e_x_l0_off_pct=.72, e_x_l0_yprr=1.7)       # Christian Watson 2024
     w['e_x_best_rank_4y'] = 41.0
     assert np.isclose(f(76, **w), F.WR_FLASH) and np.isclose(f(300, **w), 300)
     assert np.isclose(f(76, **dict(w, e_x_best_rank_4y=63.0)), 76)                                                     # Rondale Moore 2023
-    for k in (dict(age=27.5), dict(e_x_draft_pick=120.0), dict(e_x_ppg_l0=9.0), dict(e_x_l0_yprr=1.3), dict(e_x_l0_games=4.0), dict(e_x_l0_off_pct=.5), dict(exp=4.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(date="2024-02-10")):
+    for k in (dict(age=27.5), dict(e_x_draft_pick=120.0), dict(e_x_ppg_l0=9.0), dict(e_x_l0_yprr=1.3), dict(e_x_l0_games=4.0), dict(e_x_l0_off_pct=.5), dict(exp=4.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(date="2024-01-10")):
         assert np.isclose(f(76, **dict(w, **k)), 76), k
     j = dict(pos="QB", date="2023-09-28", age=24.9, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=21.7, e_x_cur_games=3.0, e_x_draft_pick=26.0, e_x_team_games_cur=3.0)
     h = lambda v, **k: F.hot_young_qb(np.array([float(v)]), pd.DataFrame([dict(j, **k)]))[0]
@@ -1295,7 +1303,7 @@ def test_older_tight_ends_and_backs_after_two_poor_seasons():
              e_x_l0_tgt_share=.15, e_x_l0_off_pct=.6)
     f = lambda v, **k: F.preseason_vets(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(28), F.TE_VET) and np.isclose(f(500), 500) and np.isnan(f(np.nan))
-    for k in (dict(pos="WR"), dict(e_x_dc_rank=2.0), dict(age=33.0), dict(e_x_ppg_l0=9.0), dict(e_x_ppg_l1=6.0), dict(e_x_best_rank_4y=6.0), dict(e_x_l0_games=5.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(e_x_team_games_cur=9.0), dict(date="2023-02-10")):
+    for k in (dict(pos="WR"), dict(e_x_dc_rank=2.0), dict(age=33.0), dict(e_x_ppg_l0=9.0), dict(e_x_ppg_l1=6.0), dict(e_x_best_rank_4y=6.0), dict(e_x_l0_games=5.0), dict(injury="IR"), dict(e_x_unsigned=1.0), dict(e_x_team_games_cur=9.0), dict(date="2023-01-10")):
         assert np.isclose(f(28, **k), 28), k
     b = dict(pos="RB", date="2025-10-23", age=25.5, exp=4.0, e_x_team_games_cur=7.0, e_x_gp_cur=7.0, e_x_ppg_l0=9.3, e_x_ppg_l1=11.2)
     assert np.isclose(f(1640, **b), 1640 * (1 - F.RB_SPENT)) and np.isclose(f(700, **b), 700)
@@ -1677,7 +1685,7 @@ def test_summer_roles_floors_and_caps():
              e_x_l0_games=10.0, e_x_best_rank_4y=77.0, e_x_draft_pick=89.0, e_x_moved_off=0.0, e_x_dc_rank=np.nan, e_x_vacated=0.0, e_x_vet_deal_cap=np.nan)
     f = lambda v, **k: F.summer_roles(np.array([float(v)]), pd.DataFrame([dict(q, **k)]))[0]
     assert np.isclose(f(10, pos="WR"), F.WR_NEXT) and np.isclose(f(500, pos="WR"), 500) and np.isnan(f(np.nan, pos="WR"))
-    for k in (dict(age=27.0), dict(e_x_l0_tgt_share=.12), dict(injury="IR"), dict(date="2025-02-10"), dict(e_x_team_games_cur=9.0)): assert np.isclose(f(10, pos="WR", **k), 10), k
+    for k in (dict(age=27.0), dict(e_x_l0_tgt_share=.12), dict(injury="IR"), dict(date="2025-01-10"), dict(e_x_team_games_cur=9.0)): assert np.isclose(f(10, pos="WR", **k), 10), k
     b = dict(pos="RB", age=25.3, exp=4.0, e_x_moved_off=1.0, e_x_dc_rank=1.0, e_x_vacated=.16, e_x_ppg_l1=11.2, e_x_l0_games=17.0, e_x_best_rank_4y=17.0, e_x_draft_pick=35.0)
     assert np.isclose(f(19, **b), F.RB_OPEN) and np.isclose(f(19, **dict(b, e_x_dc_rank=2.0)), 19) and np.isclose(f(19, **dict(b, e_x_vacated=.05)), 19)
     te = dict(pos="TE", age=25.6, exp=3.0, e_x_best_rank_4y=1.0, e_x_ppg_l0=11.88, e_x_l0_off_pct=.91)
