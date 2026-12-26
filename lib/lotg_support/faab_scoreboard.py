@@ -525,6 +525,48 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
     return out
 
 
+def unowned_metrics(fidx: FH.FaabIndex, params: dict, targets: Optional[dict] = None) -> dict:
+    """24c-24g (Oliver 2026-12-26): few unowned players may be worth real money. The pool is every QB / RB / WR / TE on an
+    NFL active roster or reserve list (no practice squads) that no league team held, on the Tuesday after each of NFL weeks
+    1-17 from 2022. The value reported is the worst season's share over $25 / $10, for everyone and for quarterbacks;
+    `_pooled` is all seasons together, `_by_season` each season's own share. A season with smaller rosters has a looser
+    target (the target row's `by_season`), so its share is scaled by target / its own target before the worst is taken.
+
+    History only holds players a league team has rostered at some time, so the ones never rostered are valued here from
+    their own committed rule rows with the same params (leaving them out would hide about a fifth of the players over
+    $10). A pool player with neither (no usable stats) counts as under $10. The weekly rebuild refreshes both
+    (faab_unowned)."""
+    from . import faab_unowned as UN
+    P = pd.read_parquet(DATA / UN.POOL)
+    X = FH.values_of(UN.load_rows(), params)
+    never = dict(zip(zip(X.sid, X.date), X.value))
+    v = []
+    for s, d in zip(P.sid, P.date):
+        x = fidx.player(s, _day(d)) if s else None
+        v.append(never.get((s, d), np.nan) if x is None else x)
+    P = P.assign(v=np.asarray(v, float))
+    tg = {m["id"]: m for m in (targets or load_targets())["metrics"]}
+    out = {}
+    for k, cap, D in (("24c", 25, P), ("24d", 10, P), ("24e", 25, P[P.pos == "QB"]), ("24f", 10, P[P.pos == "QB"])):
+        over = D.v > cap
+        by = over.groupby(D.season).mean()
+        own = {int(y): x for y, x in (tg[k].get("by_season") or {}).items()}
+        out[k] = float(max(x * tg[k]["target"] / own.get(int(y), tg[k]["target"]) for y, x in by.items())); out[f"{k}_pooled"] = float(over.mean())
+        out[f"{k}_by_season"] = {int(y): round(float(x), 4) for y, x in by.items()}
+    # 24g (Oliver 2026-12-26): how many players a season stayed over $50 and unowned for two weeks (three Tuesdays in a row).
+    # Someone really worth that is claimed sooner
+    q = P[P.v > 50].sort_values(["sid", "season", "week"])
+    run = q.groupby(["sid", "season", q.week - q.groupby(["sid", "season"]).cumcount()]).size()
+    held = run[run >= 3].reset_index()[["sid", "season"]].drop_duplicates()
+    n = {int(y): int((held.season == y).sum()) for y in sorted(set(P.season))}
+    own = {int(y): x for y, x in (tg["24g"].get("by_season") or {}).items()}
+    out["24g"] = float(max(x * tg["24g"]["target"] / own.get(y, tg["24g"]["target"]) for y, x in n.items()))
+    out["24g_by_season"] = n
+    out["24g_players"] = {int(y): sorted(g.sid) for y, g in held.groupby("season")}
+    out["n_unowned_per_week"] = float(P.groupby("date").size().mean()); out["unowned_through"] = str(P.date.max())
+    return out
+
+
 BIG_DROP = 200.0     # Oliver 2026-12-23: the number of drops over $200 must not grow past the ones he accepted (29b)
 
 
@@ -932,6 +974,7 @@ def scoreboard(ctx: Context, fidx: FH.FaabIndex, params: dict, targets: Optional
     V = Vals(fidx, ctx)
     got, t0 = {}, time.time()
     for name, fn in (("trades", lambda: trade_metrics(ctx, V)), ("waivers", lambda: waiver_metrics(ctx, V)),
+                     ("unowned", lambda: unowned_metrics(fidx, params, targets)),
                      ("cuts", lambda: cut_metrics(ctx, V)), ("drafts", lambda: draft_metrics(ctx, V)),
                      ("votes", lambda: vote_metrics(ctx, V)), ("calls", lambda: call_metrics(params)),
                      ("chat", lambda: chat_metrics(ctx, V)), ("stability", lambda: stability_metrics(fidx))):

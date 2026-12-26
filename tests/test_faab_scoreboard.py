@@ -73,6 +73,37 @@ def test_scoreboard_on_committed_data():
     assert calls, f"failing calls: {Sb.attrs['details'].get('42_fails')}"
 
 
+def test_unowned_metrics():
+    """24c-24f: a row for every unowned player-week, never owned that day; the shares follow the values"""
+    if not _HAVE:
+        print("  SKIP - no committed data"); return
+    import pandas as pd
+    from lotg_support import faab_history as FH, faab_unowned as UN, faab_value as V
+    P = pd.read_parquet(UN.DATA / UN.POOL)
+    assert set(P.pos) == {"QB", "RB", "WR", "TE"} and P.season.min() == 2022
+    known = P[P.sid != ""]
+    assert not known.duplicated(["date", "sid"]).any()
+    assert (pd.to_datetime(P.date).dt.dayofweek == 1).all()
+    # nobody in the pool is on a league roster that week (player_week, the week just played; moves on the Tuesday
+    # itself or late Monday are allowed for)
+    pw = pd.read_csv(_ROOT / "exports" / "player_week.csv", usecols=["Player ID", "Year", "Week"], dtype=str)
+    own = set(zip(pw["Player ID"], pw.Year, pw.Week))
+    done = known[known.season < known.season.max()]
+    clash = [k in own for k in zip(done.sid, done.season.astype(str), done.week.astype(str))]
+    assert np.mean(clash) < 0.01, np.mean(clash)
+    T = {m["id"]: m for m in S.load_targets()["metrics"]}
+    m = S.unowned_metrics(FH.FaabIndex.load(), V.load_params())
+    for k in ("24c", "24d", "24e", "24f", "24g"):
+        own = T[k].get("by_season", {}); ok = [x <= own.get(str(y), T[k]["target"]) for y, x in m[f"{k}_by_season"].items()]
+        assert all(ok) == S.met(m[k], T[k]["target"], "le"), k          # met = every season meets its own target
+    # the season targets are set for these roster sizes (taxi in, IR and the 2025+ supertaxi out): a new size needs a new target
+    from lotg_support.acquisition import SUPERTAXI_FROM
+    for y in m["24d_by_season"]:
+        L = json.loads((_ROOT / "exports" / "snapshot" / f"season_{y}" / "league.json").read_text())
+        spots = len(L["roster_positions"]) + int(L["settings"].get("taxi_slots") or 0) - (y >= SUPERTAXI_FROM)
+        assert spots == {2022: 23, 2023: 25}.get(y, 28), f"{y}: {spots} roster spots; add a by_season target to 24d / 24f / 24g"
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

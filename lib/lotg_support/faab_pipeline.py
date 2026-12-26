@@ -544,7 +544,8 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
         log(f"base cache not written ({type(e).__name__})")
     PW = pd.read_csv(ROOT / "exports" / "player_week.csv", usecols=["Player", "Year", "Week", "Injury?"], low_memory=False)
     TRK = pd.read_csv(ROOT / "data" / "injury_tracker.csv", dtype={"player_id": str})
-    F = FM.Formula(TL, pa, pd.read_csv(ROOT / "exports" / "rookie_picks.csv"), E, seasons, PW, TRK, holding=FB.holding)
+    RPK = pd.read_csv(ROOT / "exports" / "rookie_picks.csv")
+    F = FM.Formula(TL, pa, RPK, E, seasons, PW, TRK, holding=FB.holding)
     if refreeze or FB.holding is None:       # the holding map is fit once, on the frozen base's smoothed values
         FB.save_holding(F._hold, fdir); log(f"holding map fit on {F._hold['n']} evidence rows, stored")
     R = pd.concat(formula_frames(F), ignore_index=True)
@@ -559,6 +560,14 @@ def rebuild(full=False, fetch=True, log=print, end=None, out=None, max_minutes=N
     n = export(R, tr, cut, out or V.DATA, pa=pa, backup=BK)
     log(f"exported {n} input rows, {len(tr)} trades, {len(cut)} cuts as of {R.date.max().date()} ({time.time() - t0:.0f}s)")
     write_history(R, pa, picks, out or V.DATA, log=log, backup=BK)
+    if end is None:         # the scoreboard's unowned players (24c-24g): a separate pass that changes nothing above
+        try:
+            from . import faab_unowned as UN
+            del F, BK
+            UN.refresh(pa, TL, FB, LRv, LRa, U, seasons, classes, E, RPK, PW, TRK, players, out=out or V.DATA,
+                       full=refreeze or os.environ.get("FAAB_UNOWNED_FULL") == "true", log=log)
+        except Exception as e:      # noqa: BLE001 - logged; the last pool stays committed
+            log(f"unowned players NOT refreshed ({type(e).__name__}: {e})")
     return R
 
 
