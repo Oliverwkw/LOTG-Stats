@@ -52,6 +52,7 @@ def smax(a, b, t=0.12):
 NFLV_INJ = True                                  # 2020-25 injury status from nflverse (False = the league's player_week flag)
 NFLV_IR = ("R01", "R47", "R48", "R49")           # nflverse reserve codes read as IR
 NFLV_PUP = ("R04", "R05", "R27")                 # ... and as PUP / NFI
+NFLV_COVID = "R59"                               # the reserve / COVID-19 list
 
 
 def weeks_done(date):
@@ -111,6 +112,10 @@ def reserve_codes(res):
     gap = r.week - r.groupby("gsis_id").week.shift()
     stay = (gap.isna() | (gap > 2)).cumsum()                     # one missing week inside a stay is a bye
     r["code"] = r.groupby(stay).code.bfill()
+    # (2026-12-26, Travis Etienne Jr. week 16 of 2021) a COVID week in the middle of a stay on injured reserve is still that stay:
+    # his tag vanished for one week and his price went $597 -> $1,483 -> $554
+    before = r.code.where(r.code != NFLV_COVID).groupby(stay).ffill()        # (what came before only: nothing from later weeks)
+    r["code"] = r.code.where(~((r.code == NFLV_COVID) & before.isin(NFLV_IR + NFLV_PUP)), before)
     return pd.Series(r.sort_values("at").code.values, index=res.index).astype(str)
 
 

@@ -1510,3 +1510,23 @@ Not on the camp list because the report day was not confirmed: Justice Hill 2021
 
 Open: Allen Lazard on September 27 ($16, he said about $50) and from November 8 ($45, he said about $75). Tried and left out: a smaller lift for rookie receivers (`FRINGE_FORM` WR:rook, helps 24c) costs
 metric 26 by two swaps.
+
+### The price review, fifth round (2026-12-26)
+
+155 of 182, nothing lost: 24c (at most 2.5% of unowned players over $25) is met, with no room to spare.
+
+| Problem | Fix |
+|---|---|
+| Jakobi Meyers $984 in October 2023 (undrafted, never a top-12 season) | `WR_UDFA` -> $352 |
+| Devin Singletary $425 in January 2023 and $389 in November 2022, on an ending deal behind a drafted successor | `RB_REPLACED` -> $195, $190 |
+| Christian Kirk $691 in September 2021 on a few good games (call: never above about $483 in Arizona) | `NO15_GAMES`, `NO15_SHARE`, `NO15_YEARS` -> $479. Still over in September ($573) and November 2020 ($828 -> $549) |
+| Todd Gurley $930 in September 2020: round four's `RB_INJ_GOOD` also spared a back released with a bad knee | not for backs who changed teams -> $578 |
+| Courtland Sutton $92 in December 2020, on injured reserve behind a drafted rookie | `COMP_HURT` -> $264 |
+| Amon-Ra St. Brown $1,004 in October 2022: the game he left hurt was cut twice | `RET_LEFT` -> $1,290 |
+| Khalil Herbert $555 in October 2022 while David Montgomery was out | `JOB_RENTED` -> $335 |
+| Tony Pollard $792 in December 2022, cut as a spent veteran at 25 | `SPENT_AGE` -> $975 |
+| Rookie receivers and tight ends who play a little, do not score and are on no roster | `ROOK_QUIET` |
+| Travis Etienne Jr. $597 -> $1,483 -> $554 in the last two weeks of 2021 | `faab_formula.reserve_codes`: a COVID week inside a stay on injured reserve is still injured reserve (about 30 skill players, 2020-21) |
+
+Tried and left out: `RB_INJ_FULL` (the wear cut waived for any back after a full season; Jaylen Warren 2025) costs 26, c31 and c128. `ROOK_QUIET` starting at 45% of the snaps
+misses 24c; starting at 55% costs metric 26. Applying it from pick 32 costs c46 (Skyy Moore).

@@ -289,6 +289,7 @@ PAIR_OPEN = (("2022-09-08", "Terry McLaurin", "Hunter Renfrow"), ("2022-09-05", 
 # (Oliver's one-by-one price review, 2026-12-24 to 26) each price he marked as a call; "very rough" ones carry his 20% either way. A call
 # over a stretch of days is read on a few of them. (date, player, low, high, what he said)
 REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before the game he left hurt, very rough"),
+                ("2021-09-28", "Christian Kirk", 1, 483, "never above about $483 while in Arizona"),
                 ("2024-12-26", "Travis Kelce", 147, 483, "worth a second"),
                 ("2023-10-04", "Alexander Mattison", 1, 312, "at most $312: a back must not rise after bad starts"),
                 ("2021-12-06", "DeAndre Hopkins", 1006, 1510, "about $1,258 or a bit less, very rough"),
@@ -338,8 +339,8 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
 # the review's calls no rule reaches yet; they do not count as calls until one does
-REVIEW_OPEN = (("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), ("2021-06-15", "Curtis Samuel", 1, 250),
-               ("2021-09-28", "Christian Kirk", 1, 483), ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),
+REVIEW_OPEN = (("2020-11-10", "Christian Kirk", 1, 483), ("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), ("2021-06-15", "Curtis Samuel", 1, 250),
+               ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),
                ("2024-11-02", "Chuba Hubbard", 104, 192), ("2024-11-05", "Chuba Hubbard", 142, 264), ("2020-09-27", "Allen Lazard", 32, 67), ("2020-11-10", "Allen Lazard", 49, 101))
 ROW_CALLS = ROW_CALLS + tuple((d, n, lo, hi, f"{n} on {d}: {t} (Oliver, price review)") for d, n, lo, hi, t in REVIEW_CALLS)
 
