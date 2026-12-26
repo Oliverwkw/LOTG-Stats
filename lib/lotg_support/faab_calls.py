@@ -285,6 +285,40 @@ PAIR_CALLS = (("2021-09-15", "Cole Kmet", "Ben Roethlisberger"), ("2026-01-13", 
 PAIR_OPEN = (("2022-09-05", "Isaiah Likely", "Van Jefferson"), ("2022-12-22", "Chuba Hubbard", "Ryan Tannehill"))
 
 
+# (Oliver's one-by-one price review, 2026-12-24 to 26) each price he marked as a call; "very rough" ones carry his 20% either way. A call
+# over a stretch of days is read on a few of them. (date, player, low, high, what he said)
+REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before the game he left hurt, very rough"),
+                ("2024-12-26", "Travis Kelce", 147, 483, "worth a second"),
+                ("2023-10-04", "Alexander Mattison", 1, 312, "at most $312: a back must not rise after bad starts"),
+                ("2021-12-06", "DeAndre Hopkins", 1006, 1510, "about $1,258 or a bit less, very rough"),
+                ("2023-11-23", "De'Von Achane", 600, 1500, "$600 to $1,500"),
+                ("2022-10-19", "Gabe Davis", 210, 316, "about $263, very rough"),
+                ("2020-10-02", "Justin Herbert", 1171, 1757, "about $1,464, very rough"),
+                ("2026-09-12", "Jacory Croskey-Merritt", 80, 120, "about $100"),
+                ("2026-09-12", "Kenneth Walker III", 615, 1749, "a first"),
+                ("2026-09-12", "Javonte Williams", 440, 660, "two seconds"), ("2026-09-12", "D'Andre Swift", 440, 660, "two seconds"),
+                ("2021-02-07", "Tee Higgins", 800, 1560, "$800 to $1,560"),
+                ("2020-10-15", "Jameis Winston", 1, 300, "at most about $300 as a Saint"),
+                ("2022-07-26", "Jalen Hurts", 900, 1500, "$900 to $1,500"),
+                ("2020-09-09", "Josh Allen", 900, 9999, "at least $900"),
+                ("2025-02-15", "Mike Evans", 217, 331, "about $271 from January to the draft, very rough"),
+                ("2025-06-15", "Mike Evans", 150, 306, "$150 to a middle second after the Emeka Egbuka pick"),
+                ("2025-09-26", "Mike Evans", 55, 9999, "at least a third after the September injury"),
+                ("2025-01-20", "Xavier Legette", 1, 130, "at most a high third"), ("2025-09-10", "Xavier Legette", 1, 87, "at most a middle third"),
+                ("2024-11-08", "Chuba Hubbard", 290, 540, "about the 2.02 after his extension, very rough"),
+                ("2020-10-15", "Austin Ekeler", 1000, 9999, "over $1,000 the whole time he was hurt"),
+                ("2020-11-15", "Austin Ekeler", 1000, 9999, "over $1,000 the whole time he was hurt"),
+                ("2025-12-02", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
+                ("2026-05-12", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
+                ("2026-09-15", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
+                ("2020-11-24", "Chase Claypool", 1035, 1553, "about $1,294, very rough"))
+# the review's calls no rule reaches yet; they do not count as calls until one does
+REVIEW_OPEN = (("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), ("2021-06-15", "Curtis Samuel", 1, 250),
+               ("2021-09-28", "Christian Kirk", 1, 483), ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),
+               ("2024-11-02", "Chuba Hubbard", 104, 192), ("2024-11-05", "Chuba Hubbard", 142, 264))
+ROW_CALLS = ROW_CALLS + tuple((d, n, lo, hi, f"{n} on {d}: {t} (Oliver, price review)") for d, n, lo, hi, t in REVIEW_CALLS)
+
+
 def row_calls(R, V):
     """[(label, loss)] for ROW_CALLS, FLOOR_CALLS and PAIR_CALLS on the inputs rows R (values V, aligned with R)"""
     at = _row_value(R, V); out = []

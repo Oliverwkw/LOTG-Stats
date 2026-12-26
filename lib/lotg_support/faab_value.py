@@ -706,6 +706,7 @@ EXIT, EXIT_R = -0.25, 0.25      # was -1.25 (x0.29): no single rule should cut a
 # 5 days he read healthy for three days and was then cut a second time), and he must also have been off the field: his
 # share of the snaps in that game under EXIT_SNAP of his recent games' (none at the first number, full at the second).
 # T.J. Hockenson, 84% of the snaps and 2 targets in week 3 of 2021, went $537 -> $201 as if he had been carried off.
+EXIT_OLD = 2.4     # times the left-hurt cut for a back of 28.5 or older (none more at 27): his next injury is more often the long one (Josh Jacobs 2026-11-09)
 EXIT_SNAP = (0.8, 0.55)
 EXIT_DAYS = (8.0, 12.0)     # days since the game was known: full until, gone by. Missing = full (rows built before the input)
 EXIT_RAMP = 0.05           # EXIT_R's own ramp: full at EXIT_R - this, none at EXIT_R + this
@@ -1173,6 +1174,11 @@ def _group_rows(df, keys):
 # (Oliver 2026-12-24: "95% cut from the YPC rule is concerning") The most one rule may take off a price. A cut counts in full to half the limit (log
 # scale) and then eases toward it. Bad yards per carry took 95% off Saquon Barkley in 2022 and 93% off Rachaad White in 2024; the tight end production
 # line took 86% off Dallas Goedert for four seasons. 65% for yards per carry loses metric 4 by one trade and 65% for tight ends loses c31.
+# (2026-12-26, Tucker Kraft) te_line cuts a tight end past his third year whose expected points are a waiver-level body's. It switched on in
+# full the February before year 4, and read three games of September as a season ($593 -> $151 with no game played; $229 -> $578 on one
+# week). A man who scored last season (from 12 a game, all of it at 14.5; going into year 4, 9 to 12) for the team he is still on is judged on
+# last season until he has played as many this season. 0 = off
+TE_LINE_GAMES = 12.0
 RULE_MAX_CUT = {"ypc_bad": .7, "te_line": .75, "team_q_lo": .5}   # team_q_lo: a bad team took up to 67% off a cheap player (Tyjae Spears, $10 in September 2026)
 TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("vet_floor", "QB", "ins"): 1.1,
               ("draft_comp", "WR", "off"): 0.8}
@@ -1473,6 +1479,7 @@ def apply_rules(R, p, X=None, explain=False):
     _ex = p.get("inj_out", 0.0) * X["out_w"] if EXIT_AS_OUT else EXIT
     T_["exit_early"] = _ex * np.clip((EXIT_R + EXIT_RAMP - np.nan_to_num(col(R, "e_x_last_opp_ratio"), nan=9)) / max(2 * EXIT_RAMP, 1e-9), 0, 1) \
         * np.clip((EXIT_DAYS[1] - np.nan_to_num(col(R, "e_x_last_opp_days"), nan=0)) / (EXIT_DAYS[1] - EXIT_DAYS[0]), 0, 1) * (R.injury.fillna("").values == "") * np.isin(pos, ["RB", "WR", "TE"])
+    T_["exit_early"] = T_["exit_early"] * np.where(pos == "RB", 1 + (EXIT_OLD - 1) * np.clip((np.nan_to_num(col(R, "age"), nan=25) - 27.0) / 1.5, 0, 1), 1.0)
     if EXIT_SNAP:
         sr_ = col(R, "e_x_last_snap_ratio")
         T_["exit_early"] = T_["exit_early"] * np.where(np.isnan(sr_), 1.0, np.clip((EXIT_SNAP[0] - np.nan_to_num(sr_)) / (EXIT_SNAP[0] - EXIT_SNAP[1]), 0, 1))
@@ -1503,6 +1510,10 @@ def apply_rules(R, p, X=None, explain=False):
     # TE's line is eased by te_relief
     tx_ = np.nan_to_num(X["te_x"], nan=99.0); pv = p.get("te_pv16", 0.0); relief = 1 - p.get("te_relief", 0.0) * ((1 - pv) * X["te_proven"] + pv * X["te_proven16"])
     relief = relief * (1 - p.get("te_top3", 0.0) * X["te_top3"])         # a recent top-3 TE season eases it too (Schultz 2022)
+    if TE_LINE_GAMES:   # see TE_LINE_GAMES
+        gp6 = np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / TE_LINE_GAMES, 0, 1)
+        l0_ = np.nan_to_num(col(R, "e_x_ppg_l0")); up = np.where(np.nan_to_num(col(R, "exp")) == 3, np.clip((l0_ - 9.0) / 3.0, 0, 1), np.clip((l0_ - 12.0) / 2.5, 0, 1))
+        relief = relief * (1 - (1 - gp6) * up * ~((np.nan_to_num(col(R, "e_x_moved_off")) > 0) | (np.nan_to_num(col(R, "e_x_new_team")) > 0)))
     T_["te_line"] = relief * (p.get("te_soft", 0.0) * np.clip((p.get("te_thr", 11.0) - tx_) / 2.5, 0, 1)
                               + p.get("te_line", 0.0) * np.clip((p.get("te_thr2", 9.0) - tx_) / 2.5, 0, 1.5))
     un_ = X["un"]
@@ -2176,7 +2187,7 @@ def post_rules(V, R, p, mate, lag, X=None):
 #                 at 18; Jerry Jeudy June 2025). A proven starter in his prime keeps his job for years, which the form stages forget after one plain season. $400 up
 #                 (none at $200), fading $1,800 -> $3,000. Before a chart exists, last season's snaps say who starts (85%, none at 70%), so it holds through the summer
 QB_COMMIT = (220.0, 0.4)
-RB_HURT_STAR = 0.1
+RB_HURT_STAR = 0.05
 #  WR_LATE_CAREER a receiver in his ninth season or later (none in the eighth) priced $16-40 (none under $8 or over $60) keeps this share of it unless he scores 14 a game (full
 #                 cut at 11): only his name holds the price, and the league drops him (Tyler Lockett 2024, Cooper Kupp late 2025)
 #  RB_LATE_YEAR   the same for a back in his sixth to ninth season from week 8 on (full by week 11), unless he scores 13 a game (full cut at 10): what is left of this
@@ -2185,7 +2196,7 @@ RB_HURT_STAR = 0.1
 #  CANCER_BACK    (Oliver 2026-12-26) lift for a player who came back from cancer, for the rest of his career: this league likes to have him, and pays
 #                 for it. From a dated list with public sources (data/faab_value/cancer_comebacks.csv), open to anyone it happens to. 1 = off
 CANCER_BACK = 1.15
-WR_PRIME, WR_PRIME_EXP = 0.25, (5.0, 6.0)
+WR_PRIME, WR_PRIME_EXP = 0.12, (5.0, 6.0)
 EXP_DAYS = 90.0
 WR_LATE_CAREER, RB_LATE_YEAR = 0.6, 0.6
 
@@ -2206,7 +2217,7 @@ def late_review(V, R):
     if WR_PRIME:
         dc, age = np.asarray(col(R, "e_x_dc_rank"), dtype=float), c("age", 25)
         listed = np.where(np.isnan(dc), ramp(c("e_x_l0_off_pct"), .7, .85), ramp(np.nan_to_num(dc, nan=9), 2, 1))
-        w = (pos == "WR") * listed * ramp(exp, *WR_PRIME_EXP) * ramp(exp, 10, 8) * ramp(age, 31, 29) * ramp(c("e_x_team_implied_cur", 22), 18, 20.5)
+        w = (pos == "WR") * listed * ramp(exp, *WR_PRIME_EXP) * ramp(exp, 8.5, 7) * ramp(age, 31, 29) * ramp(c("e_x_team_implied_cur", 22), 18, 20.5)
         out = out * (1 + WR_PRIME) ** (w * ramp(out, 200, 400) * ramp(out, 3000, 1800))
     if CANCER_BACK > 1:
         out = out * CANCER_BACK ** np.nan_to_num(col(R, "e_x_cancer"))
@@ -2792,28 +2803,31 @@ def open_job_raise(V, job):
 # above misread, with a reason and ramps on every condition; none names a player. 0 = off.
 #   WR_NO15   cap: a receiver past his second year whose best season of the last three is under 14 points a game (none at 15.5) is a second
 #             or third starter, however hot his last weeks are (Christian Kirk 2021, Curtis Samuel 2021, Wan'Dale Robinson and Quentin Johnston
-#             January 2026). His price keeps WR_NO15_KEEP of what is above the cap, on a log scale
+#             January 2026). His price keeps WR_NO15_KEEP of what is above the cap, on a log scale. The cap is
+#             WR_NO15_MOVED of that for one whose team let him go; spared: a man thrown 27% of his
+#             team's targets (none at 24%) or on a contract of 8.5% of the salary cap (none at 6.5%)
 #   QB_LAST   cap: a quarterback listed second or lower who has not played this season sits behind a healthy starter: his old numbers
 #             are not coming back this year (Jameis Winston 2020 behind Drew Brees)
-#   QB_RISE   floor before a season, on top of QB_YOUNG_PROD's: a quarterback of 26 or younger who scored 18 a game (none at 16) is a first-round
+#   QB_RISE   floor before a season, on top of QB_YOUNG_PROD's: a quarterback of 26 or younger who scored 18 a game (none at 16) for the team he is still on is a first-round
 #             pick's worth in a two-quarterback league (Josh Allen 2020, Jalen Hurts 2022)
-#   TE_RISE   floor: a tight end of 26 or younger (none at 28) who scored 14 a game (none at 12) over 8 games (none at 5) this season or last.
+#   TE_RISE   floor: a tight end of 26 or younger (none at 28) who scored 14 a game (none at 12) over 8 games (none at 5) on 16% of his team's targets (none at 13%), this season or last.
 #             One of the few who score like receivers at a position where most do not, and a torn ligament does not take that away at that
 #             age. It lasts through the next offseason, a little higher once next season's roster is set, and until his fourth game (Tucker Kraft)
-#   WR_OLD    band before a season: a receiver of 31 or older (none at 29.5) still first on his team's chart with 15 points a game last season
-#             (none at 13). One or two years are left, so at most $320, but they start now, so at least $165; $60 in season (Mike Evans 2025)
-#   WR_OLDROOK cap: a receiver already 24 as a rookie (none at 23) who scored under 9 a game (none at 11) in it: an older rookie has had
+#   WR_OLD    band before a season: a receiver of 31 or older (none at 29.5) still first on his team's chart with 15 to 17.5 points a game last
+#             season (none at 13 or 19.5). One or two years are left, so at most $320, but they start now, so at least $165 (none of it by 33.5); $60 in season (Mike Evans 2025)
+#   WR_OLDROOK cap: a receiver picked in the top 64 (none at 110) and already 23.4 as a rookie (none at 22.6) who scored under 9 a game (none at 11) in it: an older rookie has had
 #             the time to be ready, so a weak year says more. From the end of that season until he scores 11 (Xavier Legette)
-#   RB_OLD_OUT cut: a back of 28.5 or older (none at 27.5) who has missed 5 of his team's games this season (none at 2): the points he did
-#             score came in few games, and an old back who breaks down once does again (Josh Jacobs November 2026)
+#   RB_OLD_OUT cap: a back of 28.5 or older (none at 27.5) who has missed 5 of his team's games this season (none at 2) and played 3 (none at 7): one or two big
+#             games back do not make him a star again, because an old back who breaks down once does it again (Josh Jacobs November
+#             2026, two games at 21.7 points). His price keeps 30% of what is above the cap, on a log scale
 #   TE_LAST   cap: a tight end of 35 (none at 34) late in a season (week 10 -> 14): this may be his last one (Travis Kelce December 2024)
-#   RB_LEAD2  floor before a season and to his third game: a listed back of 28 or younger (none at 29) who scored 14 a game (none at 12.5)
+#   RB_LEAD2  floor from final cuts (built up over late August, when camp has settled who starts) to his third game: a listed back of 28 or younger (none at 29) who scored 14 a game (none at 12.5)
 #             over 14 games (none at 10) on the same team (Javonte Williams, D'Andre Swift 2026)
 #   WR_SOPH2  floor before a second season: a receiver picked in the top 50 (none at 80) who scored 13 a game (none at 11) as a rookie (Tee Higgins)
 #   RB_RETURN what the RB_LOST floor (a young back's lost year) keeps after his first game back, gone by his fourth (J.K. Dobbins September 2022)
-NOTES = dict(WR_NO15=470.0, QB_LAST=280.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=0.4, TE_LAST=460.0, RB_LEAD2=450.0,
+NOTES = dict(WR_NO15=470.0, QB_LAST=280.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=810.0, RB_RETURN=350.0)
-WR_NO15_KEEP = 0.25
+WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.5
 
 
 def review_notes(V, R, notes=None):
@@ -2824,6 +2838,7 @@ def review_notes(V, R, notes=None):
     r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
     d = pd.to_datetime(R.date); doy = d.dt.dayofyear.values; inj = R.injury.fillna("").astype(str).values
     age, exp_, pick, dc = z("age", 40), z("exp"), z("e_x_draft_pick", 260), z("e_x_dc_rank", 9)
+    listed = np.isnan(np.asarray(col(R, "e_x_dc_rank"), float)) & (doy < 260) | (dc <= 1)     # no chart yet = not held against him
     gp, tg, cur, l0, l1, g0 = z("e_x_gp_cur"), z("e_x_team_games_cur"), z("e_x_ppg_cur"), z("e_x_ppg_l0"), z("e_x_ppg_l1"), z("e_x_l0_games")
     live = (tg > 0) * 1.0; before = 1 - live; job = ~(z("e_x_unsigned") > 0) & ~(z("e_x_career_over") > 0); stay = z("e_x_moved_off") == 0
 
@@ -2833,27 +2848,28 @@ def review_notes(V, R, notes=None):
     def floor(o, amt): return np.fmax(o, amt * job)
 
     if k["WR_NO15"]:
-        best = np.fmax(np.fmax(np.where(gp >= 6, cur, cur * gp / 6), l0), l1)
-        out = cap(out, (pos == "WR") * r(exp_, 2, 3) * r(best, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 8, 15), k["WR_NO15"], WR_NO15_KEEP)
+        best = np.fmax(np.fmax(cur * np.clip(gp / 3, 0, 1), l0), l1); years = exp_ + np.clip(tg / 17, 0, 1)
+        moved = ((z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)) & (z("e_x_vet_deal_cap") > 0); share = np.fmax(z("e_x_l0_tgt_share"), z("e_x_cur_tgt_share") * (gp >= 4)); deal = z("e_x_vet_deal_cap")
+        out = cap(out, (pos == "WR") * r(years, 2, 3) * r(best, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * r(share, .27, .24), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
     if k["QB_LAST"]:
         out = cap(out, (pos == "QB") * live * r(dc, 1, 2) * r(gp, 2, 0) * r(exp_, 1, 3) * (inj == ""), k["QB_LAST"])
     if k["QB_RISE"]:
-        out = floor(out, (pos == "QB") * r(tg, 2, 0) * r(age, 28, 26) * r(l0, 16, 18) * r(g0, 10, 14) * (dc <= 1.5 + 8 * (doy < 240)) * k["QB_RISE"])
+        out = floor(out, (pos == "QB") * stay * ~(z("e_x_new_team") > 0) * r(tg, 2, 0) * r(age, 28, 26) * r(l0, 16, 18) * r(g0, 10, 14) * listed * k["QB_RISE"])
     if k["TE_RISE"]:
-        now, was = r(cur, 12, 14) * r(gp, 5, 8), r(l0, 12, 14) * r(g0, 5, 8) * r(gp, 4, 2)
-        out = floor(out, (pos == "TE") * r(age, 28, 26) * np.fmax(now, was * (1 + 0.1 * r(doy, 60, 240) * (doy > 60))) * k["TE_RISE"])
+        now, was = r(cur, 12, 14) * r(gp, 5, 8) * r(z("e_x_cur_tgt_share"), .13, .16), r(l0, 12, 14) * r(g0, 5, 8) * r(gp, 4, 2) * r(z("e_x_l0_tgt_share"), .13, .16)
+        out = floor(out, (pos == "TE") * stay * ~(z("e_x_new_team") > 0) * r(age, 28, 26) * np.fmax(now, was * (1 + 0.1 * r(doy, 60, 240) * (doy > 60))) * k["TE_RISE"])
     if k["WR_OLD"]:
-        w = (pos == "WR") * r(age, 29.5, 31) * r(l0, 13, 15) * r(g0, 8, 11) * k["WR_OLD"] * (dc <= 1.5 + 8 * (doy < 240))
-        out = cap(out, w * r(tg, 3, 0), 320.0, 0.15); out = floor(out, w * np.where(live > 0, np.interp(tg, [0, 2, 10], [165, 60, 40]), 165.0))
+        w = (pos == "WR") * r(age, 29.5, 31) * r(l0, 13, 15) * r(l0, 19.5, 17.5) * r(g0, 8, 11) * k["WR_OLD"] * listed
+        out = cap(out, w * np.fmax(r(tg, 3, 0), r(doy, 5, 14) * (doy < 60)), 320.0, 0.05); out = floor(out, w * r(age, 33.5, 32) * np.where(live > 0, np.interp(tg, [0, 2, 10], [165, 75, 40]), np.interp(doy, [110, 121], [225, 165]) * (doy < 260)))
     if k["WR_OLDROOK"]:
-        rookie = np.where(exp_ == 0, r(tg, 14, 17), 1.0); ppg = np.where(exp_ == 0, cur, np.where(gp >= 3, np.fmax(cur, l0), l0)); since = exp_ - (exp_ >= 1) * 1.0
-        out = cap(out, (pos == "WR") * rookie * (exp_ <= 2) * r(age - since, 23, 24) * r(ppg, 11, 9) * r(np.where(exp_ == 0, gp, g0), 5, 9), np.where(exp_ >= 1, k["WR_OLDROOK"] * np.where(doy > 235, .7, 1.0), k["WR_OLDROOK"]), 0.1)
+        rookie = np.where(exp_ == 0, np.fmax(r(tg, 14, 17), doy < 60), 1.0); ppg = np.where((exp_ == 0) & (tg > 0), cur, np.where(gp >= 3, np.fmax(cur, l0), l0)); since = exp_ + (doy + 365 * (doy < 32) - 250) / 365.0   # years since the September of his rookie season
+        out = cap(out, (pos == "WR") * rookie * (exp_ <= 2) * r(pick, 110, 64) * r(age - since, 22.6, 23.4) * r(ppg, 11, 9) * r(np.where((exp_ == 0) & (tg > 0), gp, g0), 5, 9), np.where(exp_ >= 1, k["WR_OLDROOK"] * np.where(doy > 235, .7, 1.0), k["WR_OLDROOK"]), 0.1)
     if k["RB_OLD_OUT"]:
-        out = out * (1 - k["RB_OLD_OUT"] * (pos == "RB") * live * r(age, 27.5, 28.5) * r(tg - gp, 2, 5) * r(out, 300, 700))
+        out = cap(out, (pos == "RB") * live * r(age, 27.5, 28.5) * r(tg - gp, 2, 5) * r(gp, 7, 3), k["RB_OLD_OUT"], 0.3)
     if k["TE_LAST"]:
-        out = cap(out, (pos == "TE") * r(age, 34, 35) * np.fmax(r(tg, 9, 13), (doy < 60) * 1.0), k["TE_LAST"], 0.1)
+        out = cap(out, (pos == "TE") * r(age, 34, 35) * np.fmax(r(tg, 9, 13), (doy < 60) * 1.0), k["TE_LAST"], 0.05)
     if k["RB_LEAD2"]:
-        out = floor(out, (pos == "RB") * stay * (dc <= 1) * r(tg, 3, 0) * r(age, 29, 28) * r(l0, 12.5, 14) * r(g0, 10, 14) * r(doy, 120, 240) * k["RB_LEAD2"])
+        out = floor(out, (pos == "RB") * stay * (dc <= 1) * r(tg, 3, 0) * r(age, 29, 28) * r(l0, 12.5, 14) * r(g0, 10, 14) * r(doy, 225, 250) * k["RB_LEAD2"])
     if k["WR_SOPH2"]:
         out = floor(out, (pos == "WR") * (exp_ == 1) * r(tg, 3, 0) * r(l0, 11, 13) * r(g0, 8, 12) * r(pick, 80, 50) * k["WR_SOPH2"])
         out = floor(out, (pos == "WR") * (exp_ == 0) * r(tg, 14, 16) * r(cur, 11, 13) * r(gp, 8, 12) * r(pick, 80, 50) * k["WR_SOPH2"])
@@ -2865,12 +2881,13 @@ def review_notes(V, R, notes=None):
 # (Oliver 2026-12-26: "even a 0.1% cut after a good game is a flag, and the vice versa") Some 700 of 5,800 clear good or bad games
 # since 2020 moved a price the wrong way, each through a different rule reading its own window. After those rules were fixed one
 # by one, this holds what is left: on the day a player's own game first counts, his price does not fall after a good game (from
-# his usual points to GAME_GOOD times them, and GAME_MIN points) or rise after a bad one (down to GAME_BAD times his usual),
+# 1.1 times his usual points, in full from 1.4, and GAME_MIN points) or rise after a bad one (from 0.85, in full from 0.6),
 # unless there is news: a new injury tag or one lifted, a new team, a changed place on the depth chart, or the lead back's.
 # What it holds back is let go when his next game counts. Usual = last season's points a game as GAME_PRIOR games, and this
 # season's before that game. Uses only his earlier rows. GAME_GUARD False = off.
 GAME_GUARD = True
-GAME_GOOD, GAME_BAD, GAME_MIN, GAME_PRIOR = 1.3, 0.75, (8.0, 13.0), 4.0
+GAME_LOW = ((60.0, 150.0), (30.0, 80.0))     # falls and rises are held in full from the second $, not at all under the first: one game by a bit player is priced by other rules
+GAME_GOOD, GAME_BAD, GAME_MIN, GAME_PRIOR = (1.1, 1.4), (0.85, 0.6), (8.0, 13.0), 4.0
 
 
 def game_guard(V, R):
@@ -2885,17 +2902,21 @@ def game_guard(V, R):
     n0 = np.minimum(z("e_x_l0_games"), GAME_PRIOR); usual = (n0 * z("e_x_ppg_l0") + back(tot)) / np.maximum(n0 + back(gp), 1e-9)
     pts = tot - back(tot); known = new & (n0 + back(gp) >= 2) & (usual > 0); ratio = np.where(known, pts / np.maximum(usual, 1e-9), 1.0)
     ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
-    good = ramp(ratio, 1.0, GAME_GOOD) * ramp(pts, *GAME_MIN); bad = ramp(ratio, 1.0, GAME_BAD) * ramp(usual, 4, 7)
+    good = ramp(ratio, *GAME_GOOD) * ramp(pts, *GAME_MIN); bad = ramp(ratio, *GAME_BAD) * ramp(usual, 4, 7)
     inj = R.injury.fillna("").astype(str).values[o]
     news = inj != np.r_[inj[:1], inj[:-1]]
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
-    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); off = 0.0
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); off = 0.0; DOWN, UP = ([float(np.log(q)) for q in b] for b in GAME_LOW)
+    TOP = float(np.log(4300.0))     # nobody is held above the top of the board
+    step = lambda x, a, b: min(max((x - a) / (b - a), 0.0), 1.0)
     for k, (s_, n_, w_, g_, b_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), good.tolist(), bad.tolist())):
         if not s_ or w_:
             off = 0.0
         elif n_:
-            move = xs[k] - ys[k - 1]; off = -move * (g_ if move < 0 else b_)
+            move, was = xs[k] - ys[k - 1], ys[k - 1]
+            hold = g_ * step(was, TOP + 0.05, TOP - 0.05) * step(was, *DOWN) if move < 0 else b_ * step(was, *UP)
+            off = -move * hold
         ys[k] = xs[k] + off
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
@@ -4078,7 +4099,7 @@ BUST_LO, BUST_HI = dict(QB=37, RB=60, TE=40), dict(QB=60, RB=80, TE=55)  # best 
 # RB_STARTS is a job, and an Out tag for a week in September does not lose it: the floor keeps this much of itself while he is
 # Out and, before his first game, fades over his team's first three (it ended the day after week 1: Zack Moss, $250 -> $35 on
 # 2023-09-12, back to $271 a week later; 2026-12-26)
-RB_STARTS_OUT = 0.5
+RB_STARTS_OUT = 0.35
 
 
 def job_notes(V, R, jobs=None):

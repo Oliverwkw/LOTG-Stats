@@ -1690,11 +1690,11 @@ def test_floor_call_reads_the_lowest_day():
 
 
 def test_early_exit_dock_fades_within_days():
-    """a player who left his last game early is docked right after it, and no longer once five days bring no tag"""
+    """a player who left his last game early is docked right after it, and no longer once twelve days bring no tag"""
     R0 = F.load_inputs(); p = F.load_params()
     i = int(np.where((R0.pos == "WR") & (R0.V_raw > 800) & (R0.injury.fillna("") == ""))[0][0])
     R = pd.concat([R0.iloc[[i]]] * 5, ignore_index=True)
-    R["e_x_last_opp_ratio"] = [0.0, 0.0, 0.0, 0.0, 1.0]; R["e_x_last_opp_days"] = [0.0, 3.0, 5.0, 40.0, 0.0]
+    R["e_x_last_opp_ratio"] = [0.0, 0.0, 0.0, 0.0, 1.0]; R["e_x_last_opp_days"] = [0.0, sum(F.EXIT_DAYS) / 2, F.EXIT_DAYS[1], 40.0, 0.0]; R["e_x_last_snap_ratio"] = np.nan; R["age"] = 25.0
     t = F.apply_rules(R, p, explain=True)
     d = next(np.asarray(x["exit_early"]) for x in t if isinstance(x, dict) and "exit_early" in x)
     assert d[0] == F.EXIT and np.isclose(d[1], F.EXIT / 2) and not d[2:].any()
@@ -1702,3 +1702,66 @@ def test_early_exit_dock_fades_within_days():
     t = F.apply_rules(R, p, explain=True)
     d = next(np.asarray(x["exit_early"]) for x in t if isinstance(x, dict) and "exit_early" in x)
     assert d[0] == F.EXIT and np.isclose(d[1], F.EXIT / 2) and not d[2:].any()
+
+
+def test_early_exit_reads_snaps_and_age():
+    """few touches on a full day's snaps is a quiet game, not an early exit (Dallas Goedert, Nov 2020); an old back pays more (Josh Jacobs)"""
+    R0 = F.load_inputs(); p = F.load_params()
+    i = int(np.where((R0.pos == "RB") & (R0.V_raw > 800) & (R0.injury.fillna("") == ""))[0][0])
+    R = pd.concat([R0.iloc[[i]]] * 4, ignore_index=True); R["e_x_last_opp_ratio"] = 0.1; R["e_x_last_opp_days"] = 0.0
+    R["age"] = [25.0, 25.0, 25.0, 29.0]; R["e_x_last_snap_ratio"] = [0.3, 0.9, sum(F.EXIT_SNAP) / 2, 0.3]
+    d = next(np.asarray(x["exit_early"]) for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict) and "exit_early" in x)
+    assert np.allclose(d, [F.EXIT, 0, F.EXIT / 2, F.EXIT * F.EXIT_OLD])
+
+
+def _games(pts, V, **more):
+    """one player's daily rows: two a game (the day before it counts, the day it does)"""
+    n = len(pts); gp = np.arange(4, 4 + n, dtype=float); tot = 40.0 + np.cumsum(pts)
+    R = pd.DataFrame(dict(sid="1", date=pd.date_range("2025-10-01", periods=n), injury="", e_x_gp_cur=gp, e_x_ppg_cur=tot / gp, e_x_ppg_l0=10.0,
+                          e_x_l0_games=16.0, e_x_dc_team=1.0, e_x_dc_rank=1.0))
+    for k, v in more.items(): R[k] = v
+    return F.game_guard(np.array(V, dtype=float), R)
+
+
+def test_game_guard_holds_a_price_that_moves_against_the_game():
+    """(Oliver 2026-12-26) no fall after a good game, no rise after a bad one, unless there is news"""
+    assert np.allclose(_games([10, 25], [500, 400]), [500, 500])                     # a good game: the fall is held
+    assert np.allclose(_games([10, 2], [500, 700]), [500, 500])                      # a bad one: the rise is held
+    assert np.allclose(_games([10, 25], [500, 700]), [500, 700])                     # moves the game explains go through
+    assert np.allclose(_games([10, 10], [500, 400]), [500, 400])                     # so does a normal game
+    assert np.allclose(_games([10, 25, 10], [500, 400, 400]), [500, 500, 400])       # let go when his next game counts
+    assert np.allclose(_games([10, 25], [500, 400], injury=["", "Out"]), [500, 400])         # news: he is hurt
+    assert np.allclose(_games([10, 25], [500, 400], e_x_dc_rank=[1.0, 2.0]), [500, 400])     # news: he lost the job
+    assert np.allclose(_games([10, 25], [50, 30]), [50, 30])                         # a bit player is left to the other rules
+
+
+def test_team_games_count_on_the_day_the_stats_do():
+    """a Thursday game must not make its players look like men who missed one until Tuesday (2026-12-26)"""
+    from lotg_support import faab_features as X
+    got = X.stats_known(["2026-10-22", "2026-10-25", "2026-10-26"], 2026)            # Thursday, Sunday, Monday of one week
+    assert set(got) == {pd.Timestamp("2026-10-27")}
+
+
+def test_year3_draft_price_fades_by_games_played():
+    """(Oliver 2026-12-25) nothing is lost before year 3 starts, all of it is gone after YEAR3_GAMES games; it takes production"""
+    from lotg_support import faab_formula as FM
+    n = FM.YEAR3_GAMES
+    d = pd.DataFrame(dict(st=[2, 2, 2, 1, 2, 2], pos=["WR", "WR", "WR", "WR", "WR", "RB"], c_gp=[np.nan, n / 2, n, np.nan, np.nan, np.nan], c_ppg=[np.nan, 14.0, 14.0, np.nan, np.nan, np.nan],
+                          n_gp_l0=16.0, n_ppg_l0=[14.0, 14.0, 14.0, 14.0, 5.0, 14.0], n_gp_l1=16.0, n_ppg_l1=8.0))
+    assert np.allclose(FM.Formula.year3(d), [1, .5, 0, 0, 0, FM.YEAR3_RB])
+
+
+def test_review_calls_all_pass_and_open_ones_are_listed():
+    """Oliver's price-review calls: every one in REVIEW_CALLS has a row and passes, and none sits in both lists"""
+    R = F.load_inputs(); at = LC._row_value(R, np.ones(len(R)))
+    assert all(at(d, n) is not None for d, n, *_ in LC.REVIEW_CALLS)
+    assert not {(d, n) for d, n, *_ in LC.REVIEW_CALLS} & {(d, n) for d, n, *_ in LC.REVIEW_OPEN}
+
+
+def test_cancer_list_is_dated_and_sourced():
+    """a dated public list, not a name pin: every row has a source and the lift starts on its day"""
+    from lotg_support import faab_pipeline as P
+    L = pd.read_csv(F.DATA / "cancer_comebacks.csv")
+    assert L.source.astype(str).str.startswith("http").all() and L.gsis_id.is_unique
+    r = L.iloc[0]; day = np.datetime64(r.start)
+    assert list(P.came_back([r.gsis_id, r.gsis_id, "x"], np.array([day - 1, day, day]), L)) == [0, 1, 0]
