@@ -828,6 +828,16 @@ def test_fourth_round_notes():
     assert np.isclose(one(70, **hurt), N["RB_LOST_YEAR"]) and one(70, **{**hurt, "exp": 4.0}) == 70
 
 
+def test_spring_floors_wait_for_free_agency_to_settle():
+    """RB_TAKE comes in over March 21 to April 25 and needs snaps last season; QB_HEIR comes in once the old starter can sign elsewhere"""
+    b = dict(pos="RB", injury="", age=25.0, exp=2.0, e_x_vacated=.3, e_x_recent_max3=30.0, e_x_l0_off_pct=.4, e_x_ppg_l0=8.0, e_x_ppg_l1=8.0, e_x_l0_games=10.0, e_x_draft_pick=251.0, e_x_moved_off=0.0, e_x_team_games_cur=0.0)
+    f = lambda d, **k: F.preseason_backs(np.array([50.0]), pd.DataFrame([{**b, "date": pd.Timestamp(d), **k}]))[0]
+    assert f("2025-03-18") == 50 < f("2025-04-08") < f("2025-05-01") == F.RB_TAKE and f("2025-05-01", e_x_l0_off_pct=.04) == 50
+    q = dict(pos="QB", injury="", exp=1.0, e_x_draft_pick=10.0, e_x_big_games=0.0, e_x_vacated=.25, e_x_dc_rank=np.nan, e_x_team_games_cur=0.0)
+    h = lambda d: F.qb_heir(np.array([40.0]), pd.DataFrame([{**q, "date": pd.Timestamp(d)}]))[0]
+    assert h("2025-03-10") == 40 and h("2025-04-15") == F.QB_HEIR
+
+
 def test_the_next_passer_up_is_paid_once_he_plays():
     """a young backup passer keeps the full lift only when he played in his team's last game (LAST_GAME idle, next)"""
     b = dict(pos="QB", injury="", exp=1.0, e_x_team_games_cur=6.0, e_x_cur_games=1.0, e_x_dc_rank=2.0, e_x_lg_pts=0.0, e_x_lg_avg=0.0, e_x_lg_n=0.0, e_x_lg_days=2.0, e_x_lg_left=10.0, e_x_lg_xavg=0.0, e_x_lg_xfp=0.0)
@@ -1877,7 +1887,10 @@ def test_year3_draft_price_fades_by_games_played():
 def test_review_calls_all_pass_and_open_ones_are_listed():
     """Oliver's price-review calls: every one in REVIEW_CALLS has a row and passes, and none sits in both lists"""
     R = F.load_inputs(); at = LC._row_value(R, np.ones(len(R)))
-    assert all(at(d, n) is not None for d, n, *_ in LC.REVIEW_CALLS)
+    new = [(d, n) for d, n, *_ in LC.REVIEW_CALLS if at(d, n) is None]          # a call added since the last rebuild is not in the inputs yet: it must be in the dated history
+    if new:
+        H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); H = set(zip(H.sid, H.date)); sid = dict(zip(R.name, R.sid.astype(str)))
+        assert all((sid.get(n), d) in H for d, n in new), new
     assert not {(d, n) for d, n, *_ in LC.REVIEW_CALLS} & {(d, n) for d, n, *_ in LC.REVIEW_OPEN}
 
 

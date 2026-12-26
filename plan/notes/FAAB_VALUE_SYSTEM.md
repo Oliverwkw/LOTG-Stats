@@ -1490,5 +1490,19 @@ Oliver's calls from the afternoon of December 26, plus the unowned targets from 
 | Flat minimums: Daniel Jones exactly $600 for a month, Chase Claypool, CeeDee Lamb and Brandon Aiyuk all exactly $810 | `QB_HOT_GIVE`, `FLOOR_GIVE`: part of the floor follows the player's own price |
 | Idle young backup passers doubled for being the next man up | `LAST_GAME` idle 0.7 -> 0.45, the rest (`next`) only once he plays |
 
+Prices of his that rounds one and two had moved away from:
+
+| Problem | Fix |
+|---|---|
+| Jordan Love, January 2026: a concussion cost a third of his price ($593; Oliver $850 to $1,100) | `OUT_QB1` -> $824 |
+| Mike Davis, October 2020: $449 as a fill-in (Oliver $150 to $250) | `XFP_JUMP_VET` -> $208 |
+| A.J. Brown, November 2022: the teammate cut flipped onto him ($1,072; Oliver about $2,034) | `PAIR_NEAR` 10% -> 25% -> $1,292. 32% and more loses c48 |
+| A.J. Brown, December 2025: $2,527 on an old All-Pro season (Oliver: a mid-low first at best) | `AW_WR_FORM` -> $2,339, still far too high: his base doubles after two good games |
+| Isiah Pacheco, March 2025: $71 -> $391 -> $94 in two weeks on teammates whose deals had lapsed for a few days | `TAKE_IN`, `VAC_MARCH` -> a high of $147 |
+| J.J. McCarthy, spring 2025: $322 -> $26 while Minnesota handed him the job | `QB_HEIR_IN` -> $150 from April |
+| Mike Boone, May 2022: $134 for two weeks | `TAKE_SNAP` -> $1 |
+
+Still off: George Pickens, January 2026 ($1,011; he said $1,200 to $2,300), Darrell Henderson, September 2022 ($506; he said $200 to $300: no input says that Cam Akers was coming back).
+
 Open: Allen Lazard on September 27 ($16, he said about $50) and from November 8 ($45, he said about $75). Tried and left out: a smaller lift for rookie receivers (`FRINGE_FORM` WR:rook, helps 24c) costs
 metric 26 by two swaps.
