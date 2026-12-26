@@ -224,7 +224,7 @@ def summer_weight(R):
 # (Oliver 2026-12-25: a young player's lift should fade "as games are played", not over the offseason) a lift for youth that ends at a
 # birthday drained away between February and September with no game played (Bijan Robinson 2026, x5.75 -> x2.14). His age for it stands still from
 # the end of the season and catches up over the next one, by his team's games. False = the calendar age.
-AGE_BY_GAMES = True
+AGE_BY_GAMES, AGE_GAMES = True, 7.0
 
 
 def played_age(R):
@@ -233,7 +233,7 @@ def played_age(R):
     if "date" not in R: return age
     d = pd.to_datetime(R.date); feb = pd.to_datetime((d.dt.year - (d.dt.month < 2)).astype(str) + "-02-01")
     since = (d - feb).dt.days.values / 365.25; tg = np.nan_to_num(col(R, "e_x_team_games_cur"))
-    return age - np.clip(since, 0, 1) * (1 - np.clip(tg / 17.0, 0, 1))
+    return age - np.clip(since, 0, 1) * (1 - np.clip(tg / AGE_GAMES, 0, 1))
 
 
 def characteristics(R, youth_age=26.0):
@@ -884,7 +884,7 @@ RUN_BAND = (500.0, 550.0, 850.0, 950.0)   # rb_pass_team's base band
 RUN_BOOM = 0.3   # rb_pass_team only for an RB whose 20+ game rate is under this (9 = every RB)
 # (Oliver 2026-12-25, offseason fade-outs) the final contract year is a risk that comes closer as that season is played: contract_old grows over his
 # team's first CONTRACT_GAMES games instead of landing between February and April. 0 = at once.
-CONTRACT_GAMES = 8.0
+CONTRACT_GAMES = 0.0
 CONTRACT_AGE = 28.0   # contract_old from 27 (half) / 28 (full); contract_boom under it
 CEIL_FULL_L0 = True   # ceiling_lo: only with a full (8+ game) last season, so a sample cut short by injury is not judged
 CEIL_PTS, CEIL_SPAN, CEIL_BAND = 28.0, 4.0, (150.0, 250.0, 99999.0, 99999.0)
@@ -922,9 +922,12 @@ def catch_ok(R, pos):
 # (2026-12-26, swing sweep of Oliver's price review) tgt_lead pays for a go-to receiver who lost the lead to an injury or to a new
 # teammate, but it also fired when his own quiet game cost him the lead: a dud raised him up to 60% and the big game that won
 # it back took the lift away (Nico Collins $2,188 -> $1,648 after 33 points, 2024). Losing it needs a cause that is not his own
-# play: games missed this season (none at LEAD_MISSED's first number, full at the second), or last season's lead not
-# won back over his team's first games (LEAD_TEAM_G), which is what a new teammate looks like. None = any loss counts.
-LEAD_MISSED, LEAD_TEAM_G = (0.0, 2.0), (3.0, 7.0)
+# play: games missed this season (none at LEAD_MISSED's first number, full at the second), a lead he had already lost last
+# season, or one he still held at its end and has not won back over his team's first games (LEAD_TEAM_G), which is what a new
+# teammate looks like, or a week he was used as much as usual (LEAD_OPP: his last game's targets + carries over his average,
+# none at the first number, full at the second), when a teammate's bigger week took the lead (Isaiah Likely, Oct 2026).
+# LEAD_MISSED None = any loss counts.
+LEAD_MISSED, LEAD_TEAM_G, LEAD_OPP = (0.0, 2.0), (2.0, 5.0), (0.75, 1.0)
 
 
 def lead_lost(R):
@@ -932,8 +935,9 @@ def lead_lost(R):
     if not LEAD_MISSED: return np.ones(len(R))
     tg, gp = np.nan_to_num(col(R, "e_x_team_games_cur")), np.nan_to_num(col(R, "e_x_gp_cur"))
     w = np.nan_to_num(col(R, "e_x_tgt_lead_w")); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
-    last = (17.0 * (1 - w) >= gp - 0.5) & (w > 0)            # every game this season came after the lead: it was last season's
-    return np.maximum(r(tg - gp, *LEAD_MISSED), last * r(tg, *LEAD_TEAM_G))
+    before = 17.0 * (1 - w) - gp                             # his games between the last week he led and this season's first
+    return np.select([before > 0.5, before > -0.5], [1.0, np.maximum(r(tg - gp, *LEAD_MISSED), r(tg, *LEAD_TEAM_G))],
+                     np.maximum(r(tg - gp, *LEAD_MISSED), r(np.nan_to_num(col(R, "e_x_last_opp_ratio")), *LEAD_OPP)))
 
 
 def rb_moved(R):
