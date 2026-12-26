@@ -2134,12 +2134,14 @@ OUT_QB1, XFP_JUMP_VET, AW_WR_FORM, VAC_MARCH = 0.8, 0.3, 0.9, 1.0
 #   NO15_GAMES    WR_NO15's third season average: a receiver under 11.5 a game last season needs five games, not three, of 15 a game to show it (Christian Kirk, September 2021)
 #   NO15_YEARS    ... and the cap builds over the first seven games of his third season, not all of it, for a receiver picked after 45 (none at 32): Christian Kirk, November 2020, $828
 #   NO15_SHARE    ... and the target share that spares him starts at 24% and is full at 27%
+#   SLOW_PPG      the rookie average under which WR_SLOW (below) starts and is full
 #   SPENT_AGE     RB_SPENT (a veteran back who never scored like a starter) does not fit a back under 25.3 who has played 11 games this season (none at 26.8, or seven games):
 #                 he is still rising. Tony Pollard, December 2022
 COMP_HURT, RET_LEFT, JOB_RENTED = 0.8, 1.0, 0.6
+SLOW_PPG = (7.5, 6.0)
 QUIET_SNAPS = (.5, .37)
 NO15_GAMES, NO15_SHARE, SPENT_AGE = 5.0, (.27, .24), (25.3, 26.8)
-NO15_YEARS = (2, 2.4)
+NO15_YEARS = (2, 2.35)
 TAKE_IN = (80, 115)
 TAKE_SNAP = (.05, .15)            # ... and he played last season: Mike Boone (8% of Minnesota's and Denver's snaps) read $134 for two weeks of May 2022
 PAIR_NEAR = 0.2                  # ... all of it when he is 20%+ below, none 20% above, half when they are level (Oliver 2026-12-24, "Yes, smooth"; 10% until 2026-12-26: the
@@ -2233,6 +2235,18 @@ def low_curve(V, R):
     return out
 
 
+# (2026-12-26, the price review: offseason variance) Each January the inputs roll over ("last season" becomes the one just played) about ten days before the year of
+# experience is added on February 1. In between, a rookie read as a player before his first game and a third-year player as a second-year one, and every rule that asks
+# for both misfired: Brock Bowers went $2,709, $3,948, $3,339 between January 12 and February 5, 2025. The rules after apply_rules now count the year from the rollover.
+ROLL_EXP = 1                      # 2 = all but rookies, 0 = off
+
+
+def rolled_early(R):
+    """last season's numbers have rolled over (20 weeks after kickoff, late January) but the year of experience is not added until February 1"""
+    d = pd.to_datetime(R.date); at = {t.year: t for t in rollovers().values()}
+    return (d.dt.month == 1).values & (d >= d.dt.year.map(at)).values
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share),
@@ -2241,6 +2255,9 @@ def post_rules(V, R, p, mate, lag, X=None):
     lag_cap: no row above lag_cap x his value LAG_DAYS earlier (with a floor of lag_floor), when that row is in the
              inputs (Oliver 2026-11-08: CEH and Kirk, 2022-10). 99 = off."""
     V = np.asarray(V, dtype=float); out = V.copy()
+    if ROLL_EXP and "date" in R:
+        o_ = rolled_early(R) & ((ROLL_EXP == 1) | (np.nan_to_num(col(R, "exp")) > 0))
+        if o_.any(): R = R.assign(exp=np.asarray(R.exp, dtype=float) + o_, x_rolled=o_.astype(float))
     k = p.get("wr_pair", 0.0)
     if k and (mate >= 0).any():
         cur = np.nan_to_num(col(R, "e_x_cur_games"))
@@ -2386,7 +2403,7 @@ def late_review(V, R):
         d = pd.to_datetime(R["date"])
     if "date" in R and EXP_DAYS:
         since = (d - pd.to_datetime(d.dt.year.astype(str) + "-02-01")).dt.days.values
-        exp = np.where(((since >= 0) | (np.nan_to_num(col(R, "x_rook_over")) > 0)) & (exp > 0), exp - 1 + np.clip(since / EXP_DAYS, 0, 1), exp)
+        exp = np.where(((since >= 0) | (np.nan_to_num(col(R, "x_rook_over")) > 0) | (np.nan_to_num(col(R, "x_rolled")) > 0)) & (exp > 0), exp - 1 + np.clip(since / EXP_DAYS, 0, 1), exp)
     if RB_HURT_STAR and "injury" in R:
         hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP", "Out"))
         out = out * (1 - RB_HURT_STAR * (pos == "RB") * ramp(exp, 1, 2) * ramp(out, 500, 800) * hurt)
@@ -3040,15 +3057,18 @@ def open_job_raise(V, job):
 #             32% of the snaps and 9.5 a game at the end is next season's starter (Cam Akers, July 2021: about the 2.01)
 #   WR_UDFA    cap of $250 (a quarter of what is above it stays): an undrafted receiver in his fourth year or later (none in his second) without a season of 15.5 points a
 #              game or a top-12 finish. Teams gave him nothing on the way in, and a hot month does not change what the league pays (Jakobi Meyers, October 2023)
+#   WR_SLOW    cap of $420 (5% stays) for his second and third season: a first-round receiver (none from pick 45) who averaged under 6 points as a rookie (none at 7.5) in 13
+#              games. The league saw the job handed to him and nothing come of it, so he needs a real sample to win it back: 15.5 points a game over five games in his
+#              second season, nine in his third (Quentin Johnston, "never more than about a second" after his rookie year; Matthew Golden did it in 2026)
 #   RB_REPLACED cap of $150 (a quarter stays): a back past his third year in the last year of his deal whose team drafted another back early, without a season of 15 a game.
 #              His next team is not known and his job here is spoken for (Devin Singletary, 2022, behind James Cook)
 #   ROOK_QUIET cap of $17 (30% stays): a rookie receiver or tight end picked after 80 (none at 50) who has played three games, averages under 4 points (none at 6) and is on
 #              under 37% of the snaps (none at 50%). Nobody in the league holds him (Tyquan Thornton, Kyle Philips, Tre Tucker); not while he is on injured reserve
 # FLOOR_GIVE: the share of a floor that follows the player's own price, for the floors that would hold several players at one number for months.
 FLOOR_GIVE = 0.4
-NOTES = dict(ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
+NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
-WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.5
+WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
 
 
 def review_notes(V, R, notes=None):
@@ -3069,8 +3089,9 @@ def review_notes(V, R, notes=None):
     def floor(o, amt, give=0.0):          # give: the share of the floor that still follows his own price, so that he is not held at one number (Oliver: "flat mins ... need to be addressed")
         a = np.maximum(amt * job, 1e-9); return np.where(o < a, np.fmax(o, a * (1 - give + give * o / a)), o)
 
+    over = rolled_early(R) & ~(z("x_rolled") > 0)
     if k["WR_NO15"]:
-        best = np.fmax(np.fmax(cur * np.clip(gp / (3 + (NO15_GAMES - 3) * r(l0, 13, 11.5)), 0, 1), l0), l1); years = exp_ + np.clip(tg / 17, 0, 1)
+        best = np.fmax(np.fmax(cur * np.clip(gp / (3 + (NO15_GAMES - 3) * r(l0, 13, 11.5)), 0, 1), l0), l1); years = np.where(over, exp_ + 1, exp_ + np.clip(tg / 17, 0, 1))
         moved = ((z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)) & (z("e_x_vet_deal_cap") > 0); share = np.fmax(z("e_x_l0_tgt_share"), z("e_x_cur_tgt_share") * (gp >= 4)); deal = z("e_x_vet_deal_cap")
         out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * r(share, *NO15_SHARE), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
     if k["RB_THIRD"]:
@@ -3091,6 +3112,10 @@ def review_notes(V, R, notes=None):
         out = cap(out, (pos == "WR") * (exp_ >= 1) * few * r(pick, 200, 240) * r(best, 40, 55) * r(np.fmax(l0, l1), 11, 9.5) * r(z("e_x_l0_off_pct"), .65, .5), k["WR_HOT"] * (.55 + .45 * r(z("e_x_max_2y"), 15, 24)), 0.05)
     if k["WR_UDFA"]:
         out = cap(out, (pos == "WR") * r(exp_, 1, 3) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"], .25)
+    if k["WR_SLOW"]:
+        yr = exp_ + over; first = np.where(yr == 1, l0, np.where(yr == 2, l1, np.nan)); played = np.where(yr == 1, r(z("e_x_l0_games"), 10, 13), 1.0)
+        since = np.fmax(cur * np.clip(gp / np.where(yr == 1, 5, 9), 0, 1), np.where(yr == 2, l0, 0))
+        out = cap(out, (pos == "WR") * np.isin(yr, (1, 2)) * r(pick, 45, 32) * r(first, *SLOW_PPG) * played * r(since, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20) * stay, k["WR_SLOW"], .05)
     if k["RB_REPLACED"]:
         out = cap(out, (pos == "RB") * r(exp_, 2, 3) * r(z("e_x_draft_comp"), 0, 1) * r(z("e_x_contract_left", 9), 1, 0) * r(np.fmax(cur, np.fmax(l0, l1)), 15, 12.5) * stay, k["RB_REPLACED"], .25)
     if k["ROOK_QUIET"]:
@@ -3121,7 +3146,7 @@ def review_notes(V, R, notes=None):
         w = (pos == "WR") * r(age, 29.5, 31) * r(l0, 13, 15) * r(l0, 19.5, 17.5) * r(g0, 8, 11) * k["WR_OLD"] * listed
         out = cap(out, w * np.fmax(r(tg, 3, 0), r(doy, 5, 14) * (doy < 60)), 320.0, 0.05); out = floor(out, w * r(age, 33.5, 32) * np.where(live > 0, np.interp(tg, [0, 2, 10], [165, 75, 40]), np.interp(doy, [110, 121], [225, 165]) * (doy < 260)))
     if k["WR_OLDROOK"]:
-        rookie = np.where(exp_ == 0, np.fmax(r(tg, 14, 17), doy < 60), 1.0); ppg = np.where((exp_ == 0) & (tg > 0), cur, np.where(gp >= 3, np.fmax(cur, l0), l0)); since = exp_ + (doy + 365 * (doy < 32) - 250) / 365.0   # years since the September of his rookie season
+        rookie = np.where(exp_ == 0, np.fmax(r(tg, 14, 17), doy < 60), 1.0); ppg = np.where((exp_ == 0) & (tg > 0), cur, np.where(gp >= 3, np.fmax(cur, l0), l0)); since = exp_ + (doy + 365 * ((doy < 32) & ~(z("x_rolled") > 0)) - 250) / 365.0   # years since the September of his rookie season
         out = cap(out, (pos == "WR") * rookie * (exp_ <= 2) * r(pick, 110, 64) * r(age - since, 22.6, 23.4) * r(ppg, 11, 9) * r(np.where((exp_ == 0) & (tg > 0), gp, g0), 5, 9), np.where(exp_ >= 1, k["WR_OLDROOK"] * np.where(doy > 235, .7, 1.0), k["WR_OLDROOK"]), 0.1)
     if k["RB_OLD_OUT"]:
         out = cap(out, (pos == "RB") * live * r(age, 27.5, 28.5) * r(tg - gp, 2, 5) * r(gp, 7, 3), k["RB_OLD_OUT"], 0.3)
@@ -3642,6 +3667,13 @@ def unsigned_now(R):
     return np.where(f > 0, f * np.interp(pd.to_datetime(R.date).dt.dayofyear.values, days, np.asarray(off) / off[-1]), u)
 
 
+# TE_AUG_HI: the share of the August cut for tight ends lifted off the pricey ones (from the first $, all of it at the second). Off: costs c10, c44, c46 and c100
+# TE_FLAT (2026-12-26, the price review: offseason variance): "TE:off" raised tight ends about 20% in June and "TE:aug" took it back in August, and nothing happens to a
+# tight end in between. In the offseason both shrink by this share, half for one worth up to $250, all of it from $700, so August and the season read as before.
+TE_FLAT, TE_FLAT_V = (0.5, 1.0), (250.0, 700.0)
+TE_AUG_HI, TE_AUG_V = 0.0, (600.0, 1200.0)
+
+
 def ready_adjust(V, R):
     V = np.asarray(V, dtype=float)
     T = ready_terms(V, R); pos = R.pos.values; t = np.zeros(len(V))
@@ -3650,6 +3682,10 @@ def ready_adjust(V, R):
         hi = 1.0
         if k == "TE:off":
             hi = (1 - TE_OFF_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1) * np.maximum(np.clip(np.nan_to_num(col(R, "exp")) / 2.0, 0, 1), TE_OFF_ROOK * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0) - 5) / 8.0, 0, 1))) * (1 - te_slid(R) if TE_SLIDE else 1.0)
+        if k in ("TE:aug", "TE:off") and max(TE_FLAT):
+            hi = hi * (1 - np.interp(np.nan_to_num(V), TE_FLAT_V, TE_FLAT) * (np.nan_to_num(col(R, "e_x_offseason")) > 0))
+        if k in ("TE:aug", "TE:aug0") and TE_AUG_HI:
+            hi = 1 - TE_AUG_HI * np.clip((np.nan_to_num(V) - TE_AUG_V[0]) / (TE_AUG_V[1] - TE_AUG_V[0]), 0, 1)
         if k == "TE:pgy_pre" and TE_PGY_HI:
             hi = np.where(b * T[term] > 0, 1 - TE_PGY_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1), 1.0)
         t += b * T[term] * hi * (pos == P)

@@ -1530,3 +1530,22 @@ metric 26 by two swaps.
 
 Tried and left out: `RB_INJ_FULL` (the wear cut waived for any back after a full season; Jaylen Warren 2025) costs 26, c31 and c128. `ROOK_QUIET` starting at 45% of the snaps
 misses 24c; starting at 55% costs metric 26. Applying it from pick 32 costs c46 (Skyy Moore).
+
+### The price review, sixth round (2026-12-26): the late January jump, and calls that cover a stretch of days
+
+156 of 182, nothing lost, c50 is met.
+
+| Problem | Fix |
+|---|---|
+| Every January, for the ten days between the inputs rolling over and February 1, prices jumped and fell back (Brock Bowers 2025 $2,709, $3,948, $3,339; Justin Herbert 2021 $3,256, $3,876, $2,961) | `ROLL_EXP`: the year of experience counts from the rollover. Large cases, 2021-26: 49 -> 10 |
+| Tight ends up in June and down about 30% from mid July to mid August every year with no football behind it (Mark Andrews 2022 $2,202 -> $1,515, George Kittle $1,430 -> $973) | `TE_FLAT`: both calendar terms shrink in the offseason, more for the pricey ones -> $2,232 to $1,850, $1,449 to $1,189. The rest is `TE:aug0`, no game played yet |
+| Quentin Johnston up to $840 in winter 2024-25 and $853 in winter 2025-26 (call: never more than about a second after his rookie year) | `WR_SLOW` -> $424 to $436 |
+| Curtis Samuel $255 to $279, summer 2021 (call: at most three thirds, about $250) | `WR_NO15_MOVED` .5 -> .46 -> $236 to $260 |
+
+A call over a stretch of days is only tested on a few of them. Read on every day, these still miss: Christian Kirk (September 11-14 and November 10-16, 2020), Curtis Samuel (March 15-23, 2021, $487,
+before he signed with Washington counts), Wan'Dale Robinson (January 1-5, 2026, $950), Allen Lazard (November 8-16, 2020), Najee Harris (July 12-19, 2025, $121), Quentin Johnston (January 22 to
+February 24, 2026, $480), Shedeur Sanders (November 6-8, 2026).
+
+Tried and left out: `ROLL_LATE` (the 60-day handover after the calendar rules; 6 cases left) costs c54. Sparing receivers with 28% of the targets less in `WR_NO15` (Wan'Dale Robinson) halves Zay
+Flowers. Removing `TE:aug` alone costs nine targets, and lifting both August
+cuts from tight ends over $600 costs c10, c44, c46 and c100 (`TE_AUG_HI`, off).

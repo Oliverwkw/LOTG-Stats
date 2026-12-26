@@ -1020,6 +1020,22 @@ def test_fifth_round_notes():
     assert one(50, **rk) < 30 and all(np.isclose(one(50, **{**rk, **k}), 50) for k in (dict(e_x_draft_pick=30.0), dict(e_x_cur_off_pct=.6), dict(e_x_ppg_cur=8.0), dict(injury="IR")))
 
 
+def test_sixth_round_notes():
+    """(2026-12-26) WR_SLOW holds a first-round receiver whose rookie year went nowhere at about a second until he has a real sample, and the year of experience
+    counts from the day last season's numbers roll over"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2025-11-11"), injury="", age=24.1, exp=2.0, e_x_ppg_l0=11.6, e_x_ppg_l1=5.5, e_x_l0_games=15.0, e_x_ppg_cur=15.2, e_x_gp_cur=8.0, e_x_team_games_cur=9.0,
+             e_x_dc_rank=1.0, e_x_draft_pick=21.0, e_x_moved_off=0.0, e_x_new_team=0.0, e_x_contract_left=1.0, e_x_vet_deal_cap=np.nan, e_x_lead_out=0.0, e_x_best_rank_4y=39.0, e_x_cur_off_pct=.79,
+             e_x_l0_off_pct=.7, e_x_l0_tgt_share=.2, e_x_cur_tgt_share=.2, e_x_last_snap_ratio=1.0)
+    one = lambda v, **k: F.review_notes(np.array([float(v)]), pd.DataFrame([dict(b, **k)]), dict(WR_NO15=0.0))[0]
+    assert one(775) < 460 and all(np.isclose(one(775, **k), 775) for k in (dict(e_x_ppg_l1=9.0), dict(e_x_draft_pick=60.0), dict(e_x_ppg_cur=17.0, e_x_gp_cur=10.0)))
+    d = pd.DataFrame(dict(date=pd.to_datetime(["2025-01-12", "2025-01-29", "2025-02-05", "2025-10-05"]), e_x_team_games_cur=[17.0, np.nan, np.nan, 5.0]))
+    assert F.rolled_early(d).tolist() == [False, True, False, False]
+    te = pd.DataFrame([dict(sid="1", pos="TE", date=pd.Timestamp(d), injury="", age=26.0, exp=4.0, e_x_offseason=1.0, e_x_gp_cur=0.0, e_x_ppg_l0=14.0, e_x_l0_games=16.0, e_x_draft_pick=86.0,
+                            e_x_l0_off_pct=.8, e_x_dc_rank=1.0) for d in ("2022-07-10", "2022-08-20")])
+    a, z = F.ready_adjust(np.array([1500.0, 1500.0]), te)
+    assert z / a > .75                                            # (TE_FLAT) no 30% drop from July to August
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
@@ -1662,8 +1678,9 @@ def test_third_year_slide_and_calendar_terms():
     # one tight end day by day through a summer: no overnight jump, and the lift is gone for a proven $1,200+ player but not for a rookie picked in the top five
     days = pd.date_range("2025-05-10", "2025-08-25").strftime("%Y-%m-%d"); v = lambda x, **k: np.array([float(F.ready_adjust(np.array([x]), te(date=d, e_x_offseason=1.0 * (d >= "2025-06-01"), e_x_team_games_cur=0.0, **dict(lap, e_x_ppg_l1=10.0, **k)))[0]) for d in days])
     for x in (50.0, 1500.0): assert np.abs(np.diff(np.log(v(x)))).max() < .05, x
+    # (since TE_FLAT nobody at $1,500 gets the June lift, so the rookie comparisons are ties)
     j = list(days).index("2025-07-05"); lift = lambda x, **k: v(x, **k)[j] / x
-    assert lift(1500.0) < lift(50.0) and lift(1500.0, exp=0.0) < lift(1500.0, exp=0.0, e_x_draft_pick=4.0) and lift(1500.0) <= lift(1500.0, exp=1.0, e_x_draft_pick=4.0)
+    assert lift(1500.0) < lift(50.0) and lift(1500.0, exp=0.0) <= lift(1500.0, exp=0.0, e_x_draft_pick=4.0) and lift(1500.0) <= lift(1500.0, exp=1.0, e_x_draft_pick=4.0)
 
 
 def test_job_notes_floors_and_caps():
