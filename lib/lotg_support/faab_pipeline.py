@@ -52,8 +52,35 @@ def excused_fallback(R):
     return R
 
 
+# hurt_hold: going on injured reserve never makes a player worth more. The base reads a player with an injury tag as his preseason self, so the games he had played
+# this season were forgotten the day he was ruled out: JuJu Smith-Schuster's base went from $402 to $1,040, and his price from $451 to $688, on the news of
+# season-ending surgery (2021-10-19). While on IR / PUP, the base is held toward HURT_HOLD_UP times its highest level of the 8 days up to his last day without a tag
+# (the game he left hurt does not set it; the margin leaves the injury cuts, which come on top, to decide how far he falls). HURT_HOLD = the share of the way there; at most
+# HURT_HOLD_MAX of the base goes; full after HURT_HOLD_G games played this season (one game says nothing) and for a base of HURT_HOLD_V dollars. Not for a player who
+# is out a week or two: Oliver prices him on who he was (Ladd McConkey, DJ Moore, October 2026), and the cut for being out already takes about 30%.
+HURT_HOLD, HURT_HOLD_MAX, HURT_HOLD_UP = 1.0, 0.5, 1.15
+HURT_HOLD_G, HURT_HOLD_V = (1.0, 4.0), (150.0, 300.0)
+
+
+def hurt_hold(R):
+    """the base of a player on injured reserve, held toward what it was before he was hurt (see HURT_HOLD)"""
+    if not HURT_HOLD or "e_x_gp_cur" not in R or "injury" not in R: return R
+    d = pd.to_datetime(R.date); V = R.V_raw.values.astype(float); tag = R.injury.fillna("").astype(str).values != ""; gp = np.nan_to_num(pd.to_numeric(R.e_x_gp_cur, errors="coerce").values.astype(float))
+    o = pd.DataFrame(dict(sid=R.sid.astype(str).values, s=np.where(d.dt.month >= 3, d.dt.year, d.dt.year - 1), d=d.values, v=np.where(~tag & (gp > 0), V, np.nan), i=np.arange(len(R)))).sort_values(["sid", "s", "d"], kind="stable")
+    top = o.set_index("d").groupby(["sid", "s"]).v.rolling("8D", min_periods=1).max().values          # same order: o is sorted by the same keys
+    o["p"] = pd.Series(np.where(o.v.notna(), top, np.nan), index=o.index).groupby([o.sid, o.s]).ffill()
+    was = np.full(len(R), np.nan); was[o.i.values] = o.p.values
+    was = np.where(np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")), was * HURT_HOLD_UP, np.nan)
+    ramp = lambda x, ab: np.clip((x - ab[0]) / (ab[1] - ab[0]), 0, 1)
+    w = HURT_HOLD * tag * ~np.isnan(was) * ramp(gp, HURT_HOLD_G) * ramp(np.nan_to_num(V), HURT_HOLD_V)
+    to = np.fmin(V, np.maximum(np.nan_to_num(was, nan=np.inf), (1 - HURT_HOLD_MAX) * V))
+    m = (w > 0) & (to < V)
+    R.loc[m, "V_raw"] = np.exp((1 - w[m]) * np.log(np.maximum(V[m], 1)) + w[m] * np.log(np.maximum(to[m], 1))).astype("float32")
+    return R
+
+
 def add_rank(R):
-    R = excused_fallback(R)
+    R = hurt_hold(excused_fallback(R))
     R["rank_raw"] = R.groupby("date").V_raw.rank(ascending=False, method="first").astype("float32")
     R["line_n"] = line_n(R.date.values).astype("float32")
     return R

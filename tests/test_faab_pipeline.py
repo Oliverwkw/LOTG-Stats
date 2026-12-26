@@ -38,6 +38,19 @@ def test_excused_fallback_lifts_to_preseason_only():
     assert out[1] == 900 and out[3] == 500 and out[0] == 900 and out[2] == 300
 
 
+def test_injured_reserve_never_raises_the_base():
+    """hurt_hold (JuJu Smith-Schuster, October 2021): on IR the base stays near what it was before he was hurt; a week or two out, a cheap player and one who has not played keep the old reading"""
+    days = ["2021-10-05", "2021-10-12", "2021-10-19"]
+    def last(tag="IR", gp=5.0, v=(700, 500, 1040)):
+        R = pd.DataFrame({"sid": ["9", "1", "1", "1"], "date": pd.to_datetime([days[0]] + days), "injury": ["", "", "", tag], "V_raw": np.array([(5000,) + tuple(v)], "float32")[0], "e_x_gp_cur": [5.0, gp - 1, gp, gp]})
+        out = P.hurt_hold(R).V_raw.values
+        assert list(out[:3]) == [5000, v[0], v[1]]                       # only the tagged row moves
+        return float(out[3])
+    assert abs(last() - 700 * P.HURT_HOLD_UP) < 1                        # the best of the 8 days up to his last healthy day
+    assert last(tag="Out") == 1040 and last(gp=1.0) == 1040 and last(v=(70, 50, 104)) == 104 and last(v=(1500, 1400, 1300)) == 1300
+    assert abs(last(v=(200, 180, 1040)) - 1040 * (1 - P.HURT_HOLD_MAX)) < 1                                     # never more than half in one go
+
+
 def test_votes_map_to_their_own_board_date():
     R = pd.DataFrame({"sid": ["1", "2", "1", "2"], "date": pd.to_datetime(["2026-10-20", "2026-10-20", "2026-10-27", "2026-10-27"])})
     csv = ("timestamp,team,question_id,kind,board_date,player_a,player_b\n"
@@ -104,7 +117,7 @@ def test_rostered_players_have_a_team():
     assert list(X.rostered_recent(d, fw_l0, fw_cur, ko, ins)) == [1, 0, 0, 1, 1]
 
 
-TESTS = [test_replacement_line_by_season, test_excused_fallback_lifts_to_preseason_only, test_votes_map_to_their_own_board_date,
+TESTS = [test_replacement_line_by_season, test_excused_fallback_lifts_to_preseason_only, test_injured_reserve_never_raises_the_base, test_votes_map_to_their_own_board_date,
          test_trades_parse_into_two_sides, test_pick_prices_fall_with_distance_and_slot,
          test_unsigned_only_off_the_week1_roster_offseason_for_everyone, test_rostered_players_have_a_team]
 

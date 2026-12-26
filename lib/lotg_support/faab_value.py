@@ -785,6 +785,11 @@ CUFF_BAD_YPC, CUFF_BAD_EFF = 4.0, 0.9   # ... and his yards a carry / actual ove
 RET_BAD, RET_G = 0.5, 3   # dock for a bad return from injury (log), over the first RET_G games back (0 = off)
 # round 7 (Oliver 2026-11-24; 0 = off):
 ROOKIE_LOST_R1 = 0.2             # share of rookie_lost itself eased for that first-round pick (0 = off; option on Oliver's 2026-12-12 card)
+# LOST_BUILD (days after kickoff, 0 at the first, full at the second): the cut for a lost rookie year builds as the weeks are lost. It landed whole on the Tuesday after week 1, although
+# everybody knew since camp that he would miss it and that day taught nobody anything: Jonathon Brooks went from $384 to $176, Jordyn Tyson from $1,189 to $721, Travis Etienne Jr.
+# from $928 to $506 overnight. Every injury dock (IR_DOCKS) of a rookie who has not played builds with it. None = the old step. Full for a pick up to LOST_PICK[0], none from LOST_PICK[1]: a team
+# holds the job for an early pick, a late one has none to come back to.
+LOST_BUILD, LOST_PICK = (4.0, 46.0), (36.0, 64.0)
 ROOKIE_LOST_ONLY, ROOKIE_LOST_PICK = 1.0, 32   # (proposed 2026-12-11 for the O-Score must, Travis Etienne 2021; needs Oliver's OK)
 # a first-round NFL pick (pick <= ROOKIE_LOST_PICK) whose rookie year is lost on IR/PUP (the rookie_lost test): rookie_lost
 # (x0.67, Oliver 2026-11-10) is the price of that lost year, so this share of the other IR docks (inj_ir, availability,
@@ -986,6 +991,18 @@ def rb_moved(R):
     return MOVE_EASE * (R.pos.values == "RB") * (np.nan_to_num(col(R, "age"), nan=99) < MOVE_AGE) * mv * np.interp(np.maximum(np.nan_to_num(col(R, "V_raw")), 0), [MOVE_V, 1.5 * MOVE_V], [1, 0])
 
 
+def lost_build(R):
+    """share (0-1) of the injury docks that counts for a rookie on IR/PUP who has not played: it builds over LOST_BUILD as the weeks are lost; 1 for everybody else"""
+    from .faab_features import KO
+    if "date" not in R: return np.ones(len(R))
+    d = pd.to_datetime(R.date); y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
+    on = np.clip(((d.values - ko) / np.timedelta64(1, "D") - LOST_BUILD[0]) / (LOST_BUILD[1] - LOST_BUILD[0]), 0, 1)
+    new = (np.nan_to_num(col(R, "exp")) == 0) * np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) * (np.nan_to_num(col(R, "e_x_inj_rate_2y")) >= 0.75)
+    new = new * np.clip((LOST_PICK[1] - np.nan_to_num(col(R, "e_x_draft_pick"), nan=260)) / (LOST_PICK[1] - LOST_PICK[0]), 0, 1)
+    return 1 - new * (1 - on)
+
+
 def final_terms(R, v, p, X):
     """{rule: log multiplier} of the final stage on value v (one per row of R)"""
     pos = R.pos.values; exp_ = np.nan_to_num(col(R, "exp")); age = np.nan_to_num(col(R, "age"), nan=25.0)
@@ -1035,6 +1052,7 @@ def final_terms(R, v, p, X):
     T["rookie_lost"] = ROOKIE_LOST * (exp_ == 0) * np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (cur_g <= 1) * (np.nan_to_num(col(R, "e_x_inj_rate_2y")) >= 0.75)
     if ROOKIE_LOST_R1:   # (option on Oliver's 2026-12-12 card) a first-round NFL pick's lost rookie year costs less: the team's job waits
         T["rookie_lost"] = T["rookie_lost"] * (1 - ROOKIE_LOST_R1 * (np.nan_to_num(col(R, "e_x_draft_pick"), nan=999) <= ROOKIE_LOST_PICK))
+    if LOST_BUILD: T["rookie_lost"] = T["rookie_lost"] * lost_build(R)
     # a QB who misses games (out-or-doubtful share of his weeks, 2 seasons; 25% = full): superflex needs him every week
     T["qb_inj"] = p.get("qb_inj", 0.0) * (pos == "QB") * np.clip(np.nan_to_num(col(R, "e_x_inj_rate_2y")) / 0.25, 0, 1.5)
     # a veteran WR whose team's league owner just paid for a same-team rookie WR (e_x_rookie_backup, $250 = 1, capped at
@@ -1671,6 +1689,9 @@ def apply_rules(R, p, X=None, explain=False):
             * (np.nan_to_num(col(R, "e_x_inj_rate_2y")) >= 0.75) * (np.nan_to_num(col(R, "e_x_draft_pick"), nan=999) <= ROOKIE_LOST_PICK) * ROOKIE_LOST_ONLY
         for k in IR_DOCKS:
             if k in T_ and k != "rookie_lost": T_[k] = np.where(T_[k] < 0, T_[k] * (1 - rl_), T_[k])
+    if LOST_BUILD:
+        for k in IR_DOCKS:
+            if k in T_ and k != "rookie_lost": T_[k] = np.where(T_[k] < 0, T_[k] * lost_build(R), T_[k])
     if SCRATCH:   # (Oliver 2026-11-24, Eli Stowers "a cut for healthy scratches") a healthy player his team chose not to dress
         # has no role yet: docked SCRATCH (log) at SCRATCH_N+ healthy scratches this season, a share of it for fewer
         sc_ = np.nan_to_num(col(R, "e_x_scratch_cur"))
@@ -3671,6 +3692,9 @@ def te_slid(R):
 #   UNSIGNED_OFF  (Oliver 2026-12-26: "Unsigned in March or mid April is fine, but by draft week it's a real concern that should be a hit. By June it's a serious hit") share taken off a
 #                 free agent's price by day of the year: nothing to April 15, a quarter by April 25, half from June 1. It ends the day he signs
 UNSIGNED_OFF = ((105, 115, 152), (0.0, .25, .5))
+# FREE_BUILD (Oliver 2026-12-26, Dalvin Cook "$225-350" on July 11, 2023: the cut "should depend on how long he has been free, not the date alone"): and it builds over this many days
+# without a team. A player let go in June has had no time to sign: Dalvin Cook fell from $787 to $255 within days of his release, DeAndre Hopkins from $274 to $80.
+FREE_BUILD = 60.0
 
 
 def unsigned_now(R):
@@ -3678,7 +3702,9 @@ def unsigned_now(R):
     u = np.nan_to_num(col(R, "e_x_unsigned"))
     if "e_x_free_agent" not in R or "date" not in R: return u
     f = np.nan_to_num(col(R, "e_x_free_agent")); days, off = UNSIGNED_OFF
-    return np.where(f > 0, f * np.interp(pd.to_datetime(R.date).dt.dayofyear.values, days, np.asarray(off) / off[-1]), u)
+    w = f * np.interp(pd.to_datetime(R.date).dt.dayofyear.values, days, np.asarray(off) / off[-1])
+    if FREE_BUILD and "e_x_free_days" in R: w = np.minimum(w, np.maximum(np.clip(np.nan_to_num(col(R, "e_x_free_days"), nan=FREE_BUILD) / FREE_BUILD, 0, 1), np.nan_to_num(col(R, "e_x_offfield"))))     # retired: at once
+    return np.where(f > 0, w, u)
 
 
 # TE_AUG_HI: the share of the August cut for tight ends lifted off the pricey ones (from the first $, all of it at the second). Off: costs c10, c44, c46 and c100
@@ -4197,6 +4223,9 @@ RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
 TE_PAID, QB_PAID = 80.0, 100.0
 #   QB_TOP_ROOK  a rookie quarterback picked in the top 6 (none at 8), 40% less once he has played 6 games (none at 2). Tua Tagovailoa read $30 until his first start
 QB_TOP_ROOK = 300.0
+# (2026-12-26) and he has thrown or run the ball lately: 14 days since his last game is a bye week, 21 is a benching the stale depth chart has not caught up with (Daniel Jones
+# read $61 on 2024-11-28, a week after the Giants released him; Oliver: $20-35).
+QB_LIVE_SAT = (14.0, 21.0)
 QB_LIVE, QB_LIVE_PPG = 80.0, (12.0, 14.0)
 
 def still_wrs(V, R):
@@ -4222,7 +4251,7 @@ def still_wrs(V, R):
         paid = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (tg > 0) * r(col(R, "e_x_vet_deal_cap"), .08, .13) * r(age, 37, 34) * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) <= 1) * r(paid_ppg, 9, 11)
         out = np.fmax(out, paid * QB_PAID)
     if QB_LIVE:
-        live = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 2, 4) * r(col(R, "e_x_cur_off_pct"), .75, .9) * r(np.nan_to_num(col(R, "e_x_gp_cur")) / np.maximum(tg, 1), .4, .7) * r(col(R, "e_x_ppg_cur"), *QB_LIVE_PPG) * r(age, 36, 34) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1)
+        live = (pos == "QB") * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * r(tg, 2, 4) * r(col(R, "e_x_cur_off_pct"), .75, .9) * r(np.nan_to_num(col(R, "e_x_gp_cur")) / np.maximum(tg, 1), .4, .7) * r(col(R, "e_x_ppg_cur"), *QB_LIVE_PPG) * r(age, 36, 34) * (1 - r(np.nan_to_num(col(R, "e_x_last_opp_days")), *QB_LIVE_SAT)) * ~(np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) > 1)
         out = np.fmax(out, live * QB_LIVE)
     return np.where(np.isnan(V), V, out)
 

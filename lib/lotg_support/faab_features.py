@@ -565,6 +565,12 @@ def between(gsis, season, dates):
     return np.where(none, f, team), gone & ~back & ~none, j_
 
 
+def free_days(gsis, season, dates):
+    """days since a free agent left his last team (his release or the end of his deal), from offseason_teams; NaN when the day is not known. Call it after `between`"""
+    m = _OT[1].reindex(pd.MultiIndex.from_arrays([np.asarray(gsis).astype(str), np.asarray(season).astype(int)])); l_ = m.left.values.astype("datetime64[ns]")
+    return np.where(np.isnat(l_), np.nan, (np.asarray(dates, dtype="datetime64[ns]") - l_) / np.timedelta64(1, "D"))
+
+
 def team_dates(cache=None):
     """(team log, trades) for offseason_teams: the committed log, nflverse's trades from the cache"""
     log = pd.read_csv(TEAM_LOG, dtype=str) if TEAM_LOG.exists() else None; f = Path(cache or D.CACHE) / "trades.parquet"
@@ -1697,6 +1703,7 @@ def add_x(df):
             _, free_, on_ = between(g_, up_s, date_v); early = (date_v < ko_up - np.timedelta64(3, "D")) & ~np.isnat(on_) & (date_v < on_)
             free_ = free_ & (date_v < ko_up - np.timedelta64(3, "D")) & (out.e_x_career_over.values == 0)
             out["e_x_moved_off"] = np.where(early, 0.0, out.e_x_moved_off.values); out["e_x_free_agent"] = free_.astype(float)
+            out["e_x_free_days"] = np.where(free_, free_days(g_, up_s, date_v), np.nan)      # days without a team: the unsigned cut builds with them
             out["e_x_unsigned"] = np.where(date_v < ko_up - np.timedelta64(3, "D"), free_ & (date_v >= jun1), out.e_x_unsigned.values).astype(float)
         out["e_x_coach_follow"] = coach_follow(up_s, RT.first_team.reindex(pd.MultiIndex.from_arrays([g_, up_s])).values,
                                                RT.last_team.reindex(pd.MultiIndex.from_arrays([g_, up_s - 1])).values, GT)
