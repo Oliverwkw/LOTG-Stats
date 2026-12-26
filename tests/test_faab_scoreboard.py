@@ -73,6 +73,32 @@ def test_scoreboard_on_committed_data():
     assert calls, f"failing calls: {Sb.attrs['details'].get('42_fails')}"
 
 
+def test_unowned_metrics():
+    """24c-24f: a row for every unowned player-week, never owned that day; the shares follow the values"""
+    if not _HAVE:
+        print("  SKIP - no committed data"); return
+    import pandas as pd
+    from lotg_support import faab_history as FH, faab_value as V
+    P = pd.read_parquet(S.UNOWNED_POOL)
+    assert set(P.pos) == {"QB", "RB", "WR", "TE"} and P.season.min() == 2022
+    known = P[P.sid != ""]
+    assert not known.duplicated(["date", "sid"]).any()
+    assert (pd.to_datetime(P.date).dt.dayofweek == 1).all()
+    # nobody in the pool is on a league roster that week (player_week, the week just played; moves on the Tuesday
+    # itself or late Monday are allowed for)
+    pw = pd.read_csv(_ROOT / "exports" / "player_week.csv", usecols=["Player ID", "Year", "Week"], dtype=str)
+    own = set(zip(pw["Player ID"], pw.Year, pw.Week))
+    done = known[known.season < known.season.max()]
+    clash = [k in own for k in zip(done.sid, done.season.astype(str), done.week.astype(str))]
+    assert np.mean(clash) < 0.01, np.mean(clash)
+    m = S.unowned_metrics(FH.FaabIndex.load(), V.load_params())
+    for a, b in (("24c", "24d"), ("24e", "24f")):
+        assert 0 <= m[a] <= m[b] <= 1
+    for k in ("24c", "24d", "24e", "24f"):
+        assert m[k] == max(m[f"{k}_by_season"].values()) or abs(m[k] - max(m[f"{k}_by_season"].values())) < 1e-4
+        assert m[f"{k}_pooled"] <= m[k] + 1e-12
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_") and callable(fn):

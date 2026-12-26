@@ -223,6 +223,38 @@
   },
   {
    "group": "waivers",
+   "id": "24c",
+   "name": "Unowned players valued over $25: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.025,
+   "dir": "le",
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+  },
+  {
+   "group": "waivers",
+   "id": "24d",
+   "name": "Unowned players valued over $10: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.05,
+   "dir": "le",
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+  },
+  {
+   "group": "waivers",
+   "id": "24e",
+   "name": "Unowned quarterbacks valued over $25: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.025,
+   "dir": "le",
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+  },
+  {
+   "group": "waivers",
+   "id": "24f",
+   "name": "Unowned quarterbacks valued over $10: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.05,
+   "dir": "le",
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+  },
+  {
+   "group": "waivers",
    "id": "25",
    "name": "Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed",
    "target": 1.125,
