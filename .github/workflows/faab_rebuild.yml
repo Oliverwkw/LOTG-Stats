@@ -44,6 +44,10 @@ on:
         description: "With refreeze: keep the committed base's translators and supply models; refit only the league-price stage"
         type: boolean
         default: false
+      unowned_full:
+        description: "Rewrite the scoreboard's unowned players for every season, not only the current one"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -89,6 +93,7 @@ jobs:
         id: rebuild
         env:
           FULL: ${{ github.event.inputs.full }}
+          FAAB_UNOWNED_FULL: ${{ github.event.inputs.unowned_full }}
         run: |
           set -uo pipefail
           # full: drop the cached blocks once; the run (and any resumed runs) then refit every snapshot
@@ -171,6 +176,7 @@ jobs:
           git config user.email "noreply@anthropic.com"
           git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
           git add data/faab_value/scoreboard.md data/faab_value/scoreboard.json data/faab_value/scoreboard_ktc.csv 2>/dev/null || true
+          git add data/faab_value/unowned_pool.parquet data/faab_value/unowned_rows 2>/dev/null || true
           if [ "${{ github.event.inputs.refreeze }}" = "true" ]; then git add data/faab_value/frozen; fi
           if git diff --cached --quiet; then
             echo "No change"

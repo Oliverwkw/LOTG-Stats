@@ -78,8 +78,8 @@ def test_unowned_metrics():
     if not _HAVE:
         print("  SKIP - no committed data"); return
     import pandas as pd
-    from lotg_support import faab_history as FH, faab_value as V
-    P = pd.read_parquet(S.UNOWNED_POOL)
+    from lotg_support import faab_history as FH, faab_unowned as UN, faab_value as V
+    P = pd.read_parquet(UN.DATA / UN.POOL)
     assert set(P.pos) == {"QB", "RB", "WR", "TE"} and P.season.min() == 2022
     known = P[P.sid != ""]
     assert not known.duplicated(["date", "sid"]).any()
@@ -91,12 +91,17 @@ def test_unowned_metrics():
     done = known[known.season < known.season.max()]
     clash = [k in own for k in zip(done.sid, done.season.astype(str), done.week.astype(str))]
     assert np.mean(clash) < 0.01, np.mean(clash)
+    T = {m["id"]: m for m in S.load_targets()["metrics"]}
     m = S.unowned_metrics(FH.FaabIndex.load(), V.load_params())
-    for a, b in (("24c", "24d"), ("24e", "24f")):
-        assert 0 <= m[a] <= m[b] <= 1
-    for k in ("24c", "24d", "24e", "24f"):
-        assert m[k] == max(m[f"{k}_by_season"].values()) or abs(m[k] - max(m[f"{k}_by_season"].values())) < 1e-4
-        assert m[f"{k}_pooled"] <= m[k] + 1e-12
+    for k in ("24c", "24d", "24e", "24f", "24g"):
+        own = T[k].get("by_season", {}); ok = [x <= own.get(str(y), T[k]["target"]) for y, x in m[f"{k}_by_season"].items()]
+        assert all(ok) == S.met(m[k], T[k]["target"], "le"), k          # met = every season meets its own target
+    # the season targets are set for these roster sizes (taxi in, IR and the 2025+ supertaxi out): a new size needs a new target
+    from lotg_support.acquisition import SUPERTAXI_FROM
+    for y in m["24d_by_season"]:
+        L = json.loads((_ROOT / "exports" / "snapshot" / f"season_{y}" / "league.json").read_text())
+        spots = len(L["roster_positions"]) + int(L["settings"].get("taxi_slots") or 0) - (y >= SUPERTAXI_FROM)
+        assert spots == {2022: 23, 2023: 25}.get(y, 28), f"{y}: {spots} roster spots; add a by_season target to 24d / 24f / 24g"
 
 
 if __name__ == "__main__":

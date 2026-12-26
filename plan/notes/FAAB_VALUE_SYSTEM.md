@@ -646,17 +646,20 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **Waiver dollars.** They are not one scale through the year or across seasons. So bid metrics 17-22 and 25 are
   computed within each (season, phase) stratum and pooled by count. The phases are Aug-Sep, Oct-Nov, Dec-Jan and
   Feb-Jul. The pooled-over-all-time number is printed beside each.
-- **Unowned players (Oliver, 2026-12-26): 24c-24f.** At most 2.5% of unowned players may be worth over $25 and at most
-  5% over $10, in every season since 2022, for all players (24c, 24d) and for quarterbacks alone (24e, 24f; the overall
-  share hides them). The pool is every QB / RB / WR / TE on an NFL active roster or reserve list that no league team
-  held, on the Tuesday after NFL weeks 1-17. Practice squads are left out: they add fringe players who only dilute the
-  share. The number shown is the worst season; the one beside it is all seasons together.
-  - `unowned_pool.parquet` lists the pool. `unowned_rule_rows.parquet` holds the rule rows of the 203 unowned players no
-    league team has ever rostered, who are not in history.csv. They are re-valued with whatever params are being scored,
-    so a rule change moves them too. Their rows were built on 2026-12-26 without college usage or awards, so their
-    values are approximate.
-  - Both files stop at 2026-12-22. The weekly rebuild does not refresh them, so later weeks and new never-rostered players
-    are not scored until someone does. A rule that reads a new input column finds it empty on those 203 players until then.
+- **Unowned players (Oliver, 2026-12-26): 24c-24g.** Few unowned players may be worth real money. The pool is every QB /
+  RB / WR / TE on an NFL active roster or reserve list that no league team held, on the Tuesday after NFL weeks 1-17 from
+  2022. Practice squads are left out: they add fringe players who only dilute the share.
+  - Targets: at most 2.5% over $25 (24c) and 5% over $10 (24d). Quarterbacks alone: 5% and 8% (24e, 24f), looser because
+    only about 46 are unowned at a time. At most 2 players a season over $50 and unowned for two weeks (24g).
+  - Every season has to pass. The number shown is the worst season. Smaller rosters get a looser target (`by_season` in the
+    targets file): 2022 had 23 spots a team and 2023 had 25, against 28 since (taxi counted, IR and the supertaxi not). So
+    24d is 7.1% / 5.2%, 24f is 8.9% in 2022 and 24g is 3 in 2022. The over-$25 targets do not move, because the last men
+    on a 28-man roster are almost never over $25. A test fails when a season's roster size changes without a target.
+  - The weekly rebuild refreshes the pool (`unowned_pool.parquet`) and the rule rows of the unowned players no league team
+    ever rostered (`unowned_rows/<season>.parquet`; they are not in history.csv), in a separate pass that cannot move a
+    published value (`lotg_support.faab_unowned`). They are re-valued with whatever params are being scored. Past seasons are
+    rewritten only when a rule reads a new input column, on a refreeze, or with the workflow's `unowned_full` input. After
+    changing how an existing column is computed, run it with that input.
 - **Votes.** Each voter counts as 1 unit per board, and a board only one team voted on counts x0.5 again (34, 36,
   39-41). 35 is unweighted and team-equal; "without Ben" was dropped. 36 is flipped: FAAB must be right on 75%+ of
   the pairs where FAAB and KTC disagree.

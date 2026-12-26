@@ -224,34 +224,52 @@
   {
    "group": "waivers",
    "id": "24c",
-   "name": "Unowned players valued over $25: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "name": "Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.025,
    "dir": "le",
-   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved: real bids say even that is generous). by_season: his roster-size adjustment. Teams held 23 players in 2022 and 25 in 2023 (taxi in, IR and the supertaxi out) against 28 since 2024, so 40 / 24 more were unowned. The extra ones count at the rate the last 5 / 3 men of a 28-man roster are over the line in 2024-26 (over $10: 24.6% / 8.3%; over $25: 1.1% / 0%, which leaves that target alone)."
   },
   {
    "group": "waivers",
    "id": "24d",
-   "name": "Unowned players valued over $10: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
+   "name": "Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.05,
    "dir": "le",
-   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved: real bids say even that is generous). by_season: his roster-size adjustment. Teams held 23 players in 2022 and 25 in 2023 (taxi in, IR and the supertaxi out) against 28 since 2024, so 40 / 24 more were unowned. The extra ones count at the rate the last 5 / 3 men of a 28-man roster are over the line in 2024-26 (over $10: 24.6% / 8.3%; over $25: 1.1% / 0%, which leaves that target alone).",
+   "by_season": {
+    "2022": 0.071,
+    "2023": 0.052
+   }
   },
   {
    "group": "waivers",
    "id": "24e",
-   "name": "Unowned quarterbacks valued over $25: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
-   "target": 0.025,
+   "name": "Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.05,
    "dir": "le",
-   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved: real bids say even that is generous). Quarterbacks get one binomial SD more at ~46 unowned a week (2.5% + 2.3 = 5%, 5% + 3.2 = 8%), his call to loosen them for the small count. by_season: his roster-size adjustment. Teams held 23 players in 2022 and 25 in 2023 (taxi in, IR and the supertaxi out) against 28 since 2024, so 40 / 24 more were unowned. The extra ones count at the rate the last 5 / 3 men of a 28-man roster are over the line in 2024-26 (over $10: 24.6% / 8.3%; over $25: 1.1% / 0%, which leaves that target alone)."
   },
   {
    "group": "waivers",
    "id": "24f",
-   "name": "Unowned quarterbacks valued over $10: worst season since 2022 (NFL active roster or reserve, weeks 1-17)",
-   "target": 0.05,
+   "name": "Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
+   "target": 0.08,
    "dir": "le",
-   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved because real bids say even that is generous)"
+   "target_note": "Oliver 2026-12-26: 2.5% over $25 and 5% over $10 (first proposed 5% / 10%, then halved: real bids say even that is generous). Quarterbacks get one binomial SD more at ~46 unowned a week (2.5% + 2.3 = 5%, 5% + 3.2 = 8%), his call to loosen them for the small count. by_season: his roster-size adjustment. Teams held 23 players in 2022 and 25 in 2023 (taxi in, IR and the supertaxi out) against 28 since 2024, so 40 / 24 more were unowned. The extra ones count at the rate the last 5 / 3 men of a 28-man roster are over the line in 2024-26 (over $10: 24.6% / 8.3%; over $25: 1.1% / 0%, which leaves that target alone).",
+   "by_season": {
+    "2022": 0.089
+   }
+  },
+  {
+   "group": "waivers",
+   "id": "24g",
+   "name": "Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size",
+   "target": 2,
+   "dir": "le",
+   "by_season": {
+    "2022": 3
+   },
+   "target_note": "Oliver 2026-12-26: a low number, at most 10 at the 2026 roster size, scaled by season; the 2 is Claude's pick. Nearly everyone who qualified on 2026-12-26 was a type he called too high (mostly idle backup quarterbacks), so 2 leaves room for a rare defensible case. by_season: scaled like the over-$10 target (7.1% / 5% in 2022, 5.2% / 5% in 2023) and rounded: 3 and 2."
   },
   {
    "group": "waivers",
