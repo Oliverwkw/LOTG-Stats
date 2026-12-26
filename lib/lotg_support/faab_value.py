@@ -917,6 +917,9 @@ RUN_BOOM = 0.3   # rb_pass_team only for an RB whose 20+ game rate is under this
 # (Oliver 2026-12-25, offseason fade-outs) the final contract year is a risk that comes closer as that season is played: contract_old grows over his
 # team's first CONTRACT_GAMES games instead of landing between February and April. 0 = at once.
 CONTRACT_GAMES = 0.0
+# CONTRACT_OUT (2026-12-26): the deal's last year ends on March 1 in our inputs, and the cut for it ended overnight (Terry McLaurin, 2025: $397 to $586). It fades from the end of
+# the season to March 1 instead: the year he could have been let go in is over
+CONTRACT_OUT = 1.0
 CONTRACT_AGE = 28.0   # contract_old from 27 (half) / 28 (full); contract_boom under it
 CEIL_FULL_L0 = True   # ceiling_lo: only with a full (8+ game) last season, so a sample cut short by injury is not judged
 CEIL_PTS, CEIL_SPAN, CEIL_BAND = 28.0, 4.0, (150.0, 250.0, 99999.0, 99999.0)
@@ -1470,6 +1473,9 @@ def apply_rules(R, p, X=None, explain=False):
     T_["contract_old"] = p.get("contract_old", 0.0) * last_ * np.clip((age_ - CONTRACT_AGE + 1) / 2.0, 0, 1)
     if CONTRACT_GAMES:
         T_["contract_old"] = T_["contract_old"] * np.clip(np.nan_to_num(col(R, "e_x_team_games_cur")) / CONTRACT_GAMES, 0, 1)
+    if CONTRACT_OUT and "date" in R:
+        dv_ = pd.to_datetime(R.date).dt.dayofyear.values
+        T_["contract_old"] = T_["contract_old"] * np.where(dv_ < 60, 1 - CONTRACT_OUT * np.clip((dv_ - 22) / 38.0, 0, 1), 1.0)
     T_["contract_boom"] = p.get("contract_boom", 0.0) * last_ * (age_ < CONTRACT_AGE) * np.clip(X["spike"], 0, 1.5)
     # (Oliver 2026-11-24, Puka Nacua: "a cut for his expiring contract and suspension") a conduct suspension in the final
     # year of his deal: his team has the leverage (or the reason) not to pay him, and his next contract, team and
@@ -2499,6 +2505,10 @@ RB_FILLIN = 6.5
 RB_STOPGAP = 10.0
 QB_BACKUP = 40.0
 QB_JOURNEY = 30.0
+QB_L1 = 1
+# RENTAL_END days since kickoff over which the bit-part cap (RENTAL) ends: mid March to mid April, when he has signed somewhere or has not (2026-12-26). It faded from mid January to
+#            March 1, so players whose deals had just run out rose for six weeks with no news (Russell Wilson, 2025: $25 to $98)
+RENTAL_END = (215, 185)
 QB_IR = 24.0
 JAILED = 3.0
 #  CASE_OPEN      cut while a serious legal case is open (data/faab_value/open_cases.csv): his team may not play him and a ban is likely. Deshaun Watson, March 2021 to
@@ -2564,7 +2574,10 @@ def swap_review(V, R):
         out = cap(out, RB_STOPGAP, cheap * w * ramp(gp, 0, 1) * ramp(dc, 1, 2) * ramp(c("e_x_best_rank_4y", 99), 16, 26))
     # a QB's points a game: this season's games plus two games' worth of last season
     wl = 2.0 * ~np.isnan(np.asarray(col(R, "e_x_ppg_l0"), dtype=float)); wc = gp * ~np.isnan(np.asarray(col(R, "e_x_ppg_cur"), dtype=float))
-    ppg = (wc * cur + wl * last) / np.maximum(wc + wl, 1e-9); qb = (pos == "QB") * ((wc + wl) > 0); top12 = c("e_x_top12_6y")
+    if QB_L1:   # too few games last season for an average: the season before speaks for him (Joshua Dobbs, January 2025: $13 -> $122 when his two starts stopped counting)
+        w1 = 2.0 * ((wc + wl) == 0) * ~np.isnan(np.asarray(col(R, "e_x_ppg_l1"), dtype=float)); wl = wl + w1; last_qb = np.where(w1 > 0, c("e_x_ppg_l1"), last)
+    else: last_qb = last
+    ppg = (wc * cur + wl * last_qb) / np.maximum(wc + wl, 1e-9); qb = (pos == "QB") * ((wc + wl) > 0); top12 = c("e_x_top12_6y")
     if QB_MID:
         ahead = np.maximum(np.clip(1 - days / 120.0, 0, 1), np.clip((days - 125) / 45.0, 0, 1)); old = np.clip(age - 33, 0, 8)
         at = QB_MID * np.exp(np.interp(ppg, [13, 16.3, 17.2, 18], np.log([0.33, 1.0, QB_MID_HI, 6 * QB_MID_HI])) - QB_MID_AGE * old + QB_MID_LEFT * ahead)
@@ -2579,8 +2592,9 @@ def swap_review(V, R):
         w = qb * np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) * c("e_x_new_team") * ramp(age, 27, 28.5) * ramp(c("e_x_team_implied_cur", 99), 22.3, 21.3)
         out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
     if RENTAL:
+        since = np.where(days < -150, days + 365, days)
         w = ramp(c("e_x_contract_left", 9), 1, 0) * np.maximum(ramp(age, *RENTAL_AGE), ramp(pick, 230, 262) * ramp(age, 24, 25)) \
-            * np.maximum(ramp(tg, *RENTAL_WK), ramp(days, 60, 100)) * ramp(days, 175, 130) * ramp(out, *RENTAL_V[::-1]) * fit * ramp(np.maximum(c("e_x_l0_games"), gp), 2, 6) \
+            * np.maximum(ramp(tg, *RENTAL_WK), ramp(since, 60, 100)) * ramp(since, *RENTAL_END) * ramp(out, *RENTAL_V[::-1]) * fit * ramp(np.maximum(c("e_x_l0_games"), gp), 2, 6) \
             * np.select([pos == "QB", pos == "RB", pos == "WR"], RENTAL_POS[:3], RENTAL_POS[3]) \
             * np.where(pos == "QB", ramp(np.maximum(cur, last), *RENTAL_PPG[0]), ramp(np.maximum(cur, last * .9), *RENTAL_PPG[1])) \
             * (1 - RENTAL_LEAD * (pos == "RB") * ramp(last, 10, 12) * ramp(c("e_x_lg_xfp"), 8, 11))
@@ -4038,7 +4052,10 @@ WR_YOUNG1, RB_PROD = 400.0, 90.0
 #   QB_YOUNG_PROD floor before a season: a quarterback of 26 or younger (none at 28) who started 14 games (none at 10) and scored 16 a game (none at 13). Not one
 #             who signed elsewhere for a backup's pay (under 3% of the cap, none held back at 6%; a traded one's pay is not known). Oliver's guesses for Jared
 #             Goff, September 2020 and fall 2021, were $500 and $250-500 where he read $238 and $104
+#                 (QB_YOUNG_LATE, 2026-12-26: one picked after 120 (none at 64) needs this many more points a game: his team owes him nothing and looks for a better one that
+#                 spring. Sam Howell, 2024: $80 at the end of the season, $385 on March 5, traded and $60 two weeks later. Brock Purdy scored enough)
 QB_YOUNG_PROD, QB_YOUNG_PPG = 550.0, (13.0, 16.0)
+QB_YOUNG_LATE = 2.0
 #   QB_ONCE       a young starter who scored 16.5 a game the year before (none at 14.5; a top-10 season, none at 14) and slipped: 12 points last season (none at 10),
 #                 age 25.8 (none at 27), same team. C.J. Stroud read $268 in August 2025, Trevor Lawrence $109 that May
 #   TE_ONCE       a tight end picked in the top 12 (none at 32) with a top-7 season (none at 10) at 10.3 points the year before (none at 9), still 22% of the targets
@@ -4082,7 +4099,7 @@ def preseason_vets(V, R):
         w1 = (pos == "WR") * r(col(R, "age"), 26, 25) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), 12, 13.8) * r(col(R, "e_x_l0_tgt_share"), .19, .23) * r(col(R, "e_x_l0_off_pct"), .75, .85)
         out = np.fmax(out, ok * w1 * WR_YOUNG1)
     if QB_YOUNG_PROD:
-        qy = (pos == "QB") * r(col(R, "age"), 28, 26) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0"), *QB_YOUNG_PPG) \
+        qy = (pos == "QB") * r(col(R, "age"), 28, 26) * r(col(R, "e_x_l0_games"), 10, 14) * r(col(R, "e_x_ppg_l0") - QB_YOUNG_LATE * r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), 64, 120), *QB_YOUNG_PPG) \
             * (1 - (np.nan_to_num(col(R, "e_x_moved_off")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .06, .03))
         out = np.fmax(out, ok * qy * QB_YOUNG_PROD)
     age_, best, pk, gone = np.nan_to_num(col(R, "age"), nan=40.0), np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=99.0), np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), np.nan_to_num(col(R, "e_x_moved_off")) > 0
@@ -4510,6 +4527,9 @@ def lead_wr(V, R):
 # QB_HEIR_IN  days of the year over which the floor comes in (2026-12-26): from the week free agency opens, when the old starter signs elsewhere. It waited for
 #          the league's draft day, so J.J. McCarthy fell from $322 to $26 over the spring of 2025, the months Minnesota let Sam Darnold go and kept him.
 QB_HEIR_IN = (74, 100)
+# HEIR_TRIED  career games of 15+ points over which the floor goes for a passer in his fourth year or later (2026-12-26): one who has had a job and lost it is a stopgap, not an
+#          heir (Josh Rosen and Dwayne Haskins read $150 and $109 in April 2022); one who has only waited keeps it (Jordan Love, 2023)
+HEIR_TRIED = (5, 12)
 
 
 def qb_heir(V, R):
@@ -4518,7 +4538,8 @@ def qb_heir(V, R):
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
     pos = R.pos.values if "pos" in R else np.full(len(V), "")
     exp_ = np.nan_to_num(col(R, "exp"), nan=0); doy = pd.to_datetime(R.date).dt.dayofyear.values
-    who = (pos == "QB") * ((exp_ >= 1) & (exp_ <= 4)) * r(col(R, "e_x_draft_pick"), 64, 32) * (1 - r(np.nan_to_num(col(R, "e_x_big_games")), 17, 25))
+    who = (pos == "QB") * ((exp_ >= 1) & (exp_ <= 4)) * r(col(R, "e_x_draft_pick"), 64, 32) * (1 - np.where(exp_ >= 3, r(np.nan_to_num(col(R, "e_x_big_games")), *HEIR_TRIED), r(np.nan_to_num(col(R, "e_x_big_games")), 17, 25)))
+    who = who * ~(np.nan_to_num(col(R, "e_x_career_over")) > 0)
     summer = r(col(R, "e_x_vacated"), .15, .21) * r(doy, *QB_HEIR_IN)
     season = (np.nan_to_num(col(R, "e_x_dc_rank"), nan=9) == 1) * r(doy, 213, 244) * (1 - np.clip(np.nan_to_num(col(R, "e_x_team_games_cur")) / PRE_GAMES, 0, 1))
     w = who * np.maximum(summer, season) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])

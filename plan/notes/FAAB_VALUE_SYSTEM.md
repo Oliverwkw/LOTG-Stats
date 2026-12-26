@@ -1549,3 +1549,17 @@ February 24, 2026, $480), Shedeur Sanders (November 6-8, 2026).
 Tried and left out: `ROLL_LATE` (the 60-day handover after the calendar rules; 6 cases left) costs c54. Sparing receivers with 28% of the targets less in `WR_NO15` (Wan'Dale Robinson) halves Zay
 Flowers. Removing `TE:aug` alone costs nine targets, and lifting both August
 cuts from tight ends over $600 costs c10, c44, c46 and c100 (`TE_AUG_HI`, off).
+
+### The price review, seventh round (2026-12-26): offseason moves with no news
+
+156 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| Josh Rosen $150 and Dwayne Haskins $109 in April 2022: round three brought the first-round heir's floor into the spring | `HEIR_TRIED`: gone for one who has had a job and lost it, or whose career is over |
+| Sam Howell, 2024: $80 in January, $385 on March 5, $60 on March 19 | `QB_YOUNG_LATE`: a late-round passer needs two more points a game for the young starter's floor |
+| Terry McLaurin, 2025: $397 to $586 around March 1, like every veteran whose deal enters its last year | `CONTRACT_OUT`: the final-year cut fades from the end of the season to March 1 |
+| Russell Wilson, 2025: $25 to $98 in February | `RENTAL_END`: the bit-part cap holds until mid March and ends by mid April |
+| Joshua Dobbs, January 2025: $13 to $122 | `QB_L1`: with too few games last season, the season before speaks for him |
+
+Tried and left out: holding the final-year cut through mid March (the contract table is wrong for some of them, such as DeAndre Hopkins in 2023, and it moved the jump instead of ending it).
