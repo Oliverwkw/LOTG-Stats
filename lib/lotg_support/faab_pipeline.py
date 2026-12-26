@@ -383,6 +383,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_cancer=came_back(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "cancer_comebacks.csv", parse_dates=["start"])))
+    E["e_x_camp_ir"] = np.maximum(E.e_x_camp_ir, camp_out(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "camp_season_enders.csv", parse_dates=["start"])))
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
@@ -395,6 +396,17 @@ def open_case(gsis, date_v, cases):
     out = np.zeros(len(gsis)); g = np.asarray(gsis)
     for r in cases.itertuples():
         out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < np.datetime64(r.end))).astype(float))
+    return out
+
+
+def camp_out(gsis, date_v, hurt):
+    """1 from the day a season-ending injury before week 1 was reported (data/faab_value/camp_season_enders.csv, dated from public reports) to the second week of
+    the season, when the weekly injured-reserve tag has taken over; else 0 (added to e_x_camp_ir). Weekly rosters start with week 1, so Cam Akers read as healthy for eight weeks after he tore
+    his Achilles on July 20, 2021"""
+    out = np.zeros(len(gsis)); g = np.asarray(gsis)
+    for r in hurt.itertuples():
+        end = pd.Timestamp(X.KO_ALL.get(r.start.year, f"{r.start.year}-09-08")) + pd.Timedelta(days=9)
+        out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < np.datetime64(end))).astype(float))
     return out
 
 

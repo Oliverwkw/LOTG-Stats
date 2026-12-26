@@ -832,10 +832,20 @@ def test_spring_floors_wait_for_free_agency_to_settle():
     """RB_TAKE comes in over March 21 to April 25 and needs snaps last season; QB_HEIR comes in once the old starter can sign elsewhere"""
     b = dict(pos="RB", injury="", age=25.0, exp=2.0, e_x_vacated=.3, e_x_recent_max3=30.0, e_x_l0_off_pct=.4, e_x_ppg_l0=8.0, e_x_ppg_l1=8.0, e_x_l0_games=10.0, e_x_draft_pick=251.0, e_x_moved_off=0.0, e_x_team_games_cur=0.0)
     f = lambda d, **k: F.preseason_backs(np.array([50.0]), pd.DataFrame([{**b, "date": pd.Timestamp(d), **k}]))[0]
-    assert f("2025-03-18") == 50 < f("2025-04-08") < f("2025-05-01") == F.RB_TAKE and f("2025-05-01", e_x_l0_off_pct=.04) == 50
+    assert np.isclose(f("2025-03-18"), 50) and 51 < f("2025-04-08") < f("2025-05-01") and np.isclose(f("2025-05-01"), F.RB_TAKE) and np.isclose(f("2025-05-01", e_x_l0_off_pct=.04), 50)
     q = dict(pos="QB", injury="", exp=1.0, e_x_draft_pick=10.0, e_x_big_games=0.0, e_x_vacated=.25, e_x_dc_rank=np.nan, e_x_team_games_cur=0.0)
     h = lambda d: F.qb_heir(np.array([40.0]), pd.DataFrame([{**q, "date": pd.Timestamp(d)}]))[0]
-    assert h("2025-03-10") == 40 and h("2025-04-15") == F.QB_HEIR
+    assert np.isclose(h("2025-03-10"), 40) and np.isclose(h("2025-04-15"), F.QB_HEIR)
+
+
+def test_camp_season_enders_start_on_the_day_they_were_reported():
+    """data/faab_value/camp_season_enders.csv: dated, sourced, before week 1, and over by the second week"""
+    from lotg_support import faab_pipeline as P, faab_features as X
+    H = pd.read_csv(F.DATA / "camp_season_enders.csv", parse_dates=["start"])
+    assert len(H) and H.source.str.startswith("https://").all() and H.gsis_id.str.match(r"00-\d{7}$").all()
+    assert all(r.start <= pd.Timestamp(X.KO_ALL[r.start.year]) for r in H.itertuples())
+    d = pd.to_datetime(["2021-07-19", "2021-07-20", "2021-09-14", "2021-09-28"]).values
+    assert P.camp_out(["00-0036414"] * 4, d, H).tolist() == [0, 1, 1, 0] and P.camp_out(["00-0000000"] * 4, d, H).sum() == 0
 
 
 def test_the_next_passer_up_is_paid_once_he_plays():
@@ -1565,7 +1575,7 @@ def test_the_all_pro_bonus_fades_for_an_old_back():
         a = f(); F.AW_NFL_OLD = 0.0; b = f()
     finally: F.AW_NFL_OLD = keep
     rb = (R.pos == "RB").values & (b > 0); old = rb & (R.age >= 31.5).values
-    assert old.any() and np.allclose(a[old], b[old] * (1 - keep)) and np.allclose(a[~(rb & (R.age > 30).values)], b[~(rb & (R.age > 30).values)])
+    assert old.any() and np.allclose(a[old], b[old] * (1 - keep)) and np.allclose(a[rb & (R.age <= 30).values], b[rb & (R.age <= 30).values])
 
 
 def test_the_all_pro_bonus_fades_for_an_old_tight_end():

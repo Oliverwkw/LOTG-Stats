@@ -776,6 +776,9 @@ CUFF_PASSED = 0.6
 CUFF_OUT = 0.4
 CUFF_ACT, CUFF_FADE, CUFF_BAND = 2.0, (1.0, 2.0, 4.0), (-2.0, -1.0, 150.0, 300.0)
 CUFF_SHORT = 1.0
+# CUFF_FIRST  (Oliver's price review, 2026-12-26) half of that cut is waived from the game the starter left hurt until his first missed game: nobody knows yet how long he is
+# out or who takes the work, and that is when the league pays for the next man up (Joshua Kelley, October 2020: "the third range right after Austin Ekeler's injury", $22)
+CUFF_FIRST = 0.5
 CUFF_BAD_PPG = 10.0   # lead back's PPR/g under which the short-absence cut eases (0 = off)
 CUFF_BAD_YPC, CUFF_BAD_EFF = 4.0, 0.9   # ... and his yards a carry / actual over expected PPR under which it eases
 RET_BAD, RET_G = 0.5, 3   # dock for a bad return from injury (log), over the first RET_G games back (0 = off)
@@ -1349,7 +1352,7 @@ def apply_rules(R, p, X=None, explain=False):
                 n_ = (~np.isnan(sc_)).sum(0)
                 bad_ = np.where(n_ > 0, np.nansum(sc_, axis=0) / np.maximum(n_, 1), 0.0)
             else: bad_ = 0.0
-            T_["cuff_act"] = T_["cuff_act"] * (1 - CUFF_SHORT * (1 - long_) * (1 - bad_))
+            T_["cuff_act"] = T_["cuff_act"] * (1 - CUFF_SHORT * (1 - long_) * (1 - bad_) * (1 - CUFF_FIRST * np.nan_to_num(col(R, "e_x_lead_left")) * np.clip(2 - ca, 0, 1)))
     if NOT_BACK:   # (#20 Godwin 2022 "off injury") in the offseason, not yet back from the injury that ended last season
         nb = np.maximum(POST_IR * np.where(pos == "QB", POST_IR_QB, 1.0) * np.nan_to_num(col(R, "e_x_post_ir")), (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * np.maximum(lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2),
                                                                              NOT_BACK_IR * np.nan_to_num(col(R, "e_x_ended_ir")))) \
@@ -2111,7 +2114,7 @@ PAIR_MIN = 1750.0                 # two WRs on one team both worth this much: th
 OUT_QB1, XFP_JUMP_VET, AW_WR_FORM, VAC_MARCH = 0.8, 0.3, 0.9, 1.0
 TAKE_IN = (80, 115)
 TAKE_SNAP = (.05, .15)            # ... and he played last season: Mike Boone (8% of Minnesota's and Denver's snaps) read $134 for two weeks of May 2022
-PAIR_NEAR = 0.25                  # ... all of it when he is 25%+ below, none 25% above, half when they are level (Oliver 2026-12-24, "Yes, smooth"; 10% until 2026-12-26: the
+PAIR_NEAR = 0.2                  # ... all of it when he is 20%+ below, none 20% above, half when they are level (Oliver 2026-12-24, "Yes, smooth"; 10% until 2026-12-26: the
 # cut still flipped between A.J. Brown and DeVonta Smith within a week in November 2022):
 # with a hard line the dock jumped from one to the other on a $1 move (Travis Hunter, September 2025: $793 -> $1,522 -> $789)
 
@@ -2161,6 +2164,10 @@ def un_season_ramp(R):
 #   EDGE_QB       spared: a passer picked in the top 8 -> 15 in his first three seasons, who gets another chance (Anthony Richardson)
 # EDGE_CLEAR ("def too high") again for idle backup passers: line, power, and the edge_score where it starts and is full. They are not cut while they step in
 # (just_played: 5 -> 10 points or expected points in the last game). The same cut for little-used receivers, backs and tight ends costs c44 (and 26).
+# EDGE_ROLE  half of both curves waived for a passer who starts and just played (8 points, actual or expected, none at 3), under 32 (none at 35): he is not the
+#            end of a roster in a two-quarterback league (Joshua Dobbs, December 2023: "$25 to $50", $20 on the full curve). The same for backs and receivers with
+#            a full role costs metrics 18, 26 and c44
+EDGE_ROLE = 0.5
 EDGE_LOW, EDGE_LINE, EDGE_LINE_QB, EDGE_POW, EDGE_MIN = 5.0, 40.0, 60.0, 2.5, 0.2
 EDGE_BACK, EDGE_QB = 0.9, 0.9
 EDGE_CLEAR = (120.0, 2.5, 1.0, 2.0)
@@ -2184,6 +2191,10 @@ def low_curve(V, R):
     c = lambda n, f=np.nan: np.where(np.isnan(np.asarray(col(R, n), dtype=float)), f, np.asarray(col(R, n), dtype=float)); r = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
     back = ~qb * r(c("e_x_l0_games", 17), 5, 3) * r(c("exp", 0), .5, 1) * r(c("e_x_gp_since_inj"), 1, 3) * r(c("e_x_ppg_since_inj"), 7, 9) * EDGE_BACK
     w = 1 - np.maximum(back, qb * r(c("e_x_draft_pick", 260), 15, 8) * r(c("exp", 9), 4, 3) * EDGE_QB)
+    if EDGE_ROLE > 0:
+        inseason = c("e_x_team_games_cur", 0) >= 1
+        role = qb * r(c("e_x_dc_rank", 9), 2, 1) * r(np.fmax(c("e_x_lg_xfp"), c("e_x_lg_pts")), 3, 8) * r(c("e_x_lg_days"), 16, 10) * r(c("age", 25), 35, 32) * inseason
+        w = w * (1 - EDGE_ROLE * role)
     def scale(v, line, power, w):
         q = np.clip((v - EDGE_LOW) / (line - EDGE_LOW), 0, 1)
         return np.where((v > EDGE_LOW) & (v < line), EDGE_LOW + (v - EDGE_LOW) * (1 - w * (1 - EDGE_MIN) * (1 - q ** (power - 1))), v)
@@ -2451,6 +2462,9 @@ CASE_OPEN = 0.5
 #  CAMP_IR        cut (backs, others) from roster cutdown until the injury tag starts: a player on injured reserve, PUP or the non-football injury list for week 1. Backs
 #                 fell about half once tagged, others about a fifth. J.K. Dobbins September 2021 read $1,184. A suspended player has his own rule
 CAMP_IR = (0.45, 0.2)
+#  CAMP_ROOKIE    share of it waived for a rookie picked in the top 32 (none at 45): a lost year costs him less, and our league still took Travis Etienne Jr. 1.06 four days
+#                 after he was ruled out for 2021. Season-ending injuries before cutdown start on the day they were reported (data/faab_value/camp_season_enders.csv)
+CAMP_ROOKIE = 0.6
 #  RENTAL         weight toward RENTAL_CAP ($) over the first games of a season (RENTAL_WK) for a bit-part player whose NFL deal ends with it: he has no job after it, so
 #                 a buyer gets the weeks left. None from RENTAL_V[1] up, at a starter's scoring (RENTAL_PPG: quarterbacks, others), under RENTAL_AGE (undrafted: 24-25), while
 #                 injured or after a lost year. RENTAL_POS: how much of it a QB / RB / WR / TE gets. Mitchell Trubisky (December 23, 2020) read $70, Jeff Wilson $74
@@ -2529,7 +2543,8 @@ def swap_review(V, R):
         w = w * (1 - ramp(pick, 40, 32) * np.where(pos == "QB", ramp(np.where(tg > 0, gp / np.maximum(tg, 1), c("e_x_l0_games") / 17), .65, .85), ramp(exp, 4, 3)))
         out = cap(out, RENTAL_CAP, RENTAL * w)
     if CAMP_IR and "injury" in R:
-        out = out * (1 - np.where(R.pos.values == "RB", *CAMP_IR) * np.clip(c("e_x_camp_ir"), 0, 1) * (c("e_x_pup_open") < .5) * (c("e_x_suspended") == 0) * (R.injury.fillna("").astype(str).values == ""))
+        out = out * (1 - np.where(R.pos.values == "RB", *CAMP_IR) * np.clip(c("e_x_camp_ir"), 0, 1) * (c("e_x_pup_open") < .5) * (c("e_x_suspended") == 0) * (R.injury.fillna("").astype(str).values == "") \
+                   * (1 - CAMP_ROOKIE * (c("exp") == 0) * ramp(c("e_x_draft_pick", 260), 45, 32)))
     if CASE_OPEN:
         out = out * (1 - CASE_OPEN * np.clip(c("e_x_case"), 0, 1))
     if JAILED:
@@ -3012,7 +3027,7 @@ def review_notes(V, R, notes=None):
     age, exp_, pick, dc = z("age", 40), z("exp"), z("e_x_draft_pick", 260), z("e_x_dc_rank", 9)
     listed = np.isnan(np.asarray(col(R, "e_x_dc_rank"), float)) & (doy < 260) | (dc <= 1)     # no chart yet = not held against him
     gp, tg, cur, l0, l1, g0 = z("e_x_gp_cur"), z("e_x_team_games_cur"), z("e_x_ppg_cur"), z("e_x_ppg_l0"), z("e_x_ppg_l1"), z("e_x_l0_games")
-    live = (tg > 0) * 1.0; before = 1 - live; job = ~(z("e_x_unsigned") > 0) & ~(z("e_x_career_over") > 0); stay = z("e_x_moved_off") == 0
+    camp = z("e_x_camp_ir") > 0; live = (tg > 0) * 1.0; before = 1 - live; job = ~(z("e_x_unsigned") > 0) & ~(z("e_x_career_over") > 0); stay = z("e_x_moved_off") == 0
 
     def cap(o, w, c, keep=0.0):
         lc = np.log(np.maximum(c, 1e-9)); lo_ = np.log(np.maximum(o, 0.5)); return np.where((w > 0) & (lo_ > lc), np.exp(lo_ - w * (1 - keep) * (lo_ - lc)), o)
@@ -3047,9 +3062,9 @@ def review_notes(V, R, notes=None):
         wk = np.where(np.isnan(np.asarray(col(R, "e_x_team_games_cur"), float)) | (tg == 0), np.clip((d - pd.to_datetime(d.dt.year.map(KO_ALL))).dt.days.values / 7, 0, 18), tg)
         out = floor(out, np.isin(pos, ("WR", "RB")) * (exp_ == 0) * (gp == 0) * (doy > 230) * r(wk, 0, 1) * r(wk, 10, 5) * r(pick, 85, 62) * (1 - z("e_x_league_undrafted")) * np.where(np.isin(inj, ("IR", "PUP", "SUSP")), .5, 1) * k["ROOK_WAIT"], .2)
     if k["RB_LOST_YEAR"]:
-        out = floor(out, (pos == "RB") * r(exp_, 2, 1) * (exp_ >= 1) * (gp == 0) * np.isin(inj, ("IR", "PUP", "Out")) * r(pick, 100, 64) * r(l0, 7, 9) * r(g0, 6, 10) * k["RB_LOST_YEAR"])
+        out = floor(out, (pos == "RB") * r(exp_, 2, 1) * (exp_ >= 1) * (gp == 0) * (np.isin(inj, ("IR", "PUP", "Out")) | camp) * r(pick, 100, 64) * r(l0, 7, 9) * r(g0, 6, 10) * k["RB_LOST_YEAR"])
     if k["RB_SOPH2"]:
-        out = floor(out, (pos == "RB") * (exp_ == 1) * r(tg, 3, 0) * r(doy, 31, 75) * r(pick, 80, 55) * r(l0, 8, 9) * r(z("e_x_l0_off_pct"), .28, .32) * r(z("e_x_form_last"), 8, 9.5) * ~np.isin(inj, ("IR", "PUP", "Out")) * k["RB_SOPH2"], FLOOR_GIVE)
+        out = floor(out, (pos == "RB") * (exp_ == 1) * r(tg, 3, 0) * r(doy, 31, 75) * r(pick, 80, 55) * r(l0, 8, 9) * r(z("e_x_l0_off_pct"), .28, .32) * r(z("e_x_form_last"), 8, 9.5) * ~(np.isin(inj, ("IR", "PUP", "Out")) | camp) * k["RB_SOPH2"], FLOOR_GIVE)
     if k["QB_LAPPED"]:
         out = cap(out, (pos == "QB") * before * (doy > 100) * r(doy, 115, 145) * r(exp_, 0, 1) * stay * np.where(z("e_x_rookie_qb_pick") > 0, r(z("e_x_rookie_qb_pick"), 8, 4), 0.0) * r(z("e_x_contract_left"), 4, 2), k["QB_LAPPED"])
         out = cap(out, (pos == "QB") * before * (doy > 100) * r(doy, 115, 145) * r(age, 30, 32) * stay * np.where(z("e_x_rookie_qb_pick") > 0, r(z("e_x_rookie_qb_pick"), 32, 20), 0.0) * r(np.nan_to_num(col(R, "e_x_contract_left"), nan=9), 1, 0) * r(l0, 20, 18), .8 * k["QB_LAPPED"])
