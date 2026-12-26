@@ -357,7 +357,7 @@ def backup_columns(E, gsis, pa, workers=None):
                 dc1=lambda: X.nfl_draft_comp(rows, dp, X.RW, max_round=1, gone=gone()),
                 undrafted=lambda: X.league_undrafted(rows, adds),
                 draft_done=lambda: X.league_draft_done(rows, adds),
-                contracts=contracts, ceiling=lambda: X.game_ceiling(rows), last_game=lambda: X.last_game(rows, X.GL, dp=dp), qb_change=lambda: X.qb_change_form(rows), vacated=lambda: X.vacated_role(rows), vacated_on=lambda: X.vacated_role(rows, days_on=35),
+                contracts=contracts, ceiling=lambda: X.game_ceiling(rows, gl=X.GL), last_game=lambda: X.last_game(rows, X.GL, dp=dp), qb_change=lambda: X.qb_change_form(rows), vacated=lambda: X.vacated_role(rows), vacated_on=lambda: X.vacated_role(rows, days_on=35),
                 cuff=lambda: X.activated_cuff(rows, lead_ppg=True), rqb=lambda: X.rookie_qb_pick(rows, X.RW), qahead=lambda: X.qb_ahead(rows, X.RW), ldown=lambda: X.lead_down(rows), room=lambda: X.rookie_room(rows.assign(exp=E.exp.values)), opts=lambda: X.other_options(rows), vopen=lambda: X.vacated_open(rows.assign(exp=E.exp.values)), nyg=lambda: X.on_team(rows, X.RW, "NYG"), dch=lambda: X.depth_chart(rows), tnow=lambda: X.team_now_l0(rows, X.RW), ncoach=lambda: X.new_coach(rows, X.RW), frk=lambda: X.finish_ranks(rows), dmates=lambda: X.depth_mates(rows),
                 susp=lambda: X.suspended_last(rows, X.SUSP), eir=lambda: X.ended_ir(rows), cir=lambda: X.camp_ir(rows), pir=lambda: X.post_ir(rows), swk=lambda: X.signed_week(rows), ntd=lambda: X.new_team_days(rows))
     if X.GL is not None:
@@ -382,6 +382,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
+    E = E.assign(e_x_cancer=came_back(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "cancer_comebacks.csv", parse_dates=["start"])))
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
@@ -394,6 +395,14 @@ def open_case(gsis, date_v, cases):
     out = np.zeros(len(gsis)); g = np.asarray(gsis)
     for r in cases.itertuples():
         out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < np.datetime64(r.end))).astype(float))
+    return out
+
+
+def came_back(gsis, date_v, back):
+    """1 from the day a player was back from cancer (data/faab_value/cancer_comebacks.csv, dated from public reports), else 0"""
+    out = np.zeros(len(gsis)); g = np.asarray(gsis)
+    for r in back.itertuples():
+        out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start))).astype(float))
     return out
 
 

@@ -414,12 +414,14 @@ def load_store(XF=None):
     TM = pd.read_parquet(f"{XF}/xf_team.parquet"); TM["known"] = TM.season.map(KO) + pd.to_timedelta(7 * (TM.week - 1) + 5, unit="D")
     TMF = TM.sort_values("week").groupby(["team", "season"]).tail(1).set_index(["team", "season"])
     FN = pd.read_parquet(f"{XF}/xf_finish.parquet"); FN["gsis"] = FN.gsis.astype(str); FN = FN.set_index(["gsis", "season"])
-    GT = pd.read_parquet(f"{XF}/xf_games.parquet"); GT["gameday"] = pd.to_datetime(GT.gameday)
+    GT = pd.read_parquet(f"{XF}/xf_games.parquet"); GT["gameday"] = pd.to_datetime(GT.gameday); GT["team"] = GT.team.replace(TEAM_FIX)
     GT_SEAS = GT.groupby(["team", "season"]).agg(win_pct=("win", "mean"), depth=("depth", "max"), implied=("implied", "mean"))
     RF = pd.read_parquet(f"{XF}/xf_roster_first.parquet"); RF["gsis"] = RF.gsis.astype(str); RF = RF.set_index(["gsis", "season"])
-    RT = RF[[c for c in ("first_team", "last_team") if c in RF]]; RF = RF.first_week
+    # a club keeps one name through a move (Oakland to Las Vegas 2020): its players did not change teams
+    RT = RF[[c for c in ("first_team", "last_team") if c in RF]].replace(TEAM_FIX); RF = RF.first_week
     LS = pd.read_parquet(f"{XF}/xf_last_season.parquet"); LS["gsis"] = LS.gsis.astype(str); LS = LS.set_index("gsis").last_roster_season
     RW = pd.read_parquet(f"{XF}/xf_roster_team.parquet") if Path(f"{XF}/xf_roster_team.parquet").exists() else None
+    if RW is not None: RW["team"] = RW.team.replace(TEAM_FIX)
     GL = pd.read_parquet(f"{XF}/xf_gamelog.parquet") if Path(f"{XF}/xf_gamelog.parquet").exists() else None
     if GL is not None: GL["gsis"] = GL.gsis.astype(str); GL["known"] = pd.to_datetime(GL.known)
     IW = pd.read_parquet(f"{XF}/xf_injweeks.parquet") if Path(f"{XF}/xf_injweeks.parquet").exists() else None
@@ -830,27 +832,31 @@ def vet_deal_cap(rows, contracts):
     return np.array([m.get((str(g), int(y)), np.nan) for g, y in zip(rows.gsis.values, s)])
 
 
-def game_ceiling(rows, cache=None):
+def game_ceiling(rows, cache=None, gl=None):
     """per row, from ffopportunity's weekly file (every NFL player's PPR by game, cached by faab_data): over the last two
     complete seasons and this one, games known by the date (game day + 1): g20_2y / g30_2y = games at 20+ / 30+ PPR,
     ng_2y = games, sd_streak_2y = the longest run of games under 10, sd_share_2y = share of games under 10; team_run =
     his team's (that of his last game) share of expected fantasy points from runs (rush / (rush + rec)) this season (4+
     games), else last season: a pass-first offense reads low; last_opp_ratio = his touches + targets in his last game this
     season over his average in the (up to) 3 games this season before it (2+ such games averaging 4+; an early exit or a
-    benching reads near 0); last_opp_days = days since that game was known (0 = the day after it). rows: gsis, date.
+    benching reads near 0); last_opp_days = days since that game was known (0 = the day after it); last_snap_ratio = the same as
+    last_opp_ratio for his share of the snaps (gl, the games played with off_pct): it tells a man who left hurt from one
+    who was quiet on a full day's work (T.J. Hockenson week 3 of 2021: 84% of the snaps, 2 targets). rows: gsis, date.
     Returns {name: array}; NaN without data."""
     import glob
     cache = Path(cache or D.CACHE)
-    N = len(rows); out = {k: np.full(N, np.nan) for k in ("g20_2y", "g30_2y", "ng_2y", "sd_streak_2y", "sd_share_2y", "team_run", "last_opp_ratio", "last_opp_days")}
+    N = len(rows); out = {k: np.full(N, np.nan) for k in ("g20_2y", "g30_2y", "ng_2y", "sd_streak_2y", "sd_share_2y", "team_run", "last_opp_ratio", "last_opp_days", "last_snap_ratio")}
     fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); gp = cache / "games.parquet"
     if not fs or not gp.exists(): return out
     cols = ["season", "week", "game_id", "player_id", "posteam", "total_fantasy_points", "rush_fantasy_points_exp_team", "rec_fantasy_points_exp_team", "rush_attempt", "rec_attempt"]
     G = pd.concat([pd.read_parquet(f, columns=cols) for f in fs])
+    snap = {} if gl is None else dict(zip(zip(gl.gsis.astype(str), gl.season.astype(int), gl.week.astype(int)), gl.off_pct.astype(float)))
+    G["snap"] = [snap.get((str(a), int(b), int(c)), np.nan) for a, b, c in zip(G.player_id, G.season, G.week)] if snap else np.nan
     G = G.merge(pd.read_parquet(gp, columns=["game_id", "gameday"]), on="game_id", how="left")
     G["known"] = pd.to_datetime(G.gameday) + pd.Timedelta(days=1)
     G = G.dropna(subset=["player_id", "known"]).sort_values(["player_id", "known"], kind="mergesort")
     G["opp"] = G.rush_attempt.fillna(0) + G.rec_attempt.fillna(0)
-    by = {k: (v.known.values, v.season.values.astype(int), v.total_fantasy_points.to_numpy(dtype=float), v.posteam.values, v.opp.to_numpy(dtype=float)) for k, v in G.groupby("player_id")}
+    by = {k: (v.known.values, v.season.values.astype(int), v.total_fantasy_points.to_numpy(dtype=float), v.posteam.values, v.opp.to_numpy(dtype=float), v.snap.to_numpy(dtype=float)) for k, v in G.groupby("player_id")}
     T = G.drop_duplicates(["game_id", "posteam"]).sort_values("known", kind="mergesort")
     tb = {k: (v.known.values, v.season.values.astype(int), v.rush_fantasy_points_exp_team.to_numpy(dtype=float), v.rec_fantasy_points_exp_team.to_numpy(dtype=float)) for k, v in T.groupby("posteam")}
     d = pd.to_datetime(rows.date).values.astype("datetime64[ns]"); di = pd.DatetimeIndex(d); s = np.where(di.month >= 3, di.year, di.year - 1)
@@ -869,6 +875,8 @@ def game_ceiling(rows, cache=None):
         if len(cs) >= 3:
             pr = t[4][cs[-4:-1]]
             if pr.mean() >= 4: out["last_opp_ratio"][i] = t[4][cs[-1]] / pr.mean()
+            sp = t[5][cs[-4:-1]]; sp = sp[~np.isnan(sp)]
+            if len(sp) and sp.mean() > 0: out["last_snap_ratio"][i] = t[5][cs[-1]] / sp.mean()
         if len(cs): out["last_opp_days"][i] = (d[i] - t[0][cs[-1]]) / np.timedelta64(1, "D")
         u = tb.get(t[3][k - 1])
         if u is not None:
@@ -1458,6 +1466,16 @@ def offseason_flags(date_v, fw, ko_up, jun1, career_over):
     return unsigned, offseason
 
 
+def stats_known(gameday, season):
+    """the day the stats of a season's games played on `gameday` count: the Tuesday of that week, the same day as a player's own
+    (build_week's `known`). A team game counted from the day after it made everyone who played on a Thursday, Friday or
+    Saturday look, until that Tuesday, like a man who had missed a game (Bijan Robinson, 35.3 points on 2026-09-24,
+    $4,310 -> $4,020 the next day; 2026-12-26)."""
+    ko = pd.Timestamp(KO.get(season, f"{season}-09-08")); d = pd.to_datetime(pd.Series(np.asarray(gameday)))
+    wk = np.maximum((d - ko).dt.days // 7, 0)
+    return ko + pd.to_timedelta(7 * wk + 5, unit="D")
+
+
 def add_x(df):
     """df: gsis, date (any index). Returns df with e_x_* columns."""
     d = df[["gsis", "date"]].copy(); d["gsis"] = d.gsis.astype(str); d["date"] = pd.to_datetime(d.date); d["_i"] = np.arange(len(d))
@@ -1505,7 +1523,7 @@ def add_x(df):
     gp_team = np.full(len(d), np.nan)
     for (tm, ss), ix in tq.groupby(["team", "s"]).groups.items():
         g = GT[(GT.team == tm) & (GT.season == ss) & (GT.game_type == "REG")]
-        gp_team[ix] = np.searchsorted(np.sort(g.gameday.values.astype("datetime64[ns]")), tq.loc[ix, "date"].values.astype("datetime64[ns]"), side="left")
+        gp_team[ix] = np.searchsorted(np.sort(stats_known(g.gameday, int(ss)).values.astype("datetime64[ns]")), tq.loc[ix, "date"].values.astype("datetime64[ns]"), side="right")
     out["e_x_team_games_cur"] = np.where(cur_ok, gp_team, np.nan)      # team games played so far (the availability denominator)
     out["e_x_team_win_cur"] = wp; out["e_x_team_implied_cur"] = imp
     ls = GT_SEAS.reindex(pd.MultiIndex.from_arrays([tq.team.values, d.l0_s.values]))

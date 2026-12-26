@@ -78,6 +78,14 @@ STARTUP_SEASON = 2020    # the startup draft priced veterans and rookies on one 
 INJ_SEASON_G = 4
 PRE_FULL, PRE_NONE = 5, 8      # an injured player's preseason value: full weight to 5 games played, none from 8
 # (5, not 4: Terry McLaurin, hurt after 5 games, keeps Oliver's 2026-11-24 "up from $40" call; Herbert, 10 games, none)
+# (Oliver 2026-12-25) a young player's draft price fades over his third season as games are played, not over the offseason
+# before it. The floor used to end when a second year of experience was added in February, so the base of Trevor Lawrence
+# went $1,265 -> $400 and Marvin Harrison Jr. $1,780 -> $495 between February and June with no game played. In year 3 it
+# is his draft price x how he produced last season (YEAR3_UNSEEN for one who has hardly played), and it is gone after
+# YEAR3_GAMES games. YEAR3_CUT_GAMES: the third-year discount on the model's value phases in over the same games. 0 = off.
+YEAR3_GAMES = 12
+YEAR3_UNSEEN = 0.5
+YEAR3_CUT_GAMES = True
 UNDRAFTED_PICK = 300.0     # NFL overall pick an undrafted rookie counts as (past the 7th round)
 
 
@@ -101,6 +109,29 @@ def reserve_codes(res):
     stay = (gap.isna() | (gap > 2)).cumsum()                     # one missing week inside a stay is a bye
     r["code"] = r.groupby(stay).code.bfill()
     return pd.Series(r.sort_values("at").code.values, index=res.index).astype(str)
+
+
+def coded_by_report(res, code, rep):
+    """(2026-12-26, Deebo Samuel Sr. weeks 1-3 of 2020) a stay on reserve that never gets a code is injured reserve when the
+    injury report listed him, with an injury and Out or Doubtful, in its first week or the one before. The rest stay unknown."""
+    r = res[["gsis_id", "week"]].assign(code=np.asarray(code), at=np.arange(len(res))).sort_values(["gsis_id", "week"], kind="stable")
+    gap = r.week - r.groupby("gsis_id").week.shift(); stay = (gap.isna() | (gap > 2)).cumsum()
+    first = r.groupby(stay).week.transform("min").astype(int)
+    out = rep[rep.report_status.isin(["Out", "Doubtful"]) & rep.report_primary_injury.notna()]
+    hurt = set(zip(out.gsis_id.astype(str), out.week.astype(int)))
+    listed = np.array([(g, w) in hurt or (g, w - 1) in hurt for g, w in zip(r.gsis_id.astype(str), first)], dtype=bool)
+    blank = r.code.isin(["nan", "None", ""]).values
+    r["code"] = np.where(blank & listed, NFLV_IR[0], r.code)
+    return pd.Series(r.sort_values("at").code.values, index=res.index).astype(str)
+
+
+def missed_hurt(rep, roster):
+    """injury-report rows of a player listed Questionable with an injury who was then inactive on game day: he missed the game
+    hurt, the same as one ruled Out before it. Without it the tag vanished in the middle of an absence (Brock Purdy, week 9
+    of 2025) or came a week late (George Pickens, week 14 of 2024)."""
+    ina = roster[roster.status == "INA"]; ina = set(zip(ina.gsis_id.astype(str), ina.week.astype(int)))
+    ok = (rep.report_status == "Questionable") & rep.report_primary_injury.notna()
+    return ok & np.array([(g, w) in ina for g, w in zip(rep.gsis_id.astype(str), rep.week.astype(int))], dtype=bool)
 
 
 def carry_through_byes(t, res, byes):
@@ -270,14 +301,19 @@ class Formula:
         byes = bye_weeks(r); r_all = r
         r = r[r.status == "RES"]
         code = reserve_codes(r)
+        try:
+            rep = pd.read_parquet(FD.CACHE / f"injuries_{s}.parquet", columns=["gsis_id", "week", "report_status", "report_primary_injury", "game_type"])
+            rep = rep[rep.game_type == "REG"].dropna(subset=["gsis_id"])
+        except Exception:
+            rep = None
+        if rep is not None: code = coded_by_report(r, code, rep)
         r = r.assign(injury_status=np.select([code.isin(NFLV_IR), code.isin(NFLV_PUP)], ["IR", "PUP"], ""), body_part="")
         r = r[r.injury_status != ""]
-        try:
-            i = pd.read_parquet(FD.CACHE / f"injuries_{s}.parquet", columns=["gsis_id", "week", "report_status", "report_primary_injury", "game_type"])
-            i = i[(i.game_type == "REG") & i.report_status.isin(["Out", "Doubtful"])].dropna(subset=["gsis_id"])
-            i = i.assign(injury_status=i.report_status, body_part=i.report_primary_injury.fillna("").astype(str))
-        except Exception:
+        if rep is None:
             i = r.iloc[:0]
+        else:
+            i = rep[rep.report_status.isin(["Out", "Doubtful"]) | missed_hurt(rep, r_all)]
+            i = i.assign(injury_status=i.report_status.where(i.report_status.isin(["Out", "Doubtful"]), "Out"), body_part=i.report_primary_injury.fillna("").astype(str))
         t = pd.concat([r[["gsis_id", "week", "injury_status", "body_part"]], i[["gsis_id", "week", "injury_status", "body_part"]]], ignore_index=True)
         t["rk"] = t.injury_status.map({"IR": 0, "PUP": 1, "Out": 2, "Doubtful": 3})
         t = t.sort_values(["gsis_id", "week", "rk"]).drop_duplicates(["gsis_id", "week"]).rename(columns={"gsis_id": "gsis"})
@@ -432,10 +468,17 @@ class Formula:
         agef = 1 - (1 - P["age_min"]) * np.clip((d.age.values - a0) / (a1 - a0), 0, 1)
         return np.nan_to_num(fl * agef * np.clip(wg / 6, 0, 1))
 
+    @staticmethod
+    def year3(d):
+        """1 before a player's third season, falling to 0 over the first YEAR3_GAMES games he plays in it"""
+        gp = np.nan_to_num((d.c_gp_raw if "c_gp_raw" in d else d.c_gp).values.astype(float))
+        return (d.st.values == 2) * np.clip(1 - gp / max(YEAR3_GAMES, 1e-9), 0, 1)
+
     def final(self, d, date, off, recal, slotv, ROB):
         """final2 + final3 of the research run (prime term off; scale 1.0)"""
         self._ROB = ROB
-        Lf = np.where((d.st.values == 2) & (d.Lf.values >= np.log1p(30)), d.Lf.values - 0.35, d.Lf.values)
+        w3_ = self.year3(d) if YEAR3_CUT_GAMES else 0.0
+        Lf = np.where((d.st.values == 2) & (d.Lf.values >= np.log1p(30)), d.Lf.values - 0.35 * (1 - w3_), d.Lf.values)
         now = self.robust_now(d, ROB); elite_now = np.nan_to_num(now) >= d.pos.map(TOP5).values.astype(float)
         Lb = recal(Lf) + yqb_exp(d, -0.5) + oldqb(d, P["oldqb"]) + np.where(elite_now, 0.0, old_rb(d, P["oldrb"]))
         a0 = d.pos.map({k: v[0] for k, v in FADE.items()}).values.astype(float); a1 = d.pos.map({k: v[1] for k, v in FADE.items()}).values.astype(float)
@@ -451,6 +494,12 @@ class Formula:
         prodf = np.where((cg < 3) | np.isnan(now), 1.0, np.clip((np.nan_to_num(now) - lo) / (hi - lo), 0, 1))
         young = (d.st.values <= 1) & (dp > 0)
         L = np.where(young, smax(L, np.log1p(P["young_floor"] * dp * prodf)), L)
+        if YEAR3_GAMES > 0:
+            w3 = self.year3(d); third = (d.st.values == 2) & (dp > 0) & (w3 > 0)
+            l0, l1 = d.n_ppg_l0.values.astype(float), d.n_ppg_l1.values.astype(float)
+            was = np.where(np.nan_to_num(d.n_gp_l0.values.astype(float)) >= 3, l0, np.where(np.nan_to_num(d.n_gp_l1.values.astype(float)) >= 3, l1, np.nan))
+            pf = np.where(np.isnan(was), YEAR3_UNSEEN, np.clip((np.nan_to_num(was) - lo) / (hi - lo), 0, 1))
+            L = np.where(third, L + w3 * (smax(L, np.log1p(P["young_floor"] * dp * pf)) - L), L)
         # an estimated (pre-league-draft) price is a floor only: it never pulls a rookie the stats rate higher down
         est = d.dp_est.values.astype(bool) if "dp_est" in d else np.zeros(len(d), dtype=bool)
         r0 = (d.st.values == 0) & (dp > 0) & ~est; L = np.where(r0, (1 - P["rookie_w"]) * L + P["rookie_w"] * np.log1p(dp), L)
