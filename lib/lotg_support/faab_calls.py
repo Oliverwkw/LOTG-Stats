@@ -279,7 +279,8 @@ FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaur
 PAIR_TOL = float(np.log(1 / 0.8))
 PAIR_CALLS = (("2021-09-15", "Cole Kmet", "Ben Roethlisberger"), ("2026-01-13", "Tank Bigsby", "Audric Estime"),
               ("2026-09-29", "Roman Wilson", "Kaleb Johnson"), ("2026-10-07", "Will Shipley", "Tank Bigsby"),
-              ("2023-09-05", "Tank Dell", "Leonard Fournette"), ("2024-08-18", "Derrick Henry", "Najee Harris"))
+              ("2023-09-05", "Tank Dell", "Leonard Fournette"), ("2024-08-18", "Derrick Henry", "Najee Harris"),
+              ("2024-01-05", "Devin Singletary", "Dameon Pierce"), ("2020-09-24", "Denzel Mims", "KJ Hamler"))
 # the ones no rule reaches yet; `faab_value.py calls` lists them, but they do not count as calls (Isaiah Likely's case was a
 # preseason no input holds). Oliver dropped Jauan Jennings > Dameon Pierce the same day for the Pierce price in ROW_CALLS.
 PAIR_OPEN = (("2022-09-08", "Terry McLaurin", "Hunter Renfrow"), ("2022-09-05", "Isaiah Likely", "Van Jefferson"), ("2022-12-22", "Chuba Hubbard", "Ryan Tannehill"))
@@ -319,14 +320,27 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2023-08-24", "Tony Pollard", 793, 9999, "worth more than the picks he was traded for"),
                 ("2026-05-26", "Cam Skattebo", 500, 9999, "at least $500"),
                 ("2026-10-07", "CJ Donaldson", 1, 10, "under $10 every day through week 14"), ("2026-11-24", "CJ Donaldson", 1, 10, "under $10 every day through week 14"),
-                ("2026-12-14", "CJ Donaldson", 1, 10, "under $10 every day through week 14"))
+                ("2026-12-14", "CJ Donaldson", 1, 10, "under $10 every day through week 14"),
+                ("2023-11-09", "Joshua Dobbs", 1, 150, "never over $150 while he started in 2023"), ("2023-11-17", "Joshua Dobbs", 1, 150, "never over $150 while he started in 2023"),
+                ("2023-11-23", "Joshua Dobbs", 1, 150, "never over $150 while he started in 2023"), ("2023-11-27", "Joshua Dobbs", 1, 150, "never over $150 while he started in 2023"),
+                ("2025-07-30", "Najee Harris", 1, 100, "under $100 after the July 2025 eye injury and the first-round rookie"),
+                ("2025-08-25", "Najee Harris", 1, 100, "under $100 after the July 2025 eye injury and the first-round rookie"),
+                ("2022-09-08", "Aaron Jones Sr.", 615, 9999, "at least a low first, probably much higher"),
+                ("2020-09-29", "Allen Lazard", 71, 147, "about $109 after the 26-point game, within 35%"),
+                ("2020-10-15", "Allen Lazard", 49, 101, "about $75 all the time he was hurt, within 35%"),
+                ("2021-09-14", "Cam Akers", 186, 9999, "at least the 2.08 all year after the July 2021 injury"),
+                ("2021-12-20", "Cam Akers", 186, 9999, "at least the 2.08 all year after the July 2021 injury"),
+                ("2021-07-06", "Cam Akers", 558, 1158, "about the 2.01 before the July 2021 injury, very very rough"),
+                ("2026-09-06", "Jordyn Tyson", 650, 1150, "about $964: a college injury history and a hamstring"),
+                ("2020-10-19", "Joshua Kelley", 1, 130, "never over a third in his career"), ("2020-10-24", "Joshua Kelley", 1, 130, "never over a third in his career"),
+                ("2020-10-29", "Joshua Kelley", 1, 130, "never over a third in his career"))
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
 # the review's calls no rule reaches yet; they do not count as calls until one does
 REVIEW_OPEN = (("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), ("2021-06-15", "Curtis Samuel", 1, 250),
                ("2021-09-28", "Christian Kirk", 1, 483), ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),
-               ("2024-11-02", "Chuba Hubbard", 104, 192), ("2024-11-05", "Chuba Hubbard", 142, 264))
+               ("2024-11-02", "Chuba Hubbard", 104, 192), ("2024-11-05", "Chuba Hubbard", 142, 264), ("2020-09-27", "Allen Lazard", 32, 67), ("2020-11-10", "Allen Lazard", 49, 101))
 ROW_CALLS = ROW_CALLS + tuple((d, n, lo, hi, f"{n} on {d}: {t} (Oliver, price review)") for d, n, lo, hi, t in REVIEW_CALLS)
 
 
