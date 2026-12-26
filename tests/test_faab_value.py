@@ -1858,3 +1858,16 @@ def test_cancer_list_is_dated_and_sourced():
     assert L.source.astype(str).str.startswith("http").all() and L.gsis_id.is_unique
     r = L.iloc[0]; day = np.datetime64(r.start)
     assert list(P.came_back([r.gsis_id, r.gsis_id, "x"], np.array([day - 1, day, day]), L)) == [0, 1, 0]
+
+
+def test_the_end_of_the_roster_is_on_a_steeper_scale():
+    """(Oliver 2026-12-26, unowned players) prices under EDGE_LINE shrink, keep their order and never jump; a passer nobody would start shrinks again, unless he just stepped in"""
+    v = np.arange(0, 130, .5); n = len(v)
+    b = dict(sid="1", date=pd.Timestamp("2025-11-11"), injury="", age=26.0, exp=3.0, e_x_l0_games=15.0, e_x_ppg_l0=6.0, e_x_draft_pick=120.0, e_x_dc_rank=2.0, e_x_lg_exp=2.0, e_x_lg_pts=0.0, e_x_lg_xfp=0.0, e_x_lg_days=2.0)
+    f = lambda **k: F.low_curve(v, pd.DataFrame({**b, **k}, index=range(n)))
+    wr, qb, spot = f(pos="WR"), f(pos="QB"), f(pos="QB", e_x_lg_pts=18.0, e_x_lg_xfp=16.0)
+    for x in (wr, qb, spot): assert (np.diff(x) > 0).all() and np.diff(x).max() < 1.5 and (x <= v).all() and np.allclose(x[v <= F.EDGE_LOW], v[v <= F.EDGE_LOW])
+    assert np.allclose(wr[v >= F.EDGE_LINE], v[v >= F.EDGE_LINE]) and wr[v == 15][0] < 10
+    assert (qb < spot + 1e-9).all() and qb[v == 40][0] < 20 < spot[v == 40][0]
+    dell = f(pos="WR", e_x_l0_games=0.0, e_x_gp_since_inj=4.0, e_x_ppg_since_inj=10.0); assert dell[v == 25][0] > 23
+    young = f(pos="QB", e_x_draft_pick=4.0, exp=2.0, e_x_dc_rank=1.0); assert young[v == 25][0] > 22

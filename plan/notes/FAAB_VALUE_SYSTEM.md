@@ -1398,6 +1398,22 @@ c27 119% (met), c43 115%, c87 104%, c62 100%, c53 93%, c88 93%, c74 69%, c61 65%
 The others reach their line only by giving up five to nine targets that are met now. c43's best honest stack gets to about .100 of .108: its one strong lever is cheap young backs,
 and lifting them breaks the youth-bias target (15), c27 and 9b first. Metric 38 gets from .260 to .232 of .200 (third-year and first-round receivers who start) and costs metric 4.
 
+### Unowned players: a steeper scale for the last dollars (2026-12-26)
+
+Oliver, on players nobody owned who were worth $50 or more: idle backup passers "def too high", little-used young receivers "way too high"; at most 2.5% of unowned players over $25 and 5% over $10, in
+every season (24c-24f). `low_curve`, the last stage, puts every price under `EDGE_LINE` ($40, passers $60) on a steeper scale: $10 becomes about $6, $20 about $10, $30 about $20. It keeps the order
+within a position, so tests that rank players hardly move, and it has no jumps. `EDGE_CLEAR` does it again, up to $120, for backup passers who have not just stepped in (`edge_score`).
+
+| Worst season since 2022 | Before | After | Goal |
+|---|---|---|---|
+| Unowned over $25 | 5.0% | 2.6% | 2.5% |
+| Unowned over $10 | 18.0% | 8.0% | 5% |
+| Unowned passers over $25 | 14.2% | 5.4% | 2.5% |
+| Unowned passers over $10 | 32.6% | 14.9% | 5% |
+
+Tried and left out: a cut by role for backs, receivers and tight ends (same score idea; most unowned players over $10 are small-role players with no top-36 season): costs c44 (value change three years after
+a pickup) in every form, and 26. A stronger curve (`EDGE_POW` 3) meets 24c but costs metric 4 by two trades: K.J. Osborn, January 21, 2023, and Emanuel Wilson for Brian Robinson Jr., March 24, 2026.
+
 ### The price review, second round (2026-12-26)
 
 Oliver: "the offseason variance is suspect", and a scan for calendar flaws over all positions and months. What changed:
