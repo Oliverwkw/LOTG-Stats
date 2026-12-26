@@ -1049,6 +1049,20 @@ def test_seventh_round_offseason():
     assert float(F.swap_review(np.array([125.0]), pd.DataFrame([dict(d, date=pd.Timestamp("2025-01-28"))]))[0]) < 60                  # Joshua Dobbs
 
 
+def test_eighth_round_known_absences():
+    """(2026-12-26) LOST_BUILD, QB_LIVE_SAT, FREE_BUILD"""
+    r = dict(sid="1", pos="WR", injury="IR", exp=0.0, e_x_gp_cur=0.0, e_x_inj_rate_2y=1.0, e_x_draft_pick=8.0)
+    build = lambda day, **k: float(F.lost_build(pd.DataFrame([dict(r, date=pd.Timestamp(day), **k)]))[0])
+    assert build("2026-09-15") < .1 < build("2026-10-06") < .9 and build("2026-11-10") == 1.0                    # Jordyn Tyson: the lost year builds with the weeks
+    assert build("2026-09-15", e_x_draft_pick=120.0) == build("2026-09-15", exp=1.0) == build("2026-09-15", injury="") == build("2026-09-15", e_x_gp_cur=3.0) == 1.0
+    q = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2024-11-28"), age=27.5, exp=5.0, e_x_team_games_cur=11.0, e_x_gp_cur=10.0, e_x_ppg_cur=13.5, e_x_cur_off_pct=.98, e_x_cur_tgt_share=0.0, e_x_dc_rank=1.0,
+             e_x_ppg_l0=np.nan, e_x_l0_off_pct=np.nan, e_x_draft_pick=6.0, e_x_vet_deal_cap=.004)
+    live = lambda d: float(F.still_wrs(np.array([20.0]), pd.DataFrame([dict(q, e_x_last_opp_days=d)]))[0])
+    assert live(3.0) == live(14.0) > 50 and live(21.0) == 20.0                                                   # Daniel Jones, benched and released: a stale depth chart
+    f = lambda d, **k: float(F.unsigned_now(pd.DataFrame([dict(dict(date=pd.Timestamp("2023-07-11"), e_x_unsigned=1.0, e_x_free_agent=1.0, e_x_free_days=d, e_x_offfield=0.0), **k)]))[0])
+    assert .4 < f(15.0) < .6 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # Dalvin Cook; free since March; retired
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes

@@ -1563,3 +1563,16 @@ cuts from tight ends over $600 costs c10, c44, c46 and c100 (`TE_AUG_HI`, off).
 | Joshua Dobbs, January 2025: $13 to $122 | `QB_L1`: with too few games last season, the season before speaks for him |
 
 Tried and left out: holding the final-year cut through mid March (the contract table is wrong for some of them, such as DeAndre Hopkins in 2023, and it moved the jump instead of ending it).
+
+### The price review, eighth round (2026-12-26): injuries and releases everybody knew about
+
+156 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| JuJu Smith-Schuster rose from $451 to $688 on the news of season-ending surgery (October 19, 2021): the base reads a tagged player as his preseason self and forgets this season's games | `faab_pipeline.hurt_hold`: on injured reserve the base stays within 15% of its best level of the 8 days before ($371) |
+| Rookies hurt in camp were cut a second time overnight when week 1 was recorded: Jordyn Tyson $1,189 to $721, Travis Etienne Jr. $928 to $506, Jonathon Brooks $384 to $176 | `LOST_BUILD`: the cut for a lost rookie year builds over six weeks (Jordyn Tyson $985 that day), for early picks (`LOST_PICK`) |
+| Daniel Jones $61 on November 28, 2024, a week after his release (Oliver: $20-35) | `QB_LIVE_SAT`: the working starter's floor goes once he has sat two to three weeks ($21) |
+| Dalvin Cook $787 to $255 within days of his release in June 2023 (Oliver: $225-350 on July 11, by time as a free agent) | `FREE_BUILD`: the unsigned cut builds over 30 days without a team (new input `e_x_free_days`; $269 on July 11), at once for a retired player (Darren Waller 2024 added to `offfield_events.csv`) |
+
+Tried and left out: `hurt_hold` for players listed as out (the cut for being out already takes about 30% on a typical day, and it fails Ladd McConkey, Terry McLaurin and DJ Moore, whom Oliver prices on who they were); `LOST_BUILD` for every rookie (Tyquan Thornton, unowned, would be over $25 and cost 24c).

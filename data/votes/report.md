@@ -25,6 +25,9 @@
 - 2026-10-28: **Nicholas Singleton** $86 vs **Quentin Johnston** $33: votes say Quentin Johnston (s -1.00, 1 answers) — DISAGREES
   - Nicholas Singleton: rb_band x1.82, scratched x0.57, rookie_day3 x0.61, young_upside x1.34
   - Quentin Johnston: replacement line x0.61, team_q_lo x0.77, position curve x1.16, usage x0.89
+- 2026-10-28: **Brenton Strange** $23 vs **Michael Pittman Jr.** $79: votes say even (s +0.00, 1 answers) — DISAGREES
+  - Brenton Strange: draft_comp x0.22, te_line x0.33, ceiling_lo x0.78, share_talent x0.81
+  - Michael Pittman Jr.: inj_ir x0.71, vet_move x0.72, replacement line x0.80, position curve x1.14
 - 2026-11-09: **DJ Moore** board $72, votes: too low 1; typed $250 (2 answers) — DISAGREES
   - replacement line x0.69, vet_move x0.72, team_q x1.27, availability x1.18
 - 2026-11-09: **DK Metcalf** $176 vs **DJ Moore** $72: votes say DJ Moore (s -1.00, 2 answers) — DISAGREES
@@ -32,9 +35,6 @@
   - DJ Moore: replacement line x0.69, vet_move x0.72, team_q x1.27, availability x1.18
 - 2026-10-28: **Quentin Johnston** board $33, votes: about right 1 (1 answers) — DISAGREES
   - replacement line x0.61, team_q_lo x0.77, position curve x1.16, usage x0.89
-- 2026-10-28: **Brenton Strange** $23 vs **Michael Pittman Jr.** $75: votes say even (s +0.00, 1 answers) — DISAGREES
-  - Brenton Strange: draft_comp x0.22, te_line x0.33, ceiling_lo x0.78, share_talent x0.81
-  - Michael Pittman Jr.: inj_ir x0.71, vet_move x0.72, replacement line x0.80, draft_comp x0.85
 - 2026-10-28: **Kyle Pitts Sr.** board $745, votes: about right 1 (1 answers) — DISAGREES
   - te_incons x0.67, availability x1.45, aw_nfl x1.30, te_r1_boom x1.16
 - 2026-10-28: **Kyle Pitts Sr.** board $745, votes: about right 1 (1 answers) — DISAGREES
@@ -1025,6 +1025,8 @@
   - aw_nfl x1.30, elite_streak x1.25, team_q x1.17, usage x1.14
 - 2026-11-09: **DeVonta Smith** board $293, votes: too low 1 (1 answers) — DISAGREES
   - inj_out x0.51, contract_old x0.78, share_talent x1.27, wr_backup x0.87
+- 2026-10-24: **Eli Stowers** board $143, votes: too high 4; typed $80 (5 answers) — DISAGREES
+  - rookie_lost x0.67, inj_ir x0.69, position curve x0.83, share_talent x0.85
 - 2026-11-09: **DeVonta Smith** $293 vs **Braelon Allen** $306: votes say DeVonta Smith (s +1.00, 1 answers) — DISAGREES
   - DeVonta Smith: inj_out x0.51, contract_old x0.78, share_talent x1.27, wr_backup x0.87
   - Braelon Allen: spike x1.66, young_upside x1.59, at_fade x0.75, availability x0.79
@@ -1048,8 +1050,6 @@
   - Jaylen Waddle: replacement line x0.72, contract_old x0.79, wr_talent x1.22, availability x1.21
 - 2026-11-15: **Jonah Coleman** board $780, votes: about right 1 (1 answers) — DISAGREES
   - spike x1.60, young_upside x1.24, team_q x1.19, share_talent x1.15
-- 2026-10-24: **Eli Stowers** board $141, votes: too high 4; typed $80 (5 answers) — DISAGREES
-  - rookie_lost x0.67, inj_ir x0.69, position curve x0.83, share_talent x0.85
 - 2026-11-09: **Brock Bowers** $2,769 vs **CeeDee Lamb** $2,863: votes say Brock Bowers (s +1.00, 2 answers) — DISAGREES
   - Brock Bowers: position curve x0.37, elite_streak x1.57, aw_nfl x1.52, share_talent x1.41
   - CeeDee Lamb: aw_nfl x1.97, share_talent x1.53, usage x1.37, position curve x0.78
@@ -1711,20 +1711,20 @@
   - availability x1.45, young_upside x1.29, qb_quality x0.80, team_q x0.80
 - 2026-11-09: **Chuba Hubbard** board $653, votes: too low 1; about right 1 (2 answers) — DISAGREES
   - spike x1.98, share_talent x1.25, availability x1.14, position curve x0.92
-- 2026-10-24: **Michael Pittman Jr.** board $77, votes: too low 1; about right 3 (4 answers)
+- 2026-10-24: **Michael Pittman Jr.** board $81, votes: too low 1; about right 3 (4 answers)
 - 2026-10-24: **Luther Burden III** board $964, votes: about right 2; too high 1 (3 answers)
 - 2026-10-24: **Jaxson Dart** $1,486 vs **DJ Moore** $216: votes say Jaxson Dart (s +1.00, 3 answers)
 - 2026-10-24: **Chuba Hubbard** board $442, votes: too high 3 (3 answers)
 - 2026-10-24: **Breece Hall** board $951, votes: about right 2; too high 1 (3 answers)
-- 2026-10-24: **Michael Pittman Jr.** $77 vs **Isaac TeSlaa** $28: votes say Michael Pittman Jr. (s +1.00, 3 answers)
+- 2026-10-24: **Michael Pittman Jr.** $81 vs **Isaac TeSlaa** $28: votes say Michael Pittman Jr. (s +1.00, 3 answers)
 - 2026-10-24: **Jayden Daniels** $1,553 vs **Luther Burden III** $964: votes say Jayden Daniels (s +1.00, 2 answers)
 - 2026-10-24: **Jaylin Noel** $227 vs **Keon Coleman** $267: votes say Keon Coleman (s -0.10, 2 answers)
 - 2026-10-24: **Chuba Hubbard** $442 vs **Breece Hall** $951: votes say Breece Hall (s -1.00, 2 answers)
-- 2026-10-24: **Jonah Coleman** $229 vs **Eli Stowers** $141: votes say Jonah Coleman (s +1.00, 2 answers)
+- 2026-10-24: **Jonah Coleman** $229 vs **Eli Stowers** $143: votes say Jonah Coleman (s +1.00, 2 answers)
 - 2026-10-24: **Baker Mayfield** $569 vs **Omar Cooper Jr.** $678: votes say even (s -0.45, 2 answers)
 - 2026-10-24: **Jayden Daniels** $1,553 vs **Justin Herbert** $608: votes say Jayden Daniels (s +1.00, 2 answers)
-- 2026-10-24: **Ray Davis** $73 vs **Michael Pittman Jr.** $77: votes say Michael Pittman Jr. (s -1.00, 2 answers)
-- 2026-10-24: **Michael Pittman Jr.** board $77, votes: about right 2 (2 answers)
+- 2026-10-24: **Ray Davis** $73 vs **Michael Pittman Jr.** $81: votes say Michael Pittman Jr. (s -1.00, 2 answers)
+- 2026-10-24: **Michael Pittman Jr.** board $81, votes: about right 2 (2 answers)
 - 2026-10-24: **Tyrone Tracy Jr.** $20 vs **Michael Penix Jr.** $65: votes say Michael Penix Jr. (s -1.00, 2 answers)
 - 2026-10-24: **Tetairoa McMillan** board $1,839, votes: too high 1; typed $1,750 (2 answers)
 - 2026-10-24: **Carnell Tate** $1,706 vs **Brock Purdy** $2,014: votes say Brock Purdy (s -1.00, 2 answers)
@@ -1810,8 +1810,8 @@
 - 2026-10-26: **DeMario Douglas** board $40, votes: too high 1 (1 answers)
 - 2026-10-26: **Eli Stowers** board $141, votes: about right 1 (1 answers)
 - 2026-10-27: **Khalil Shakir** $58 vs **Sam Darnold** $168: votes say Sam Darnold (s -1.00, 2 answers)
-- 2026-10-27: **Michael Pittman Jr.** $76 vs **Tre' Harris** $39: votes say Michael Pittman Jr. (s +0.42, 2 answers)
-- 2026-10-27: **Michael Pittman Jr.** board $76, votes: too high 1; typed $80 (2 answers)
+- 2026-10-27: **Michael Pittman Jr.** $79 vs **Tre' Harris** $39: votes say Michael Pittman Jr. (s +0.42, 2 answers)
+- 2026-10-27: **Michael Pittman Jr.** board $79, votes: too high 1; typed $80 (2 answers)
 - 2026-10-27: **Rome Odunze** $430 vs **Justin Herbert** $582: votes say Justin Herbert (s -1.00, 2 answers)
 - 2026-10-27: **Sam LaPorta** board $896, votes: too high 1; typed $800 (2 answers)
 - 2026-10-27: **Garrett Wilson** board $901, votes: about right 1 (1 answers)
@@ -2031,7 +2031,7 @@
 - 2026-10-28: **Jalen Hurts** $1,578 vs **Christian McCaffrey** $2,131: votes say Christian McCaffrey (s -1.00, 1 answers)
 - 2026-10-28: **Jalen Hurts** board $1,578, votes: too high 1 (1 answers)
 - 2026-10-28: **Christian McCaffrey** board $2,131, votes: too high 1 (1 answers)
-- 2026-10-28: **Michael Pittman Jr.** board $75, votes: about right 1 (1 answers)
+- 2026-10-28: **Michael Pittman Jr.** board $79, votes: about right 1 (1 answers)
 - 2026-10-28: **Nicholas Singleton** board $86, votes: too high 1 (1 answers)
 - 2026-10-28: **Lamar Jackson** board $2,462, votes: too high 1 (1 answers)
 - 2026-10-28: **Trey McBride** board $2,515, votes: too high 1 (1 answers)
@@ -2102,9 +2102,9 @@
 - 2026-10-28: **Javonte Williams** board $1,296, votes: too high 1 (1 answers)
 - 2026-10-28: **Chris Olave** $1,615 vs **Caleb Williams** $1,938: votes say Caleb Williams (s -1.00, 1 answers)
 - 2026-10-28: **Chris Olave** board $1,615, votes: too high 1 (1 answers)
-- 2026-10-28: **Braelon Allen** $143 vs **Michael Pittman Jr.** $75: votes say Braelon Allen (s +1.00, 1 answers)
+- 2026-10-28: **Braelon Allen** $143 vs **Michael Pittman Jr.** $79: votes say Braelon Allen (s +1.00, 1 answers)
 - 2026-10-28: **Braelon Allen** board $143, votes: too low 1 (1 answers)
-- 2026-10-28: **Michael Pittman Jr.** board $75, votes: about right 1 (1 answers)
+- 2026-10-28: **Michael Pittman Jr.** board $79, votes: about right 1 (1 answers)
 - 2026-10-28: **Jalen Hurts** $1,578 vs **De'Von Achane** $2,241: votes say De'Von Achane (s -1.00, 1 answers)
 - 2026-10-28: **Jalen Hurts** board $1,578, votes: too high 1 (1 answers)
 - 2026-10-28: **De'Von Achane** board $2,241, votes: about right 1 (1 answers)
