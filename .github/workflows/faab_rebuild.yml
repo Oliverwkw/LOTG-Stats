@@ -174,7 +174,7 @@ jobs:
         run: |
           git config user.name "lotg-faab-bot"
           git config user.email "noreply@anthropic.com"
-          git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
+          git add data/faab_value/inputs.csv data/faab_value/evidence.json data/faab_value/awards.csv data/faab_value/history.csv data/faab_value/pick_prices.csv data/faab_value/team_log.csv docs/rate/board.json docs/rate/questions.json data/votes/report.md
           git add data/faab_value/scoreboard.md data/faab_value/scoreboard.json data/faab_value/scoreboard_ktc.csv 2>/dev/null || true
           git add data/faab_value/unowned_pool.parquet data/faab_value/unowned_rows 2>/dev/null || true
           if [ "${{ github.event.inputs.refreeze }}" = "true" ]; then git add data/faab_value/frozen; fi

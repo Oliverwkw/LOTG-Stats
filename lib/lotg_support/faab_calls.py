@@ -279,10 +279,10 @@ FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaur
 PAIR_TOL = float(np.log(1 / 0.8))
 PAIR_CALLS = (("2021-09-15", "Cole Kmet", "Ben Roethlisberger"), ("2026-01-13", "Tank Bigsby", "Audric Estime"),
               ("2026-09-29", "Roman Wilson", "Kaleb Johnson"), ("2026-10-07", "Will Shipley", "Tank Bigsby"),
-              ("2023-09-05", "Tank Dell", "Leonard Fournette"))
+              ("2023-09-05", "Tank Dell", "Leonard Fournette"), ("2024-08-18", "Derrick Henry", "Najee Harris"))
 # the ones no rule reaches yet; `faab_value.py calls` lists them, but they do not count as calls (Isaiah Likely's case was a
 # preseason no input holds). Oliver dropped Jauan Jennings > Dameon Pierce the same day for the Pierce price in ROW_CALLS.
-PAIR_OPEN = (("2022-09-05", "Isaiah Likely", "Van Jefferson"), ("2022-12-22", "Chuba Hubbard", "Ryan Tannehill"))
+PAIR_OPEN = (("2022-09-08", "Terry McLaurin", "Hunter Renfrow"), ("2022-09-05", "Isaiah Likely", "Van Jefferson"), ("2022-12-22", "Chuba Hubbard", "Ryan Tannehill"))
 
 
 # (Oliver's one-by-one price review, 2026-12-24 to 26) each price he marked as a call; "very rough" ones carry his 20% either way. A call
@@ -311,7 +311,18 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2025-12-02", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
                 ("2026-05-12", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
                 ("2026-09-15", "Tucker Kraft", 750, 9999, "at least $750 from the injury to week 3 of the next season"),
-                ("2020-11-24", "Chase Claypool", 1035, 1553, "about $1,294, very rough"))
+                ("2020-11-24", "Chase Claypool", 1035, 1553, "about $1,294, very rough"),
+                ("2023-11-23", "Kenny Gainwell", 1, 20, "at most $20"), ("2026-04-14", "Joe Mixon", 10, 25, "$10 to $25: 29, released, unsigned, missed 2025"),
+                ("2020-09-22", "Todd Gurley", 1, 1200, "never over $1,200 after he left the Rams"), ("2020-10-13", "Todd Gurley", 1, 1200, "never over $1,200 after he left the Rams"),
+                ("2020-11-01", "Todd Gurley", 1, 1200, "never over $1,200 after he left the Rams"), ("2020-11-23", "Todd Gurley", 1, 1200, "never over $1,200 after he left the Rams"),
+                ("2026-11-12", "Shedeur Sanders", 55, 9999, "at least a low third from November 6"), ("2026-12-01", "Shedeur Sanders", 55, 9999, "at least a low third from November 6"),
+                ("2023-08-24", "Tony Pollard", 793, 9999, "worth more than the picks he was traded for"),
+                ("2026-05-26", "Cam Skattebo", 500, 9999, "at least $500"),
+                ("2026-10-07", "CJ Donaldson", 1, 10, "under $10 every day through week 14"), ("2026-11-24", "CJ Donaldson", 1, 10, "under $10 every day through week 14"),
+                ("2026-12-14", "CJ Donaldson", 1, 10, "under $10 every day through week 14"))
+# trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
+TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
+               ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
 # the review's calls no rule reaches yet; they do not count as calls until one does
 REVIEW_OPEN = (("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), ("2021-06-15", "Curtis Samuel", 1, 250),
                ("2021-09-28", "Christian Kirk", 1, 483), ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),

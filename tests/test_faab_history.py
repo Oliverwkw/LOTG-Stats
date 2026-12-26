@@ -174,7 +174,7 @@ def test_rookies_have_a_draft_day_faab_value():
 def test_committed_history_matches_the_inputs():
     """the history's rows equal the committed inputs' values (same rules, same params) on shared (sid, date) rows.
     Rows backup_smooth, tiny_smooth, winter_smooth or jump_ramp can touch (deep backups under BACKUP_SMOOTH_MAX; anyone under
-    TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
+    TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; hurt players idle_guard can hold; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
     is the day before in the history but can be weeks earlier in the sparse inputs. game_guard carries over the same way, at any price, but only after a clearly good
     or bad game: in season up to 12% of the rows may differ, out of season still 1%."""
     if not FH.HISTORY.exists():
@@ -189,6 +189,8 @@ def test_committed_history_matches_the_inputs():
     deep = (dc >= 3) | ((dc >= 2) & R.pos.isin(["WR", "TE"]).values)
     winter = pd.to_datetime(R.date).dt.month.values <= 3         # winter_smooth carries over the same way
     a["smoothed"] = (deep & (v < V.BACKUP_SMOOTH_MAX)) | (v < V.TINY_SMOOTH_MAX) | (winter & (v < V.WINTER_SMOOTH_MAX))
+    idle = R.injury.fillna("").isin(["Out", "IR", "PUP", "SUSP"]).values & (v >= 0.5 * V.IDLE_FROM[0])          # idle_guard: a hurt player's price moves from yesterday's
+    a["smoothed"] = a.smoothed | idle
     tg = np.nan_to_num(V.col(R, "e_x_team_games_cur")); a["jump"] = (tg >= 1) & (tg <= 17)
     m = a.merge(h, on=["sid", "date"])
     assert len(m) > 0.5 * len(a), (len(m), len(a))

@@ -1412,6 +1412,25 @@ c27 119% (met), c43 115%, c87 104%, c62 100%, c53 93%, c88 93%, c74 69%, c61 65%
 The others reach their line only by giving up five to nine targets that are met now. c43's best honest stack gets to about .100 of .108: its one strong lever is cheap young backs,
 and lifting them breaks the youth-bias target (15), c27 and 9b first. Metric 38 gets from .260 to .232 of .200 (third-year and first-round receivers who start) and costs metric 4.
 
+### The price review, second round (2026-12-26)
+
+Oliver: "the offseason variance is suspect", and a scan for calendar flaws over all positions and months. What changed:
+
+| Problem | Fix |
+|---|---|
+| **Prices knew the future each summer**: from March 1 every player read as on his week-1 team, with that team's openings, coach and his next contract | `faab_features.offseason_teams`: the day he left and the day he joined, from the FantasyPros weekly ranking archive (already downloaded for the rebuild; `data/faab_value/team_log.csv` is its log of team changes) and nflverse's trades. In between he is a free agent. A contract counts from the day he joined; an extension's date is unknown, so it counts from June 15 (`EXTENDED`) |
+| Free agents were cut only from June 2 | `UNSIGNED_OFF`, Oliver's schedule: nothing to April 15, a quarter by April 25, half from June 1, until he signs |
+| February to April dip: the floors for next season came in over March and April while everything else fell | `PRE_IN`: January 22 to March 3. `season_over`: a drafted rival's cut and a rookie's own class stop counting once their season is over |
+| The summer cut ended for everyone one week after kickoff (tight ends +40% overnight, whatever they had done) | `SUMMER_GAMES`: it ends over his team's first games, `SUMMER_SLOW`: up to twice as slowly after a bad start |
+| Every tight end rose 35% on October 1 and fell up to 45% from July to August | `AUG_GAMES`: the August term fades by games; `TE:off`, `TE:aug`, `TE:aug0` are each 0.2, from 0.35 / 0.3 / 0.3 |
+| Hurt players swung with their team's results (Zach Ertz, November 2020: $386, $517, $300) | `IDLE_STEP`: 1% a day at most while nothing about him changes |
+| A back paid to fill an open role was cut for the young backs he was hired over (Derrick Henry 2024) | `hired_role` spares him from `rb_young_comp` and `RB_CHEAP` |
+
+New floors and caps in `NOTES`: `RB_LET_GO`, `RB_THIRD`, `RB_IDLE`, `QB_STEP`, `QB_LAPPED`. Trade-level calls are `TRADE_CALLS`, checked by a test on the committed history.
+
+Known and left: before 2025 depth charts are blank until kickoff, and a blank one still reads as "not a starter" (`AUG0_GAMES`, `CHART_BLANK`; either costs c44 and c46). The cut for a player on no chart also
+reaches hurt starters three weeks in (`NODC_HURT`; costs c44); `IDLE_STEP` now spreads it out. The summer term still ends three days before kickoff (`OFF_GAMES`; costs 3, 29b, c73). `ROLL_LATE`, `UPSIDE_GAMES`: tried, off. `ROOK_OVER` smooths rookies' late January (moves a fifth smaller) but costs c54.
+
 ### The price review, first round (2026-12-26)
 
 Oliver went through the price list one by one (27 new calls that pass, 8 still open: `REVIEW_CALLS` / `REVIEW_OPEN` in `faab_calls.py`). What his answers showed was wrong

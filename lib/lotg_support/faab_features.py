@@ -486,6 +486,94 @@ def fa_open(y):
     d = pd.Timestamp(f"{y}-03-01"); return d + pd.Timedelta(days=(7 - d.dayofweek) % 7 + 7)
 
 
+# ------------------------------------------------------------------ whose team a player is on between two seasons
+# (Oliver 2026-12-26) A price may only know what was public that day. The weekly NFL rosters start in week 1, so from March on a player used to be read as already on
+# his week-1 team: J.K. Dobbins was priced as a Bronco in March 2025 and signed on June 10. FantasyPros' rankings, archived weekly by DynastyProcess
+# (db_fpecr, December 2019 on), list each player's team that day, or FA for a free agent: they date every departure and every signing. nflverse's list of trades
+# gives a trade its own day.
+TEAM_LOG = DATA / "team_log.csv"
+TEAM_DATES = True          # False = the week-1 team from March on, as before
+RT = None
+LOG_FIX = {"GBP": "GB", "JAC": "JAX", "KCC": "KC", "LAR": "LA", "LVR": "LV", "OAK": "LV", "NEP": "NE", "NOS": "NO", "SFO": "SF", "TBB": "TB"}
+
+
+def build_team_log(cache=None, ids=None):
+    """gsis, date, team: each day the archive shows a player on another team than the time before (FA = on none). ids: DynastyProcess' player ids"""
+    f = Path(cache or D.CACHE) / "db_fpecr.parquet"
+    if not f.exists(): return None
+    e = pd.read_parquet(f, columns=["id", "pos", "tm", "scrape_date"]); e = e[e.pos.isin(["QB", "RB", "WR", "TE"])].dropna(subset=["id", "tm"])
+    ids = pd.read_csv(ROOT / "exports" / "snapshot" / "dynastyprocess_playerids.csv", low_memory=False) if ids is None else ids
+    m = ids.dropna(subset=["fantasypros_id", "gsis_id"]); m = dict(zip(m.fantasypros_id.astype(float).astype(int).astype(str), m.gsis_id.astype(str)))
+    e = e.assign(gsis=e.id.astype(str).map(m), date=pd.to_datetime(e.scrape_date).dt.normalize(), team=e.tm.replace(LOG_FIX)).dropna(subset=["gsis"])
+    n = e.groupby(["gsis", "date", "team"]).size().reset_index(name="n").sort_values(["gsis", "date", "n"], kind="mergesort").drop_duplicates(["gsis", "date"], keep="last")
+    last = n.groupby("gsis").date.max()
+    n = n[(n.gsis != n.gsis.shift()) | (n.team != n.team.shift())][["gsis", "date", "team"]]
+    # the day after the last list he is on: retired, or out of the rankings
+    end = last[last < last.max() - pd.Timedelta(days=60)]; end = pd.DataFrame(dict(gsis=end.index, date=(end + pd.Timedelta(days=14)).values, team="-"))
+    return pd.concat([n, end]).sort_values(["gsis", "date"], ignore_index=True)
+
+
+def offseason_teams(rt, log=None, trades=None):
+    """one row per (gsis, season) with a team at the end of the season before: old and new (his first team that season, None without one), left = the day he was no longer on
+    the old one, joined = the day he was on the new one; between the two he is a free agent. A player who stays has left = joined = NaT unless the archive shows him as a
+    free agent first. Dates come from the archive, a trade's from the trade; what neither shows counts from the day the week-1 rosters are known (joining) or free
+    agency opens (leaving). rt: (gsis, season) -> first_team, last_team. log: build_team_log's rows. trades: gsis, date, team (the one that got him)."""
+    a = rt[["first_team"]].reset_index().rename(columns={"first_team": "new"}); b = rt[["last_team"]].reset_index().rename(columns={"last_team": "old"}); b["season"] = b.season + 1
+    M = b.merge(a, on=["gsis", "season"], how="left"); M = M[M.season.isin(list(KO))].reset_index(drop=True)
+    L = {} if log is None else {g: (v.date.values.astype("datetime64[D]"), v.team.values) for g, v in log.assign(date=pd.to_datetime(log.date)).sort_values(["gsis", "date"]).groupby("gsis")}
+    T = {} if trades is None else {k: v for k, v in trades.assign(y=pd.to_datetime(trades.date).dt.year).sort_values("date").groupby(["gsis", "y"])}
+    left, join = [], []; nat = np.datetime64("NaT", "D")
+    for g, y, old, new in zip(M.gsis, M.season, M.old, M.new):
+        a, z = np.datetime64(f"{int(y)}-02-01"), np.datetime64(KO[int(y)], "D") - np.timedelta64(3, "D"); fa = np.datetime64(fa_open(y), "D")
+        lg = L.get(g); has = lg is not None and lg[0][0] <= a; new = None if new is None or pd.isna(new) else new
+        l_ = j_ = nat; dealt = False
+        if has:
+            k = (lg[0] >= a) & (lg[0] <= z); d_, t_ = lg[0][k], lg[1][k]
+            off = np.flatnonzero(t_ != old)
+            if len(off): l_ = max(d_[off[0]], fa) if t_[off[0]] in ("FA", "-") else d_[off[0]]
+            on = np.flatnonzero(t_ == new) if new is not None else []
+            if len(on) and new != old: j_ = d_[on[0]]
+            elif len(on) and len(off) and on[-1] > off[0]: j_ = d_[on[-1]]                                      # back with his old team
+            elif new == old and len(t_) and t_[-1] == "FA":                                                       # still a free agent that week
+                nx = lg[0][lg[0] > z]; j_ = z if len(nx) and nx[0] <= z + np.timedelta64(10, "D") else nat        # (Kareem Hunt 2023: back in Cleveland on September 20)
+            elif new == old: l_ = nat                                                                            # another club's page for a while, never a free agent who came back
+        t = T.get((g, int(y)))
+        if t is not None and new is not None and new != old:
+            q = t[t.team == new]; q = q[pd.to_datetime(q.date).values.astype("datetime64[D]") >= np.datetime64(f"{int(y)}-01-20")]
+            if len(q): j_ = l_ = np.datetime64(pd.Timestamp(q.date.iloc[0]), "D"); dealt = True                 # a trade has its own date
+        if new is not None and new != old:
+            if not dealt and not np.isnat(j_) and fa <= j_ <= fa + np.timedelta64(5, "D"): j_ = fa      # on the first list after free agency opened: deals are struck that Monday
+            if np.isnat(j_): j_ = z
+            l_ = min(max(fa, a), j_) if np.isnat(l_) else min(l_, j_)
+        elif new is None and np.isnat(l_): l_ = fa
+        left.append(l_); join.append(j_)
+    M["left"] = np.array(left, dtype="datetime64[ns]"); M["joined"] = np.array(join, dtype="datetime64[ns]")
+    return M.set_index(["gsis", "season"])
+
+
+_OT = [None, None]
+
+
+def between(gsis, season, dates):
+    """(team, free agent, day he joined) on each date before the season's week-1 rosters are known, from offseason_teams. team = None for a free agent; a player with no
+    team at the end of the season before (a rookie) reads his first team, as before."""
+    if _OT[0] is not RT: _OT[:] = [RT, offseason_teams(RT, *team_dates())]
+    m = _OT[1].reindex(pd.MultiIndex.from_arrays([np.asarray(gsis).astype(str), np.asarray(season).astype(int)])); d = np.asarray(dates, dtype="datetime64[ns]")
+    old, new = m.old.values.astype(object), m.new.values.astype(object); l_, j_ = m.left.values.astype("datetime64[ns]"), m.joined.values.astype("datetime64[ns]")
+    gone = ~np.isnat(l_) & (d >= l_); back = ~np.isnat(j_) & (d >= j_); none = pd.isna(m.old).values
+    team = np.where(~gone, old, np.where(back, new, None)); f = RT.first_team.reindex(m.index).values.astype(object)
+    return np.where(none, f, team), gone & ~back & ~none, j_
+
+
+def team_dates(cache=None):
+    """(team log, trades) for offseason_teams: the committed log, nflverse's trades from the cache"""
+    log = pd.read_csv(TEAM_LOG, dtype=str) if TEAM_LOG.exists() else None; f = Path(cache or D.CACHE) / "trades.parquet"
+    if not f.exists(): return log, None
+    t = pd.read_parquet(f, columns=["trade_date", "received", "pfr_id"]).dropna(); ids = pd.read_csv(ROOT / "exports" / "snapshot" / "dynastyprocess_playerids.csv", low_memory=False, usecols=["pfr_id", "gsis_id"]).dropna()
+    t["gsis"] = t.pfr_id.map(dict(zip(ids.pfr_id, ids.gsis_id.astype(str))))
+    return log, t.dropna().assign(team=lambda x: x.received.replace(TEAM_FIX)).rename(columns={"trade_date": "date"})[["gsis", "date", "team"]]
+
+
 def offseason_move(date_v, up_s, first_team_up, last_team_prev, no_cur_team=None):
     """1 from the day free agency opens (FA_OPEN) until the upcoming season's kickoff when the player's Week-1 team differs from the
     last team he was on the season before (a signing or an offseason trade). The Week-1 roster stands in for the
@@ -538,8 +626,8 @@ def _team_prep(roster):
 
 def team_on(gsis, dates, roster):
     """each player's NFL team on each date: the latest REG roster week known by then (a week's roster counts from 3 days
-    before its kickoff week), else, only before week 1's roster is known, his first roster week that season (the small
-    hindsight the move flags use). Once the season's rosters are out, a player on none of them yet has no team: a
+    before its kickoff week), else, only before week 1's roster is known, the team he was publicly on that day (between; None for a
+    free agent; a rookie's is his first roster week that season). Once the season's rosters are out, a player on none of them yet has no team: a
     free agent who signs in week 14 does not carry that team back to September (Joe Mixon, SEA practice squad
     2026 week 14). The season is the one whose rosters count from March 1. roster: gsis, season, week, team."""
     d = pd.DataFrame({"gsis": pd.Series(gsis).astype(str).values, "date": pd.to_datetime(pd.Series(dates)).values, "_i": np.arange(len(gsis))})
@@ -550,7 +638,10 @@ def team_on(gsis, dates, roster):
     t = np.where(m.season.values == d.s.values, m.team.values, None)
     f = first.reindex(pd.MultiIndex.from_arrays([d.gsis.values, d.s.values])).values
     w1 = np.array([KO.get(int(y), pd.Timestamp(f"{int(y)}-09-08")) for y in d.s.values], dtype="datetime64[ns]") - np.timedelta64(3, "D")
-    f = np.where(d.date.values.astype("datetime64[ns]") < w1, f, None)      # first-week hindsight only before week 1's roster is known
+    pre = d.date.values.astype("datetime64[ns]") < w1
+    if TEAM_DATES and RT is not None:      # before week 1's roster is known: the team he was publicly on that day, None for a free agent
+        f = np.where(pre, f, None); f[pre] = between(d.gsis.values[pre], d.s.values[pre], d.date.values[pre])[0]; f = np.where(pd.isna(f), None, f)
+    f = np.where(pre, f, None)
     return np.where(pd.notna(t), t, f).astype(object)
 
 
@@ -820,6 +911,27 @@ def league_undrafted(rows, adds):
     return out
 
 
+EXTENDED = "06-15"
+
+
+def deal_known(gsis, season, dates, contracts):
+    """1 where a contract signed in the season (from March 1) was public by the date. Over The Cap gives the year only, so: a player who joined a team or came back from free
+    agency signed the day he joined; one whose old deal had run out and who never was a free agent signed or was tagged by the day free agency opened; an
+    extension of a running deal counts from June 15, the middle of the months they are signed in (EXTENDED). A rookie's deal counts at once, and every deal from that roster day on"""
+    c = contracts[contracts.gsis_id.notna() & contracts.year_signed.notna() & contracts.years.notna()]
+    by = {str(k): v[["year_signed", "years"]].to_numpy(dtype=float) for k, v in c.groupby(c.gsis_id.astype(str))}
+    g, s, d = np.asarray(gsis).astype(str), np.asarray(season).astype(int), np.asarray(dates, dtype="datetime64[ns]")
+    if not TEAM_DATES or RT is None: return np.ones(len(g), dtype=bool)
+    _, _, on = between(g, s, d); z = np.array([np.datetime64(KO.get(int(y), pd.Timestamp(f"{int(y)}-09-08"))) for y in s]).astype("datetime64[ns]") - np.timedelta64(3, "D")
+    fa = {int(y): np.datetime64(fa_open(y)).astype("datetime64[ns]") for y in np.unique(s)}; known = d >= z
+    for i in np.flatnonzero(~known):
+        if not np.isnat(on[i]): known[i] = d[i] >= on[i]; continue
+        v = by.get(g[i]); v = None if v is None else v[v[:, 0] < s[i]]
+        if v is None or not len(v): known[i] = True; continue                     # his first deal
+        a, n = v[np.argmax(v[:, 0])]; known[i] = d[i] >= (fa[int(s[i])] if a + n - 1 < s[i] else np.datetime64(f"{int(s[i])}-{EXTENDED}"))
+    return known
+
+
 def vet_deal_cap(rows, contracts):
     """the share of the salary cap (APY) of a veteran contract the player signed this season (the season whose rosters
     count from March 1), NaN if none: what the NFL market paid him. Rookie deals don't count; two signings in one season
@@ -829,7 +941,9 @@ def vet_deal_cap(rows, contracts):
     c = c.sort_values("apy_cap_pct").drop_duplicates(["gsis_id", "year_signed"], keep="last")
     m = {(str(g), int(y)): float(x) for g, y, x in zip(c.gsis_id, c.year_signed, c.apy_cap_pct) if pd.notna(y)}
     di = pd.DatetimeIndex(pd.to_datetime(rows.date).values); s = np.where(di.month >= 3, di.year, di.year - 1)
-    return np.array([m.get((str(g), int(y)), np.nan) for g, y in zip(rows.gsis.values, s)])
+    v = np.array([m.get((str(g), int(y)), np.nan) for g, y in zip(rows.gsis.values, s)]); has = np.flatnonzero(~np.isnan(v))
+    if len(has): v[has] = np.where(deal_known(rows.gsis.values[has], s[has], di.values[has], contracts), v[has], np.nan)
+    return v
 
 
 def game_ceiling(rows, cache=None, gl=None):
@@ -1013,11 +1127,12 @@ def contract_left(rows, contracts):
     c = contracts[contracts.gsis_id.notna() & contracts.year_signed.notna() & contracts.years.notna()]
     by = {str(k): v[["year_signed", "years"]].to_numpy(dtype=float) for k, v in c.groupby(c.gsis_id.astype(str))}
     di = pd.DatetimeIndex(pd.to_datetime(rows.date).values); s = np.where(di.month >= 3, di.year, di.year - 1)
-    out = np.full(len(rows), np.nan)
-    for i, (g, y) in enumerate(zip(rows.gsis.astype(str).values, s)):
+    out = np.full(len(rows), np.nan); gs = rows.gsis.astype(str).values; now = np.zeros(len(rows), dtype=bool)
+    new = np.array([g in by and bool((by[g][:, 0] == y).any()) for g, y in zip(gs, s)], dtype=bool); now[new] = deal_known(gs[new], s[new], di.values[new], contracts)
+    for i, (g, y) in enumerate(zip(gs, s)):
         v = by.get(g)
         if v is None: continue
-        v = v[v[:, 0] <= y]
+        v = v[v[:, 0] <= (y if now[i] else y - 1)]
         if len(v): ys, n = v[np.argmax(v[:, 0])]; out[i] = ys + n - 1 - y
     return out
 
@@ -1390,9 +1505,13 @@ def rb_room(rows, gl, roster, dp, pos_of, top=15, proven_ppg=None, min_games=6):
     for (p_, y), t in first.items():
         if pos_of.get(p_) != "RB" or last.get((p_, y - 1)) == t: continue
         if (p_, y - 1) in proven or (p_, y - 2) in proven: joins.setdefault((t, int(y)), set()).add(p_)
-    team = team_on(gs, pd.to_datetime(rows.date).values, roster)
+    dv = pd.to_datetime(rows.date).values.astype("datetime64[ns]"); team = team_on(gs, dv, roster)
+    since = {}
+    if TEAM_DATES and RT is not None:
+        k = [(p_, y) for (_, y), v in joins.items() for p_ in v]
+        if k: since = dict(zip(k, between([a for a, _ in k], [b for _, b in k], np.full(len(k), np.datetime64("2000-01-01", "ns")))[2]))
     for i in np.where(is_rb)[0]:
-        j = joins.get((team[i], int(l0[i]) + 1), set()) - {gs[i]}
+        j = {p_ for p_ in joins.get((team[i], int(l0[i]) + 1), set()) - {gs[i]} if not since.get((p_, int(l0[i]) + 1), dv[i]) > dv[i]}
         comp[i] = rook[i] + len(j)
     return rank, comp
 
@@ -1574,8 +1693,14 @@ def add_x(df):
         out["e_x_moved_off"] = offseason_move(date_v, up_s, RT.first_team.reindex(pd.MultiIndex.from_arrays([g_, up_s])).values,
                                               RT.last_team.reindex(pd.MultiIndex.from_arrays([g_, up_s - 1])).values,
                                               np.isnan(out.e_x_new_team.values.astype(float)))
+        if TEAM_DATES:        # the move counts from the day he joined; until then he is a free agent or still on his old team
+            _, free_, on_ = between(g_, up_s, date_v); early = (date_v < ko_up - np.timedelta64(3, "D")) & ~np.isnat(on_) & (date_v < on_)
+            free_ = free_ & (date_v < ko_up - np.timedelta64(3, "D")) & (out.e_x_career_over.values == 0)
+            out["e_x_moved_off"] = np.where(early, 0.0, out.e_x_moved_off.values); out["e_x_free_agent"] = free_.astype(float)
+            out["e_x_unsigned"] = np.where(date_v < ko_up - np.timedelta64(3, "D"), free_ & (date_v >= jun1), out.e_x_unsigned.values).astype(float)
         out["e_x_coach_follow"] = coach_follow(up_s, RT.first_team.reindex(pd.MultiIndex.from_arrays([g_, up_s])).values,
                                                RT.last_team.reindex(pd.MultiIndex.from_arrays([g_, up_s - 1])).values, GT)
+        if TEAM_DATES: out["e_x_coach_follow"] = np.where(early, 0.0, out.e_x_coach_follow.values)
     for k_, v_ in gf.items(): out[f"e_x_{k_}"] = v_
     out["e_x_ppg_since_inj"], out["e_x_gp_since_inj"] = since_injury(GL, globals().get("IW"), g_, date_v)
     sus = np.zeros(len(d))
@@ -1662,6 +1787,8 @@ def build_store(last=None, log=print):
     if len(A) >= prior:
         A.sort_values(["season", "award", "gsis"]).to_csv(DATA / "awards.csv", index=False)
     build_finish(str(D.FRAME_CACHE), str(XF_DIR), last - 1)
+    T = build_team_log()
+    if T is not None: T.to_csv(TEAM_LOG, index=False, date_format="%Y-%m-%d")
     log(f"feature store: {XF_DIR} ({len(A)} award rows)")
 
 
@@ -1706,6 +1833,9 @@ def vacated_role(rows, cache=None, days_on=0):
     lo_y = {y: np.datetime64(fa_open(y)).astype("datetime64[ns]") for y in uy}
     ko_y = {y: np.datetime64(KO.get(y, pd.Timestamp(f"{y}-09-08"))).astype("datetime64[ns]") + np.timedelta64(days_on, "D") for y in uy}
     lo_r = np.array([lo_y[y] for y in uy])[np.searchsorted(uy, up)]; ko_r = np.array([ko_y[y] for y in uy])[np.searchsorted(uy, up)]
+    if TEAM_DATES and RT is not None:
+        ix = np.where((lo_r <= dv) & (dv < ko_r))[0]; day = np.minimum(dv[ix], ko_r[ix] - np.timedelta64(days_on + 1, "D")); out[ix] = _vacated_asof(gs[ix], pv[ix], up[ix], day, sh, PO, FTd)
+        return out
     memo = {}
     for i in np.where((lo_r <= dv) & (dv < ko_r))[0]:
         y = int(up[i]); mk = (gs[i], y, pv[i])
@@ -1726,6 +1856,35 @@ def vacated_role(rows, cache=None, days_on=0):
                 ot = LT.reindex(pd.MultiIndex.from_arrays([new.gsis_id, [y - 1] * len(new)])).values
                 v -= np.nansum(sh.reindex(pd.MultiIndex.from_arrays([new.gsis_id.values, ot, [y - 1] * len(new)])).values) + new.rk_share.sum()
         out[i] = memo[mk] = round(float(v), 5)
+    return out
+
+
+def _room_on(y, day, pos_of):
+    """everyone with a team at the end of last season on one offseason day: gsis, old team, team that day (None = free agent), position"""
+    if _OT[0] is not RT: _OT[:] = [RT, offseason_teams(RT, *team_dates())]
+    if y not in _OT[1].index.get_level_values(1): return pd.DataFrame(columns=["gsis", "old", "team", "pos"])
+    m = _OT[1].xs(y, level="season"); g = m.index.values; t, _, _ = between(g, np.full(len(g), y), np.full(len(g), day, dtype="datetime64[ns]"))
+    return pd.DataFrame(dict(gsis=g, old=m.old.values, team=t, pos=[pos_of.get((k, y - 1)) for k in g]))
+
+
+def _vacated_asof(gs, pv, up, day, sh, PO, FTd):
+    """vacated_role on what was public that day: left = players of his team last season who are on another team or none by then, newcomers = veterans who have joined
+    by then and, from the NFL draft on, the drafted rookies"""
+    out = np.full(len(gs), np.nan); pos_of = PO.to_dict(); share = sh.to_dict()
+    for (y, d), ix in pd.Series(np.arange(len(gs))).groupby([up, day]).groups.items():
+        ix = np.asarray(ix); y = int(y); m = _room_on(y, np.datetime64(d), pos_of); m["v"] = [share.get((g, t, y - 1), np.nan) for g, t in zip(m.gsis, m.old)]; m["v"] = m.v.fillna(0.0)
+        gone = m[m.team.isna() | (m.team != m.old)]; lost = gone.groupby(["old", "pos"]).v.sum().to_dict(); new = gone[gone.team.notna()]; got = new.groupby(["team", "pos"]).v.sum().to_dict()
+        own = dict(zip(new.gsis, new.v)); mine = dict(zip(m.gsis, m.team)); known = set(zip(m.old, m.pos))
+        rk = {}
+        if pd.Timestamp(d) >= pd.Timestamp(NFL_DRAFT.get(y, f"{y}-04-25")):
+            k = FTd[(FTd.season == y) & (FTd.rk_share > 0)]; rk = k.groupby(["team", "pos"]).rk_share.sum().to_dict()
+        rook = dict(zip(FTd.gsis_id[FTd.season == y], zip(FTd.team[FTd.season == y], FTd.rk_share[FTd.season == y])))
+        for i in ix:
+            t = mine[gs[i]] if gs[i] in mine else rook.get(gs[i], (None, 0))[0]
+            if t is None or pd.isna(t) or (t, pv[i]) not in known: continue
+            v = lost.get((t, pv[i]), 0.0) - got.get((t, pv[i]), 0.0) + own.get(gs[i], 0.0)
+            if rk: v -= rk.get((t, pv[i]), 0.0) - (0.0 if gs[i] in mine else rook[gs[i]][1])
+            out[i] = round(float(v), 5)
     return out
 
 
@@ -2036,6 +2195,7 @@ def rookie_room(rows, cache=None, min_games=6):
     tt = G[G.position.isin(["WR", "TE"])].groupby(["posteam", "season", "player_id"]).agg(**agg); tt = tt[tt.n >= min_games]
     top = (tt.x / tt.t).groupby(level=[0, 1]).max().to_dict()
     W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status", "birth_date"]) for f in rs])
+    W0 = W[(W.game_type == "REG") & W.gsis_id.notna()].assign(season=lambda x: x.season.astype(int), gsis_id=lambda x: x.gsis_id.astype(str)).sort_values(["season", "week"])
     W = W[(W.game_type == "REG") & (W.week == 1) & W.gsis_id.notna() & W.position.isin(["RB", "WR", "QB"]) & ~W.status.isin(["CUT", "RET", "TRC"])]
     W = W.assign(season=W.season.astype(int), gsis_id=W.gsis_id.astype(str), team=W.team.replace(TEAM_FIX)).drop_duplicates(["gsis_id", "season"])
     W["v"] = [(ppg if q == "QB" else share).get((p, y - 1), 0.0) for p, y, q in zip(W.gsis_id, W.season, W.position)]
@@ -2044,10 +2204,23 @@ def rookie_room(rows, cache=None, min_games=6):
     d = pd.to_datetime(pd.Series(rows["date"]).values); y = np.where(d.month >= 3, d.year, d.year - 1).astype(int); gs = pd.Series(rows["gsis"]).astype(str).values
     on = (np.nan_to_num(np.asarray(rows["exp"], float), nan=9) == 0) & np.isin(pd.Series(rows["pos"]).astype(str).values, ["RB", "WR", "QB"]) & (d.month >= 5)
     memo = {}
+    pos_of = W0.groupby(["gsis_id", "season"]).position.last().to_dict() if TEAM_DATES and RT is not None else {}
+    w1 = np.array([np.datetime64(KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08"))) for v in y]).astype("datetime64[ns]") - np.timedelta64(3, "D"); dv = d.values.astype("datetime64[ns]"); asof = {}
+    born = pd.to_datetime(W0.birth_date).groupby(W0.gsis_id).last()
     for i in np.where(on)[0]:
         k = (gs[i], int(y[i]))
+        if pos_of and dv[i] < w1[i]:        # before the week-1 rosters: the veterans who were on his team that day
+            if (k[1], dv[i]) not in asof:
+                r = _room_on(k[1], dv[i], pos_of); r = r[r.team.notna() & r.pos.isin(["RB", "WR", "QB"])]
+                r["v"] = [(ppg if q == "QB" else share).get((p, k[1] - 1), 0.0) for p, q in zip(r.gsis, r.pos)]
+                r["age"] = ((np.datetime64(f"{k[1]}-09-01") - born.reindex(r.gsis).values.astype("datetime64[D]")) / np.timedelta64(1, "D")) / 365.25
+                asof[(k[1], dv[i])] = {a: b.rename(columns={"gsis": "gsis_id"}) for a, b in r.groupby(["team", "pos"])}
+            h = home.get(k); r = None if h is None else asof[(k[1], dv[i])].get((h[1], h[2]))
+            k = (*k, dv[i]); home[k] = h
+            if r is None and h is not None: r = pd.DataFrame(columns=["gsis_id", "v", "age"])
+        else: r = room.get(home.get(k))
         if k not in memo:
-            r = room.get(home.get(k)); memo[k] = (np.nan,) * 3
+            memo[k] = (np.nan,) * 3
             if r is not None:
                 o = r[(r.gsis_id != gs[i]) & (r.v > 0)]; t = home[k][1]; last2 = [top[(t, q)] for q in (k[1] - 1, k[1] - 2) if (t, q) in top]
                 memo[k] = (round(float(o.v.max()), 4) if len(o) else 0.0, round(float((o.v * o.age).sum() / o.v[o.age.notna()].sum()), 2) if len(o) and o.age.notna().any() else np.nan,
@@ -2074,6 +2247,7 @@ def other_options(rows, cache=None, min_games=6):
     g = G.groupby(["player_id", "season"]).agg(x=("total_fantasy_points_exp", "sum"), t=("total_fantasy_points_exp_team", "sum"), n=("game_id", "nunique"))
     share = (g.x / g.t)[(g.n >= min_games) & (g.t > 0)].to_dict()
     W = pd.concat([pd.read_parquet(f, columns=["season", "week", "team", "position", "gsis_id", "game_type", "status"]) for f in rs])
+    W0 = W[(W.game_type == "REG") & W.gsis_id.notna()].assign(season=lambda x: x.season.astype(int), gsis_id=lambda x: x.gsis_id.astype(str)).sort_values(["season", "week"])
     W = W[(W.game_type == "REG") & (W.week == 1) & W.gsis_id.notna() & W.position.isin(["WR", "TE"]) & ~W.status.isin(["CUT", "RET", "TRC"])]
     W = W.assign(season=W.season.astype(int), gsis_id=W.gsis_id.astype(str), team=W.team.replace(TEAM_FIX)).drop_duplicates(["gsis_id", "season"])
     W["v"] = [share.get((p, y - 1), 0.0) * (OPTION_TE if q == "TE" else 1.0) for p, y, q in zip(W.gsis_id, W.season, W.position)]
@@ -2085,6 +2259,17 @@ def other_options(rows, cache=None, min_games=6):
     d = pd.to_datetime(pd.Series(rows["date"]).values); y = np.where(d.month >= 3, d.year, d.year - 1).astype(int)
     gs = pd.Series(rows["gsis"]).astype(str).values; wr = pd.Series(rows["pos"]).astype(str).values == "WR"
     out[wr] = [nxt.get((q, int(a)), np.nan) for q, a in zip(gs[wr], y[wr])]
+    if TEAM_DATES and RT is not None:         # before the week-1 rosters: the receivers who were on his team that day
+        pos_of = W0.groupby(["gsis_id", "season"]).position.last().to_dict(); dv = d.values.astype("datetime64[ns]")
+        w1 = np.array([np.datetime64(KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08"))) for v in y]).astype("datetime64[ns]") - np.timedelta64(3, "D"); ix = np.flatnonzero(wr & (dv < w1) & (d.month.values >= 3))
+        first = {(p, q): t for p, q, t in zip(W.gsis_id, W.season, W.team)}
+        for (a, b), k in pd.Series(ix).groupby([y[ix], dv[ix]]):
+            r = _room_on(int(a), np.datetime64(b), pos_of); mine = dict(zip(r.gsis, r.team)); r = r[r.team.notna() & r.pos.isin(["WR", "TE"])]
+            r["v"] = [share.get((p, int(a) - 1), 0.0) * (OPTION_TE if q == "TE" else 1.0) for p, q in zip(r.gsis, r.pos)]
+            top = {t: list(zip(v.gsis, v.v)) for t, v in r.sort_values("v", ascending=False).groupby("team")}
+            for i in k:
+                t = mine[gs[i]] if gs[i] in mine else first.get((gs[i], int(a))); o = [] if t is None or pd.isna(t) else top.get(t, [])
+                out[i] = np.nan if t is None or pd.isna(t) else round(float(next((v for g, v in o if g != gs[i]), 0.0)), 4)
     return out
 
 

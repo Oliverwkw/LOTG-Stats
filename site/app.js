@@ -474,6 +474,27 @@ function playoffStatus(teams, wins, games, set, spots, ex) {
   games.forEach((g, i) => { const p = set[i]; if (p) w[p === "a" ? g.a : g.b]++; else { left[g.a]++; left[g.b]++; } });
   return clinchStatus(w, left, spots);
 }
+// What the played weeks have already decided, or null while the regular season is on. Once it
+// is over the seeds are final, points-for tiebreak included (H.standings is in that order), so
+// nothing is "still open" on a tie in wins; the semifinals then fix the finalists, and the
+// final's last week the champion (every simulated season agrees by then, so the forecast's
+// 100 / 0 is the result). week = the last week in the build.
+function settledStatus(H, P, week) {
+  const spots = P.teams || 4;
+  if (!(week >= P.regular_weeks)) return null;
+  const order = H.standings.map((r) => r.team), odds = (H.forecast || {}).odds || [];
+  const rest = (s) => new Set(order.filter((t) => !s.has(t)));
+  const st = { sure: new Set(order.slice(0, spots)), top: new Set(order.slice(0, 1)) };
+  st.out = rest(st.sure); st.noTop = rest(st.top);
+  // finalists / champion: known only from a forecast that has played those weeks
+  const played = new Set((H.forecast || {}).played || []);
+  const won = (k, n) => { const s = new Set(odds.filter((o) => o[k] >= 100).map((o) => o.team)); return s.size === n ? s : null; };
+  const fin = played.has(P.semifinal_week) ? won("finals", 2) : null;
+  const champ = fin && (P.final_weeks || []).length && P.final_weeks.every((w) => played.has(w)) ? won("champion", 1) : null;
+  st.finalSure = fin || new Set(); st.finalOut = fin ? rest(fin) : st.out;
+  st.titleSure = champ || new Set(); st.titleOut = champ ? rest(champ) : st.finalOut;
+  return st;
+}
 // odds as shown: 100% only when clinched, 0% only when eliminated; otherwise at
 // most 99.9% and at least <0.1%. p is 0-1; whole percents unless `tenth`.
 function oddsText(p, sure, out, tenth) {
@@ -927,8 +948,9 @@ async function home() {
   const leftG = Object.fromEntries(h.standings.map((r) => [r.team, Math.max(0, regW - r.w - r.l)]));
   // first paint: the wins-only shortcut (it never calls a team out too early); then the
   // Predictions page's exact check on Sleeper's schedule replaces it, so the pages agree
-  let CL = clinchStatus(wins, leftG, spots);
-  const oddsCell = (t, v, cap) => oddsText(v == null ? null : v / 100, !cap && CL.sure.has(t), CL.out.has(t), true);
+  // (and once the regular season is over, settledStatus: the final seeds, finalists, champion)
+  let CL = settledStatus(h, { ...LWh.playoff, regular_weeks: regW, teams: spots }, meta.week) || clinchStatus(wins, leftG, spots);
+  const oddsCell = (t, v, sure = CL.sure, out = CL.out) => oddsText(v == null ? null : v / 100, !!sure && sure.has(t), out.has(t), true);
   const odds = {};
   (h.forecast?.odds || []).forEach((o) => (odds[o.team] = o));
   const hasOdds = h.forecast && h.forecast.odds;
@@ -947,8 +969,8 @@ async function home() {
   ];
   if (hasOdds) cols.push(
     { k: (r) => odds[r.team]?.playoffs, label: "Playoffs", html: (r) => oddsBar(oddsCell(r.team, odds[r.team]?.playoffs), (odds[r.team]?.playoffs ?? 0) / 100) },
-    { k: (r) => odds[r.team]?.finals, label: "Final", html: (r) => oddsCell(r.team, odds[r.team]?.finals, true) },
-    { k: (r) => odds[r.team]?.champion, label: "Title", html: (r) => `<b>${oddsCell(r.team, odds[r.team]?.champion, true)}</b>` },
+    { k: (r) => odds[r.team]?.finals, label: "Final", html: (r) => oddsCell(r.team, odds[r.team]?.finals, CL.finalSure || null, CL.finalOut) },
+    { k: (r) => odds[r.team]?.champion, label: "Title", html: (r) => `<b>${oddsCell(r.team, odds[r.team]?.champion, CL.titleSure || null, CL.titleOut)}</b>` },
     { k: (r) => odds[r.team]?.wins, label: "Proj. wins", html: (r) => fmt({ d: 2 }, odds[r.team]?.wins) },
   );
   const standTable = () => table(cols, h.standings, { sort: 0, asc: true, cut: spots, teamOf: (r) => r.team, rowLink: (r) => `team/${tslug(r.team)}`, tools: false, name: `standings_${meta.season}` });
@@ -2928,7 +2950,9 @@ async function predict(_a, query, live, opt = {}) {
     return best === null ? { none: true } : { m: best, open: ex.open };
   }
   let exactCache = { key: null, val: null };
+  const settled = settledStatus(H, P, meta.week);
   const status = () => {
+    if (settled) return settled;
     const key = JSON.stringify(picks);
     if (exactCache.key !== key) exactCache = { key, val: exact(picks) };
     return playoffStatus(teams, baseW, games, games.map((g, i) => picks[i] || real[i] || null), P.teams, exactCache.val);
@@ -2945,12 +2969,12 @@ async function predict(_a, query, live, opt = {}) {
     const ppf = (r) => ((base0[r.t] || {}).pf || 0) + (r.mean || 0) * gl[r.t];
     const rows = teams.map((t) => ({ t, ...T[t], mean: res.L[t].mean, base: base.tally[t], baseMean: base.L[t].mean }))
       .sort((a, b) => b.title - a.title || b.playoffs - a.playoffs || b.wins - a.wins || ppf(b) - ppf(a));
-    const pct = (x, t, cap) => oddsText(x, !cap && ST.sure.has(t), ST.out.has(t), false);
+    const pct = (x, t, sure = ST.sure, out = ST.out) => oddsText(x, !!sure && sure.has(t), out.has(t), false);
     document.getElementById("pres").innerHTML = table([
       { k: "t", label: "Team", left: true, html: (r) => teamLink(r.t) },
       { k: "playoffs", label: "Playoffs", html: (r) => `<b>${pct(r.playoffs / N, r.t)}</b>${ST.sure.has(r.t) ? ' <span class="chip">clinched</span>' : ST.out.has(r.t) ? ' <span class="chip">out</span>' : ""} ${delta(r.playoffs / N, r.base.playoffs / N)}` },
-      { k: "final", label: "Final", html: (r) => `${pct(r.final / N, r.t, true)} ${delta(r.final / N, r.base.final / N)}` },
-      { k: "title", label: "Title", html: (r) => `<b>${pct(r.title / N, r.t, true)}</b> ${delta(r.title / N, r.base.title / N)}` },
+      { k: "final", label: "Final", html: (r) => `${pct(r.final / N, r.t, ST.finalSure || null, ST.finalOut)} ${delta(r.final / N, r.base.final / N)}` },
+      { k: "title", label: "Title", html: (r) => `<b>${pct(r.title / N, r.t, ST.titleSure || null, ST.titleOut)}</b> ${delta(r.title / N, r.base.title / N)}` },
       { k: (r) => (base0[r.t] || {}).w, label: "Now", html: (r) => `${(base0[r.t] || {}).w || 0}-${(base0[r.t] || {}).l || 0}` },
       { k: "wins", label: "Proj. wins", html: (r) => `${fmt({ d: 1 }, r.wins / N)} ${delta1(r.wins / N, r.base.wins / N)}` },
       { k: "seed1", label: "1st seed", html: (r) => `${oddsText(r.seed1 / N, !!(ST.top && ST.top.has(r.t)), ST.out.has(r.t) || (ST.noTop && ST.noTop.has(r.t)), false)} ${delta(r.seed1 / N, r.base.seed1 / N)}` },
