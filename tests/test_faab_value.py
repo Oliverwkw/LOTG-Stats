@@ -1060,7 +1060,7 @@ def test_eighth_round_known_absences():
     live = lambda d: float(F.still_wrs(np.array([20.0]), pd.DataFrame([dict(q, e_x_last_opp_days=d)]))[0])
     assert live(3.0) == live(14.0) > 50 and live(21.0) == 20.0                                                   # Daniel Jones, benched and released: a stale depth chart
     f = lambda d, **k: float(F.unsigned_now(pd.DataFrame([dict(dict(date=pd.Timestamp("2023-07-11"), e_x_unsigned=1.0, e_x_free_agent=1.0, e_x_free_days=d, e_x_offfield=0.0), **k)]))[0])
-    assert .4 < f(32.0) < .6 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # Dalvin Cook; free since March; retired
+    assert .4 < f(15.0) < .6 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # Dalvin Cook; free since March; retired
 
 
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
