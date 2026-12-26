@@ -806,6 +806,35 @@ def test_second_round_notes():
     assert np.isclose(one(28, **q), F.NOTES["QB_STEP"]) and np.isclose(one(28, **{**q, "e_x_last_snap_ratio": 1.0}), 28)
 
 
+def test_fourth_round_notes():
+    """(Oliver's price review, 2026-12-26) each new floor and cap reaches the player it describes and leaves a neighbour alone"""
+    b = dict(sid="1", date=pd.Timestamp("2025-11-10"), injury="", age=25.0, exp=2.0, e_x_ppg_l0=10.0, e_x_ppg_l1=np.nan, e_x_l0_games=15.0, e_x_ppg_cur=5.0, e_x_gp_cur=11.0, e_x_team_games_cur=11.0,
+             e_x_dc_rank=2.0, e_x_draft_pick=107.0, e_x_moved_off=0.0, e_x_new_team=0.0, e_x_contract_left=2.0, e_x_vet_deal_cap=np.nan, e_x_lead_out=0.0, e_x_best_rank_4y=25.0)
+    one = lambda v, **k: F.review_notes(np.array([float(v)]), pd.DataFrame([dict(b, **k)]))[0]
+    N = F.NOTES
+    lost = dict(pos="RB", e_x_form_last=5.0, e_x_cur_off_pct=.35, e_x_l0_off_pct=.65)
+    assert np.isclose(one(100, **lost), 100 * (1 - N["RB_BENCHED"])) and np.isclose(one(100, **{**lost, "e_x_cur_off_pct": .6}), 100)
+    rent = dict(pos="RB", date=pd.Timestamp("2025-08-10"), age=27.5, exp=4.0, e_x_team_games_cur=0.0, e_x_gp_cur=0.0, e_x_contract_left=0.0, e_x_rookie_backup=1500.0, e_x_vet_deal_cap=.02)
+    assert one(130, **rent) < 100 and np.isclose(one(130, **{**rent, "e_x_rookie_backup": 300.0}), 130)
+    hot = dict(pos="WR", e_x_draft_pick=np.nan, e_x_best_rank_4y=80.0, e_x_ppg_l0=6.0, e_x_l0_off_pct=.44, e_x_gp_cur=3.0, e_x_team_games_cur=3.0, e_x_cur_top_game_share=.6, e_x_max_2y=26.0)
+    assert one(355, **hot) < 125 and np.isclose(one(355, **{**hot, "e_x_l0_off_pct": .7}), 355)
+    dealt = dict(pos="QB", age=28.8, exp=6.0, e_x_draft_pick=135.0, e_x_best_rank_4y=60.0, e_x_moved_cur=1.0)
+    assert one(222, **dealt) < 150 and np.isclose(one(222, **{**dealt, "e_x_moved_cur": 0.0}), 222)
+    wait = dict(pos="WR", date=pd.Timestamp("2020-09-24"), age=23.0, exp=0.0, e_x_draft_pick=59.0, e_x_gp_cur=0.0, e_x_team_games_cur=2.0, e_x_ppg_l0=np.nan, e_x_ppg_cur=np.nan)
+    assert 125 < one(30, **wait) < one(60, **wait) and one(30, **{**wait, "e_x_draft_pick": 120.0}) == 30 and one(30, **{**wait, "injury": "IR"}) < 90 and one(30, **{**wait, "e_x_gp_cur": 1.0}) == 30
+    soph = dict(pos="RB", date=pd.Timestamp("2021-07-06"), age=22.0, exp=1.0, e_x_draft_pick=52.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_ppg_l0=9.5, e_x_l0_off_pct=.4, e_x_form_last=12.0, e_x_ppg_cur=np.nan)
+    assert 558 < one(200, **soph) < one(300, **soph) and one(200, **{**soph, "date": pd.Timestamp("2021-01-28")}) == 200 == one(200, **{**soph, "e_x_draft_pick": 100.0})
+    hurt = {**soph, "date": pd.Timestamp("2021-10-12"), "e_x_team_games_cur": 5.0, "injury": "IR"}
+    assert np.isclose(one(70, **hurt), N["RB_LOST_YEAR"]) and one(70, **{**hurt, "exp": 4.0}) == 70
+
+
+def test_the_next_passer_up_is_paid_once_he_plays():
+    """a young backup passer keeps the full lift only when he played in his team's last game (LAST_GAME idle, next)"""
+    b = dict(pos="QB", injury="", exp=1.0, e_x_team_games_cur=6.0, e_x_cur_games=1.0, e_x_dc_rank=2.0, e_x_lg_pts=0.0, e_x_lg_avg=0.0, e_x_lg_n=0.0, e_x_lg_days=2.0, e_x_lg_left=10.0, e_x_lg_xavg=0.0, e_x_lg_xfp=0.0)
+    f = lambda **k: F.last_game_adjust(np.array([30.0]), pd.DataFrame([{**b, **k}]))[0]
+    assert np.isclose(f(), 30 * np.exp(F.LAST_GAME["QB:idle"])) and f(e_x_lg_xfp=12.0) > f() and np.isclose(f(e_x_dc_rank=3.0), 30)
+
+
 def test_back_hired_into_an_open_role_is_not_losing_it_to_young_teammates():
     """Derrick Henry 2024: signed for 3.1% of the cap where 16% of the offense had opened up"""
     R = pd.DataFrame(dict(e_x_moved_off=[1.0, 0.0, 1.0, 1.0], e_x_vacated=[.16, .16, .0, .16], e_x_vet_deal_cap=[.031, .031, .031, .005]))
@@ -1275,7 +1304,8 @@ def test_young_receivers_and_a_hot_young_passer():
         assert np.isclose(f(76, **dict(w, **k)), 76), k
     j = dict(pos="QB", date="2023-09-28", age=24.9, injury="", e_x_dc_rank=1.0, e_x_ppg_cur=21.7, e_x_cur_games=3.0, e_x_draft_pick=26.0, e_x_team_games_cur=3.0)
     h = lambda v, **k: F.hot_young_qb(np.array([float(v)]), pd.DataFrame([dict(j, **k)]))[0]
-    assert np.isclose(h(58), F.QB_HOT) and np.isclose(h(900), 900) and np.isclose(h(58, e_x_cur_games=2.0), F.QB_HOT / 2)
+    g = F.QB_HOT_GIVE; j["e_x_cur_games"] = 4.0
+    assert np.isclose(h(58), F.QB_HOT * (1 - g) + g * 58) and np.isclose(h(900), 900) and np.isclose(h(58, e_x_cur_games=2.5), F.QB_HOT / 2 * (1 - g) + g * 58) and h(200) > h(58)
     for k in (dict(e_x_dc_rank=2.0), dict(age=28.0), dict(e_x_ppg_cur=16.0), dict(e_x_draft_pick=200.0), dict(injury="IR")): assert np.isclose(h(58, **k), 58), k
 
 

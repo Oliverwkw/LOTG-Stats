@@ -1473,3 +1473,22 @@ came back from cancer: a dated list with public sources (`data/faab_value/cancer
 Tried and left out: sparing a back listed first from `RENTAL` (Jeff Wilson 2022 at about $100) loses metric 18; counting contract seasons from the day the old deal ends (see above);
 holding falls after good games for players under $60 loses c31 (free pickups over $100).
 
+### The price review, fourth round (2026-12-26)
+
+Oliver's calls from the afternoon of December 26, plus the unowned targets from PR 800 (24c-24g). 154 of 182, nothing lost: 24e (unowned passers over $25) and 24g (over $50 and unowned for two weeks) are met.
+
+| Problem | Fix |
+|---|---|
+| Aaron Jones Sr. $301 in September 2022: the wear cut at its maximum after 15.2 a game | `RB_INJ_GOOD`: 80% waived for a back under 28 with two full, good seasons in a row -> $627. Dalvin Cook, Alvin Kamara, Christian McCaffrey and Saquon Barkley rise with him |
+| One big game made Allen Lazard $355 | `WR_HOT` -> $117 (call: about $109) |
+| Joshua Dobbs $222 as Minnesota's fill-in | `QB_DEALT` -> $142 |
+| Devin Singletary below the back he replaced | `RENTAL_LEAD`, `RB_BENCHED` |
+| Najee Harris $121 on the camp injury list behind a first-round rookie | `RB_RENT` -> $97 |
+| A rookie who had not played lost his draft price after two weeks (Denzel Mims) | `ROOK_WAIT` |
+| Cam Akers $201 before and $71-125 after the July 2021 injury | `RB_SOPH2` -> $650, `RB_LOST_YEAR` -> $190 |
+| Joshua Kelley $164 after another back took the work | `CUFF_PASSED` -> $80 |
+| Flat minimums: Daniel Jones exactly $600 for a month, Chase Claypool, CeeDee Lamb and Brandon Aiyuk all exactly $810 | `QB_HOT_GIVE`, `FLOOR_GIVE`: part of the floor follows the player's own price |
+| Idle young backup passers doubled for being the next man up | `LAST_GAME` idle 0.7 -> 0.45, the rest (`next`) only once he plays |
+
+Open: Allen Lazard on September 27 ($16, he said about $50) and from November 8 ($45, he said about $75). Tried and left out: a smaller lift for rookie receivers (`FRINGE_FORM` WR:rook, helps 24c) costs
+metric 26 by two swaps.
