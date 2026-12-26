@@ -85,6 +85,7 @@ def _jobs_nflverse(last):
     j += [(f"{NFLV}/contracts/historical_contracts.parquet", FRAME_CACHE / "contracts.parquet", 7)]
     # DynastyProcess' archive of FantasyPros' weekly consensus ranks, each with its scrape date (faab_features.pregame_points)
     j += [("https://github.com/dynastyprocess/data/raw/master/files/db_fpecr.parquet", CACHE / "db_fpecr.parquet", 3)]
+    j += [(f"{NFLV}/trades/trades.parquet", CACHE / "trades.parquet", 3)]
     return j
 
 
