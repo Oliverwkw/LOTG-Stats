@@ -1397,3 +1397,30 @@ players: 2,872 groups. Move them one after the other toward the KTC order and ig
 c27 119% (met), c43 115%, c87 104%, c62 100%, c53 93%, c88 93%, c74 69%, c61 65%, c84 57%, c79 54%, c83 50%, c80 48%, c75 38%. The last seven cannot be met this way at any cost.
 The others reach their line only by giving up five to nine targets that are met now. c43's best honest stack gets to about .100 of .108: its one strong lever is cheap young backs,
 and lifting them breaks the youth-bias target (15), c27 and 9b first. Metric 38 gets from .260 to .232 of .200 (third-year and first-round receivers who start) and costs metric 4.
+
+### The price review, first round (2026-12-26)
+
+Oliver went through the price list one by one (27 new calls that pass, 8 still open: `REVIEW_CALLS` / `REVIEW_OPEN` in `faab_calls.py`). What his answers showed was wrong
+with the rules, and what changed:
+
+| Problem | Fix |
+|---|---|
+| Team games counted the day after a Thursday to Saturday game, a player's own on Tuesday, so everyone who had just played looked like he missed one | `faab_features.stats_known`: both on the same day |
+| A young player's draft price ended the February before year 3 (Marvin Harrison Jr., Trevor Lawrence) | `YEAR3_*`: it fades over his first seven games of year 3, for players who have produced; backs keep 30% of it |
+| Prices fell after good games and rose after bad ones (730 of 5,834 clear games) | `GAME_GUARD` holds such a move until his next game counts, unless there is news (injury tag, team, depth chart). It is the last stage; fixes to single rules come first |
+| The left-hurt cut read touches only and took 55% | `EXIT` -0.25 over 12 days, `EXIT_SNAP` needs a snap drop, `EXIT_OLD` 2.4 times for old backs |
+| `tgt_lead` paid a receiver for losing the target lead by his own bad game | `LEAD_MISSED`, `LEAD_TEAM_G`, `LEAD_OPP`: he must have lost it to an absence or a teammate |
+| `td_spike` cut more after each big game | 70% -> 30% at most |
+| `te_line` switched on in February before year 4 and read three games as a season (Tucker Kraft) | `TE_LINE_GAMES`: last season counts until he has played as much this season |
+| Rules stepped on January 1, May 1 and at kickoff | `WINTER_RAMP`, `VAC_GAMES`, `AGE_BY_GAMES`: ramps |
+| `WR_PRIME` too big | +25% -> +12%, gone by season nine |
+| `qb_prime_slump` raised star quarterbacks after bad games | `QB_SLUMP_V`: only passers who have lost value |
+| Injury tags missing in the middle of an absence (Deebo Samuel 2020, Brock Purdy 2025) | `coded_by_report`, `missed_hurt` |
+| The Raiders' move to Las Vegas read as a new team | `TEAM_FIX` applied to every team table |
+
+`NOTES` (stage `review_notes`) holds the floors and caps behind his new calls, each with its reason next to it in the code. `CANCER_BACK` is the lift he asked for on players who
+came back from cancer: a dated list with public sources (`data/faab_value/cancer_comebacks.csv`), open to anyone.
+
+Tried and left out: sparing a back listed first from `RENTAL` (Jeff Wilson 2022 at about $100) loses metric 18; counting contract seasons from the day the old deal ends (see above);
+holding falls after good games for players under $60 loses c31 (free pickups over $100).
+

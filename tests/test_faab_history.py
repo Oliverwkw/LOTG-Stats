@@ -175,7 +175,8 @@ def test_committed_history_matches_the_inputs():
     """the history's rows equal the committed inputs' values (same rules, same params) on shared (sid, date) rows.
     Rows backup_smooth, tiny_smooth, winter_smooth or jump_ramp can touch (deep backups under BACKUP_SMOOTH_MAX; anyone under
     TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
-    is the day before in the history but can be weeks earlier in the sparse inputs."""
+    is the day before in the history but can be weeks earlier in the sparse inputs. game_guard carries over the same way, at any price, but only after a clearly good
+    or bad game: in season up to 12% of the rows may differ, out of season still 1%."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
         return
@@ -195,7 +196,8 @@ def test_committed_history_matches_the_inputs():
     print(len(m), "of", n, "rows compared")
     assert len(m) > 0.15 * len(a), (len(m), len(a))
     bad = m[(m.v.round(1) - m.value).abs() > 0.15]
-    assert len(bad) <= 0.01 * n, (len(bad), bad.head(10))
+    live = bad.jump if V.GAME_GUARD else bad.jump & False
+    assert (~live).sum() <= 0.01 * n and live.sum() <= 0.12 * max(m.jump.sum(), 1), (len(bad), live.sum(), m.jump.sum(), bad[~live].head(10))
 
 
 def test_history_path_values_rows_like_load_inputs():
