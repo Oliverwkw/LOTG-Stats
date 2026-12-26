@@ -817,7 +817,7 @@ def test_fourth_round_notes():
     rent = dict(pos="RB", date=pd.Timestamp("2025-08-10"), age=27.5, exp=4.0, e_x_team_games_cur=0.0, e_x_gp_cur=0.0, e_x_contract_left=0.0, e_x_rookie_backup=1500.0, e_x_vet_deal_cap=.02)
     assert one(130, **rent) < 100 and np.isclose(one(130, **{**rent, "e_x_rookie_backup": 300.0}), 130)
     hot = dict(pos="WR", e_x_draft_pick=np.nan, e_x_best_rank_4y=80.0, e_x_ppg_l0=6.0, e_x_l0_off_pct=.44, e_x_gp_cur=3.0, e_x_team_games_cur=3.0, e_x_cur_top_game_share=.6, e_x_max_2y=26.0)
-    assert one(355, **hot) < 125 and np.isclose(one(355, **{**hot, "e_x_l0_off_pct": .7}), 355)
+    assert one(355, **hot) < 125 and np.isclose(one(355, **{**hot, "e_x_l0_off_pct": .7, "exp": 1.0}), 355)
     dealt = dict(pos="QB", age=28.8, exp=6.0, e_x_draft_pick=135.0, e_x_best_rank_4y=60.0, e_x_moved_cur=1.0)
     assert one(222, **dealt) < 150 and np.isclose(one(222, **{**dealt, "e_x_moved_cur": 0.0}), 222)
     wait = dict(pos="WR", date=pd.Timestamp("2020-09-24"), age=23.0, exp=0.0, e_x_draft_pick=59.0, e_x_gp_cur=0.0, e_x_team_games_cur=2.0, e_x_ppg_l0=np.nan, e_x_ppg_cur=np.nan)
@@ -1005,14 +1005,30 @@ def test_next_man_part_time_and_crowded_receivers():
     assert role(200.0, **{**old, "e_x_vacated": .1}) == 200.0 == role(200.0, **{**old, "exp": 1.0}) and role(400.0, **old) == 400.0
 
 
+def test_fifth_round_notes():
+    """(Oliver's price review, 2026-12-26) WR_UDFA, RB_REPLACED and ROOK_QUIET reach the players they describe and leave a neighbour alone"""
+    b = dict(sid="1", date=pd.Timestamp("2023-10-10"), injury="", age=26.5, exp=4.0, e_x_ppg_l0=10.0, e_x_ppg_l1=9.0, e_x_l0_games=14.0, e_x_ppg_cur=14.0, e_x_gp_cur=4.0, e_x_team_games_cur=5.0,
+             e_x_dc_rank=1.0, e_x_draft_pick=np.nan, e_x_moved_off=0.0, e_x_new_team=0.0, e_x_contract_left=2.0, e_x_vet_deal_cap=np.nan, e_x_lead_out=0.0, e_x_best_rank_4y=25.0, e_x_cur_off_pct=.8,
+             e_x_l0_off_pct=.8, e_x_l0_tgt_share=.2, e_x_cur_tgt_share=.2, e_x_last_snap_ratio=1.0)
+    one = lambda v, **k: F.review_notes(np.array([float(v)]), pd.DataFrame([dict(b, **k)]))[0]
+    wr = dict(pos="WR")
+    assert one(980, **wr) < 450 and np.isclose(one(980, **{**wr, "e_x_best_rank_4y": 4.0}), 980) and one(980, **{**wr, "e_x_draft_pick": 40.0}) > 450
+    rb = dict(pos="RB", date=pd.Timestamp("2022-11-15"), exp=3.0, e_x_draft_pick=74.0, e_x_draft_comp=1.0, e_x_contract_left=0.0, e_x_ppg_cur=11.0, e_x_gp_cur=9.0, e_x_team_games_cur=9.0)
+    assert one(390, **rb) < 220 and np.isclose(one(390, **{**rb, "e_x_draft_comp": 0.0}), 390) and np.isclose(one(390, **{**rb, "e_x_contract_left": 1.0}), 390)
+    rk = dict(pos="WR", date=pd.Timestamp("2023-11-08"), age=22.0, exp=0.0, e_x_draft_pick=100.0, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_l0_games=np.nan, e_x_ppg_cur=2.5, e_x_gp_cur=8.0, e_x_team_games_cur=9.0,
+              e_x_cur_off_pct=.3, e_x_best_rank_4y=np.nan, e_x_dc_rank=4.0)
+    assert one(50, **rk) < 30 and all(np.isclose(one(50, **{**rk, **k}), 50) for k in (dict(e_x_draft_pick=30.0), dict(e_x_cur_off_pct=.6), dict(e_x_ppg_cur=8.0), dict(injury="IR")))
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
     except ImportError:  # sklearn missing outside the FAAB jobs (build.yml); the FAAB smoke test runs it
         return
-    r = pd.DataFrame([("a", 2, "A01"), ("a", 3, None), ("a", 4, None), ("a", 6, "R01"), ("b", 2, None), ("b", 7, "R01"), ("c", 5, "R59")],
+    r = pd.DataFrame([("a", 2, "A01"), ("a", 3, None), ("a", 4, None), ("a", 6, "R01"), ("b", 2, None), ("b", 7, "R01"), ("c", 5, "R59"),
+                      ("d", 5, "R01"), ("d", 6, "R59"), ("d", 8, "R01")],
                      columns=["gsis_id", "week", "status_description_abbr"])
-    assert reserve_codes(r).tolist()[:4] == ["R01"] * 4 and reserve_codes(r).tolist()[5:] == ["R01", "R59"]
+    assert reserve_codes(r).tolist()[:4] == ["R01"] * 4 and reserve_codes(r).tolist()[5:] == ["R01", "R59"] + ["R01"] * 3   # a COVID week inside a stay on injured reserve
     assert reserve_codes(r).iloc[4] not in ("R01", "R59")         # another stay's code says nothing about this one
 
 
