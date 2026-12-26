@@ -2116,6 +2116,47 @@ def un_season_ramp(R):
     return early * np.maximum((1 - a) * pre, a * now)
 
 
+# (Oliver 2026-12-26: "has any unowned player ever been worth more than $50"; at most 2.5% of unowned players over $25 and 5% over $10) the end of a roster is
+# free to replace: real bids for players like that are $0 to $2, ours read $10 to $40. So the last dollars are on a steeper scale, which keeps every order:
+# from EDGE_LOW up to the line, what a player is worth over EDGE_LOW shrinks to EDGE_MIN of itself at the bottom and nothing at the line. No line jumps.
+#   EDGE_LINE     the line; EDGE_LINE_QB for passers (there are 32 jobs and a team here starts one or two)
+#   EDGE_BACK     spared: back from a lost season (3 -> 5 games last season) and scoring 7 -> 9 a game since, from his third game (Tank Dell 2026)
+#   EDGE_QB       spared: a passer picked in the top 8 -> 15 in his first three seasons, who gets another chance (Anthony Richardson)
+# EDGE_CLEAR ("def too high") again for idle backup passers: line, power, and the edge_score where it starts and is full. They are not cut while they step in
+# (just_played: 5 -> 10 points or expected points in the last game). The same cut for little-used receivers, backs and tight ends costs c44 (and 26).
+EDGE_LOW, EDGE_LINE, EDGE_LINE_QB, EDGE_POW, EDGE_MIN = 5.0, 40.0, 60.0, 2.5, 0.2
+EDGE_BACK, EDGE_QB = 0.9, 0.9
+EDGE_CLEAR = (120.0, 2.5, 1.0, 2.0)
+#   the score, for a passer: how likely he is on no team, at the same price (fitted once on 2022-26 weeks, rounded). Listed second (+), a small workload expected in the last game (+), a top-12 to
+#   top-36 season in the last four years (-), 8 -> 13 points a game last season (-), a drafted rookie our league took (-) or passed on (+), a high NFL pick (-), 28 -> 31 or older (+)
+EDGE_SCORE = dict(base=-0.6, bench=1.8, quiet=0.7, track=-0.4, good=-0.5, drafted=-2.0, passed=0.5, pick=-0.7, old=0.4)
+
+
+def edge_score(R):
+    """see EDGE_SCORE (passers only)"""
+    c = lambda n, f=np.nan: np.where(np.isnan(np.asarray(col(R, n), dtype=float)), f, np.asarray(col(R, n), dtype=float)); r = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
+    rook, un = np.clip(1 - c("exp", 9), 0, 1), c("e_x_league_undrafted", 0)
+    F = dict(bench=r(c("e_x_dc_rank", 2), 1, 2), quiet=r(c("e_x_lg_exp"), 10, 4), track=r(c("e_x_best_rank_4y"), 36, 12), good=r(c("e_x_ppg_l0"), 8, 13), drafted=rook * (1 - un), passed=rook * un,
+             pick=r(c("e_x_draft_pick", 260), 100, 40), old=r(c("age", 25), 28, 31))
+    return EDGE_SCORE["base"] + sum(EDGE_SCORE[k] * v for k, v in F.items())
+
+
+def low_curve(V, R):
+    """the end of the roster on a steeper scale (see EDGE_LINE)"""
+    V = np.asarray(V, dtype=float); qb = R.pos.values == "QB"
+    c = lambda n, f=np.nan: np.where(np.isnan(np.asarray(col(R, n), dtype=float)), f, np.asarray(col(R, n), dtype=float)); r = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
+    back = ~qb * r(c("e_x_l0_games", 17), 5, 3) * r(c("exp", 0), .5, 1) * r(c("e_x_gp_since_inj"), 1, 3) * r(c("e_x_ppg_since_inj"), 7, 9) * EDGE_BACK
+    w = 1 - np.maximum(back, qb * r(c("e_x_draft_pick", 260), 15, 8) * r(c("exp", 9), 4, 3) * EDGE_QB)
+    def scale(v, line, power, w):
+        q = np.clip((v - EDGE_LOW) / (line - EDGE_LOW), 0, 1)
+        return np.where((v > EDGE_LOW) & (v < line), EDGE_LOW + (v - EDGE_LOW) * (1 - w * (1 - EDGE_MIN) * (1 - q ** (power - 1))), v)
+    out = scale(V, np.where(qb, EDGE_LINE_QB, EDGE_LINE), EDGE_POW, w)
+    if EDGE_CLEAR[0] > 0:
+        playing = r(np.fmax(c("e_x_lg_xfp"), c("e_x_lg_pts")), 5, 10) * r(c("e_x_lg_days"), 14, 9); hurt = np.isin(R.injury.fillna("").astype(str).values, ("IR", "PUP")) if "injury" in R else False
+        out = scale(out, EDGE_CLEAR[0], EDGE_CLEAR[1], w * qb * np.logical_not(hurt) * (1 - playing) * np.clip((edge_score(R) - EDGE_CLEAR[2]) / (EDGE_CLEAR[3] - EDGE_CLEAR[2]), 0, 1))
+    return out
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share),
@@ -2232,6 +2273,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = game_guard(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
+    if EDGE_LINE > 0:
+        out = low_curve(out, R)
     return out
 
 
@@ -3805,7 +3848,7 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 #   RB_AWAY   a cap: he missed all of last season (none at three games) and is third or lower on the chart from his fourth season on, until he scores (4 -> 8
 #             points a game). A.J. Dillon read $57 as Philadelphia's fourth back in August 2025, on his 2023 season
-RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 165.0, 10.0
+RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 165.0, 25.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
 # than the one before: Travis Etienne Jr. read $1,811 in summer 2024 on $1,208 of stats. The full cut would put Joe Mixon at $589 in 2022.
