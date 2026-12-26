@@ -53,7 +53,7 @@ def test_board_reproduces_and_beats_rules_off_on_trades_and_cuts():
     top3 = set(T.sort_values(ascending=False).index[:3])
     assert top3 == {"Jahmyr Gibbs", "Bijan Robinson", "Josh Allen"}, top3
     for n in top3:
-        assert 3700 <= T[n] <= 4300, (n, T[n])
+        assert 3700 <= T[n] <= 4300 * np.exp(LC.RANGE_TOL), (n, T[n])      # his call's own tolerance
     ev = F.Evidence.load()
     fitted, off = F.apply_rules(ev.E, p), F.apply_rules(ev.E, dict(F.P0))
     assert F.trade_err(fitted, ev.trades)[0] < F.trade_err(off, ev.trades)[0]
@@ -1526,7 +1526,7 @@ def test_job_notes_floors_and_caps():
     new = dict(age=25.2, exp=4.0, date="2023-09-19", e_x_offseason=0.0, e_x_dc_rank=1.0, e_x_l0_off_pct=.25, e_x_vacated=np.nan, e_x_team_games_cur=2.0, e_x_gp_cur=2.0,
                e_x_cur_off_pct=.75, e_x_cur_xfp_pg=14.7)
     assert job(25.0, **new) == J["RB_STARTS"] and job(25.0, **{**new, "e_x_cur_off_pct": .5}) == 25.0 == job(25.0, **{**new, "e_x_team_games_cur": 6.0})
-    assert job(25.0, **{**new, "injury": "Out"}) == 25.0 == job(25.0, **{**new, "e_x_dc_rank": 2.0})
+    assert np.isclose(job(25.0, **{**new, "injury": "Out"}), J["RB_STARTS"] * F.RB_STARTS_OUT) and job(25.0, **{**new, "e_x_dc_rank": 2.0}) == 25.0
     star = dict(pos="TE", age=27.9, exp=5.0, date="2020-09-01", e_x_dc_rank=1.0, e_x_l0_off_pct=.91, e_x_ppg_l0=13.8, e_x_ppg_l1=np.nan, e_x_best_rank_4y=3.0, e_x_moved_off=1.0)
     assert job(128.0, **star) == J["TE_PRIME"] and job(128.0, **{**star, "e_x_best_rank_4y": 9.0}) == 128.0 == job(128.0, **{**star, "age": 31.0}) == job(128.0, **{**star, "e_x_dc_rank": 2.0})
     lead = dict(age=27.2, exp=5.0, date="2026-08-27", e_x_dc_rank=1.0, e_x_l0_off_pct=.46, e_x_ppg_l0=8.4, e_x_ppg_l1=16.1, e_x_vacated=.17, e_x_best_rank_4y=14.0)
