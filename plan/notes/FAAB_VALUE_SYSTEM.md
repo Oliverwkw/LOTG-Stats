@@ -1602,3 +1602,16 @@ Tried and left out: `PAIR_LEAST` $1,200 or more (c48, c100); `BENCH_QB` for a pa
 | Minimums hold several players at one exact price for weeks | `SOFT_FLOOR` for the `still_wrs` stage: a fifth of what the minimum adds is left out (Daniel Jones, October 2026: exactly $100 to $84). `QB_TOP_ROOK` goes from $300 to $370 so that Tua Tagovailoa 2020 stays near $300 |
 
 Tried and left out: `SOFT_FLOOR` in the other stages (each costs a target, listed at the constant); `BENCH` up to $35 (loses 26). Still flat: Travis Etienne Jr. 2022 ($400), Kyle Pitts Sr. 2023 ($450), Tua Tagovailoa 2022 ($126), Jameson Williams 2023 ($390).
+
+### The price review, eleventh round (2026-12-27): prices Oliver gave that no rule reached
+
+158 of 182, nothing lost. Nine more of his prices are standing calls.
+
+| Problem | Fix |
+|---|---|
+| Josh Jacobs $1,100 on November 9, 2026, after leaving hurt in his second game back (Oliver: about $800) | `OLD_OUT_AGAIN`: the limit for an older back who has missed half a season drops by 35% while he has just left a game hurt. $814 |
+| Chuba Hubbard, November 2024: $220, $382, $382 (Oliver: about $148, $203, then $415 once extended on November 7). His extension counted from June 15, because the contract table gives only the year | `data/faab_value/extension_dates.csv`: extensions signed during a season count from the day they were announced (six so far, each with a source). `REPLACED_HOT`: a good half season is not enough to lift a back on an ending deal out of the limit for backs whose replacement is drafted. $173, $234, $382 |
+| Allen Lazard fell from $87 to $44 while hurt in fall 2020 (Oliver: about $75 the whole time) | `LUCKY_OUT`: the cut for scoring more than his chances were worth lets go of a receiver who is out for weeks. $61 on November 10 |
+| Christian Kirk $549 on November 10, 2020 (Oliver: never over $483 in Arizona) and Wan'Dale Robinson $912 in January 2026 (at most $800) | `NO15_PPG`: the limit for receivers without a season at 15 points a game is full up to 14.25, not 14. `NO15_LEAST`: a large target share lifts three quarters of it, not all. $492 and $780 |
+
+Still open: Allen Lazard on September 27, 2020 ($16; Oliver about $50); Darrell Henderson in September 2022 ($506; Oliver $200-300), which needs an input for a lead back returning from injury. Side effect of the extension dates: Alvin Kamara ($1,084 instead of $1,717 in August 2024), James Conner, Courtland Sutton and Dallas Goedert read as on ending deals until they signed.

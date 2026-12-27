@@ -1124,6 +1124,32 @@ def test_tenth_round_narrow_lead_and_soft_floor():
         F.SOFT_STAGES = keep
 
 
+def test_eleventh_round_left_hurt_and_limits():
+    """(2026-12-27) OLD_OUT_AGAIN, REPLACED_HOT, NO15_LEAST"""
+    q = dict(sid="1", injury="", date=pd.Timestamp("2026-11-09"), e_x_team_games_cur=8.0, e_x_dc_rank=1.0, e_x_l0_games=15.0, e_x_moved_off=0.0)
+    f = lambda v, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
+    old = dict(pos="RB", age=28.7, exp=7.0, e_x_gp_cur=2.0, e_x_ppg_cur=21.7, e_x_ppg_l0=15.8, e_x_ppg_l1=17.2, e_x_draft_pick=24.0, e_x_contract_left=1.0, e_x_best_rank_4y=3.0)
+    hurt = dict(old, e_x_last_opp_ratio=.18, e_x_last_snap_ratio=.24, e_x_last_opp_days=1.0)
+    assert f(1370.0, **hurt) < .8 * f(1370.0, **old)                                                    # Josh Jacobs, November 9, 2026
+    assert np.isclose(f(1370.0, **dict(hurt, e_x_last_opp_days=20.0)), f(1370.0, **old))                # old news
+    assert np.isclose(f(1370.0, **dict(hurt, e_x_last_snap_ratio=.9)), f(1370.0, **old))                # few chances, but on the field
+    rb = dict(pos="RB", age=25.4, exp=3.0, e_x_ppg_cur=14.5, e_x_ppg_l0=10.7, e_x_ppg_l1=6.4, e_x_draft_pick=126.0, e_x_draft_comp=1.0, e_x_contract_left=0.0, e_x_best_rank_4y=27.0)
+    assert f(265.0, e_x_gp_cur=8.0, **rb) < 200 and f(265.0, e_x_gp_cur=2.0, **rb) > f(265.0, e_x_gp_cur=8.0, **rb)     # Chuba Hubbard, November 2, 2024
+    assert f(382.0, e_x_gp_cur=9.0, **dict(rb, e_x_contract_left=3.0)) == 382.0                        # extended
+    wr = dict(pos="WR", age=25.0, exp=3.0, e_x_gp_cur=16.0, e_x_team_games_cur=16.0, e_x_ppg_cur=13.6, e_x_ppg_l0=10.8, e_x_ppg_l1=8.9, e_x_draft_pick=43.0, e_x_best_rank_4y=36.0, e_x_l0_tgt_share=.24)
+    a, b = (f(912.0, e_x_cur_tgt_share=s, **wr) for s in (.28, .20)); assert b < a < 912.0             # Wan'Dale Robinson, January 2026
+
+
+def test_eleventh_round_extension_dates():
+    """(2026-12-27) an extension signed during the season is not known before it is announced"""
+    from lotg_support import faab_features as X
+    late = X.extension_dates(); assert late and all(pd.Timestamp(t).year == y and pd.Timestamp(t).month >= 9 for (_, y), t in late.items())
+    c = pd.DataFrame(dict(gsis_id=["00-0036555"] * 2, year_signed=[2021.0, 2024.0], years=[4.0, 4.0], apy_cap_pct=[.005, .032], draft_year=[2021.0, 2021.0]))
+    rows = pd.DataFrame(dict(gsis=["00-0036555"] * 3, date=pd.to_datetime(["2024-10-20", "2024-11-06", "2024-11-07"])))
+    assert X.contract_left(rows, c).tolist() == [0.0, 0.0, 3.0]                                          # Chuba Hubbard, November 7, 2024
+    v = X.vet_deal_cap(rows, c); assert np.isnan(v[:2]).all() and v[2] == .032
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes

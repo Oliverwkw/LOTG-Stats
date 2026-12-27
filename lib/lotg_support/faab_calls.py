@@ -335,14 +335,19 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2021-07-06", "Cam Akers", 558, 1158, "about the 2.01 before the July 2021 injury, very very rough"),
                 ("2026-09-06", "Jordyn Tyson", 650, 1150, "about $964: a college injury history and a hamstring"),
                 ("2020-10-19", "Joshua Kelley", 1, 130, "never over a third in his career"), ("2020-10-24", "Joshua Kelley", 1, 130, "never over a third in his career"),
-                ("2020-10-29", "Joshua Kelley", 1, 130, "never over a third in his career"))
+                ("2020-10-29", "Joshua Kelley", 1, 130, "never over a third in his career"),
+                ("2020-11-10", "Christian Kirk", 1, 483, "never over $483 in Arizona"),
+                ("2026-11-09", "Josh Jacobs", 640, 960, "about $800, he left the game hurt, very rough"),
+                ("2026-01-13", "Quentin Johnston", 1, 437, "at most $437"), ("2026-01-05", "George Pickens", 1200, 2300, "between $1,200 and $2,300"),
+                ("2026-01-02", "Wan'Dale Robinson", 1, 800, "$800 at most in January 2026"),
+                ("2024-11-02", "Chuba Hubbard", 104, 192, "about $148, very very rough"), ("2024-11-05", "Chuba Hubbard", 142, 264, "about $203, very very rough"),
+                ("2024-11-08", "Chuba Hubbard", 270, 540, "about $415 once extended, very very rough"),
+                ("2020-11-10", "Allen Lazard", 49, 101, "about $75 the whole time he was out"))
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
 # the review's calls no rule reaches yet; they do not count as calls until one does
-REVIEW_OPEN = (("2020-11-10", "Christian Kirk", 1, 483), ("2026-11-09", "Josh Jacobs", 640, 960), ("2026-01-13", "Quentin Johnston", 1, 437), 
-               ("2026-01-05", "George Pickens", 1200, 2300), ("2026-01-02", "Wan'Dale Robinson", 1, 800),
-               ("2024-11-02", "Chuba Hubbard", 104, 192), ("2024-11-05", "Chuba Hubbard", 142, 264), ("2020-09-27", "Allen Lazard", 32, 67), ("2020-11-10", "Allen Lazard", 49, 101))
+REVIEW_OPEN = (("2020-09-27", "Allen Lazard", 32, 67),)
 ROW_CALLS = ROW_CALLS + tuple((d, n, lo, hi, f"{n} on {d}: {t} (Oliver, price review)") for d, n, lo, hi, t in REVIEW_CALLS)
 
 
