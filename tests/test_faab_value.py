@@ -1273,6 +1273,15 @@ def test_the_hold_lets_go_slowly_after_the_season():
     assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 8)[14], 650 / 8)                  # not a rookie, not a cheap player
 
 
+def test_a_new_star_beside_him_counts_until_the_games_show_it():
+    """CROWD_GAMES (Hunter Renfrow, September 2022, beside Davante Adams)"""
+    f = lambda d, **k: float(F.crowd_season(pd.DataFrame([dict(dict(sid="1", pos="WR", date=pd.Timestamp(d), e_x_offseason=0.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_ppg_cur=np.nan, e_x_ppg_l0=15.0), **k)]))[0])
+    assert f("2022-09-07") == f("2022-09-11") == 1                                                    # nothing new is known by kickoff
+    assert np.isclose(f("2022-09-21", e_x_gp_cur=2.0, e_x_team_games_cur=2.0, e_x_ppg_cur=8.0), .5)       # half way through the four games
+    assert f("2022-09-21", e_x_gp_cur=2.0, e_x_team_games_cur=2.0, e_x_ppg_cur=16.0) == 0                 # he scores as before: no cut
+    assert f("2022-10-12", e_x_gp_cur=4.0, e_x_team_games_cur=4.0, e_x_ppg_cur=8.0) == 0 and f("2022-03-20") == 0
+
+
 def test_a_second_back_does_not_live_on_his_big_weeks():
     """SPIKE_SECOND (Kenny Gainwell, December 2025)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2025-12-23"), exp=4.0, e_x_gp_cur=15.0, e_x_ppg_l0=3.7, e_x_ppg_l1=5.0, e_x_cur_off_pct=.47, e_x_l0_off_pct=.3, e_x_dc_rank=2.0)
