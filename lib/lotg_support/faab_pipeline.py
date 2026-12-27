@@ -376,7 +376,7 @@ def backup_columns(E, gsis, pa, workers=None):
         try:
             from . import contracts as CT
             c = CT.load_contracts()
-            return X.vet_deal_cap(rows, c), X.contract_left(rows, c)
+            return X.vet_deal_cap(rows, c), X.contract_left(rows, c), X.contract_left(rows, c, extend=True)
         except Exception as e:      # no contracts file (offline, no pyarrow): the rule reads NaN and stays off
             return e
     jobs = dict(spend=lambda: X.rookie_backup_spend(rows, adds, info, X.RW, X.GL),
@@ -415,7 +415,7 @@ def backup_columns(E, gsis, pa, workers=None):
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
-        E = E.assign(e_x_vet_deal_cap=J["contracts"][0], e_x_contract_left=J["contracts"][1])
+        E = E.assign(e_x_vet_deal_cap=J["contracts"][0], e_x_contract_left=J["contracts"][1], e_x_deal_left=J["contracts"][2])
     return E
 
 

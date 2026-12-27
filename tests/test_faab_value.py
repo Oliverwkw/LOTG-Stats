@@ -1292,6 +1292,18 @@ def test_one_missed_game_takes_only_so_much_off():
     assert np.allclose(f([900.0] * 5 + [400.0] * 15, ["IR" if z == "Out" else z for z in inj])[5:12], 400)                                     # injured reserve is not one missed game
 
 
+def test_an_extension_runs_on_from_the_old_deal():
+    """e_x_deal_left (Cooper Kupp 2024: extended in 2022 with two seasons to go, signed through 2026) and what is left of the final-year cut (CONTRACT_SOFT)"""
+    from lotg_support import faab_features as X
+    d = lambda y, n, team="Rams", pct=.1, rnd=3.0: dict(gsis_id="00-1", year_signed=float(y), years=float(n), team=team, apy_cap_pct=pct, draft_round=rnd, draft_year=2017.0)
+    f = lambda deals, day, e=True: float(X.contract_left(pd.DataFrame(dict(gsis=["00-1"], date=[day])), pd.DataFrame(deals), extend=e)[0])
+    k = [d(2017, 4, pct=.006), d(2020, 3), d(2022, 3)]
+    assert f(k, "2024-04-01") == 2 and f(k, "2024-04-01", e=False) == 0 and f(k, "2024-02-01") == 3
+    assert f(k + [d(2025, 3, "Seahawks")], "2026-04-01") == 1                                   # a new team after a release: a new deal
+    assert f([d(2017, 4, rnd=1.0), d(2019, 4, rnd=1.0)], "2020-04-01") == 5                              # the fifth-year option comes first
+    R = _rows(2, e_x_contract_left=[0.0, 0.0], e_x_deal_left=[2.0, np.nan]); assert np.allclose(F.deal_left(R), [2, 0]) and 0 < F.CONTRACT_SOFT < 1
+
+
 def test_a_second_back_does_not_live_on_his_big_weeks():
     """SPIKE_SECOND (Kenny Gainwell, December 2025)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2025-12-23"), exp=4.0, e_x_gp_cur=15.0, e_x_ppg_l0=3.7, e_x_ppg_l1=5.0, e_x_cur_off_pct=.47, e_x_l0_off_pct=.3, e_x_dc_rank=2.0)

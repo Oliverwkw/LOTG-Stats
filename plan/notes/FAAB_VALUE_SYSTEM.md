@@ -1769,3 +1769,16 @@ row, Javonte Williams, the 1.05 of 2021, five years on ($294 to $379).
 | 18 players who are not quarterbacks rose for missing a game (Travis Etienne Jr. October 2024, James Cook III October 2024 $609 to $764) | `OUT_RISE`: no rise while out |
 
 Tried and left out: at most 35% off (34c, by two split votes); no rise for quarterbacks either (Baker Mayfield's call), so Justin Fields still rises while out in November 2022 and October 2024.
+
+### The price review, twenty-fourth round (2026-12-27): March
+
+158 of 182, nothing lost, both trade calls pass. Every year 23 to 37 of about 150 players over $40 moved more than 15% in one week of late March, most of them down.
+
+| Problem | Fix |
+|---|---|
+| An extension was counted from the day it was signed, not from the end of the deal it extends, so veterans entered their "final year" too early each March (Cooper Kupp, signed through 2026, and George Kittle, through 2025, both in March 2024; Derrick Henry 2026) | New input `e_x_deal_left`: the true end (`_deal_ends` in faab_features). Used by `contract_old`, `contract_boom`, `RENTAL`, `RB_RENT` and `RB_REPLACED` |
+| With no cut at all A.J. Brown (1 call) and Derrick Henry (2) fail | `CONTRACT_SOFT`: once the years counted from the signing are gone, an aging player takes 80% of the final-year cut. The guarantees are mostly gone by then and his team can walk away |
+| `CALM_OUT` stopped on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week) | `CALM_OUT_END`: it runs to mid-July, at 1.5% a day instead of 1%. Drops over 15% in that week of 2021, 2024 and 2026: 29, 29 and 28 players to 17, 12 and 16 |
+
+Tried and left out: the true contract years for quarterbacks' rules too (24f, 29b and c31: `QB_PAID` holds up more of them, among them four Jared Goff drops over $200); a smaller `CONTRACT_SOFT` of 0.7, 0.6 or 0.4 (A.J. Brown's call); 1% or 1.2% a day (c100 by
+.00004, through one trade: George Kittle on April 30, 2024).

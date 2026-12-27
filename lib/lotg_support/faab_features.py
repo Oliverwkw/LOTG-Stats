@@ -1136,12 +1136,27 @@ def qb_change_form(rows, cache=None):
     return np.round(a_p, 5), a_n, np.round(m_p, 5)
 
 
-def contract_left(rows, contracts):
+def _deal_ends(v, extend, cap=0.015):
+    """[(year signed, last season)] of one player's deals, each counted from the year it was signed or, with `extend`, extensions from the end of the old deal. Over The Cap gives an extension its NEW years only, and they start when the old deal ends: Cooper Kupp's three
+    of 2022 run through 2026, George Kittle's five of 2020 through 2025. A deal counts as an extension when it is signed before the old one ends, with the same team (or one
+    he was traded to), for `cap` of the salary cap or more a year. A first-round rookie extended early also has his fifth-year option first."""
+    out, end, teams = [], None, set()
+    for y, g in v.groupby("year_signed", sort=True):
+        k = g.loc[g.years.idxmax()]; t = set(str(k.get("team", "")).split("/")); n = float(k.years); pct = k.get("apy_cap_pct", 0)
+        first = len(out) == 1 and k.get("draft_round") == 1 and out[0][0] == k.get("draft_year")
+        if extend and end is not None and y <= end and (pct if pct == pct and pct is not None else 0) >= cap and (t & teams or len(t) > 1): e = end + n + first
+        else: e = y + n - 1
+        out.append((float(y), float(e))); end, teams = e, t
+    return np.array(out, dtype=float)
+
+
+def contract_left(rows, contracts, extend=False):
     """seasons left on the player's latest NFL contract after this one (0 = its final season; the season whose rosters
     count from March 1), from the latest deal signed in or before that season; negative = his last deal has run out,
-    NaN = no deal on record. rows: gsis, date. contracts: Over The Cap's history (lotg_support.contracts.load_contracts)."""
+    NaN = no deal on record. rows: gsis, date. contracts: Over The Cap's history (lotg_support.contracts.load_contracts).
+    extend: an extension runs on from the deal it extends (the true end); without it, from the day it was signed, which is about as long as its guarantees last."""
     c = contracts[contracts.gsis_id.notna() & contracts.year_signed.notna() & contracts.years.notna()]
-    by = {str(k): v[["year_signed", "years"]].to_numpy(dtype=float) for k, v in c.groupby(c.gsis_id.astype(str))}
+    by = {str(k): _deal_ends(v, extend) for k, v in c.groupby(c.gsis_id.astype(str))}
     di = pd.DatetimeIndex(pd.to_datetime(rows.date).values); s = np.where(di.month >= 3, di.year, di.year - 1)
     out = np.full(len(rows), np.nan); gs = rows.gsis.astype(str).values; now = np.zeros(len(rows), dtype=bool)
     new = np.array([g in by and bool((by[g][:, 0] == y).any()) for g, y in zip(gs, s)], dtype=bool); now[new] = deal_known(gs[new], s[new], di.values[new], contracts)
@@ -1149,7 +1164,7 @@ def contract_left(rows, contracts):
         v = by.get(g)
         if v is None: continue
         v = v[v[:, 0] <= (y if now[i] else y - 1)]
-        if len(v): ys, n = v[np.argmax(v[:, 0])]; out[i] = ys + n - 1 - y
+        if len(v): out[i] = v[np.argmax(v[:, 0]), 1] - y
     return out
 
 
