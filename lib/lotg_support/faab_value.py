@@ -967,7 +967,10 @@ def catch_ok(R, pos):
 # teammate looks like, or a week he was used as much as usual (LEAD_OPP: his last game's targets + carries over his average,
 # none at the first number, full at the second), when a teammate's bigger week took the lead (Isaiah Likely, Oct 2026).
 # LEAD_MISSED None = any loss counts.
-LEAD_MISSED, LEAD_TEAM_G, LEAD_OPP = (0.0, 2.0), (2.0, 5.0), (0.75, 1.0)
+LEAD_MISSED, LEAD_TEAM_G, LEAD_OPP = (1.0, 3.0), (2.0, 5.0), (0.75, 1.0)
+# LEAD_WEEKS (tenth round) with his own usage unchanged, the lift is for a lead lost by a week's fluke: in full one week behind, gone at three, when the teammate has simply passed him. A.J. Brown went
+#            from $1,538 to $2,172 on November 18, 2025 and stayed near $2,340 until he led again, when it vanished ($1,716). One missed game no longer counts as an absence (LEAD_MISSED was (0, 2))
+LEAD_WEEKS = (1.0, 3.0)
 
 
 def lead_lost(R):
@@ -976,8 +979,9 @@ def lead_lost(R):
     tg, gp = np.nan_to_num(col(R, "e_x_team_games_cur")), np.nan_to_num(col(R, "e_x_gp_cur"))
     w = np.nan_to_num(col(R, "e_x_tgt_lead_w")); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
     before = 17.0 * (1 - w) - gp                             # his games between the last week he led and this season's first
-    return np.select([before > 0.5, before > -0.5], [1.0, np.maximum(r(tg - gp, *LEAD_MISSED), r(tg, *LEAD_TEAM_G))],
-                     np.maximum(r(tg - gp, *LEAD_MISSED), r(np.nan_to_num(col(R, "e_x_wk_opp_ratio")), *LEAD_OPP)))
+    week = r(np.nan_to_num(col(R, "e_x_wk_opp_ratio")), *LEAD_OPP)
+    if LEAD_WEEKS: week = week * r(17.0 * (1 - w), LEAD_WEEKS[1], LEAD_WEEKS[0])
+    return np.select([before > 0.5, before > -0.5], [1.0, np.maximum(r(tg - gp, *LEAD_MISSED), r(tg, *LEAD_TEAM_G))], np.maximum(r(tg - gp, *LEAD_MISSED), week))
 
 
 def rb_moved(R):
@@ -2279,6 +2283,19 @@ def rolled_early(R):
     return (d.dt.month == 1).values & (d >= d.dt.year.map(at)).values
 
 
+# SOFT_FLOOR (tenth round of the price review; Oliver 2026-12-26: "flat mins as isolated need to be addressed") a minimum holds everyone under it at one exact price, whatever they do. This share of what
+#            it adds is left out, so the price still follows the player's own. For the stages in SOFT_STAGES. The others were tried at 0.15-0.25 and each costs a target: qb_now, qb_heir, rookie_open, step_in
+#            (c48, c73), summer_roles and preseason_backs (c128), young_wrs and rookie_year (c54, c100, Cam Skattebo's price), preseason_vets (c44)
+SOFT_FLOOR = 0.2
+SOFT_STAGES = ('still_wrs',)
+
+
+def softened(stage, V, R):
+    """a stage that sets a minimum, with SOFT_FLOOR of what the minimum adds left out: two players it holds are not worth the same (see SOFT_FLOOR)"""
+    V = np.asarray(V, dtype=float); out = np.asarray(stage(V, R), dtype=float)
+    return np.where(out > V, out - SOFT_FLOOR * (out - V), out) if SOFT_FLOOR and stage.__name__ in SOFT_STAGES else out
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share),
@@ -2330,33 +2347,33 @@ def post_rules(V, R, p, mate, lag, X=None):
     if SNAP_CAP_LAST and p.get("snap_cap", 0.0) > 0:
         out = snap_cap_last(out, R)
     if QB_HEIR > 0:
-        out = qb_heir(out, R)
+        out = softened(qb_heir, out, R)
     if SIT_QB > 0:
         out = sit_qb(out, R)
     if STEP_IN:
-        out = step_in(out, R)
+        out = softened(step_in, out, R)
     if ROOKIE_OPEN:
-        out = rookie_open(out, R)
+        out = softened(rookie_open, out, R)
     if LEAD_WR:
-        out = lead_wr(out, R)
+        out = softened(lead_wr, out, R)
     if QB_PRE_GAMES:
-        out = preseason_roles(out, R)
+        out = softened(preseason_roles, out, R)
     if RB_TAKE or RB_WORK:
-        out = preseason_backs(out, R)
+        out = softened(preseason_backs, out, R)
     if TE_VET or RB_SPENT or WR_YOUNG1 or RB_PROD or QB_YOUNG_PROD:
-        out = preseason_vets(out, R)
+        out = softened(preseason_vets, out, R)
     if WR_AGAIN or WR_HOPE:
-        out = young_wrs(out, R)
+        out = softened(young_wrs, out, R)
     if QB_HOT:
         out = hot_young_qb(out, R)
     if QB_NOW:
-        out = qb_now(out, R)
+        out = softened(qb_now, out, R)
     if WR_NEXT or RB_OPEN or TE_STAR or RB_DONE or QB_CROWD:
-        out = summer_roles(out, R)
+        out = softened(summer_roles, out, R)
     if ROOK_POOR or ROOK_QB_NONE or ROOK_WR_ON:
-        out = rookie_year(out, R)
+        out = softened(rookie_year, out, R)
     if any(JOBS.values()):
-        out = job_notes(out, R)
+        out = softened(job_notes, out, R)
     if OFF_VET_FLOOR > 0:
         out = off_vet_floor(out, R)
     if IDLE_CAP > 0:
@@ -2372,7 +2389,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if FRINGE_FORM or EXPECTED_FORM:
         out = fringe_form(out, R)
     if WR_STILL:
-        out = still_wrs(out, R)
+        out = softened(still_wrs, out, R)
     job = open_job(R)
     if OPEN_RAISE > 0:
         out = open_job_raise(out, job)
@@ -2404,6 +2421,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = low_curve(out, R)
     if BENCH_QB[0]:
         out = bench_qb(out, R)
+    if BENCH[0]:
+        out = bench_idle(out, R)
     return out
 
 
@@ -3248,6 +3267,26 @@ def bench_qb(V, R):
     w = w * (1 - played * (z("e_x_dc_rank", 9) > 1))
     w = BENCH_QB[0] * w * (R.pos.values == "QB")
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(BENCH_QB[1])
+    return np.where(np.isnan(V) | (x <= at) | (w <= 0), V, np.exp(x + w * (at - x)))
+
+
+# BENCH (tenth round of the price review; Oliver 2026-12-26: at most 5% of the players nobody owns should be worth over $10) (weight, $): a back, receiver or tight end listed behind others, healthy and
+#       barely used (BENCH_XFP: expected points a game, this season or in his last game; in full at the first number, not at the second) goes to this $ over his team's first games (BENCH_WK), through
+#       December: once the season has shown that he has no role, a small price is only hope. In full up to BENCH_V[0], not at all from [1]. Spared: a recent early pick (BENCH_PICK, in his first three
+#       seasons) and the next man up while the lead back is out
+BENCH, BENCH_V, BENCH_XFP, BENCH_PICK, BENCH_WK = (1.0, 9.3), (14.0, 24.0), (5.0, 7.0), (80.0, 50.0), (1.0, 4.0)
+
+
+def bench_idle(V, R):
+    """a back, receiver or tight end behind others on his team's chart who is barely used in season is worth what a spot on the bench is worth (see BENCH)"""
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(col(R, c), nan=n)
+    used = np.maximum(z("e_x_cur_xfp_pg"), np.where(z("e_x_lg_days", 99) <= 14, z("e_x_lg_xfp"), 0.0))
+    fit = R.injury.fillna("").astype(str).values == "" if "injury" in R else True
+    w = r(z("e_x_team_games_cur"), *BENCH_WK) * r(z("e_x_dc_rank", 1), 1, 2) * r(used, *BENCH_XFP[::-1]) * fit * (1 - np.maximum(z("e_x_lead_out"), np.minimum(z("e_x_cuff_act"), 1)))
+    w = w * (1 - r(z("e_x_draft_pick", 260), *BENCH_PICK) * r(z("exp"), 3, 1)) * np.isin(R.pos.values, ("RB", "WR", "TE")) * r(V, *BENCH_V[::-1]) * BENCH[0]
+    if "date" in R:
+        d = pd.to_datetime(R.date); w = w * np.where(d.dt.month.values <= 2, r(d.dt.dayofyear.values, 9, 1), 1.0)
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(BENCH[1])
     return np.where(np.isnan(V) | (x <= at) | (w <= 0), V, np.exp(x + w * (at - x)))
 
 
@@ -4275,7 +4314,7 @@ RB_TOP_HURT, RB_TOP_LATE = 1300.0, 0.45
 #                (none at 30). Dawson Knox read $8 in October 2022
 TE_PAID, QB_PAID = 80.0, 100.0
 #   QB_TOP_ROOK  a rookie quarterback picked in the top 6 (none at 8), 40% less once he has played 6 games (none at 2). Tua Tagovailoa read $30 until his first start
-QB_TOP_ROOK = 300.0
+QB_TOP_ROOK = 370.0
 # (2026-12-26) and he has thrown or run the ball lately: 14 days since his last game is a bye week, 21 is a benching the stale depth chart has not caught up with (Daniel Jones
 # read $61 on 2024-11-28, a week after the Giants released him; Oliver: $20-35).
 QB_LIVE_SAT = (14.0, 21.0)
