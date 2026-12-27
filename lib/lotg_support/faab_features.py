@@ -918,16 +918,26 @@ def league_undrafted(rows, adds):
 
 
 EXTENDED = "06-15"
+EXTENSION_DATES = Path(__file__).resolve().parents[2] / "data" / "faab_value" / "extension_dates.csv"     # extensions signed during a season, with the day they were announced and a public source
+
+
+def extension_dates(path=None):
+    """{(gsis id, season): the day an extension signed during that season became public}"""
+    p = Path(path or EXTENSION_DATES)
+    if not p.exists(): return {}
+    x = pd.read_csv(p, dtype=str); return {(g, int(t[:4])): np.datetime64(t).astype("datetime64[ns]") for g, t in zip(x.gsis_id, x.signed)}
 
 
 def deal_known(gsis, season, dates, contracts):
     """1 where a contract signed in the season (from March 1) was public by the date. Over The Cap gives the year only, so: a player who joined a team or came back from free
     agency signed the day he joined; one whose old deal had run out and who never was a free agent signed or was tagged by the day free agency opened; an
-    extension of a running deal counts from June 15, the middle of the months they are signed in (EXTENDED). A rookie's deal counts at once, and every deal from that roster day on"""
+    extension of a running deal counts from June 15, the middle of the months they are signed in (EXTENDED). A rookie's deal counts at once, and every deal from that roster day on,
+    but for the extensions signed during the season, whose dates are listed (extension_dates.csv: Chuba Hubbard, November 7, 2024, read as extended all that fall)"""
     c = contracts[contracts.gsis_id.notna() & contracts.year_signed.notna() & contracts.years.notna()]
     by = {str(k): v[["year_signed", "years"]].to_numpy(dtype=float) for k, v in c.groupby(c.gsis_id.astype(str))}
     g, s, d = np.asarray(gsis).astype(str), np.asarray(season).astype(int), np.asarray(dates, dtype="datetime64[ns]")
-    if not TEAM_DATES or RT is None: return np.ones(len(g), dtype=bool)
+    late = extension_dates(); wait = np.array([(a, int(b)) in late and t < late[(a, int(b))] for a, b, t in zip(g, s, d)], dtype=bool)
+    if not TEAM_DATES or RT is None: return ~wait
     _, _, on = between(g, s, d); z = np.array([np.datetime64(KO.get(int(y), pd.Timestamp(f"{int(y)}-09-08"))) for y in s]).astype("datetime64[ns]") - np.timedelta64(3, "D")
     fa = {int(y): np.datetime64(fa_open(y)).astype("datetime64[ns]") for y in np.unique(s)}; known = d >= z
     for i in np.flatnonzero(~known):
@@ -935,7 +945,7 @@ def deal_known(gsis, season, dates, contracts):
         v = by.get(g[i]); v = None if v is None else v[v[:, 0] < s[i]]
         if v is None or not len(v): known[i] = True; continue                     # his first deal
         a, n = v[np.argmax(v[:, 0])]; known[i] = d[i] >= (fa[int(s[i])] if a + n - 1 < s[i] else np.datetime64(f"{int(s[i])}-{EXTENDED}"))
-    return known
+    return known & ~wait
 
 
 def vet_deal_cap(rows, contracts):

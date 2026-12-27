@@ -2173,6 +2173,9 @@ SLOW_PPG = (7.5, 6.0)
 QUIET_SNAPS = (.5, .37)
 NO15_GAMES, NO15_SHARE, SPENT_AGE = 5.0, (.27, .24), (25.3, 26.8)
 NO15_YEARS = (2, 2.35)
+# NO15_PPG, NO15_LEAST (eleventh round of the price review): the limit is full up to 14.25 points a game, gone at 15.5 (Christian Kirk, November 10, 2020, 14.19: never over $483 in
+#                Arizona), and a large share of the targets lifts three quarters of it, not all: many short targets are not yet a season at 15 (Wan'Dale Robinson, January 2026: $800 at most)
+NO15_PPG, NO15_LEAST = (15.5, 14.25), 0.25
 TAKE_IN = (80, 115)
 TAKE_SNAP = (.05, .15)            # ... and he played last season: Mike Boone (8% of Minnesota's and Denver's snaps) read $134 for two weeks of May 2022
 # (ninth round of the price review; George Pickens, A.J. Brown) the cut started at $1,500 and grew so fast that a receiver worth $1,750 came out near $700: playing better made him cheaper.
@@ -2984,6 +2987,9 @@ FRINGE_FORM: dict = {"QB:lo": -0.18, "QB:pop": 0.1, "QB:rook": 0.12, "QB:xup": 0
                      "WR:big": 0.13, "WR:lucky": -0.31, "WR:newtm": -0.16, "WR:old": -0.05, "WR:pop": 0.13, "WR:rook": 0.45, "WR:xdn": -0.13,
                      "WR:xdn_lo": -0.18, "TE:big": 0.17, "TE:hurt": -0.33, "TE:pop": 0.27, "TE:snup": 0.33, "TE:xup": 0.27}
 FORM_TOP, FORM_CAP = 200.0, 1.2
+# LUCKY_OUT (Allen Lazard, fall 2020: about $75 the whole time he was hurt; it fell to $44) the lucky cut lets go of a player who is out as his team plays on without him (none at one
+# game missed, all of it at four): his few games before the injury are not new evidence every week
+LUCKY_OUT, LUCKY_WAIT = 1.0, (1.0, 4.0)
 FORM_UP = {"TE": (15.0, 40.0), "QB": (25.0, 80.0)}
 # The same, against what the experts expected of him that week (faab_features.pregame_points, known before the game): his
 # chances (expected points) in his last game over (su) or under (sd) it, 0 -> 6 points. Full from $8 to $40, gone at $120;
@@ -3014,7 +3020,7 @@ def fringe_form(V, R):
     if not FRINGE_FORM: return V
     v = np.where(np.isnan(V), 1.0, np.maximum(V, 0.5)); ins = (tg >= 1) * r(tg, 17.5, 16); on = r(gp, 0, 2) * ins; well = lg * (1 - hurt); ppg = c("e_x_ppg_cur"); xavg = c("e_x_lg_xavg")
     T = {"xup": r(xfp - xavg, 1, 5) * well, "xdn": r(xavg - xfp, 1, 5) * well, "pop": r(pts - avg, 1, 8) * well, "big": r(pts, 9, 15) * lg,
-         "lo": r(ppg, 6, 4) * on, "lucky": r(ppg - c("e_x_cur_xfp_pg"), 0, 3) * on, "snup": r(c("e_x_snap_jump"), .05, .2) * ins, "newtm": (z("e_x_new_team") > 0) * ins,
+         "lo": r(ppg, 6, 4) * on, "lucky": r(ppg - c("e_x_cur_xfp_pg"), 0, 3) * on * (1 - LUCKY_OUT * hurt * r(tg - gp, *LUCKY_WAIT)), "snup": r(c("e_x_snap_jump"), .05, .2) * ins, "newtm": (z("e_x_new_team") > 0) * ins,
          "rook": (exp_ == 0) * ins, "old": r(z("age", 25), 29, 31) * ins, "hurt": hurt * ins}
     T["xdn_lo"] = T["xdn"] * r(z("e_x_draft_pick", 260), 110, 170) * ins
     doy = pd.to_datetime(R.date).dt.dayofyear.values; when = np.where(doy < 200, np.clip((20 - doy) / 14, 0, 1), 1.0); up = lift(v); t = np.zeros(len(V))
@@ -3134,6 +3140,19 @@ NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, R
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
 
 
+# REPLACED_HOT (eleventh round of the price review) points a game taken off this season's average (none after 2 games, full after 6) before RB_REPLACED reads it: a back on an ending deal
+#                with his replacement already drafted needs more than a good half season to be out of its reach (Chuba Hubbard, November 2, 2024: about $148, then $415 once extended)
+# OLD_OUT_AGAIN  share taken off RB_OLD_OUT's limit while he has just left a game hurt: hurt again in the season he had missed half of (Josh Jacobs, November 9, 2026: about $800)
+REPLACED_HOT = 2.0
+OLD_OUT_AGAIN = 0.35
+
+
+def left_hurt(R):
+    """0 -> 1: he left his last game early (few of his usual chances and snaps) and no injury tag says more yet; gone once the next reports are out (as exit_early reads it)"""
+    r = lambda c, a, b, n: np.clip((np.nan_to_num(np.asarray(col(R, c), float), nan=n) - a) / (b - a), 0, 1)
+    return r("e_x_last_opp_ratio", EXIT_R + EXIT_RAMP, EXIT_R - EXIT_RAMP, 9) * r("e_x_last_snap_ratio", *EXIT_SNAP, 0) * r("e_x_last_opp_days", EXIT_DAYS[1], EXIT_DAYS[0], 0) * (R.injury.fillna("").values == "")
+
+
 def review_notes(V, R, notes=None):
     """floors and caps from Oliver's price review (see NOTES)"""
     if "e_x_ppg_l0" not in R or "date" not in R: return V
@@ -3156,7 +3175,7 @@ def review_notes(V, R, notes=None):
     if k["WR_NO15"]:
         best = np.fmax(np.fmax(cur * np.clip(gp / (3 + (NO15_GAMES - 3) * r(l0, 13, 11.5)), 0, 1), l0), l1); years = np.where(over, exp_ + 1, exp_ + np.clip(tg / 17, 0, 1))
         moved = ((z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)) & (z("e_x_vet_deal_cap") > 0); share = np.fmax(z("e_x_l0_tgt_share"), z("e_x_cur_tgt_share") * (gp >= 4)); deal = z("e_x_vet_deal_cap")
-        out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * r(share, *NO15_SHARE), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
+        out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, *NO15_PPG) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * np.maximum(r(share, *NO15_SHARE), NO15_LEAST), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
     if k["RB_THIRD"]:
         out = cap(out, (pos == "RB") * (exp_ == 2) * live * r(dc, 1, 2) * r(gp, 4, 8) * r(np.fmax(cur, l0), 8, 6.5) * r(z("e_x_cur_off_pct"), .5, .42) * (inj == "") * (1 - (z("e_x_lead_out") > 0)), k["RB_THIRD"], 0.1)
     if k["RB_IDLE"]:
@@ -3180,7 +3199,7 @@ def review_notes(V, R, notes=None):
         since = np.fmax(cur * np.clip(gp / np.where(yr == 1, 5, 9), 0, 1), np.where(yr == 2, l0, 0))
         out = cap(out, (pos == "WR") * np.isin(yr, (1, 2)) * r(pick, 45, 32) * r(first, *SLOW_PPG) * played * r(since, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20) * stay, k["WR_SLOW"], .05)
     if k["RB_REPLACED"]:
-        out = cap(out, (pos == "RB") * r(exp_, 2, 3) * r(z("e_x_draft_comp"), 0, 1) * r(z("e_x_contract_left", 9), 1, 0) * r(np.fmax(cur, np.fmax(l0, l1)), 15, 12.5) * stay, k["RB_REPLACED"], .25)
+        out = cap(out, (pos == "RB") * r(exp_, 2, 3) * r(z("e_x_draft_comp"), 0, 1) * r(z("e_x_contract_left", 9), 1, 0) * r(np.fmax(cur - REPLACED_HOT * r(gp, 2, 6), np.fmax(l0, l1)), 15, 12.5) * stay, k["RB_REPLACED"], .25)
     if k["ROOK_QUIET"]:
         out = cap(out, np.isin(pos, ("WR", "TE")) * (exp_ == 0) * live * r(pick, 50, 80) * r(gp, 1, 3) * r(cur, 6, 4) * r(z("e_x_cur_off_pct"), *QUIET_SNAPS) * np.where(np.isin(inj, ("IR", "PUP")), 0, 1), k["ROOK_QUIET"], .3)
     if k["QB_DEALT"]:
@@ -3212,7 +3231,7 @@ def review_notes(V, R, notes=None):
         rookie = np.where(exp_ == 0, np.fmax(r(tg, 14, 17), doy < 60), 1.0); ppg = np.where((exp_ == 0) & (tg > 0), cur, np.where(gp >= 3, np.fmax(cur, l0), l0)); since = exp_ + (doy + 365 * ((doy < 32) & ~(z("x_rolled") > 0)) - 250) / 365.0   # years since the September of his rookie season
         out = cap(out, (pos == "WR") * rookie * (exp_ <= 2) * r(pick, 110, 64) * r(age - since, 22.6, 23.4) * r(ppg, 11, 9) * r(np.where((exp_ == 0) & (tg > 0), gp, g0), 5, 9), np.where(exp_ >= 1, k["WR_OLDROOK"] * np.where(doy > 235, .7, 1.0), k["WR_OLDROOK"]), 0.1)
     if k["RB_OLD_OUT"]:
-        out = cap(out, (pos == "RB") * live * r(age, 27.5, 28.5) * r(tg - gp, 2, 5) * r(gp, 7, 3), k["RB_OLD_OUT"], 0.3)
+        out = cap(out, (pos == "RB") * live * r(age, 27.5, 28.5) * r(tg - gp, 2, 5) * r(gp, 7, 3), k["RB_OLD_OUT"] * (1 - OLD_OUT_AGAIN * left_hurt(R)), 0.3)
     if k["TE_LAST"]:
         out = cap(out, (pos == "TE") * r(age, 34, 35) * np.fmax(r(tg, 9, 13), (doy < 60) * 1.0), k["TE_LAST"], 0.05)
     if k["RB_LEAD2"]:
