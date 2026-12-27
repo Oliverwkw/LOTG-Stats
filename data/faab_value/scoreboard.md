@@ -1,5 +1,5 @@
 ```
-FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls pass: yes; ready: no
+FAAB readiness: 43/49 metric targets met, 114/133 column targets met; all calls pass: NO (must); ready: no
 
 [trades]
   ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.214  target <=0.225
@@ -15,7 +15,7 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   --    13 Depth bias: side with more pieces (+ = rated too high): 0.112  target |x|<=0.075
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.104  target |x|<=0.125
   ok    15 Youth bias: side with a 0-1 year player: -0.013  target |x|<=0.05
-  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.231  target >=0.19
+  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.227  target >=0.19
   ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.178  target >=0.17
 
 [waivers]
@@ -62,7 +62,7 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
    ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.517  target >=0.6
 
 [calls]
-  ok 42_all Every league call passes (MUST): yes  
+  -- 42_all Every league call passes (MUST): NO  
   ok   42b O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST): yes  
 
 [chat]
@@ -74,7 +74,9 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.017  target <=0.0175
 
 [columns] 114/133 met; misses: c30 0.471 (target >=0.541); c43 0.084 (target >=0.108); c53 0.825 (target >=0.852); c61 0.922 (target >=0.946); c62 0.869 (target >=0.900); c74 0.671 (target >=0.728); c75 0.651 (target >=0.740); c79 0.769 (target >=0.826); c80 0.765 (target >=0.827); c83 0.771 (target >=0.825); c84 0.735 (target >=0.790); c87 0.830 (target >=0.863); c88 0.682 (target >=0.718); c107 0.518 (target >=0.547); c108 0.665 (target >=0.726); c111 0.260 (target >=0.260); c113 0.807 (target >=0.884); c114 0.673 (target >=0.719); c116 0.581 (target >=0.641)
+
+failing calls: Travis Etienne Jr. on 2022-01-25: a lower first after the injury, not going back up while hurt (Oliver, price review)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(30s)
+(36s)
 ```
