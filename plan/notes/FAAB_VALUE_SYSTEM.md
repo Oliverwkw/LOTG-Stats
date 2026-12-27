@@ -1757,3 +1757,15 @@ snaps (puts Trey McBride at $284 in late August 2024, Oliver: leave him at $228;
 Checked and left: the jumps still on the review thread's list are mostly news its check cannot see (a depth chart change, a roster cut, Ezekiel Elliott joining Rhamondre Stevenson in August 2023) or the league's own rookie draft, after which half of the summer cut lifts
 (Oliver 2026-11-10; Russell Gage and Jakobi Meyers late August 2022, Courtland Sutton July 2026). Tried and left out: the lead-back floor `RB_LEAD2` built up from July instead of mid-August (D'Andre Swift 2026 $216 to $450 in two weeks): loses c128 through one
 row, Javonte Williams, the 1.05 of 2021, five years on ($294 to $379).
+
+### The price review, twenty-third round (2026-12-27): one missed game
+
+158 of 182, nothing lost, both trade calls pass.
+
+| Problem | Fix |
+|---|---|
+| 72 of 309 players worth $250 or more lost over 40% overnight when ruled out for the first time in a season's stretch (Leonard Fournette October 6, 2020, $948 to $534, Oliver: "suspect"; Garrett Wilson November 2026, $792 to $357, $621 a week later) | `OUT_FALL`: at most 40% off, fading over eight more missed games (`OUT_GAMES`). Injured reserve keeps its own rules |
+| Some fell further the week they came back (Kenyan Drake 2020, $336 to $161) | `OUT_BACK`: the limit fades over three games after the return |
+| 18 players who are not quarterbacks rose for missing a game (Travis Etienne Jr. October 2024, James Cook III October 2024 $609 to $764) | `OUT_RISE`: no rise while out |
+
+Tried and left out: at most 35% off (34c, by two split votes); no rise for quarterbacks either (Baker Mayfield's call), so Justin Fields still rises while out in November 2022 and October 2024.
