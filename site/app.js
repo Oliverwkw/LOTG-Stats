@@ -1548,6 +1548,7 @@ async function teams() {
     { k: "Avg points", label: "Avg PF", spec: S["Avg points"], col: "Avg points" },
     { k: "All-play win %", label: "All-play", spec: S["All-play win %"], col: "All-play win %" },
     { k: "Drafting skill", label: "Drafting", spec: S["Drafting skill"], col: "Drafting skill" },
+    { k: "Drafting skill (including vet drafts)", label: "Drafting (incl. vet)", spec: S["Drafting skill (including vet drafts)"], col: "Drafting skill (including vet drafts)" },
     { k: "Trading skill", label: "Trading", spec: S["Trading skill"], col: "Trading skill" },
     { k: "Add/Drop skill", label: "Add/Drop", spec: S["Add/Drop skill"], col: "Add/Drop skill" },
     { k: "age", label: "Roster age", spec: { d: 2 }, title: "Current roster age" },

@@ -137,6 +137,24 @@ def test_drafting_skill_grade_falls_back_and_leaves_the_oscore():
     assert q["picks_skill"].equals(q["picks"])        # startup / vet picks: the de-trended O-Score itself
 
 
+def test_all_time_drafting_skill_splits_off_the_vet_drafts():
+    """per user 2026-12-27: all-time Drafting skill = rookie drafts; a second column includes the startup + vet"""
+    pk = pd.DataFrame({"Final Team": ["A"] * 3, "Year": ["2021", "2020", "2021 (vet)"], "Non-rookie": [False, True, True]})
+    ad = pd.DataFrame({"Team": ["A"], "Season": ["2021"], "Pure drop": [False]})
+    side = {"picks": pk, "trades": pd.DataFrame({"Team": ["A"], "Season": ["2021"]}), "add_drops": ad,
+            "team_year": pd.DataFrame({"Team": ["A", "A"], "Year": ["2020", "2021"]}),
+            "team_all_time": pd.DataFrame({"Team": ["A"], D.VET_SKILL: [None]})}
+    one = pd.Series([50.0])
+    osc = {"picks_skill": pd.Series([80.0, 20.0, 20.0]), "trades": one, "add_drops": one}
+    ty, ta = D.skills(side, osc)
+    assert ta.at[0, "Drafting skill"] == 55.0                  # (80 + 250) / 6
+    assert ta.at[0, D.VET_SKILL] == 50.0                       # (80 + 10 + 10 + 250) / 7
+    assert list(ty["Drafting skill"]) == [47.3, 52.3]          # 260 / 5.5; (80 + 10 + 250) / 6.5
+    side["team_all_time"] = pd.DataFrame({"Team": ["A"]})      # a side output from before the split
+    old = D.skills(side, osc)[1]
+    assert old.at[0, "Drafting skill"] == 50.0 and D.VET_SKILL not in old
+
+
 def test_build_and_mirror_grade_the_same_part():
     src = (_ROOT / "src" / "lotg.py").read_text()
     i = src.index("_pick_skill_stats = [")

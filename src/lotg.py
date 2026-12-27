@@ -23157,7 +23157,7 @@ def build_all(repo_root: Path) -> None:
         # mean would let one 19-round startup dominate a manager's grade. Half
         # weight keeps the startup in the metric — it IS drafting — without
         # letting a draft nobody else ran decide the ranking. This lands on
-        # team_all_time (both drafts), team_year 2021 (the vet draft) and
+        # team_all_time's "(including vet drafts)" column (both drafts), team_year 2021 (the vet draft) and
         # team_year 2020 (the startup: its Year still reads 2020 here and is
         # relabeled "startup" only further down).
         _pick_wt = None
@@ -23169,6 +23169,18 @@ def build_all(repo_root: Path) -> None:
                     _pick_wt[_nr_sk.astype(bool)] = _NONROOKIE_SKILL_WEIGHT
         except Exception as e:
             _log_exc(debug, "drafting_skill_nonrookie_weight", e)
+
+        # All-time Drafting skill is split in two (Oliver, 2026-12-27): the plain
+        # column is the rookie drafts alone; the "(including vet drafts)" one adds
+        # the 2020 startup + 2021 vet picks at the half weight above. team_year
+        # keeps one column holding whatever that season drafted.
+        _VET_SKILL = "Drafting skill (including vet drafts)"
+
+        def _rookie_skill_all(_df):
+            if not isinstance(_df, pd.DataFrame) or _df.empty:
+                return {}
+            _nr = pick_history.non_rookie_mask(_df).reindex(_df.index).fillna(False).astype(bool)
+            return _skill_maps(_df[~_nr], "Final Team", "Year")[1]
 
         _skill_specs = [
             ("Drafting skill", _ph_skill, "Final Team", "Year", _pick_wt),
@@ -23184,6 +23196,9 @@ def build_all(repo_root: Path) -> None:
                     for t, y in zip(team_year["Team"], _yrs)
                 ]
             if not team_all.empty and "Team" in team_all.columns:
+                if _name == "Drafting skill":
+                    team_all[_VET_SKILL] = [_amap.get(str(t)) for t in team_all["Team"]]
+                    _amap = _rookie_skill_all(_df)
                 team_all[_name] = [_amap.get(str(t)) for t in team_all["Team"]]
     except Exception as e:
         _log_exc(debug, "manager_skill", e)
@@ -23293,6 +23308,10 @@ def build_all(repo_root: Path) -> None:
                     _yrs = pd.to_numeric(_ty_fd["Year"], errors="coerce")
                     _ty_fd[_name + _V] = [(_ym.get((str(t), int(y))) if pd.notna(y) else None)
                                           for t, y in zip(_ty_fd["Team"], _yrs)]
+                if not _ta_fd.empty and _name == "Drafting skill":
+                    _ta_fd[_VET_SKILL] = team_all[_VET_SKILL].values if _VET_SKILL in team_all.columns else None
+                    _ta_fd[_VET_SKILL + _V] = [_am.get(str(t)) for t in _ta_fd["Team"]]
+                    _am = _rookie_skill_all(_df)
                 if not _ta_fd.empty:
                     _ta_fd[_name] = team_all[_name].values if _name in team_all.columns else None
                     _ta_fd[_name + _V] = [_am.get(str(t)) for t in _ta_fd["Team"]]
