@@ -3591,6 +3591,7 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 #           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
 #           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
 CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
+CALM_OUT, CALM_OUT_V = 0.01, (100.0, 250.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
 CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
                  e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
@@ -3610,11 +3611,14 @@ def calm(V, R):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); held = run & ~free & (on | first); at = 0.0      # first: kickoff night to his own team's first game
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= 80) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
     lim = np.where(on, CALM_TOTAL, CALM_KICK).tolist()
     for k in np.flatnonzero(held).tolist():
         if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
-        if abs(xs[k] - at) > lim[k]: w = min(max((max(at, xs[k]) - a) / (b - a), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - lim[k]), at + lim[k])
+        if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
+        m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
+        lo, hi = (c, e) if late[k] else (a, b)
+        if abs(xs[k] - at) > m: w = min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -3972,10 +3976,12 @@ AUG_GAMES = 4.0
 #               the OFF_LEAD days before that day. Longer (28 days) loses 4, c48, c73 and c128; over the first games instead (OFF_GAMES) loses 43, c44 and c73
 OFF_LEAD = 6.0
 # CHART_BLANK   depth charts are blank before kickoff through 2024, and a blank one was read as "not a starter": every tight end lost a quarter in August and got it back
-#               the day after kickoff. A blank chart before the season now reads last season's snaps instead: a starter at 60% (not one at 35%)
+#               the day after kickoff. A blank chart before the season now reads last season's snaps instead: a starter at 85% (not one at 50%), BLANK_SNAPS
 # NODC_HURT     a player on injured reserve leaves the chart, and three weeks later he was cut 18% again for being on none (Christian McCaffrey October 2020, $4,251 -> $3,478)
 #               though the injury rules already charge him: the cut is not for a hurt player
-OFF_GAMES, CHART_BLANK, NODC_HURT = 0.0, False, False
+OFF_GAMES, CHART_BLANK, NODC_HURT = 0.0, True, False
+BLANK_SNAPS = (.85, .5)
+BLANK_FROM = 2020       # not in 2020, when there was no preseason to learn the jobs from; and not for quarterbacks, who lose a job between seasons more often than anyone
 AUG0_GAMES = 0.0
 NODC_HURT_V = (400.0, 800.0)
 READY: dict = {
@@ -4094,7 +4100,7 @@ def ready_terms(V, R):
         "unsigned": unsigned_now(R), "nodc": ins * np.isnan(dc) * (1 - inj_ * NODC_HURT * r(lv, *np.log(NODC_HURT_V))),
         "qb_vet_camp": camp * (1 - np.nan_to_num(col(R, "e_x_career_over"))) * (exp_ >= 4) * r(l0p, 14, 17) * (1 - r(lv, np.log(150), np.log(400))),
         "fade_camp": camp * r(col(R, "e_x_l1_xfp_pg") - col(R, "e_x_l0_xfp_pg"), 1, 3) * r(lv, np.log(20), np.log(40)) * (1 - r(lv, np.log(150), np.log(250))),
-        "aug0": aug * ((1 - np.clip(np.nan_to_num(gp) / AUG0_GAMES, 0, 1)) if AUG0_GAMES else (np.nan_to_num(gp) == 0)) * np.fmax(np.where(np.isnan(dc), r(np.nan_to_num(col(R, "e_x_l0_off_pct")), .6, .35) if CHART_BLANK else 1.0, r(dc, 2, 3)), blank),
+        "aug0": aug * ((1 - np.clip(np.nan_to_num(gp) / AUG0_GAMES, 0, 1)) if AUG0_GAMES else (np.nan_to_num(gp) == 0)) * np.fmax(np.where(np.isnan(dc), np.where((pd.to_datetime(R.date).dt.year.values > BLANK_FROM) & (R.pos.values != "QB"), r(np.nan_to_num(col(R, "e_x_l0_off_pct")), *BLANK_SNAPS), 1.0) if CHART_BLANK else 1.0, r(dc, 2, 3)), blank),
         "pg_cheap": pg * r(lv, np.log(400), np.log(100)), "pg_all": pg, "pgin": pg * r(lv, np.log(60), np.log(15)) * ins, "pg_young": pg * ((exp_ >= 1) & (exp_ <= 4)),
         "xfp_hi": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins,
         "xfp_mid": r(col(R, "e_x_cur_xfp_share"), .12, .25) * ins * (1 - r(lv, np.log(2000), np.log(4000))), "l0xfp_hi": r(col(R, "e_x_l0_xfp_share"), .12, .25),
