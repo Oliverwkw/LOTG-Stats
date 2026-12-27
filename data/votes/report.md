@@ -25,11 +25,11 @@
 - 2026-10-28: **Nicholas Singleton** $86 vs **Quentin Johnston** $33: votes say Quentin Johnston (s -1.00, 1 answers) — DISAGREES
   - Nicholas Singleton: rb_band x1.82, scratched x0.57, rookie_day3 x0.61, young_upside x1.34
   - Quentin Johnston: replacement line x0.61, team_q_lo x0.77, position curve x1.16, usage x0.89
-- 2026-10-28: **Brenton Strange** $23 vs **Michael Pittman Jr.** $79: votes say even (s +0.00, 1 answers) — DISAGREES
-  - Brenton Strange: draft_comp x0.22, te_line x0.33, ceiling_lo x0.78, share_talent x0.81
-  - Michael Pittman Jr.: inj_ir x0.71, vet_move x0.72, replacement line x0.80, position curve x1.14
 - 2026-11-09: **DJ Moore** board $72, votes: too low 1; typed $250 (2 answers) — DISAGREES
   - replacement line x0.69, vet_move x0.72, team_q x1.27, availability x1.18
+- 2026-10-28: **Brenton Strange** $23 vs **Michael Pittman Jr.** $78: votes say even (s +0.00, 1 answers) — DISAGREES
+  - Brenton Strange: draft_comp x0.22, te_line x0.33, ceiling_lo x0.78, share_talent x0.81
+  - Michael Pittman Jr.: inj_ir x0.71, vet_move x0.72, replacement line x0.80, position curve x1.14
 - 2026-11-09: **DK Metcalf** $176 vs **DJ Moore** $72: votes say DJ Moore (s -1.00, 2 answers) — DISAGREES
   - DK Metcalf: replacement line x0.68, share_talent x1.19, position curve x1.16, availability x1.15
   - DJ Moore: replacement line x0.69, vet_move x0.72, team_q x1.27, availability x1.18
@@ -69,11 +69,11 @@
 - 2026-11-11: **Kyle Monangai** $391 vs **Davante Adams** $193: votes say Davante Adams (s -1.00, 1 answers) — DISAGREES
   - Kyle Monangai: inj_out x0.58, spike x1.60, team_q x1.16, share_talent x0.88
   - Davante Adams: contract_old x0.61, aw_nfl x1.41, share_talent x1.25, inj_ir x0.83
+- 2026-11-09: **Garrett Wilson** board $835, votes: ; typed $350 (1 answers) — DISAGREES
+  - draft_comp x0.68, share_talent x1.46, alpha x1.13, wr_talent x1.07
 - 2026-10-28: **Rome Odunze** $429 vs **Rashee Rice** $836: votes say Rome Odunze (s +1.00, 1 answers) — DISAGREES
   - Rome Odunze: spike x1.20, team_q x1.15, flop_r1 x0.90, position curve x1.11
   - Rashee Rice: availability x0.48, inj_out x0.51, wr_talent x1.43, wr_band x0.82
-- 2026-11-09: **Garrett Wilson** board $832, votes: ; typed $350 (1 answers) — DISAGREES
-  - draft_comp x0.68, share_talent x1.46, alpha x1.13, wr_talent x1.07
 - 2026-10-28: **Baker Mayfield** $449 vs **Davante Adams** $174: votes say even (s +0.00, 1 answers) — DISAGREES
   - Baker Mayfield: availability x1.21, qb_quality x0.91, replacement line x0.93, team_q x0.94
   - Davante Adams: contract_old x0.61, aw_nfl x1.41, share_talent x1.25, inj_ir x0.83
@@ -173,7 +173,7 @@
 - 2026-11-11: **Nicholas Singleton** $145 vs **Travis Kelce** $90: votes say Travis Kelce (s -1.00, 1 answers) — DISAGREES
   - Nicholas Singleton: young_upside x2.40, scratched x0.53, rookie_day3 x0.61, usage x0.78
   - Travis Kelce: contract_old x0.61, position curve x0.70, availability x1.37, track x1.20
-- 2026-11-09: **Garrett Wilson** board $832, votes: too low 1; too high 1 (2 answers) — DISAGREES
+- 2026-11-09: **Garrett Wilson** board $835, votes: too low 1; too high 1 (2 answers) — DISAGREES
   - draft_comp x0.68, share_talent x1.46, alpha x1.13, wr_talent x1.07
 - 2026-10-28: **Justin Herbert** $574 vs **Jadarian Price** $918: votes say Justin Herbert (s +1.00, 1 answers) — DISAGREES
   - Justin Herbert: availability x1.37, track x1.12, qb_quality x0.90, replacement line x0.92
@@ -442,9 +442,6 @@
 - 2026-10-28: **George Pickens** $1,980 vs **Jayden Daniels** $1,555: votes say Jayden Daniels (s -1.00, 1 answers) — DISAGREES
   - George Pickens: aw_nfl x1.30, wr_band x0.78, tgt_lead x1.23, availability x1.21
   - Jayden Daniels: aw_college x1.49, availability x0.77, pick_boom x1.21, qb_band x0.86
-- 2026-10-28: **D'Andre Swift** $1,124 vs **Garrett Wilson** $887: votes say Garrett Wilson (s -1.00, 1 answers) — DISAGREES
-  - D'Andre Swift: spike x1.61, availability x1.37, share_talent x1.23, usage x1.19
-  - Garrett Wilson: share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
 - 2026-11-18: **DeVonta Smith** $271 vs **Jaylen Warren** $344: votes say DeVonta Smith (s +1.00, 2 answers) — DISAGREES
   - DeVonta Smith: inj_out x0.51, contract_old x0.78, share_talent x1.27, availability x0.86
   - Jaylen Warren: spike x1.50, contract_old x0.77, availability x1.22, share_talent x1.15
@@ -454,6 +451,9 @@
   - tgt_lead x1.60, availability x1.13, position curve x0.93, share_talent x0.93
 - 2026-10-26: **Rome Odunze** board $457, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - spike x1.26, team_q x1.15, flop_r1 x0.87, efficiency x0.90
+- 2026-10-28: **D'Andre Swift** $1,124 vs **Garrett Wilson** $892: votes say Garrett Wilson (s -1.00, 1 answers) — DISAGREES
+  - D'Andre Swift: spike x1.61, availability x1.37, share_talent x1.23, usage x1.19
+  - Garrett Wilson: share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
 - 2026-11-15: **Jeremiyah Love** $1,367 vs **Tetairoa McMillan** $1,720: votes say Jeremiyah Love (s +1.00, 1 answers) — DISAGREES
   - Jeremiyah Love: rookie_capital x1.53, inj_ir x0.69, efficiency x0.81, team_q x0.86
   - Tetairoa McMillan: availability x1.45, wr_band x0.78, share_talent x1.27, efficiency x0.86
@@ -809,6 +809,8 @@
   - Cam Ward: young_upside x1.47, availability x1.45, qb_quality x0.79, team_q x0.80
 - 2026-11-09: **RJ Harvey** board $341, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - inj_ir x0.69, spike x1.41, young_upside x1.31, rb_touch x0.78
+- 2026-10-26: **Garrett Wilson** board $1,199, votes: too high 1 (1 answers) — DISAGREES
+  - share_talent x1.49, wr_band x0.78, alpha x1.13, wr_talent x1.08
 - 2026-10-28: **Jalen Coker** board $255, votes: about right 1 (1 answers) — DISAGREES
   - spike x1.78, availability x0.65, position curve x1.12, share_talent x0.89
 - 2026-11-18: **Malik Nabers** board $2,504, votes: about right 1; too high 1 (2 answers) — DISAGREES
@@ -843,8 +845,6 @@
 - 2026-11-09: **Jaylen Warren** $314 vs **RJ Harvey** $341: votes say Jaylen Warren (s +1.00, 1 answers) — DISAGREES
   - Jaylen Warren: spike x1.55, contract_old x0.77, availability x1.22, share_talent x1.15
   - RJ Harvey: inj_ir x0.69, spike x1.41, young_upside x1.31, rb_touch x0.78
-- 2026-10-26: **Garrett Wilson** board $1,183, votes: too high 1 (1 answers) — DISAGREES
-  - share_talent x1.49, wr_band x0.78, alpha x1.13, draft_comp x0.92
 - 2026-11-18: **Keon Coleman** $154 vs **Jayden Higgins** $201: votes say Keon Coleman (s +0.42, 3 answers) — DISAGREES
   - Keon Coleman: spike x1.44, team_q x1.30, share_talent x0.83, usage x0.86
   - Jayden Higgins: share_talent x0.73, usage x0.81, td_dep x0.83, spike x1.20
@@ -920,9 +920,6 @@
   - aw_nfl x2.03, position curve x0.75, team_q x1.24, wr_talent x1.22
 - 2026-10-28: **George Kittle** board $723, votes: too high 1 (1 answers) — DISAGREES
   - aw_nfl x2.03, position curve x0.75, team_q x1.24, wr_talent x1.22
-- 2026-10-28: **Garrett Wilson** $887 vs **Jameson Williams** $946: votes say Garrett Wilson (s +1.00, 1 answers) — DISAGREES
-  - Garrett Wilson: share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
-  - Jameson Williams: spike x1.57, availability x1.28, team_q x1.16, wr_band x0.90
 - 2026-11-09: **Justin Herbert** $481 vs **A.J. Brown** $513: votes say Justin Herbert (s +1.00, 2 answers) — DISAGREES
   - Justin Herbert: availability x1.37, qb_quality x0.89, replacement line x0.89, track x1.12
   - A.J. Brown: inj_out x0.51, contract_old x0.61, tgt_lead x1.51, aw_nfl x1.44
@@ -941,6 +938,9 @@
   - young_upside x1.50, availability x1.31, spike x1.27, share_talent x0.84
 - 2026-10-26: **Chuba Hubbard** board $441, votes: about right 1 (1 answers) — DISAGREES
   - spike x1.87, rb_inj x0.78, share_talent x1.20, availability x1.13
+- 2026-10-28: **Garrett Wilson** $892 vs **Jameson Williams** $946: votes say Garrett Wilson (s +1.00, 1 answers) — DISAGREES
+  - Garrett Wilson: share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
+  - Jameson Williams: spike x1.57, availability x1.28, team_q x1.16, wr_band x0.90
 - 2026-11-09: **Jaxson Dart** board $1,304, votes: too low 1; about right 1 (2 answers) — DISAGREES
   - qb_opening x2.41, young_upside x1.24, qb_band x0.86, qb_ypg x0.88
 - 2026-11-09: **Jaxson Dart** board $1,304, votes: too low 1; about right 1 (2 answers) — DISAGREES
@@ -1200,8 +1200,6 @@
   - vet_move x0.72, availability x1.28, team_q x1.26, replacement line x0.83
 - 2026-10-27: **Tetairoa McMillan** board $1,755, votes: about right 2 (2 answers) — DISAGREES
   - availability x1.45, wr_band x0.78, share_talent x1.27, efficiency x0.86
-- 2026-10-28: **Garrett Wilson** board $887, votes: about right 1 (1 answers) — DISAGREES
-  - share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
 - 2026-11-11: **Chris Olave** board $1,646, votes: about right 1 (1 answers) — DISAGREES
   - share_talent x1.31, aw_nfl x1.30, wr_band x0.78, usage x1.24
 - 2026-11-11: **Chris Olave** board $1,646, votes: about right 1 (1 answers) — DISAGREES
@@ -1246,6 +1244,8 @@
   - Caleb Williams: aw_college x1.49, availability x1.22, usage x1.18, team_q x1.18
 - 2026-11-18: **RJ Harvey** board $289, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - inj_ir x0.69, spike x1.41, rb_touch x0.78, ceiling_lo x0.78
+- 2026-10-28: **Garrett Wilson** board $892, votes: about right 1 (1 answers) — DISAGREES
+  - share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
 - 2026-11-09: **Michael Wilson** board $899, votes: too low 1; about right 1 (2 answers) — DISAGREES
   - spike x1.91, availability x1.37, usage x1.23, wr_top_tgt x1.22
 - 2026-11-09: **Michael Wilson** board $899, votes: too low 1; about right 1 (2 answers) — DISAGREES
@@ -1334,9 +1334,6 @@
   - aw_nfl x1.21, availability x0.83, qb_tough x1.18, qb_band x0.86
 - 2026-10-24: **Jayden Daniels** board $1,553, votes: too low 2; about right 1 (3 answers) — DISAGREES
   - aw_college x1.49, availability x0.77, pick_boom x1.21, qb_band x0.86
-- 2026-10-27: **Sam LaPorta** $896 vs **Garrett Wilson** $901: votes say Garrett Wilson (s -1.00, 2 answers) — DISAGREES
-  - Sam LaPorta: position curve x0.71, ceiling_lo x0.78, availability x0.83, aw_nfl x1.18
-  - Garrett Wilson: share_talent x1.42, draft_comp x0.82, wr_band x0.87, wr_talent x1.13
 - 2026-11-11: **Tucker Kraft** board $330, votes: about right 2 (2 answers) — DISAGREES
   - te_line x0.62, te_incons x0.78, share_talent x0.83, availability x0.86
 - 2026-11-11: **Tucker Kraft** board $330, votes: about right 1 (1 answers) — DISAGREES
@@ -1359,14 +1356,6 @@
   - scratched x0.45, inj_out x0.72, wr_talent x1.40, usage x0.78
 - 2026-12-10: **Ricky Pearsall** board $94, votes: about right 1 (1 answers) — DISAGREES
   - availability x0.60, spike x1.31, inj_ir x0.83, team_q x1.20
-- 2026-10-28: **Garrett Wilson** board $887, votes: about right 1 (1 answers) — DISAGREES
-  - share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
-- 2026-10-28: **Garrett Wilson** board $887, votes: about right 1 (1 answers) — DISAGREES
-  - share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
-- 2026-10-28: **Garrett Wilson** board $887, votes: about right 1 (1 answers) — DISAGREES
-  - share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
-- 2026-10-28: **Garrett Wilson** board $887, votes: about right 1 (1 answers) — DISAGREES
-  - share_talent x1.42, draft_comp x0.80, wr_talent x1.13, alpha x1.12
 - 2026-11-09: **Jayden Daniels** $1,563 vs **D'Andre Swift** $1,548: votes say Jayden Daniels (s +1.00, 1 answers) — DISAGREES
   - Jayden Daniels: aw_college x1.49, availability x0.78, qb_band x0.86, pick_boom x1.15
   - D'Andre Swift: availability x1.37, spike x1.26, share_talent x1.26, usage x1.23
@@ -1415,6 +1404,9 @@
   - tgt_lead x1.19, availability x0.84, share_talent x0.84, te_line x0.89
 - 2026-11-15: **Drake London** board $1,775, votes: too high 1 (1 answers) — DISAGREES
   - share_talent x1.51, wr_band x0.78, alpha x1.11, usage x1.10
+- 2026-10-27: **Sam LaPorta** $896 vs **Garrett Wilson** $906: votes say Garrett Wilson (s -1.00, 2 answers) — DISAGREES
+  - Sam LaPorta: position curve x0.71, ceiling_lo x0.78, availability x0.83, aw_nfl x1.18
+  - Garrett Wilson: share_talent x1.42, draft_comp x0.83, wr_band x0.86, wr_talent x1.13
 - 2026-11-09: **Dalton Kincaid** $227 vs **Ladd McConkey** $230: votes say Ladd McConkey (s -1.00, 2 answers) — DISAGREES
   - Dalton Kincaid: te_line x0.39, wr_talent x1.33, ceiling_lo x0.78, team_q x1.28
   - Ladd McConkey: spike x1.46, team_q_lo x0.78, wr_talent x1.25, position curve x1.16
@@ -1436,6 +1428,14 @@
   - Jonathan Taylor: share_talent x1.71, usage x1.27, aw_nfl x1.22, availability x1.22
 - 2026-11-15: **Germie Bernard** board $270, votes: about right 1 (1 answers) — DISAGREES
   - wr_talent x1.33, usage x0.83, spike x1.20, rookie_capital x1.18
+- 2026-10-28: **Garrett Wilson** board $892, votes: about right 1 (1 answers) — DISAGREES
+  - share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
+- 2026-10-28: **Garrett Wilson** board $892, votes: about right 1 (1 answers) — DISAGREES
+  - share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
+- 2026-10-28: **Garrett Wilson** board $892, votes: about right 1 (1 answers) — DISAGREES
+  - share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
+- 2026-10-28: **Garrett Wilson** board $892, votes: about right 1 (1 answers) — DISAGREES
+  - share_talent x1.42, draft_comp x0.81, wr_talent x1.13, alpha x1.12
 - 2026-10-26: **Brock Bowers** $2,764 vs **Justin Jefferson** $2,726: votes say Brock Bowers (s +1.00, 1 answers) — DISAGREES
   - Brock Bowers: position curve x0.37, elite_streak x1.57, aw_nfl x1.52, share_talent x1.41
   - Justin Jefferson: aw_nfl x2.88, share_talent x1.48, availability x1.36, wr_talent x1.20
@@ -1710,20 +1710,20 @@
   - availability x1.45, young_upside x1.29, qb_quality x0.80, team_q x0.80
 - 2026-11-09: **Chuba Hubbard** board $653, votes: too low 1; about right 1 (2 answers) — DISAGREES
   - spike x1.98, share_talent x1.25, availability x1.14, position curve x0.92
-- 2026-10-24: **Michael Pittman Jr.** board $81, votes: too low 1; about right 3 (4 answers)
+- 2026-10-24: **Michael Pittman Jr.** board $80, votes: too low 1; about right 3 (4 answers)
 - 2026-10-24: **Luther Burden III** board $964, votes: about right 2; too high 1 (3 answers)
 - 2026-10-24: **Jaxson Dart** $1,486 vs **DJ Moore** $216: votes say Jaxson Dart (s +1.00, 3 answers)
 - 2026-10-24: **Chuba Hubbard** board $442, votes: too high 3 (3 answers)
 - 2026-10-24: **Breece Hall** board $951, votes: about right 2; too high 1 (3 answers)
-- 2026-10-24: **Michael Pittman Jr.** $81 vs **Isaac TeSlaa** $28: votes say Michael Pittman Jr. (s +1.00, 3 answers)
+- 2026-10-24: **Michael Pittman Jr.** $80 vs **Isaac TeSlaa** $28: votes say Michael Pittman Jr. (s +1.00, 3 answers)
 - 2026-10-24: **Jayden Daniels** $1,553 vs **Luther Burden III** $964: votes say Jayden Daniels (s +1.00, 2 answers)
 - 2026-10-24: **Jaylin Noel** $227 vs **Keon Coleman** $267: votes say Keon Coleman (s -0.10, 2 answers)
 - 2026-10-24: **Chuba Hubbard** $442 vs **Breece Hall** $951: votes say Breece Hall (s -1.00, 2 answers)
 - 2026-10-24: **Jonah Coleman** $229 vs **Eli Stowers** $143: votes say Jonah Coleman (s +1.00, 2 answers)
 - 2026-10-24: **Baker Mayfield** $569 vs **Omar Cooper Jr.** $678: votes say even (s -0.45, 2 answers)
 - 2026-10-24: **Jayden Daniels** $1,553 vs **Justin Herbert** $608: votes say Jayden Daniels (s +1.00, 2 answers)
-- 2026-10-24: **Ray Davis** $73 vs **Michael Pittman Jr.** $81: votes say Michael Pittman Jr. (s -1.00, 2 answers)
-- 2026-10-24: **Michael Pittman Jr.** board $81, votes: about right 2 (2 answers)
+- 2026-10-24: **Ray Davis** $73 vs **Michael Pittman Jr.** $80: votes say Michael Pittman Jr. (s -1.00, 2 answers)
+- 2026-10-24: **Michael Pittman Jr.** board $80, votes: about right 2 (2 answers)
 - 2026-10-24: **Tyrone Tracy Jr.** $20 vs **Michael Penix Jr.** $65: votes say Michael Penix Jr. (s -1.00, 2 answers)
 - 2026-10-24: **Tetairoa McMillan** board $1,839, votes: too high 1; typed $1,750 (2 answers)
 - 2026-10-24: **Carnell Tate** $1,706 vs **Brock Purdy** $2,014: votes say Brock Purdy (s -1.00, 2 answers)
@@ -1748,11 +1748,11 @@
 - 2026-10-26: **Drake London** $1,822 vs **Lamar Jackson** $2,513: votes say Lamar Jackson (s -0.83, 3 answers)
 - 2026-10-26: **Drake London** board $1,822, votes: about right 2 (2 answers)
 - 2026-10-26: **Tyler Warren** board $1,011, votes: about right 3 (3 answers)
-- 2026-10-26: **Garrett Wilson** board $1,183, votes: about right 3 (3 answers)
+- 2026-10-26: **Garrett Wilson** board $1,199, votes: about right 3 (3 answers)
 - 2026-10-26: **Trevor Lawrence** board $1,963, votes: about right 2; too high 1 (3 answers)
 - 2026-10-26: **TreVeyon Henderson** $781 vs **Isaiah Likely** $1,039: votes say Isaiah Likely (s -1.00, 3 answers)
 - 2026-10-26: **Tyler Warren** $1,011 vs **Rashee Rice** $841: votes say Tyler Warren (s +1.00, 2 answers)
-- 2026-10-26: **Quinshon Judkins** $505 vs **Garrett Wilson** $1,183: votes say Garrett Wilson (s -1.00, 2 answers)
+- 2026-10-26: **Quinshon Judkins** $505 vs **Garrett Wilson** $1,199: votes say Garrett Wilson (s -1.00, 2 answers)
 - 2026-10-26: **Chris Olave** $1,679 vs **Trevor Lawrence** $1,963: votes say Trevor Lawrence (s -0.85, 2 answers)
 - 2026-10-26: **Jalen Coker** board $411, votes: about right 3 (3 answers)
 - 2026-10-26: **Kenyon Sadiq** $684 vs **Jordan Love** $1,241: votes say Jordan Love (s -1.00, 2 answers)
@@ -1780,7 +1780,7 @@
 - 2026-10-26: **Luther Burden III** board $962, votes: about right 1 (1 answers)
 - 2026-10-26: **Brock Bowers** board $2,764, votes: too low 1 (1 answers)
 - 2026-10-26: **Parker Washington** board $825, votes: too low 1 (1 answers)
-- 2026-10-26: **Garrett Wilson** $1,183 vs **Denzel Boston** $967: votes say Garrett Wilson (s +1.00, 1 answers)
+- 2026-10-26: **Garrett Wilson** $1,199 vs **Denzel Boston** $967: votes say Garrett Wilson (s +1.00, 1 answers)
 - 2026-10-26: **Denzel Boston** board $967, votes: too high 1 (1 answers)
 - 2026-10-26: **Jameson Williams** board $932, votes: too high 1 (1 answers)
 - 2026-10-26: **Colston Loveland** board $676, votes: too high 1 (1 answers)
@@ -1810,11 +1810,11 @@
 - 2026-10-26: **DeMario Douglas** board $40, votes: too high 1 (1 answers)
 - 2026-10-26: **Eli Stowers** board $141, votes: about right 1 (1 answers)
 - 2026-10-27: **Khalil Shakir** $58 vs **Sam Darnold** $168: votes say Sam Darnold (s -1.00, 2 answers)
-- 2026-10-27: **Michael Pittman Jr.** $79 vs **Tre' Harris** $39: votes say Michael Pittman Jr. (s +0.42, 2 answers)
-- 2026-10-27: **Michael Pittman Jr.** board $79, votes: too high 1; typed $80 (2 answers)
+- 2026-10-27: **Michael Pittman Jr.** $78 vs **Tre' Harris** $39: votes say Michael Pittman Jr. (s +0.42, 2 answers)
+- 2026-10-27: **Michael Pittman Jr.** board $78, votes: too high 1; typed $80 (2 answers)
 - 2026-10-27: **Rome Odunze** $430 vs **Justin Herbert** $582: votes say Justin Herbert (s -1.00, 2 answers)
 - 2026-10-27: **Sam LaPorta** board $896, votes: too high 1; typed $800 (2 answers)
-- 2026-10-27: **Garrett Wilson** board $901, votes: about right 1 (1 answers)
+- 2026-10-27: **Garrett Wilson** board $906, votes: about right 1 (1 answers)
 - 2026-10-27: **Jacory Croskey-Merritt** $78 vs **Jack Bech** $25: votes say Jacory Croskey-Merritt (s +1.00, 2 answers)
 - 2026-10-27: **Eli Stowers** $167 vs **Elijah Sarratt** $81: votes say Eli Stowers (s +1.00, 1 answers)
 - 2026-10-27: **Elijah Sarratt** board $81, votes: too high 1; typed $70 (2 answers)
@@ -1945,7 +1945,7 @@
 - 2026-10-28: **James Cook III** board $2,191, votes: about right 1 (1 answers)
 - 2026-10-28: **Quinshon Judkins** $789 vs **Luther Burden III** $1,140: votes say Luther Burden III (s -1.00, 1 answers)
 - 2026-10-28: **Luther Burden III** board $1,140, votes: too low 1 (1 answers)
-- 2026-10-28: **Garrett Wilson** $887 vs **Rome Odunze** $429: votes say Garrett Wilson (s +1.00, 1 answers)
+- 2026-10-28: **Garrett Wilson** $892 vs **Rome Odunze** $429: votes say Garrett Wilson (s +1.00, 1 answers)
 - 2026-10-28: **Rome Odunze** board $429, votes: too high 1 (1 answers)
 - 2026-10-28: **Jayden Higgins** $206 vs **DeVonta Smith** $319: votes say DeVonta Smith (s -1.00, 1 answers)
 - 2026-10-28: **Jayden Higgins** board $206, votes: too high 1 (1 answers)
@@ -1972,7 +1972,7 @@
 - 2026-10-28: **Brock Purdy** board $1,967, votes: too high 1 (1 answers)
 - 2026-10-28: **Luther Burden III** board $1,140, votes: too low 1 (1 answers)
 - 2026-10-28: **Ollie Gordon II** board $313, votes: too high 1 (1 answers)
-- 2026-10-28: **Bo Nix** $1,044 vs **Garrett Wilson** $887: votes say even (s +0.00, 1 answers)
+- 2026-10-28: **Bo Nix** $1,044 vs **Garrett Wilson** $892: votes say even (s +0.00, 1 answers)
 - 2026-10-28: **Jordan Addison** $298 vs **Jadarian Price** $918: votes say Jadarian Price (s -1.00, 1 answers)
 - 2026-10-28: **Jordan Addison** board $298, votes: too high 1 (1 answers)
 - 2026-10-28: **Tre' Harris** $39 vs **Emmett Johnson** $149: votes say Emmett Johnson (s -1.00, 1 answers)
@@ -1982,7 +1982,7 @@
 - 2026-10-28: **D'Andre Swift** board $1,124, votes: too high 1 (1 answers)
 - 2026-10-28: **Rashee Rice** $836 vs **C.J. Stroud** $915: votes say C.J. Stroud (s -1.00, 1 answers)
 - 2026-10-28: **Rashee Rice** board $836, votes: too high 1 (1 answers)
-- 2026-10-28: **Garrett Wilson** $887 vs **Justin Herbert** $574: votes say Garrett Wilson (s +1.00, 1 answers)
+- 2026-10-28: **Garrett Wilson** $892 vs **Justin Herbert** $574: votes say Garrett Wilson (s +1.00, 1 answers)
 - 2026-10-28: **Fernando Mendoza** $1,782 vs **Christian McCaffrey** $2,131: votes say even (s +0.00, 1 answers)
 - 2026-10-28: **Fernando Mendoza** board $1,782, votes: too high 1 (1 answers)
 - 2026-10-28: **Christian McCaffrey** board $2,131, votes: too high 1 (1 answers)
@@ -2031,7 +2031,7 @@
 - 2026-10-28: **Jalen Hurts** $1,578 vs **Christian McCaffrey** $2,131: votes say Christian McCaffrey (s -1.00, 1 answers)
 - 2026-10-28: **Jalen Hurts** board $1,578, votes: too high 1 (1 answers)
 - 2026-10-28: **Christian McCaffrey** board $2,131, votes: too high 1 (1 answers)
-- 2026-10-28: **Michael Pittman Jr.** board $79, votes: about right 1 (1 answers)
+- 2026-10-28: **Michael Pittman Jr.** board $78, votes: about right 1 (1 answers)
 - 2026-10-28: **Nicholas Singleton** board $86, votes: too high 1 (1 answers)
 - 2026-10-28: **Lamar Jackson** board $2,462, votes: too high 1 (1 answers)
 - 2026-10-28: **Trey McBride** board $2,515, votes: too high 1 (1 answers)
@@ -2102,9 +2102,9 @@
 - 2026-10-28: **Javonte Williams** board $1,296, votes: too high 1 (1 answers)
 - 2026-10-28: **Chris Olave** $1,615 vs **Caleb Williams** $1,938: votes say Caleb Williams (s -1.00, 1 answers)
 - 2026-10-28: **Chris Olave** board $1,615, votes: too high 1 (1 answers)
-- 2026-10-28: **Braelon Allen** $143 vs **Michael Pittman Jr.** $79: votes say Braelon Allen (s +1.00, 1 answers)
+- 2026-10-28: **Braelon Allen** $143 vs **Michael Pittman Jr.** $78: votes say Braelon Allen (s +1.00, 1 answers)
 - 2026-10-28: **Braelon Allen** board $143, votes: too low 1 (1 answers)
-- 2026-10-28: **Michael Pittman Jr.** board $79, votes: about right 1 (1 answers)
+- 2026-10-28: **Michael Pittman Jr.** board $78, votes: about right 1 (1 answers)
 - 2026-10-28: **Jalen Hurts** $1,578 vs **De'Von Achane** $2,241: votes say De'Von Achane (s -1.00, 1 answers)
 - 2026-10-28: **Jalen Hurts** board $1,578, votes: too high 1 (1 answers)
 - 2026-10-28: **De'Von Achane** board $2,241, votes: about right 1 (1 answers)
@@ -2276,7 +2276,7 @@
 - 2026-11-09: **Chase Brown** board $1,143, votes: too high 2 (2 answers)
 - 2026-11-09: **Jaxson Dart** $1,304 vs **George Kittle** $743: votes say Jaxson Dart (s +1.00, 2 answers)
 - 2026-11-09: **George Kittle** board $743, votes: about right 2 (2 answers)
-- 2026-11-09: **Garrett Wilson** $832 vs **Travis Kelce** $72: votes say Garrett Wilson (s +1.00, 2 answers)
+- 2026-11-09: **Garrett Wilson** $835 vs **Travis Kelce** $72: votes say Garrett Wilson (s +1.00, 2 answers)
 - 2026-11-09: **Omar Cooper Jr.** board $1,305, votes: too high 2 (2 answers)
 - 2026-11-09: **Luther Burden III** board $1,291, votes: about right 1; too high 1 (2 answers)
 - 2026-11-09: **Rashee Rice** board $918, votes: too high 2 (2 answers)
@@ -2295,7 +2295,7 @@
 - 2026-11-09: **Chase Brown** board $1,143, votes: too high 1 (1 answers)
 - 2026-11-09: **Jared Goff** board $2,006, votes: about right 1 (1 answers)
 - 2026-11-09: **D'Andre Swift** board $1,548, votes: about right 1 (1 answers)
-- 2026-11-09: **Garrett Wilson** $832 vs **DJ Moore** $72: votes say Garrett Wilson (s +1.00, 1 answers)
+- 2026-11-09: **Garrett Wilson** $835 vs **DJ Moore** $72: votes say Garrett Wilson (s +1.00, 1 answers)
 - 2026-11-09: **Justin Jefferson** board $2,598, votes: about right 1 (1 answers)
 - 2026-11-09: **Justin Jefferson** $2,598 vs **Kyren Williams** $2,336: votes say Justin Jefferson (s +1.00, 1 answers)
 - 2026-11-09: **Justin Jefferson** board $2,598, votes: about right 1 (1 answers)
@@ -2304,8 +2304,8 @@
 - 2026-11-09: **D'Andre Swift** board $1,548, votes: about right 1 (1 answers)
 - 2026-11-09: **Jahmyr Gibbs** board $4,170, votes: too low 1; about right 1 (2 answers)
 - 2026-11-09: **Marvin Harrison Jr.** board $216, votes: too high 2 (2 answers)
-- 2026-11-09: **Garrett Wilson** $832 vs **Chris Bell** $71: votes say Garrett Wilson (s +1.00, 2 answers)
-- 2026-11-09: **Garrett Wilson** board $832, votes: too low 2 (2 answers)
+- 2026-11-09: **Garrett Wilson** $835 vs **Chris Bell** $71: votes say Garrett Wilson (s +1.00, 2 answers)
+- 2026-11-09: **Garrett Wilson** board $835, votes: too low 2 (2 answers)
 - 2026-11-09: **Chris Bell** board $71, votes: too high 2 (2 answers)
 - 2026-11-09: **George Pickens** $1,860 vs **Zay Flowers** $1,665: votes say George Pickens (s +0.47, 2 answers)
 - 2026-11-09: **Brock Bowers** $2,769 vs **De'Von Achane** $2,217: votes say Brock Bowers (s +1.00, 2 answers)
@@ -2343,8 +2343,8 @@
 - 2026-11-09: **Jalen Hurts** board $1,550, votes: too high 2 (2 answers)
 - 2026-11-09: **Chris Olave** $1,583 vs **Harold Fannin Jr.** $1,060: votes say Chris Olave (s +1.00, 2 answers)
 - 2026-11-09: **Harold Fannin Jr.** board $1,060, votes: too high 2 (2 answers)
-- 2026-11-09: **Wan'Dale Robinson** $109 vs **Garrett Wilson** $832: votes say Garrett Wilson (s -1.00, 2 answers)
-- 2026-11-09: **Garrett Wilson** board $832, votes: too low 2 (2 answers)
+- 2026-11-09: **Wan'Dale Robinson** $109 vs **Garrett Wilson** $835: votes say Garrett Wilson (s -1.00, 2 answers)
+- 2026-11-09: **Garrett Wilson** board $835, votes: too low 2 (2 answers)
 - 2026-11-09: **Brock Purdy** $1,936 vs **Josh Jacobs** $1,361: votes say Brock Purdy (s +1.00, 2 answers)
 - 2026-11-09: **Brock Purdy** board $1,936, votes: about right 1; too high 1 (2 answers)
 - 2026-11-09: **Josh Jacobs** board $1,361, votes: too high 2 (2 answers)
@@ -2476,8 +2476,8 @@
 - 2026-11-09: **Brock Purdy** $1,936 vs **Chase Brown** $1,143: votes say Brock Purdy (s +1.00, 1 answers)
 - 2026-11-09: **Brock Purdy** board $1,936, votes: too high 1 (1 answers)
 - 2026-11-09: **Chase Brown** board $1,143, votes: too high 1 (1 answers)
-- 2026-11-09: **Jayden Higgins** $206 vs **Garrett Wilson** $832: votes say Garrett Wilson (s -1.00, 1 answers)
-- 2026-11-09: **Garrett Wilson** board $832, votes: too low 1 (1 answers)
+- 2026-11-09: **Jayden Higgins** $206 vs **Garrett Wilson** $835: votes say Garrett Wilson (s -1.00, 1 answers)
+- 2026-11-09: **Garrett Wilson** board $835, votes: too low 1 (1 answers)
 - 2026-11-09: **Bo Nix** $1,170 vs **Jameson Williams** $990: votes say Bo Nix (s +1.00, 1 answers)
 - 2026-11-09: **Jameson Williams** board $990, votes: too high 1 (1 answers)
 - 2026-11-09: **Saquon Barkley** $210 vs **Tre' Harris** $52: votes say Saquon Barkley (s +1.00, 1 answers)
@@ -2563,8 +2563,8 @@
 - 2026-11-11: **Baker Mayfield** $300 vs **Jaylin Noel** $78: votes say Baker Mayfield (s +1.00, 1 answers)
 - 2026-11-11: **Baker Mayfield** board $300, votes: too low 1 (1 answers)
 - 2026-11-11: **Jaylin Noel** board $78, votes: about right 1 (1 answers)
-- 2026-11-11: **DeMario Douglas** $102 vs **Garrett Wilson** $353: votes say Garrett Wilson (s -1.00, 1 answers)
-- 2026-11-11: **Garrett Wilson** board $353, votes: too low 1 (1 answers)
+- 2026-11-11: **DeMario Douglas** $102 vs **Garrett Wilson** $356: votes say Garrett Wilson (s -1.00, 1 answers)
+- 2026-11-11: **Garrett Wilson** board $356, votes: too low 1 (1 answers)
 - 2026-11-11: **Omarion Hampton** $921 vs **Jameson Williams** $932: votes say even (s +0.00, 1 answers)
 - 2026-11-11: **Omarion Hampton** board $921, votes: too high 1 (1 answers)
 - 2026-11-11: **Jameson Williams** board $932, votes: too high 1 (1 answers)
@@ -2583,8 +2583,8 @@
 - 2026-11-11: **Harold Fannin Jr.** board $1,199, votes: too high 1 (1 answers)
 - 2026-11-11: **Elijah Sarratt** $67 vs **Jalen Coker** $120: votes say Jalen Coker (s -1.00, 1 answers)
 - 2026-11-11: **Elijah Sarratt** board $67, votes: too high 1 (1 answers)
-- 2026-11-11: **Woody Marks** $171 vs **Garrett Wilson** $353: votes say Garrett Wilson (s -1.00, 1 answers)
-- 2026-11-11: **Garrett Wilson** board $353, votes: too low 1 (1 answers)
+- 2026-11-11: **Woody Marks** $171 vs **Garrett Wilson** $356: votes say Garrett Wilson (s -1.00, 1 answers)
+- 2026-11-11: **Garrett Wilson** board $356, votes: too low 1 (1 answers)
 - 2026-11-11: **Emeka Egbuka** board $910, votes: too high 1 (1 answers)
 - 2026-11-11: **Ollie Gordon II** board $344, votes: too high 1 (1 answers)
 - 2026-11-11: **Omarion Hampton** $921 vs **Carnell Tate** $1,241: votes say Carnell Tate (s -1.00, 1 answers)
