@@ -1615,3 +1615,14 @@ Tried and left out: `SOFT_FLOOR` in the other stages (each costs a target, liste
 | Christian Kirk $549 on November 10, 2020 (Oliver: never over $483 in Arizona) and Wan'Dale Robinson $912 in January 2026 (at most $800) | `NO15_PPG`: the limit for receivers without a season at 15 points a game is full up to 14.25, not 14. `NO15_LEAST`: a large target share lifts three quarters of it, not all. $492 and $780 |
 
 Still open: Allen Lazard on September 27, 2020 ($16; Oliver about $50); Darrell Henderson in September 2022 ($506; Oliver $200-300), which needs an input for a lead back returning from injury. Side effect of the extension dates: Alvin Kamara ($1,084 instead of $1,717 in August 2024), James Conner, Courtland Sutton and Dallas Goedert read as on ending deals until they signed.
+
+### The price review, twelfth round (2026-12-27): causes shared by the cards still off
+
+158 of 182, nothing lost. Each of Oliver's prices still off was traced to the rule that sets it; two causes were shared by several.
+
+| Problem | Fix |
+|---|---|
+| Young starters lost 22% the day they left a game hurt: Travis Etienne Jr. $739 (Oliver: $900-1,100), Antonio Gibson $629 (about $900), Amon-Ra St. Brown $1,297 ($1,500-1,900), Nico Collins $1,543 ($1,700-2,000) | `EXIT_YOUNG`: a fifth of the cut stays for them. $896, $768, $1,340, $1,601 |
+| Veterans who were never near the top 24 were lifted to two or three times their own numbers by a few big games: Jakobi Meyers $293 and $251 (two 3rds), Jamison Crowder $255 ($90-130), Darrell Henderson $506 ($200-300), Devin Singletary 2021 $313 ($150-200), Chuba Hubbard January 2024 $245 ($150-200) | `WR_PLAIN`, `RB_PLAIN`: a limit of $120 and $190 with a quarter of the excess kept. $169 and $174, $151, $243, $266, $202 |
+
+Tried and left out: cutting the lift for big games itself for third-year and older players (metric 4, c44, c65, c128, and two Parker Washington calls); `RB_PLAIN` $160 (c44). Still off, each for a reason of its own: Stefon Diggs December 2022, Austin Ekeler October 2020, Jaylen Warren September 2025, Hunter Renfrow September 2022, Daniel Jones September 2020, Jonathon Brooks September 2024.

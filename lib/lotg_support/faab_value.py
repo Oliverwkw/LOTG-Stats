@@ -727,6 +727,9 @@ EXIT, EXIT_R = -0.25, 0.25      # was -1.25 (x0.29): no single rule should cut a
 # T.J. Hockenson, 84% of the snaps and 2 targets in week 3 of 2021, went $537 -> $201 as if he had been carried off.
 EXIT_OLD = 2.4     # times the left-hurt cut for a back of 28.5 or older (none more at 27): his next injury is more often the long one (Josh Jacobs 2026-11-09)
 EXIT_SNAP = (0.8, 0.55)
+# EXIT_YOUNG (twelfth round of the price review) the share of the left-hurt cut that stays for a young starter (10 points a game none, 12 full; backs to 24, receivers and tight ends to 26,
+#                gone at the second age): a week or two out hardly touches a price that is mostly later seasons (Travis Etienne Jr., Antonio Gibson, Amon-Ra St. Brown, Nico Collins)
+EXIT_YOUNG, EXIT_YOUNG_AGE = 0.2, {"RB": (24.0, 25.4), "WR": (26.0, 27.5)}
 EXIT_DAYS = (8.0, 12.0)     # days since the game was known: full until, gone by. Missing = full (rows built before the input)
 EXIT_RAMP = 0.05           # EXIT_R's own ramp: full at EXIT_R - this, none at EXIT_R + this
 EXIT_AS_OUT = False      # True: exit_early docked like an Out tag (costs the Brooks 2024-12-09 trade)
@@ -1562,6 +1565,10 @@ def apply_rules(R, p, X=None, explain=False):
     if EXIT_SNAP:
         sr_ = col(R, "e_x_last_snap_ratio")
         T_["exit_early"] = T_["exit_early"] * np.where(np.isnan(sr_), 1.0, np.clip((EXIT_SNAP[0] - np.nan_to_num(sr_)) / (EXIT_SNAP[0] - EXIT_SNAP[1]), 0, 1))
+    exit_full = T_["exit_early"].copy()        # ret_bad below reads the whole cut: he left hurt, however little it costs him
+    if EXIT_YOUNG < 1:
+        ag_ = np.nan_to_num(col(R, "age"), nan=30.0); yg_ = np.where(pos == "RB", *(np.clip((b_ - ag_) / (b_ - a_), 0, 1) for a_, b_ in (EXIT_YOUNG_AGE["RB"], EXIT_YOUNG_AGE["WR"])))
+        T_["exit_early"] = T_["exit_early"] * (1 - (1 - EXIT_YOUNG) * yg_ * np.clip((np.nan_to_num(col(R, "e_x_ppg_cur")) - 10) / 2, 0, 1))
     # an Out tag on a player scoring like a star this season (OUT_STAR_PPG+ PPR/g over 5+ games) is a week-to-week
     # absence the league does not halve him for (K. Walker 2026-11-22, Out with 24.6 PPR/g): the dock fades by OUT_STAR
     T_["inj_out"] = T_["inj_out"] * (1 - OUT_STAR * np.isin(pos, OUT_STAR_POS) * (np.nan_to_num(col(R, "e_x_gp_cur")) >= 5) * (np.nan_to_num(col(R, "e_x_ppg_cur")) >= OUT_STAR_PPG))
@@ -1576,7 +1583,7 @@ def apply_rules(R, p, X=None, explain=False):
     if OUT_QB1:
         T_["inj_out"] = T_["inj_out"] * (1 - OUT_QB1 * (pos == "QB") * _r(np.nan_to_num(col(R, "e_x_ppg_cur")), 11, 14) * _r(col(R, "e_x_gp_cur"), 5, 9) * _r(col(R, "e_x_dc_rank"), 2, 1) * _r(col(R, "age"), 32, 29))
     if RET_LEFT and "ret_bad" in T_:
-        T_["ret_bad"] = T_["ret_bad"] * (1 - RET_LEFT * np.clip(T_["exit_early"] / -.25, 0, 1))
+        T_["ret_bad"] = T_["ret_bad"] * (1 - RET_LEFT * np.clip(exit_full / -.25, 0, 1))
     # (far-off #5, Brooks Dec 2024): young upside needs a role once the season is well along: a player with 2+ games
     # played whose team has played 10+ and who is on under 30% of the snaps (15% = none left) keeps UPSIDE_ROLE less of it
     nr6 = (np.nan_to_num(col(R, "e_x_gp_cur")) >= 2) * (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 10) * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1)) / 0.15, 0, 1)
@@ -3153,6 +3160,15 @@ def left_hurt(R):
     return r("e_x_last_opp_ratio", EXIT_R + EXIT_RAMP, EXIT_R - EXIT_RAMP, 9) * r("e_x_last_snap_ratio", *EXIT_SNAP, 0) * r("e_x_last_opp_days", EXIT_DAYS[1], EXIT_DAYS[0], 0) * (R.injury.fillna("").values == "")
 
 
+# WR_PLAIN, RB_PLAIN (twelfth round of the price review) $: a man some years in the league who has never finished near the top 24 at his position, has no season at 15 points a game and
+#                whose own numbers say $200 or less is what he looks like; the lifts for a few big games had him at two or three times that (Jakobi Meyers: "never really been worth more
+#                than" two 3rds; Curtis Samuel, Jamison Crowder, Darrell Henderson, Devin Singletary). PLAIN_KEEP of what is over the limit stays. Receivers from their fourth or fifth
+#                season (PLAIN_YEARS), not first-round picks or men on a big new deal (PLAIN_DEAL, share of the salary cap: a team has just paid for more); backs from their third, not
+#                early picks. A receiver limit that reached third-year men, first-round picks and big deals (Jameson Williams, Christian Kirk 2022) loses metric 4; RB_PLAIN $160 loses c44
+WR_PLAIN, RB_PLAIN, PLAIN_YEARS, PLAIN_KEEP = 120.0, 190.0, (3.9, 4.4), 0.25
+PLAIN_DEAL = (.08, .05)
+
+
 def review_notes(V, R, notes=None):
     """floors and caps from Oliver's price review (see NOTES)"""
     if "e_x_ppg_l0" not in R or "date" not in R: return V
@@ -3176,6 +3192,12 @@ def review_notes(V, R, notes=None):
         best = np.fmax(np.fmax(cur * np.clip(gp / (3 + (NO15_GAMES - 3) * r(l0, 13, 11.5)), 0, 1), l0), l1); years = np.where(over, exp_ + 1, exp_ + np.clip(tg / 17, 0, 1))
         moved = ((z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)) & (z("e_x_vet_deal_cap") > 0); share = np.fmax(z("e_x_l0_tgt_share"), z("e_x_cur_tgt_share") * (gp >= 4)); deal = z("e_x_vet_deal_cap")
         out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, *NO15_PPG) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * np.maximum(r(share, *NO15_SHARE), NO15_LEAST), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
+    base = np.asarray(R["V_raw"], float) if "V_raw" in R else np.full(len(V), np.nan)
+    if WR_PLAIN:
+        best = np.fmax(np.fmax(cur * np.clip(gp / 8, 0, 1), l0), l1)
+        out = cap(out, (pos == "WR") * r(exp_ + np.clip(tg / 17, 0, 1), *PLAIN_YEARS) * r(best, 15.5, 14.25) * r(z("e_x_best_rank_4y", 260), 20, 26) * r(base, 260, 200) * r(pick, 25, 38) * r(z("e_x_vet_deal_cap"), *PLAIN_DEAL), WR_PLAIN, PLAIN_KEEP)
+    if RB_PLAIN:
+        out = cap(out, (pos == "RB") * r(exp_ + np.clip(tg / 17, 0, 1), 1.8, 2.8) * r(np.fmax(cur * np.clip(gp / 8, 0, 1), l0), 15.5, 14.25) * r(z("e_x_best_rank_4y", 260), 20, 26) * r(pick, 50, 64) * r(base, 220, 170), RB_PLAIN, PLAIN_KEEP)
     if k["RB_THIRD"]:
         out = cap(out, (pos == "RB") * (exp_ == 2) * live * r(dc, 1, 2) * r(gp, 4, 8) * r(np.fmax(cur, l0), 8, 6.5) * r(z("e_x_cur_off_pct"), .5, .42) * (inj == "") * (1 - (z("e_x_lead_out") > 0)), k["RB_THIRD"], 0.1)
     if k["RB_IDLE"]:
