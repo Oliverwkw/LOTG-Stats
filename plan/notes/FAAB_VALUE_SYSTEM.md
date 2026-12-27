@@ -1715,3 +1715,21 @@ Round 18's `SPIKE_SHARE` had taken Tony Pollard from $1,000 to $957 in August 20
 
 Tried and left out: no way back to the price before a new injury (loses c44 on one trade, Joe Burrow, picked up September 28, 2022); a wider `DRAFT_COMP_BAND` (130 to 235 loses c31 and a vote call on Michael Pittman Jr.; an upper end at $1,200 loses c73,
 c100, c117). Of the 661 moves over 25% with no recorded news left after the eighteenth round, most are the morning after a game, which our data counts two days later.
+
+### The price review, twentieth round (2026-12-27): no news, no jump
+
+158 of 182, nothing lost, both trade calls pass. Oliver: "Make sure it's a low % ability to move without news until the next news, so in a full week without news, it's not changing 1.5-6% every day."
+
+| Problem | Fix |
+|---|---|
+| In-season prices still moved with nothing behind it (Joshua Palmer down every day in Christmas week 2022, players around the byes) | `CALM_TOTAL`: from the first game to the end of the season a price stays within 3% of where the last news left it, however many days pass. News is a game, an injury tag, a chart place, a team, a contract, a suspension, a drafted rival, or a teammate leaving, arriving or hurt; it has four days to work through. In full from $90, none under $30 |
+| The rules for a new season all arrive on kickoff night. Through 2024 the first depth charts do too, and about half of the players over $100 moved 10% or more that night | `CALM_KICK`: within 14% in all until his own team has played |
+| David Montgomery $70 through August 2024, $450 the day the first chart came out | `RB_LEAD2` counts a proven lead back as listed until there is a chart |
+| Chris Godwin Jr. $12 in September 2025, on a new three-year deal, because Tampa Bay drafted Emeka Egbuka | `DRAFT_COMP_PAID`: the drafted-rival cut is up to 40% smaller for a veteran on 6% of the cap a year with two more seasons to run |
+| Nyheim Miller-Hines up to $154 while unsigned (Oliver's call: at most $150) | `RB_SPIKY` $130 to $125: $151 on February 1, $146 or less from February 11 |
+| Kenny Gainwell $185 in December 2025 (Oliver: "around $100, and that is a peak") | `SPIKE_SECOND`: a second back past his third season loses 90% of the big-weeks lift. $138 at his peak |
+| Jakobi Meyers $353 in October 2023 (Oliver: never worth more than two 3rds) | `WR_UDFA` $250 to $200 |
+
+Tried and left out: a limit per day (it adds up over a quiet week); the limit all year (loses 17, 33, c32, c42, c46, c54, c73, c117: summer news such as a camp job is not in our inputs); 3% at kickoff too (c46); 2% in season or two days for the
+news to work through (Michael Penix Jr.'s and Bo Nix's calls); `WR_UDFA` $170 (the vote call on Jalen Coker); `DRAFT_COMP_PAID` 0.6 (c100, by 0.00005). Still open: prices before kickoff do not know who won the job through 2024, so his team's first game
+now carries the correction; the offseason still moves week by week without news.

@@ -1250,6 +1250,29 @@ def test_injured_reserve_is_not_good_news():
     assert f[0] == 0 and f[70] == 1 and np.abs(np.diff(f)).max() < .2 and f[-1] == 0
 
 
+def test_a_price_with_no_news_stays_put():
+    """CALM_TOTAL (Joshua Palmer, December 2022): no game, tag, chart or team news = the same price within 3% however many days pass; news opens it up; summer is left alone"""
+    n = 16; v = np.r_[np.full(6, 300.0), 300 * 1.05 ** np.arange(1, 11)]; g = lambda V=v, **k: F.calm(np.asarray(V, float), _rows(n, **k)); c = F.CALM_TOTAL
+    w = g(); assert np.allclose(w[:6], 300) and np.allclose(w[6:], 300 * np.exp(c))               # ten days of +5% come to 3% in all
+    assert np.allclose(g(90000 / v)[6:], 300 / np.exp(c))
+    new = [3.0] * 8 + [4.0] * 8
+    w = g(e_x_gp_cur=new); assert np.allclose(w[8:12], v[8:12]) and (np.abs(np.log(w[12:] / w[11])) <= c + 1e-9).all()      # he played: four days to work through, then held again
+    for k in (dict(injury=[""] * 6 + ["Out"] * 10), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 10)): assert np.allclose(g(**k)[:10], v[:10])
+    assert np.allclose(g(e_x_team_games_cur=np.nan), v)                                           # no season to judge
+    assert not np.allclose(g(e_x_dc_rank=[np.nan] * 6 + [1.0] * 10), v)                           # a chart that only appears is no news
+    assert np.allclose(g(v / 20), v / 20)                                                         # cheap
+    k = _rows(12, date=pd.date_range("2024-08-30", periods=12), e_x_team_games_cur=[np.nan] * 11 + [1.0], e_x_gp_cur=[0.0] * 11 + [1.0])
+    w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[6:11], 200 * np.exp(F.CALM_KICK)) and np.isclose(w[-1], 330)      # kickoff was September 5
+
+
+def test_a_second_back_does_not_live_on_his_big_weeks():
+    """SPIKE_SECOND (Kenny Gainwell, December 2025)"""
+    b = dict(sid="1", pos="RB", date=pd.Timestamp("2025-12-23"), exp=4.0, e_x_gp_cur=15.0, e_x_ppg_l0=3.7, e_x_ppg_l1=5.0, e_x_cur_off_pct=.47, e_x_l0_off_pct=.3, e_x_dc_rank=2.0)
+    f = lambda **k: float(F.second_back(pd.DataFrame([dict(b, **k)]))[0])
+    assert f() == 1 and f(e_x_dc_rank=1.0) == 0 and f(exp=2.0) == 0 and f(e_x_ppg_l0=10.0) == 0 and f(e_x_cur_off_pct=.7) == 0 and f(pos="WR") == 0
+    assert f(e_x_gp_cur=0.0, exp=5.0, e_x_ppg_l0=13.0, e_x_ppg_l1=3.7, e_x_l0_off_pct=.5, e_x_dc_rank=np.nan) == 1      # and the winter after
+
+
 def test_a_shared_backfield_forgets_two_big_games_by_summer():
     """SPIKE_SHARE (Ronald Jones 2021) and RB_SPIKY (Nyheim Miller-Hines 2021)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2021-08-15"), exp=3.0, e_x_l0_games=14.0, e_x_l0_off_pct=.48, e_x_gp_cur=0.0)
