@@ -1745,3 +1745,15 @@ now carries the correction; the offseason still moves week by week without news.
 
 Tried and left out: dating the first chart from the Monday to the day before kickoff (it moves the step to that day; and the file holds the game-day chart, so Justin Fields would be listed first before Russell Wilson was hurt); a starter at 60% of the
 snaps (puts Trey McBride at $284 in late August 2024, Oliver: leave him at $228; $259 now); the slow release for rookies (c54) and under $100 (c32).
+
+### The price review, twenty-second round (2026-12-27): the new star beside him
+
+158 of 182, nothing lost, both trade calls pass.
+
+| Problem | Fix |
+|---|---|
+| Hunter Renfrow $242 to $449 in the nine days before kickoff 2022 with no news (Oliver: $250 to $350). The cut for a receiver whose team added a star (Davante Adams) ended just before kickoff | `CROWD_GAMES`: it ends over the team's first four games, and at once for a man who still scores as he did (`CROWD_FORM`). He opens the season at about $250. Also Nico Collins 2024, Chris Olave 2026, DJ Moore 2020 and 2024 |
+
+Checked and left: the jumps still on the review thread's list are mostly news its check cannot see (a depth chart change, a roster cut, Ezekiel Elliott joining Rhamondre Stevenson in August 2023) or the league's own rookie draft, after which half of the summer cut lifts
+(Oliver 2026-11-10; Russell Gage and Jakobi Meyers late August 2022, Courtland Sutton July 2026). Tried and left out: the lead-back floor `RB_LEAD2` built up from July instead of mid-August (D'Andre Swift 2026 $216 to $450 in two weeks): loses c128 through one
+row, Javonte Williams, the 1.05 of 2021, five years on ($294 to $379).

@@ -1175,6 +1175,11 @@ AT_EX_ELITE_IR = 1.03  # AT_EX_ELITE on IR / PUP x this (Oliver 2026-11-23: stil
 AT_EX_ELITE_OUT = 1.17 # AT_EX_ELITE on Out / Doubtful x this (Oliver: 2.05 healthy, 2.06 Out, 2.08 IR)
 AT_TE_TD = 1.3     # Cole Kmet 2022: a young TE (under 26) with a 16%+ target share and no touchdowns last season (14+ games): TDs follow volume
 AT_PAID_BRK = 0.6  # Mike Williams 2022: a WR just paid 9%+ of the cap after a breakout (14+ PPG, 4+ over the year before): the team bet on him
+# (2026-12-27, Hunter Renfrow September 2022: $242 to $449 in the nine days before kickoff with no news, Oliver: $250 to $350) The cut
+# below ended just before kickoff, when nobody had yet seen how the targets are split with the new man. It now ends as that is seen:
+# over the team's first CROWD_GAMES games, sooner for a man who scores as he did last season (gone at 100% of it, all left at 70%:
+# Nico Collins 2024 beside Stefon Diggs). 0 = ends before kickoff, as before.
+CROWD_GAMES, CROWD_FORM = 4.0, (1.0, 0.7)
 AT_CROWD = -0.5     # Hunter Renfrow 2022 (Davante Adams arrives): offseason, after a one-year jump (5+ PPG over the year before) his team added
                    # receivers holding 8%+ of its expected points (vacated <= -0.08): the jump came in a role the newcomer now takes
 AT_OUT_EARLY = 0.5 # Tee Higgins 2024: Out in week 1-2 with no game played, a 12+ game starter last season: a short early absence
@@ -1209,7 +1214,7 @@ def _attach(R, T_, pos, raw):
         m = (pos == "WR") * ge(c_("e_x_vet_deal_cap"), 0.09, 0.02) * ge(c_("e_x_ppg_l0"), 14, 1.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 4, 1.5) * off_
         spare("replacement line", m, 1.0); T_["at_paid_brk"] = AT_PAID_BRK * m
     if AT_CROWD:
-        T_["at_crowd"] = AT_CROWD * (np.isin(pos, ["WR", "TE"]) & (c_("exp") >= 1)) * season_off(R) * le(c_("e_x_vacated"), -0.08, 0.02, at=0.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 5, 1.5, at=0.5)
+        T_["at_crowd"] = AT_CROWD * (np.isin(pos, ["WR", "TE"]) & (c_("exp") >= 1)) * crowd_season(R) * le(np.nan_to_num(vacated(R)), -0.08, 0.02, at=0.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 5, 1.5, at=0.5)
     if AT_OUT_EARLY:
         m = (R.injury.fillna("").values == "Out") & (c_("e_x_team_games_cur", 9) <= 2) & (c_("e_x_gp_cur") == 0) & (c_("e_x_l0_games") >= 12) & (c_("exp") >= 2) & (raw >= 300)
         spare("inj_out", m, AT_OUT_EARLY)
@@ -4436,6 +4441,14 @@ def season_off(R):
     left = (pd.to_datetime(y.map(lambda v: _kickoffs().get(v))) - d).dt.days.values - 3.0
     out = np.where(np.isin(mo, (5, 6)) & (np.nan_to_num(col(R, "e_x_gp_cur")) == 0), up, flag)
     return np.where(np.isin(mo, (8, 9)), out * np.nan_to_num(np.clip(left / OFF_LEAD, 0, 1), nan=1.0), out) if OFF_LEAD else out
+
+
+def crowd_season(R):
+    """how much of the new-rival cut (at_crowd) applies on the day: all of it until kickoff, then less with each game (see CROWD_GAMES)"""
+    if not CROWD_GAMES or "date" not in R: return season_off(R)
+    fall = pd.to_datetime(R.date).dt.month.values >= 8; z = lambda c, n: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
+    form = np.where(z("e_x_gp_cur", 0) > 0, z("e_x_ppg_cur", 0) / np.maximum(z("e_x_ppg_l0", 1), 1.0), 0.0); a, b = CROWD_FORM
+    return np.fmax(season_off(R), fall * np.clip(1 - z("e_x_team_games_cur", 0) / CROWD_GAMES, 0, 1) * np.clip((a - form) / (a - b), 0, 1))
 
 
 def rqb_season(R):
