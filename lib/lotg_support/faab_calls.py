@@ -342,7 +342,14 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2026-01-02", "Wan'Dale Robinson", 1, 800, "$800 at most in January 2026"),
                 ("2024-11-02", "Chuba Hubbard", 104, 192, "about $148, very very rough"), ("2024-11-05", "Chuba Hubbard", 142, 264, "about $203, very very rough"),
                 ("2024-11-08", "Chuba Hubbard", 270, 540, "about $415 once extended, very very rough"),
-                ("2020-11-10", "Allen Lazard", 49, 101, "about $75 the whole time he was out"))
+                ("2020-11-10", "Allen Lazard", 49, 101, "about $75 the whole time he was out"),
+                # any first before the August 24, 2021 injury ($618: the last first that week), a lower one after it (under his $937 the week before), never rising while hurt
+                # (tests/test_faab_value.py reads every day)
+                ("2021-08-17", "Travis Etienne Jr.", 618, 9999, "worth a first before the August 2021 injury"),
+                ("2021-08-31", "Travis Etienne Jr.", 620, 900, "a lower first after the injury, not going back up while hurt"),
+                ("2021-09-28", "Travis Etienne Jr.", 624, 900, "a lower first after the injury, not going back up while hurt"),
+                ("2021-11-23", "Travis Etienne Jr.", 625, 900, "a lower first after the injury, not going back up while hurt"),
+                ("2022-01-25", "Travis Etienne Jr.", 626, 900, "a lower first after the injury, not going back up while hurt"))
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))

@@ -1329,6 +1329,23 @@ def recent_max(rows, gl, n=3, min_off=0.5):
     return out
 
 
+def recent_max_ago(rows, gl, n=3, min_off=0.5):
+    """how many games he has played (on any share of the snaps) since the game recent_max reads: a part-time back's one big day stays among his last `n` full games for months"""
+    N = len(rows); out = np.full(N, np.nan)
+    if gl is None or not len(gl): return out
+    GG = _known_games(gl.dropna(subset=["ppr"]), set(np.asarray(rows.gsis).astype(str)))
+    gs = np.asarray(rows.gsis).astype(str); dv = np.asarray(rows.date, dtype="datetime64[ns]")
+    for a, ix in _rows_of(gs, np.isin(gs, list(GG))).items():
+        u = GG[a]; ppr = u.ppr.values; full = np.flatnonzero(u.off_pct.fillna(0).values >= min_off) if "off_pct" in u else np.arange(len(u)); memo = {}
+        for i, k in zip(ix, np.searchsorted(u.known.values.astype("datetime64[ns]"), dv[ix], side="right")):
+            r = memo.get(k)
+            if r is None:
+                j = full[full < k][-n:]
+                r = memo[k] = float(k - 1 - j[len(j) - 1 - int(np.argmax(ppr[j][::-1]))]) if len(j) else np.nan
+            out[i] = r
+    return out
+
+
 def snap_jump(rows, gl, n=2, prev=4):
     """in-season role change: the mean share of offensive snaps in his last `n` games known by the date minus the mean
     over the `prev` games before them, same season only; NaN without n + 2 games that season (2026-12-12 scoreboard
@@ -1488,7 +1505,7 @@ def round5_columns(rows, gl, pos_of, adds):
     cur_s, ins, l0 = season_keys(rows.date)
     out = {}
     out["e_x_tgt_lead_w"], out["e_x_tgt_lead_sh"] = target_lead(rows, gl)
-    out["e_x_recent_max3"] = recent_max(rows, gl)
+    out["e_x_recent_max3"] = recent_max(rows, gl); out["e_x_recent_max_ago"] = recent_max_ago(rows, gl)
     out["e_x_snap_jump"] = snap_jump(rows, gl)
     out["e_x_touch20"] = touch_games(rows, gl)
     out["e_x_te_slide"], out["e_x_te_recovered"], out["e_x_te_was_top"] = te_slide(rows, gl, pos_of, l0)

@@ -1172,6 +1172,58 @@ def test_thirteenth_round_lead_backs():
         assert f(50.0, **k) == 50.0, k
 
 
+def test_a_player_out_for_the_season_does_not_gain_value():
+    """(Oliver 2026-12-27, Travis Etienne Jr. 2021) OUT_CEILING and OUT_KEEP: a lower first after the injury, never rising while he is hurt; handed over to his play the year after"""
+    day = pd.date_range("2021-08-17", "2022-10-04", freq="7D"); n = len(day); T = pd.Timestamp; feb, ko = T("2022-02-01"), T("2022-09-08")
+    v = np.where(day < T("2021-08-24"), 937.0, np.where(day == T("2021-08-31"), 918.0, np.where(day < T("2021-09-14"), 712.0, np.where(day < T("2021-09-28"), 654.0, np.where(day < feb, 753.0, np.where(day < ko, 400.0, 300.0))))))
+    q = pd.DataFrame(dict(sid="1", date=day, injury=np.where((day >= T("2021-09-14")) & (day < feb), "IR", ""), exp=0.0, e_x_draft_pick=25.0, e_x_l0_games=0.0, e_x_unsigned=0.0, e_x_gp_cur=np.maximum((day - ko).days // 7 + 1, 0) * 1.0,
+                          e_x_camp_ir=((day >= T("2021-08-24")) & (day < T("2021-09-14"))) * 1.0, e_x_year_out=np.where(day < T("2021-08-24"), 0, np.where(day < feb, 1.0, .5))))
+    f = lambda **k: F.out_hold(v, q.assign(**k)); a = f(); hurt = q.e_x_year_out.values == 1; k = int(np.flatnonzero(day >= T("2022-05-10"))[0])
+    assert a[0] == 937 and np.allclose(a[hurt], 937 * F.OUT_KEEP[0]) and np.isclose(a[k], 937 * F.OUT_KEEP[1]) and (np.diff(a) <= 1e-6).all()
+    assert 300 < a[n - 3] < a[k] and a[n - 1] == 300                                                     # fades over his first four games
+    b = f(e_x_draft_pick=200.0); assert (np.diff(b[hurt]) <= 1e-6).all() and np.isclose(b[hurt].min(), 654) and (b[~hurt] == v[~hurt]).all()      # everyone else: no rise, no floor
+    assert (f(e_x_year_out=0.0) == v).all() and (F.out_hold(v / 20, q.assign(e_x_draft_pick=200.0)) == v / 20).all()        # a passing injury and a few dollars are left alone
+    s = f(e_x_unsigned=(day >= T("2022-01-25")) * 1.0); assert (s[day >= feb] == v[day >= feb]).all()    # released: no floor
+
+
+def test_nobody_out_for_the_season_rises_in_the_history():
+    """every day of the committed history for the players in camp_season_enders.csv, from the first injured-reserve week to January 31"""
+    H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); R = F.load_inputs()
+    if "e_x_year_out" not in R: return                                                                   # until the first rebuild with it
+    C = pd.read_csv(F.DATA / "camp_season_enders.csv", parse_dates=["start"]); sid = dict(zip(R.name, R.sid.astype(str)))
+    for r in C.itertuples():
+        end = {"Cam Akers": "2021-12-20"}.get(r.player_name, f"{r.start.year + 1}-01-31")               # he came back for the last game of 2021
+        h = H[(H.sid == sid.get(r.player_name)) & (H.date >= f"{r.start.year}-09-21") & (H.date <= end)].sort_values("date").value.values
+        if len(h) and h[0] >= F.OUT_V[1]: assert (h[1:] <= h[:-1] + 1).all(), r.player_name
+
+
+def test_one_late_game_raises_a_price_only_so_far():
+    """(Darnell Mooney, January 11, 2022) ONE_GAME"""
+    d = pd.date_range("2022-01-09", periods=40, freq="D"); gp = np.where(np.arange(40) < 2, 16.0, 17.0); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0, e_x_dc_team=5.0, e_x_unsigned=0.0, e_x_lead_out=0.0))
+    v = np.where(gp == 16, 340.0, 700.0); f = lambda v=v, **k: F.one_game(np.asarray(v, float), q.assign(**k)); a = f()
+    assert a[1] == 340 and np.isclose(a[2], 340 * (1 + F.ONE_GAME / 17)) and (np.diff(a) >= -1e-9).all() and a[-1] == 700      # up at once by its share, the rest over four weeks
+    small = np.where(gp == 16, 340.0, 400.0); assert (f(small) == small).all()
+    down = np.where(gp == 16, 340.0, 100.0); assert (f(down) == down).all()                              # never holds a fall
+    for k in (dict(injury=np.where(gp == 16, "Out", "")), dict(e_x_dc_rank=np.where(gp == 16, 2.0, 1.0)), dict(e_x_lead_out=gp - 16), dict(e_x_gp_cur=gp - 14)): assert (f(**k) == v).all(), k
+    assert (f(v / 10) == v / 10).all()                                                                   # a cheap player may double
+
+
+def test_the_young_breakout_lift_fades_with_games():
+    """(Khalil Herbert, November 2022) recent_max_ago and boom_age"""
+    from lotg_support import faab_features as X
+    k = pd.to_datetime(["2022-09-19", "2022-09-26", "2022-10-03", "2022-10-10", "2022-10-17"])
+    gl = pd.DataFrame(dict(gsis="a", season=2022, week=[2, 3, 4, 5, 6], known=k, ppr=[5.0, 30.9, 8.0, 2.0, 11.0], off_pct=[.6, .7, .8, .3, .4]))
+    rows = pd.DataFrame(dict(gsis=["a"] * 4 + ["b"], date=pd.to_datetime(["2022-09-18", "2022-09-26", "2022-10-03", "2022-10-20", "2022-10-20"])))
+    ago = X.recent_max_ago(rows, gl); assert np.isnan(ago[[0, 4]]).all() and ago[1:4].tolist() == [0, 1, 3]
+    w = F.boom_age(pd.DataFrame(dict(e_x_recent_max_ago=[np.nan, 0.0, 2.0, 3.5, 5.0, 9.0]))); assert np.allclose(w, [1, 1, 1, .5, 0, 0]) and F.boom_age(pd.DataFrame(dict(a=[1]))) == 1.0
+
+
+def test_khalil_herbert_falls_after_his_bad_game():
+    """(Oliver's call, 2026-12-27) his price goes down after he scored 2.3 on November 6, 2022"""
+    H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); R = F.load_inputs(); s = R[R.name == "Khalil Herbert"].sid.astype(str).iloc[0]; v = H[H.sid == s].set_index("date").value
+    assert v["2022-11-08"] < v["2022-11-06"]
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes

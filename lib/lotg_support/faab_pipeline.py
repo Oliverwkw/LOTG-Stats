@@ -410,6 +410,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_cancer=came_back(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "cancer_comebacks.csv", parse_dates=["start"])))
+    E = E.assign(e_x_year_out=year_out(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "camp_season_enders.csv", parse_dates=["start"])))
     E["e_x_camp_ir"] = np.maximum(E.e_x_camp_ir, camp_out(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "camp_season_enders.csv", parse_dates=["start"])))
     if isinstance(J["contracts"], Exception):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
@@ -434,6 +435,16 @@ def camp_out(gsis, date_v, hurt):
     for r in hurt.itertuples():
         end = pd.Timestamp(X.KO_ALL.get(r.start.year, f"{r.start.year}-09-08")) + pd.Timedelta(days=9)
         out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < np.datetime64(end))).astype(float))
+    return out
+
+
+def year_out(gsis, date_v, hurt):
+    """1 from the day a player was ruled out for the season (data/faab_value/camp_season_enders.csv) to January 31, 0.5 from then to the sixth week of the next season, else 0
+    (faab_value.out_hold)"""
+    out = np.zeros(len(gsis)); g = np.asarray(gsis)
+    for r in hurt.itertuples():
+        y = r.start.year + 1; feb, ko = np.datetime64(f"{y}-02-01"), np.datetime64(pd.Timestamp(X.KO_ALL.get(y, f"{y}-09-08")) + pd.Timedelta(days=42)); m = g == r.gsis_id
+        out = np.maximum(out, np.where(m & (date_v >= np.datetime64(r.start)) & (date_v < feb), 1.0, np.where(m & (date_v >= feb) & (date_v < ko), 0.5, 0.0)))
     return out
 
 
