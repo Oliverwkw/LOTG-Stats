@@ -626,7 +626,9 @@ EQUATIONS = {
     ('Win Variance', 'team_year / team_all_time'):
         '−(rank_stand(t,y) − (rank_ΣPF(t,y) + rank_ΣMaxPF(t,y)) / 2)',
     ('Drafting skill', 'team_year / team_all_time'):
-        '(Σ_i ν_i·⟨O-Score⟩_i + 5·50) / (Σ_i ν_i + 5) over the picks t made, ν = 1 rookie pick, 0.5 startup / 2021 vet pick',
+        '(Σ_i ν_i·G_i + 5·50) / (Σ_i ν_i + 5) over the picks t made (team_all_time: rookie picks only); rookie pick: ν = 1, G = ⟨O-Score⟩ with ⟨Avg points added adjusted by position⟩ replaced by its pick-adjusted difference; startup / 2021 vet pick: ν = 0.5, G = ⟨O-Score⟩',
+    ('Drafting skill (including vet drafts)', 'team_all_time'):
+        '(Σ_i ν_i·G_i + 5·50) / (Σ_i ν_i + 5) over every pick t made, startup and 2021 vet included; ν, G as in ⟨Drafting skill⟩',
     ('Trading skill', 'team_year / team_all_time'):
         '(Σ_{trade rows of t} ⟨O-Score⟩_i + 5·50) / (n + 5)',
     ('Add/Drop skill', 'team_year / team_all_time'):

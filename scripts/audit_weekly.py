@@ -230,7 +230,8 @@ _PLAYER_LOG_COLUMNS = (
 #   * Trade impact score — a weighted sum of five Z-SCORED signals, standardised
 #     league-wide, so the mean and SD it subtracts move with any input.
 #   * Drafting / Trading / Add/Drop skill — shrunk means of the O-Scores of a
-#     team's picks / trades / transactions, so they inherit the fan-out.
+#     team's picks (rookie picks: the same percentiles, all slot-adjusted) /
+#     trades / transactions, so they inherit the fan-out.
 # Like the all-time pool this is unbounded by design: it is counted as "pool"
 # fan-out, never as direct attribution, so it can't inflate the volume check in
 # `Drift.is_significant`. Containment lives in the INPUTS — the four components

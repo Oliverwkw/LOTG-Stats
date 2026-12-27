@@ -643,9 +643,17 @@ def oscores(side: Dict[str, pd.DataFrame], kind: str, inputs: Optional[Dict[str,
     q = pk.assign(**{"O-Score": o})
     pick_history.detrend_non_rookie_oscore(q, nr)
     out["picks"] = _num(q["O-Score"])
+    # what Drafting skill averages: rookie picks with the points-added part against the draft slot too (the build's
+    # _draft_skill_frame). A side output from before that lacks the column; its skill was the mean O-Score.
+    out["picks_skill"] = out["picks"]
+    if PICK_SKILL_STAT in pk.columns:
+        g = oscore([_num(pk[PICK_SKILL_STAT])] + comps[1:], droppable=(1,), pool=~nr)
+        out["picks_skill"] = out["picks"].where(nr, g.where(out["picks"].notna()))
     return out
 
 
+PICK_SKILL_STAT = "Pick-adjusted Difference in Avg points added adjusted by position"
+VET_SKILL = "Drafting skill (including vet drafts)"       # all-time only: the startup + vet picks added back
 SKILL_K, SKILL_PRIOR, NONROOKIE_SKILL_WEIGHT = 5.0, 50.0, 0.5
 
 
@@ -661,11 +669,12 @@ def _skill(team, year, o, w):
 
 def skills(side: Dict[str, pd.DataFrame], osc: Dict[str, pd.Series]) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Drafting / Trading / Add/Drop skill: weighted O-Score means shrunk to 50 by 5 (non-rookie picks x0.5,
-    pure drops x1/3). The 2020 startup's Year is not a season, so it reaches the all-time grade only."""
+    pure drops x1/3); Drafting skill reads the slot-relative grade ("picks_skill"), and all-time it is
+    the rookie drafts alone beside VET_SKILL (a side output from before the split has the one, all-picks column)."""
     pk, tr, ad = side["picks"], side["trades"], side["add_drops"]
     nr = pk["Non-rookie"].astype(str).str.lower().eq("true")
     pure = ad["Pure drop"].astype(str).str.lower().eq("true")
-    specs = {"Drafting skill": (pk["Final Team"], pk.Year, osc["picks"], np.where(nr, NONROOKIE_SKILL_WEIGHT, 1.0)),
+    specs = {"Drafting skill": (pk["Final Team"], pk.Year, osc["picks_skill"], np.where(nr, NONROOKIE_SKILL_WEIGHT, 1.0)),
              "Trading skill": (tr.Team, tr.Season, osc["trades"], np.ones(len(tr))),
              "Add/Drop skill": (ad.Team, ad.Season, osc["add_drops"], np.where(pure, 1.0 / 3.0, 1.0))}
     ty, ta = side["team_year"][["Team", "Year"]].copy(), side["team_all_time"][["Team"]].copy()
@@ -673,6 +682,9 @@ def skills(side: Dict[str, pd.DataFrame], osc: Dict[str, pd.Series]) -> Tuple[pd
         ym, am = _skill(t, y, o, w)
         yrs = _num(ty.Year)
         ty[name] = [ym.get((str(a), int(b))) if pd.notna(b) else None for a, b in zip(ty.Team, yrs)]
+        if name == "Drafting skill" and VET_SKILL in side["team_all_time"].columns:
+            ta[VET_SKILL] = [am.get(str(a)) for a in ta.Team]
+            am = _skill(t[~nr], y[~nr], o[~nr], w[~nr])[1]
         ta[name] = [am.get(str(a)) for a in ta.Team]
     return ty, ta
 
@@ -692,6 +704,8 @@ def reproduce(side: Dict[str, pd.DataFrame]) -> Dict[str, Dict[str, int]]:
             res[f"O-Score {sh}"] = _ndiff(osc[sh], side[sh]["O-Score" + sfx])
         for nm in ("Drafting skill", "Trading skill", "Add/Drop skill"):
             res[nm] = _ndiff(ty[nm], side["team_year"][nm + sfx]) + _ndiff(ta[nm], side["team_all_time"][nm + sfx])
+        if VET_SKILL in ta.columns:
+            res[VET_SKILL] = _ndiff(ta[VET_SKILL], side["team_all_time"][VET_SKILL + sfx])
         out[kind] = res
     return out
 
@@ -709,7 +723,7 @@ PAIRS = {
     "picks": ["O-Score"],
     "player_additions": ["Price paid (FAAB)", "Points above expectation (total)", "Points above expectation (rate)"],
     "team_year": ["Drafting skill", "Trading skill", "Add/Drop skill"],
-    "team_all_time": ["Drafting skill", "Trading skill", "Add/Drop skill"],
+    "team_all_time": ["Drafting skill", VET_SKILL, "Trading skill", "Add/Drop skill"],
 }
 
 

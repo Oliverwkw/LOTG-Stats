@@ -336,7 +336,8 @@ TEAM_SUMMARY_COLUMNS = [
     "Championships", "Number of championship appearances", "Number of playoff appearances",
     "Number of last place finishes", "Points", "Avg points", "% of league points", "Points against",
     "Efficiency",
-    "All-play win %", "Avg yearly luck", "Drafting skill", "Trading skill", "Add/Drop skill",
+    "All-play win %", "Avg yearly luck", "Drafting skill",
+    "Drafting skill (including vet drafts)", "Trading skill", "Add/Drop skill",
     "Times Highest score?", "Times Lowest score?",
     "Avg weekly score", "Weekly score swing %", "Boom week %", "Bust week %", "Avg lineup riskiness",
 ]
