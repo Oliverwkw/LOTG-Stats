@@ -1282,6 +1282,16 @@ def test_a_new_star_beside_him_counts_until_the_games_show_it():
     assert f("2022-10-12", e_x_gp_cur=4.0, e_x_team_games_cur=4.0, e_x_ppg_cur=8.0) == 0 and f("2022-03-20") == 0
 
 
+def test_one_missed_game_takes_only_so_much_off():
+    """OUT_FALL, OUT_RISE and OUT_BACK (Leonard Fournette, October 2020; James Cook III, October 2024)"""
+    inj = [""] * 5 + ["Out"] * 7 + [""] * 8; tg = [4.0] * 5 + [5.0] * 7 + [6.0] * 8; gp = [4.0] * 12 + [5.0] * 8
+    f = lambda v, i=inj, **k: F.out_entry(np.asarray(v, float), _rows(20, date=pd.date_range("2024-10-02", periods=20), injury=i, e_x_team_games_cur=tg, e_x_gp_cur=gp, **k))
+    w = f([900.0] * 5 + [400.0] * 15); assert np.allclose(w[:5], 900) and np.allclose(w[5:12], 900 * (1 - F.OUT_FALL)) and 400 < w[-1] < w[11]      # the first week, then easing once he is back
+    assert np.allclose(f([900.0] * 5 + [700.0] * 15)[5:], 700) and np.allclose(f([100.0] * 5 + [40.0] * 15)[5:], 40)                          # a smaller cut and a cheap player: as they were
+    up = [600.0] * 5 + [760.0] * 15; assert np.allclose(f(up)[5:12], 600) and np.isclose(f(up)[-1], 760) and np.allclose(f(up, pos="QB"), up)
+    assert np.allclose(f([900.0] * 5 + [400.0] * 15, ["IR" if z == "Out" else z for z in inj])[5:12], 400)                                     # injured reserve is not one missed game
+
+
 def test_a_second_back_does_not_live_on_his_big_weeks():
     """SPIKE_SECOND (Kenny Gainwell, December 2025)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2025-12-23"), exp=4.0, e_x_gp_cur=15.0, e_x_ppg_l0=3.7, e_x_ppg_l1=5.0, e_x_cur_off_pct=.47, e_x_l0_off_pct=.3, e_x_dc_rank=2.0)

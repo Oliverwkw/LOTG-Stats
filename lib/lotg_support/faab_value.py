@@ -2487,6 +2487,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = idle_guard(out, R)
     if IR_ENTRY:
         out = ir_entry(out, R)
+    if OUT_FALL or OUT_RISE: out = out_entry(out, R)
     if OUT_CEILING or OUT_KEEP[0]:
         out = out_hold(out, R)
     if EDGE_LINE > 0:
@@ -3626,6 +3627,40 @@ def calm(V, R):
         if abs(xs[k] - at) > m: w = min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
+# OUT_FALL     (2026-12-27, Leonard Fournette October 6, 2020, $948 to $534 overnight, Oliver: "suspect") a quarter of the players worth $250 or more lost 40% or more of their price
+#              overnight for one missed game (Garrett Wilson November 2026, $792 to $357, and $621 a week later). Being ruled out now takes at most this
+#              share off. Injured reserve is a different matter and has its own rules
+# OUT_GAMES    the limit fades over this many further team games missed, as a short absence turns into a long one
+# OUT_BACK     it also fades over this many games after he returns: coming back must not cost him more (Kenyan Drake 2020, $336 to $161 the week he returned)
+# OUT_RISE     share of a price rise taken back while he is out: missing a game is not good news (Travis Etienne Jr. October 2024, James Cook III 2024). Not for quarterbacks (Baker Mayfield's call)
+# OUT_FALL_V   price before the absence over which it all comes in
+OUT_FALL, OUT_GAMES, OUT_BACK, OUT_RISE, OUT_FALL_V = 0.40, 8.0, 3.0, 1.0, (200.0, 400.0)
+
+
+def out_entry(V, R):
+    """a first missed game takes only so much off a price, and never adds to it (see OUT_FALL)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "injury" not in R: return V
+    who = R.sid.astype(str).values; gone = np.isin(R.injury.fillna("").astype(str).values, ("Out", "Doubtful")) & (np.nan_to_num(np.asarray(col(R, "e_x_gp_cur"), float)) > 0)
+    mine = np.flatnonzero(np.isin(who, np.unique(who[gone])))
+    if not len(mine): return V
+    dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)[mine]; o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd, on = who[ix], dd[o], gone[ix]
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in OUT_FALL_V); at = None; qb = (R.pos.values == "QB")[ix]
+    gp, tg = (np.nan_to_num(np.asarray(col(R, c), float))[ix] for c in ("e_x_gp_cur", "e_x_team_games_cur")); well = (R.injury.fillna("").astype(str).values == "")[ix]
+    for k, y in enumerate(xs):
+        run = k > 0 and ss[k] == ss[k - 1] and dd[k] - dd[k - 1] <= 10
+        if not run or not (on[k] or (well[k] and OUT_BACK and gp[k] > 0 and tg[k] > 0)): at = None; continue
+        if on[k] and not on[k - 1]: at, t0, g0 = ys[k - 1], tg[k], gp[k]      # his price before the first missed game
+        if at is None: continue
+        w = min(max((at - a) / (b - a), 0.0), 1.0) * min(max(1.0 - (tg[k] - t0) / OUT_GAMES, 0.0), 1.0)      # all of it after the first missed game, then fading out
+        if not on[k]: w *= max(1.0 - (gp[k] - g0) / OUT_BACK, 0.0)       # and gone after OUT_BACK games back
+        if OUT_FALL: y += w * max(at + float(np.log(1 - OUT_FALL)) - y, 0.0)
+        if OUT_RISE and on[k]: y -= OUT_RISE * (not qb[k]) * w * max(y - at, 0.0)
+        ys[k] = y
+    out = v.copy(); out[ix] = ys
+    return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
 
 
 def ir_entry(V, R):
