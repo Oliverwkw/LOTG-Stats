@@ -1252,6 +1252,14 @@ def _group_rows(df, keys):
 # week). A man who scored last season (from 12 a game, all of it at 14.5; going into year 4, 9 to 12) for the team he is still on is judged on
 # last season until he has played as many this season. 0 = off
 TE_LINE_GAMES = 12.0
+# (sixteenth round; Oliver 2026-12-27 on George Kittle, November 14, 2022: "29 isn't necessarily old for TEs (see Kelce, Kittle, etc). Beats hock on proven track record even if
+# underperforming that year") the line took him from $1,668 to $750 on one 1-catch game, and $1,014 to $1,865 on one good one three weeks before. A tight end with a record is not
+# re-judged on a game: his expected points a game count last season's as TE_LINE_LAST more games, and the line is half as steep.
+#   TE_LINE_RANK   best finish at tight end in the last four seasons: in full from 6th, none at 12th
+#   TE_LINE_TWO    points a game in BOTH of the last two seasons (the lower one): none at the first, in full from the second. One good season is not a record: from 10 points last
+#                  season alone, it lifted Austin Hooper 2020 to $500 and lost 16b, 29b, c7, c31 and c100
+#   TE_LINE_HALF   for him the line starts this many expected points higher, and this share of it is waived
+TE_LINE_LAST, TE_LINE_RANK, TE_LINE_TWO, TE_LINE_HALF = 6.0, (12.0, 6.0), (12.5, 14.0), (0.6, 0.6)
 RULE_MAX_CUT = {"ypc_bad": .7, "te_line": .75, "team_q_lo": .5}   # team_q_lo: a bad team took up to 67% off a cheap player (Tyjae Spears, $10 in September 2026)
 TERM_SCALE = {("boom_rate_lo", "RB", "ins"): 0.1, ("inj_out", "RB", "all"): 0.8, ("vet_floor", "QB", "ins"): 1.1,
               ("draft_comp", "WR", "off"): 0.8}
@@ -1616,7 +1624,13 @@ def apply_rules(R, p, X=None, explain=False):
         gp6 = np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / TE_LINE_GAMES, 0, 1)
         l0_ = np.nan_to_num(col(R, "e_x_ppg_l0")); up = np.where(np.nan_to_num(col(R, "exp")) == 3, np.clip((l0_ - 9.0) / 3.0, 0, 1), np.clip((l0_ - 12.0) / 2.5, 0, 1))
         relief = relief * (1 - (1 - gp6) * up * ~((np.nan_to_num(col(R, "e_x_moved_off")) > 0) | (np.nan_to_num(col(R, "e_x_new_team")) > 0)))
-    T_["te_line"] = relief * (p.get("te_soft", 0.0) * np.clip((p.get("te_thr", 11.0) - tx_) / 2.5, 0, 1)
+    known_ = np.zeros(len(R)); thr_ = p.get("te_thr", 11.0)
+    if TE_LINE_LAST:   # see TE_LINE_LAST
+        ramp_ = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); c0_ = lambda k, n=0.0: np.nan_to_num(np.asarray(col(R, k), float), nan=n)
+        n_, l0x = c0_("e_x_gp_cur"), col(R, "e_x_l0_xfp_pg")
+        known_ = ramp_(c0_("e_x_best_rank_4y", 260), *TE_LINE_RANK) * ramp_(np.fmin(c0_("e_x_ppg_l0"), c0_("e_x_ppg_l1")), *TE_LINE_TWO) * ramp_(c0_("e_x_l0_games"), 0, 12) * ((n_ > 0) & ~np.isnan(l0x) & (tx_ < 90))
+        g0 = TE_LINE_LAST * known_; tx_ = np.where(g0 > 0, (n_ * tx_ + g0 * np.maximum(np.nan_to_num(l0x), tx_)) / np.maximum(n_ + g0, 1e-9), tx_); thr_ = thr_ + TE_LINE_HALF[0] * known_
+    T_["te_line"] = relief * (p.get("te_soft", 0.0) * (1 - TE_LINE_HALF[1] * known_) * np.clip((thr_ - tx_) / 2.5, 0, 1)
                               + p.get("te_line", 0.0) * np.clip((p.get("te_thr2", 9.0) - tx_) / 2.5, 0, 1.5))
     un_ = X["un"]
     if UN_RAMP_DAYS:

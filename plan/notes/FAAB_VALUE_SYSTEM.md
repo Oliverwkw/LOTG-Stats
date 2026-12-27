@@ -1660,3 +1660,13 @@ for every camp injured-reserve stay (loses c44).
 | A game a returning player left hurt counted as a bad return: Garrett Wilson $1,495 to $921 on November 11, 2025 | `RET_SNAP`: waived as his snaps fall from 70% to 50% of his usual. $1,387, then $1,174 on injured reserve |
 
 Tried and left out: `ONE_GAME` 5 or lower (loses c54, c117); a lift for a lead receiver whose top teammate leaves (Darnell Mooney after Allen Robinson, March 2022: +30% at most; loses 4 and is mostly undone when Byron Pringle signs).
+
+### The price review, sixteenth round (2026-12-27): proven tight ends
+
+158 of 182, nothing lost. Oliver on George Kittle in November 2022: 29 is not old for a tight end, and his record beats T.J. Hockenson's even in a down year.
+
+| Problem | Fix |
+|---|---|
+| The tight end scoring line swung him on single games: $1,014 to $1,865 on October 25, $1,668 to $750 on November 15, 2022, below Hockenson ($1,066) | `TE_LINE_LAST`, `TE_LINE_HALF`: for a top-6 tight end with 14 points a game in both of the last two seasons, last season's expected points count as six more games and the line is less than half as steep. $1,459 to $1,807, then $1,762 to $1,249 |
+
+About six tight ends move (Kittle, Hockenson 2024-25, Zach Ertz 2020-21, Mark Andrews 2024). Tried and left out: the same for anyone with 10 points a game last season (Austin Hooper 2020 to $500; loses 16b, 29b, c7, c31, c100).
