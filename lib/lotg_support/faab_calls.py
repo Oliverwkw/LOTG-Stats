@@ -349,7 +349,9 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2021-08-31", "Travis Etienne Jr.", 620, 900, "a lower first after the injury, not going back up while hurt"),
                 ("2021-09-28", "Travis Etienne Jr.", 624, 900, "a lower first after the injury, not going back up while hurt"),
                 ("2021-11-23", "Travis Etienne Jr.", 625, 900, "a lower first after the injury, not going back up while hurt"),
-                ("2022-01-25", "Travis Etienne Jr.", 626, 900, "a lower first after the injury, not going back up while hurt"))
+                ("2022-01-25", "Travis Etienne Jr.", 626, 900, "a lower first after the injury, not going back up while hurt"),
+                ("2024-11-22", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"), ("2024-11-26", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"),
+                ("2024-12-01", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"))
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
