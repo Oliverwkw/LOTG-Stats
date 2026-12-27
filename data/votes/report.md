@@ -15,13 +15,13 @@
 - 2026-11-09: **Eli Stowers** $445 vs **Brian Thomas Jr.** $131: votes say Brian Thomas Jr. (s -1.00, 2 answers) — DISAGREES
   - Eli Stowers: wr_talent x1.40, usage x0.78, share_talent x0.85, position curve x0.86
   - Brian Thomas Jr.: soph_fall x0.55, team_q x1.17, position curve x1.16, availability x1.13
+- 2026-12-10: **Jalen Coker** $140 vs **Emmett Johnson** $446: votes say Jalen Coker (s +1.00, 1 answers) — DISAGREES
+  - Jalen Coker: availability x0.72, spike x1.27, position curve x1.16, share_talent x0.87
+  - Emmett Johnson: young_upside x1.70, rookie_day3 x0.61, spike x1.61, efficiency x1.38
 - 2026-10-28: **Brenton Strange** board $23, votes: about right 1 (1 answers) — DISAGREES
   - draft_comp x0.22, te_line x0.33, ceiling_lo x0.78, share_talent x0.81
 - 2026-11-09: **De'Zhaun Stribling** board $43, votes: ; typed $150 (1 answers) — DISAGREES
   - rookie_lost x0.67, inj_ir x0.69, rookie_capital x1.36, share_talent x0.85
-- 2026-12-10: **Jalen Coker** $140 vs **Emmett Johnson** $365: votes say Jalen Coker (s +1.00, 1 answers) — DISAGREES
-  - Jalen Coker: availability x0.72, spike x1.27, position curve x1.16, share_talent x0.87
-  - Emmett Johnson: young_upside x1.70, rookie_day3 x0.61, spike x1.61, efficiency x1.38
 - 2026-10-28: **Nicholas Singleton** $86 vs **Quentin Johnston** $33: votes say Quentin Johnston (s -1.00, 1 answers) — DISAGREES
   - Nicholas Singleton: rb_band x1.82, scratched x0.57, rookie_day3 x0.61, young_upside x1.34
   - Quentin Johnston: replacement line x0.61, team_q_lo x0.77, position curve x1.16, usage x0.89
@@ -2950,7 +2950,7 @@
 - 2026-11-18: **Jadarian Price** board $547, votes: too high 1 (1 answers)
 - 2026-12-10: **Tyler Warren** $773 vs **Ladd McConkey** $770: votes say even (s +0.00, 1 answers)
 - 2026-12-10: **Jalen Coker** board $140, votes: too low 1 (1 answers)
-- 2026-12-10: **Emmett Johnson** board $365, votes: too low 1 (1 answers)
+- 2026-12-10: **Emmett Johnson** board $446, votes: too low 1 (1 answers)
 - 2026-12-10: **Brian Thomas Jr.** $123 vs **Zach Charbonnet** $149: votes say Zach Charbonnet (s -1.00, 1 answers)
 - 2026-12-10: **Brian Thomas Jr.** board $123, votes: about right 1 (1 answers)
 - 2026-12-10: **Zach Charbonnet** board $149, votes: too low 1 (1 answers)
