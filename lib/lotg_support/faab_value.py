@@ -2171,6 +2171,11 @@ NO15_GAMES, NO15_SHARE, SPENT_AGE = 5.0, (.27, .24), (25.3, 26.8)
 NO15_YEARS = (2, 2.35)
 TAKE_IN = (80, 115)
 TAKE_SNAP = (.05, .15)            # ... and he played last season: Mike Boone (8% of Minnesota's and Denver's snaps) read $134 for two weeks of May 2022
+# (ninth round of the price review; George Pickens, A.J. Brown) the cut started at $1,500 and grew so fast that a receiver worth $1,750 came out near $700: playing better made him cheaper.
+#  PAIR_LEAST    the cut never takes him below this ($). More than $1,100 loses c48 and c100
+#  PAIR_EVEN     share of the cut waived when he sees as many targets as his teammate (none under 85% of them, in full at 110%): two lead receivers, not a lead and a second
+PAIR_LEAST = 1100.0
+PAIR_EVEN = 0.6
 PAIR_NEAR = 0.2                  # ... all of it when he is 20%+ below, none 20% above, half when they are level (Oliver 2026-12-24, "Yes, smooth"; 10% until 2026-12-26: the
 # cut still flipped between A.J. Brown and DeVonta Smith within a week in November 2022):
 # with a hard line the dock jumped from one to the other on a $1 move (Travis Hunter, September 2025: $793 -> $1,522 -> $789)
@@ -2293,7 +2298,9 @@ def post_rules(V, R, p, mate, lag, X=None):
         vm = np.where(has, V[m], 0.0)
         less = np.interp(np.log(np.maximum(V, 1) / np.maximum(vm, 1)), [-PAIR_NEAR, PAIR_NEAR], [1, 0])
         w = has * less * np.interp(np.minimum(V, vm), [PAIR_MIN - 250, PAIR_MIN], [0, 1])
-        out = out * np.exp(w * k * np.where(has, sh[m], 0.0))
+        if PAIR_EVEN:
+            w = w * np.interp(np.where(has, sh / np.maximum(sh[m], 1e-9), 0.0), [0.85, 1.1], [1.0, 1.0 - PAIR_EVEN])
+        out = np.maximum(out * np.exp(w * k * np.where(has, sh[m], 0.0)), np.minimum(out, PAIR_LEAST))
     c = p.get("lag_cap", 99.0)
     if c < 50 and (lag >= 0).any():
         has = lag >= 0
@@ -2395,6 +2402,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = idle_guard(out, R)
     if EDGE_LINE > 0:
         out = low_curve(out, R)
+    if BENCH_QB[0]:
+        out = bench_qb(out, R)
     return out
 
 
@@ -2540,7 +2549,7 @@ CASE_OPEN = 0.5
 CAMP_IR = (0.45, 0.2)
 #  CAMP_ROOKIE    share of it waived for a rookie picked in the top 32 (none at 45): a lost year costs him less, and our league still took Travis Etienne Jr. 1.06 four days
 #                 after he was ruled out for 2021. Season-ending injuries before cutdown start on the day they were reported (data/faab_value/camp_season_enders.csv)
-CAMP_ROOKIE = 0.6
+CAMP_ROOKIE = 0.45
 #  RENTAL         weight toward RENTAL_CAP ($) over the first games of a season (RENTAL_WK) for a bit-part player whose NFL deal ends with it: he has no job after it, so
 #                 a buyer gets the weeks left. None from RENTAL_V[1] up, at a starter's scoring (RENTAL_PPG: quarterbacks, others), under RENTAL_AGE (undrafted: 24-25), while
 #                 injured or after a lost year. RENTAL_POS: how much of it a QB / RB / WR / TE gets. Mitchell Trubisky (December 23, 2020) read $70, Jeff Wilson $74
@@ -3205,8 +3214,41 @@ def review_notes(V, R, notes=None):
 # What it holds back is let go when his next game counts. Usual = last season's points a game as GAME_PRIOR games, and this
 # season's before that game. Uses only his earlier rows. GAME_GUARD False = off.
 GAME_GUARD = True
+# GAME_GUARD_DAY (ninth round of the price review) a game's points, snaps and touches reach the rules the morning after it, his season line a day later. The guard watched only the second day,
+#                so a rule that read the game at once got past it (Marvin Harrison Jr. after a scoreless December 28, 2025: $1,177 to $1,511). It now watches both days.
+GAME_GUARD_DAY = True
+# TAG_LIFTED (ninth round) a player listed Out is held near his earlier price, so the day he was cleared he could fall (Ladd McConkey, November 2026; DJ Moore, November 2026). Being cleared is good
+#                news: his price does not fall that day in season; his next game decides. 0 = off
+TAG_LIFTED = 1.0
 GAME_LOW = ((60.0, 150.0), (30.0, 80.0))     # falls and rises are held in full from the second $, not at all under the first: one game by a bit player is priced by other rules
+GAME_FADE = (14.0, 42.0)          # days: with no next game (his last of the season, or hurt) what is held is let go bit by bit over these
 GAME_GOOD, GAME_BAD, GAME_MIN, GAME_PRIOR = (1.1, 1.4), (0.85, 0.6), (8.0, 13.0), 4.0
+
+
+# BENCH_QB (ninth round of the price review; Oliver 2026-12-26: at most 8% of the quarterbacks nobody owns should be worth over $10; it was 14%). (weight, $): a passer listed behind his team's starter
+#                scores nothing until somebody is hurt, so in season (full from the second team game, through December, gone by January 9, when he is priced for the next job) he goes to this $. In full up to BENCH_QB_V[0],
+#                not at all from [1]: a price that high says more than bench. Spared: a recent high pick waiting his turn (BENCH_QB_HEIR: picks, in his first three seasons, still with the team that drafted
+#                him), and one who came in or started in the last days (BENCH_QB_LAG: days since that game), because the depth chart lags the news
+#  BENCH_QB_VET  the same for a listed starter past BENCH_QB_AGE on a deal that ends within a year who scores under BENCH_QB_PPG and is starting now (BENCH_QB_NOW: days since his last start): a fill-in (Jacoby Brissett, Taylor Heinicke 2022). None from
+#                BENCH_QB_VET_V[1] $ up; a starter on a longer deal keeps his price (Matthew Stafford 2023)
+BENCH_QB, BENCH_QB_V, BENCH_QB_VET = (1.0, 9.3), (60.0, 110.0), 1.0
+BENCH_QB_VET_V, BENCH_QB_PPG, BENCH_QB_WK = (40.0, 80.0), (16.4, 15.4), (1.0, 3.0)
+BENCH_QB_LAG, BENCH_QB_HEIR, BENCH_QB_AGE, BENCH_QB_NOW = (14.0, 8.0), (75.0, 40.0), (26.0, 28.0), (16.0, 11.0)
+
+
+def bench_qb(V, R):
+    """a passer listed behind his team's starter in season is worth what a spot on the bench is worth (see BENCH_QB)"""
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(col(R, c), nan=n)
+    tg = z("e_x_team_games_cur"); pick, exp, age = z("e_x_draft_pick", 260), z("exp"), z("age", 26)
+    heir = r(pick, *BENCH_QB_HEIR) * r(exp, 3, 1) * (1 - z("e_x_moved_off"))
+    w = r(tg, 0, 2) * r(z("e_x_dc_rank", 1), 1, 2) * (1 - heir) * r(V, *BENCH_QB_V[::-1]) + r(tg, *BENCH_QB_WK) * (z("e_x_dc_rank", 9) <= 1) * BENCH_QB_VET * r(V, *BENCH_QB_VET_V[::-1]) * r(z("e_x_last_opp_days"), *BENCH_QB_NOW) * r(z("e_x_contract_left", 0), 2, 1) * r(age, *BENCH_QB_AGE) * r(z("e_x_ppg_cur"), *BENCH_QB_PPG)
+    if "date" in R:                                                                # through December: then he is priced for the next job
+        d = pd.to_datetime(R.date); doy = d.dt.dayofyear.values; w = w * np.where(d.dt.month.values <= 2, r(doy, 9, 1), 1.0)
+    played = r(z("e_x_lg_days", 99), *BENCH_QB_LAG) * r(z("e_x_lg_xfp"), 3, 7)                # he just came in or started: the chart lags the news
+    w = w * (1 - played * (z("e_x_dc_rank", 9) > 1))
+    w = BENCH_QB[0] * w * (R.pos.values == "QB")
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(BENCH_QB[1])
+    return np.where(np.isnan(V) | (x <= at) | (w <= 0), V, np.exp(x + w * (at - x)))
 
 
 def game_guard(V, R):
@@ -3219,24 +3261,35 @@ def game_guard(V, R):
     back = lambda x: np.r_[x[:1], x[:-1]]
     new = same & (gp - back(gp) == 1)                                              # one more of his games counts today
     n0 = np.minimum(z("e_x_l0_games"), GAME_PRIOR); usual = (n0 * z("e_x_ppg_l0") + back(tot)) / np.maximum(n0 + back(gp), 1e-9)
-    pts = tot - back(tot); known = new & (n0 + back(gp) >= 2) & (usual > 0); ratio = np.where(known, pts / np.maximum(usual, 1e-9), 1.0)
+    pts = tot - back(tot); g_now = back(gp)
+    when = pd.to_datetime(R.date).reset_index(drop=True)
+    if GAME_GUARD_DAY and "e_x_lg_n" in R:                                          # the game itself is in the rows a day before it joins his season line
+        seen = same & ~new & (z("e_x_lg_n") - back(z("e_x_lg_n")) == 1) & (z("e_x_lg_days", 9.0) <= 2) & ((when.dt.month.values >= 9) | (when.dt.dayofyear.values <= 9))[o]     # playoff games do not count in our league
+        usual = np.where(seen, (n0 * z("e_x_ppg_l0") + tot) / np.maximum(n0 + gp, 1e-9), usual); pts = np.where(seen, z("e_x_lg_pts"), pts)
+        g_now = np.where(seen, gp, g_now); new = new | seen
+    known = new & (n0 + g_now >= 2) & (usual > 0); ratio = np.where(known, pts / np.maximum(usual, 1e-9), 1.0)
     ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
     good = ramp(ratio, *GAME_GOOD) * ramp(pts, *GAME_MIN); bad = ramp(ratio, *GAME_BAD) * ramp(usual, 4, 7)
     inj = R.injury.fillna("").astype(str).values[o]
-    news = inj != np.r_[inj[:1], inj[:-1]]
+    was_inj = np.r_[inj[:1], inj[:-1]]; news = inj != was_inj; tag_only = same & np.isin(was_inj, ["Out", "IR", "PUP", "Doubtful"]) & (inj == "") & (z("e_x_team_games_cur") > 0) & (z("e_x_unsigned") == 0) & (when.dt.month.values[o] >= 9)
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
-        if c in R: x = z(c, n); news |= x != back(x)
+        if c in R: x = z(c, n); news |= x != back(x); tag_only &= x == back(x)
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); off = 0.0; DOWN, UP = ([float(np.log(q)) for q in b] for b in GAME_LOW)
     TOP = float(np.log(4300.0))     # nobody is held above the top of the board
     step = lambda x, a, b: min(max((x - a) / (b - a), 0.0), 1.0)
-    for k, (s_, n_, w_, g_, b_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), good.tolist(), bad.tolist())):
-        if not s_ or w_:
+    since, dl = 0, d[o].tolist()
+    for k, (s_, n_, w_, g_, b_, t_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), good.tolist(), bad.tolist(), (tag_only & bool(TAG_LIFTED)).tolist())):
+        if s_ and t_:                                                               # cleared to play, and nothing else is new: no reason to be worth less (his game decides, if it is in already)
+            move, was = xs[k] - ys[k - 1], ys[k - 1]
+            off = -move * TAG_LIFTED * step(was, *DOWN) * (g_ if n_ else 1.0) if move < 0 else 0.0; since = dl[k]
+        elif not s_ or w_:
             off = 0.0
         elif n_:
             move, was = xs[k] - ys[k - 1], ys[k - 1]
             hold = g_ * step(was, TOP + 0.05, TOP - 0.05) * step(was, *DOWN) if move < 0 else b_ * step(was, *UP)
             off = -move * hold
-        ys[k] = xs[k] + off
+            since = dl[k]
+        ys[k] = xs[k] + off * (step(dl[k] - since, *GAME_FADE[::-1]) if off else 0.0)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 

@@ -1063,6 +1063,41 @@ def test_eighth_round_known_absences():
     assert .4 < f(15.0) < .6 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # Dalvin Cook; free since March; retired
 
 
+def test_ninth_round_bench_quarterbacks():
+    """(2026-12-26) BENCH_QB: in season a passer behind a healthy starter is worth a bench spot"""
+    q = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2025-10-07"), age=25.5, exp=1.0, e_x_team_games_cur=5.0, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_dc_rank=2.0, e_x_draft_pick=188.0, e_x_contract_left=2.0,
+             e_x_moved_off=0.0, e_x_lg_days=np.nan, e_x_lg_xfp=np.nan, e_x_last_opp_days=np.nan)
+    f = lambda v, **k: float(F.bench_qb(np.array([v]), pd.DataFrame([dict(q, **k)]))[0]); at = F.BENCH_QB[1]
+    assert np.isclose(f(26.0), at) and f(5.0) == 5.0                                                             # Tanner McKee; never a raise
+    assert at < f(85.0) < 85.0 and f(150.0) == 150.0                                                             # fades out: that price says more than bench
+    assert f(26.0, e_x_dc_rank=1.0) == f(26.0, e_x_team_games_cur=0.0) == f(26.0, pos="WR") == 26.0
+    assert f(26.0, date=pd.Timestamp("2026-01-12")) == 26.0                                                      # after our season: the next job
+    assert f(26.0, e_x_draft_pick=12.0) == 26.0 and np.isclose(f(26.0, e_x_draft_pick=12.0, e_x_moved_off=1.0), at)   # an heir; Trey Lance, traded away
+    assert f(26.0, e_x_lg_days=2.0, e_x_lg_xfp=12.0) == 26.0                                                     # Joe Flacco: he just played
+    v = dict(e_x_dc_rank=1.0, age=30.0, e_x_ppg_cur=13.0, e_x_contract_left=0.0, e_x_last_opp_days=2.0, e_x_gp_cur=5.0)
+    assert np.isclose(f(20.0, **v), at)                                                                          # Jacoby Brissett 2022
+    assert f(20.0, **dict(v, e_x_contract_left=2.0)) == f(20.0, **dict(v, e_x_ppg_cur=18.0)) == f(20.0, **dict(v, age=25.0)) == f(20.0, **dict(v, e_x_last_opp_days=18.0)) == 20.0
+
+
+def test_ninth_round_teammate_cut():
+    """(2026-12-26) PAIR_LEAST, PAIR_EVEN: the lesser of two receivers on one team"""
+    k = dict(pos="WR", e_x_cur_games=8.0); mate = np.array([1, 0]); lag = np.array([-1, -1]); seen = []
+    keep = F.cold_starter
+    F.cold_starter = lambda out, R: (seen.append(np.array(out)), out)[1]                                         # the stage right after the cut
+    try:
+        def cut(v, sh, other=.28):
+            R = pd.DataFrame([dict(k, sid="1", e_x_cur_tgt_share=sh), dict(k, sid="2", e_x_cur_tgt_share=other)])
+            seen.clear()
+            try: F.post_rules(np.array([v, 3000.0]), R, dict(wr_pair=-2.9), mate, lag)
+            except Exception:
+                if not seen: raise
+            return float(seen[0][0])
+        assert np.isclose(cut(1450.0, .15), 1450.0) and np.isclose(cut(1800.0, .15), F.PAIR_LEAST)               # better is never cheaper than this
+        assert cut(2600.0, .15) < cut(2600.0, .27) < cut(2600.0, .32) < 2600.0                                   # an even share of the targets: less of a cut
+    finally:
+        F.cold_starter = keep
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
@@ -1936,6 +1971,23 @@ def test_game_guard_holds_a_price_that_moves_against_the_game():
     assert np.allclose(_games([10, 25], [500, 400], injury=["", "Out"]), [500, 400])         # news: he is hurt
     assert np.allclose(_games([10, 25], [500, 400], e_x_dc_rank=[1.0, 2.0]), [500, 400])     # news: he lost the job
     assert np.allclose(_games([10, 25], [50, 30]), [50, 30])                         # a bit player is left to the other rules
+
+
+def test_game_guard_watches_the_morning_after_and_lets_go():
+    """(2026-12-26, ninth round) GAME_GUARD_DAY, TAG_LIFTED, GAME_FADE"""
+    def run(vals, days, **k):
+        n = len(vals); R = pd.DataFrame(dict(dict(sid=["1"] * n, date=pd.to_datetime(days), injury=[""] * n, e_x_gp_cur=[10.0] * n, e_x_ppg_cur=[12.0] * n, e_x_ppg_l0=[12.0] * n, e_x_l0_games=[16.0] * n,
+                                             e_x_team_games_cur=[14.0] * n, e_x_lg_n=[10.0] * n, e_x_lg_days=[6.0] * n, e_x_lg_pts=[12.0] * n), **k))
+        return F.game_guard(np.array(vals, dtype=float), R)
+    lg = dict(e_x_lg_n=[10.0, 11.0], e_x_lg_days=[6.0, 0.0], e_x_lg_pts=[12.0, 0.0])
+    assert np.allclose(run([1177, 1511], ["2025-12-28", "2025-12-29"], **lg), [1177, 1177])                      # Marvin Harrison Jr.: scoreless, his season line comes a day later
+    assert np.allclose(run([1177, 1511], ["2026-01-11", "2026-01-12"], **lg), [1177, 1511])                      # a playoff game does not count
+    assert np.allclose(run([420, 300], ["2026-11-20", "2026-11-21"], injury=["Out", ""]), [420, 420])            # cleared to play
+    assert np.allclose(run([420, 300], ["2026-11-20", "2026-11-21"], injury=["Out", ""], e_x_dc_rank=[1.0, 2.0]), [420, 300])
+    assert np.allclose(run([420, 300], ["2027-01-20", "2027-01-21"], injury=["Out", ""]), [420, 300])            # the season is over
+    d = pd.date_range("2025-12-28", periods=60).strftime("%Y-%m-%d").tolist(); n = len(d)
+    out = run([1177] + [1511] * (n - 1), d, e_x_lg_n=[10.0] + [11.0] * (n - 1), e_x_lg_days=[6.0] + list(range(n - 1)), e_x_lg_pts=[12.0] + [0.0] * (n - 1))
+    assert np.allclose(out[1:14], 1177) and 1177 < out[25] < 1511 and np.isclose(out[50], 1511)                  # let go with no next game
 
 
 def test_team_games_count_on_the_day_the_stats_do():

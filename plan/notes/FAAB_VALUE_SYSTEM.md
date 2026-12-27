@@ -1576,3 +1576,17 @@ Tried and left out: holding the final-year cut through mid March (the contract t
 | Dalvin Cook $787 to $255 within days of his release in June 2023 (Oliver: $225-350 on July 11, by time as a free agent) | `FREE_BUILD`: the unsigned cut builds over 30 days without a team (new input `e_x_free_days`; $269 on July 11), at once for a retired player (Darren Waller 2024 added to `offfield_events.csv`) |
 
 Tried and left out: `hurt_hold` for players listed as out (the cut for being out already takes about 30% on a typical day, and it fails Ladd McConkey, Terry McLaurin and DJ Moore, whom Oliver prices on who they were); `LOST_BUILD` for every rookie (Tyquan Thornton, unowned, would be over $25 and cost 24c).
+
+### The price review, ninth round (2026-12-26): the last game, two receivers on one team, and quarterbacks on the bench
+
+157 of 182 (24f met), nothing lost.
+
+| Problem | Fix |
+|---|---|
+| A bad game still raised a price: Marvin Harrison Jr. went from $1,177 to $1,511 the morning after a scoreless December 28, 2025. The rules read a game's points and snaps a day before it joins his season line, and `game_guard` watched only the second day | `GAME_GUARD_DAY`: it watches both. Playoff games do not count. What it holds is let go between 14 and 42 days without a next game (`GAME_FADE`). Clear wrong-way moves: 896 before round one, 538 after round eight, about 455 now |
+| Being cleared to play lowered a price, because a player listed as out is held near his earlier price (DJ Moore, Ladd McConkey, November 2026) | `TAG_LIFTED`: no fall on that day from September to December; his next game decides |
+| The receiver-teammate cut started at $1,500 and grew so fast that playing better made a player cheaper (George Pickens, November 2026: $1,179 to $676 after 43.5 points) | `PAIR_LEAST` $1,100: the cut stops there. `PAIR_EVEN`: 60% of it is waived when the two see as many targets (A.J. Brown, November 5, 2022: $1,252 to $1,692; Oliver about $2,034) |
+| Travis Etienne Jr. fell from $928 to $654 when he was tagged on September 14, 2021, though he had been out for the year since August 24 | `CAMP_ROOKIE` 0.6 to 0.45: more of the cut comes with the news. All of it (0.15) loses c48 and c50 |
+| 14% of the quarterbacks nobody owned were worth over $10 (Oliver: at most 8%) | `BENCH_QB`: a passer behind a healthy starter goes to about $9 from September to December; `BENCH_QB_VET`: so does a fill-in starter on an ending deal, from his third game. 7.5% now |
+
+Tried and left out: `PAIR_LEAST` $1,200 or more (c48, c100); `BENCH_QB` for a passer who came in within days (Joe Flacco, Jake Browning and others are picked up right then; loses 26), up to $110 for listed starters (Michael Penix Jr. falls under the third Oliver set) and for starters on longer deals (Matthew Stafford 2023; loses 43).
