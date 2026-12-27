@@ -1208,6 +1208,26 @@ def test_one_late_game_raises_a_price_only_so_far():
     assert (f(v / 10) == v / 10).all()                                                                   # a cheap player may double
 
 
+def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
+    """(James Conner 2021, Travis Kelce 2024) the seventeenth round's repairs to ONE_GAME"""
+    d = pd.date_range("2024-11-10", periods=14, freq="D"); gp = np.repeat([9.0, 10.0, 11.0], [2, 7, 5]); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0))
+    v = np.repeat([400.0, 1800.0, 1300.0], [2, 7, 5]); a = F.one_game(v, q); assert a[2] < 700 and a[9] <= a[8] + 1e-9 and (a[9:] <= 1300).all()      # a dud lowers the raw price: no rise that morning
+    tag = np.where(np.arange(14) == 5, "Questionable", ""); b = F.one_game(v, q.assign(injury=tag)); assert np.allclose(a[:9], b[:9])
+    low = np.repeat([400.0, 1800.0, 300.0], [2, 3, 9]); g = np.repeat([9.0, 10.0], [2, 12]); c = F.one_game(low, q.assign(e_x_gp_cur=g)); assert np.allclose(c[5:], 300)              # never under both
+
+
+def test_seventeenth_round_share_back_and_stopgap_passer():
+    """SHARE_BACK (Jaylen Warren, November 2024) and QB_STOPGAP (Cam Newton, January 2021)"""
+    b = dict(sid="1", pos="RB", injury="", age=26.06, e_x_gp_cur=8.0, e_x_team_games_cur=10.0, e_x_dc_rank=2.0, e_x_cur_off_pct=.3975, e_x_cur_xfp_pg=8.08, e_x_best_rank_4y=22.0, e_x_gp_since_inj=5.0, e_x_ppg_since_inj=8.18, e_x_ppg_cur=6.76)
+    f = lambda v, **k: float(F.share_back(np.array([v]), pd.DataFrame([dict(b, **k)]))[0])
+    assert 75 < f(56.0) < F.SHARE_BACK and f(200.0) == 200.0
+    for k in (dict(pos="WR"), dict(injury="Out"), dict(age=28.0), dict(e_x_cur_off_pct=.3), dict(e_x_best_rank_4y=50.0), dict(e_x_ppg_since_inj=7.0), dict(e_x_dc_rank=3.0)): assert f(56.0, **k) == 56.0, k
+    n = dict(sid="1", pos="QB", date=pd.Timestamp("2021-01-05"), age=31.6, e_x_vet_deal_cap=.009, e_x_contract_left=0.0, e_x_team_games_cur=16.0, e_x_gp_cur=15.0, e_x_cur_fpoe_pg=-2.5)
+    g = lambda v, **k: float(F.qb_stopgap(np.array([v]), pd.DataFrame([dict(n, **k)]))[0])
+    assert np.isclose(g(772.0), F.QB_STOPGAP[1]) and g(71.0) == 71.0
+    for k in (dict(age=27.0), dict(e_x_vet_deal_cap=.017), dict(e_x_contract_left=1.0), dict(e_x_cur_fpoe_pg=.5), dict(e_x_vet_deal_cap=np.nan), dict(date=pd.Timestamp("2021-07-05"))): assert g(772.0, **k) == 772.0, k
+
+
 def test_the_young_breakout_lift_fades_with_games():
     """(Khalil Herbert, November 2022) recent_max_ago and boom_age"""
     from lotg_support import faab_features as X

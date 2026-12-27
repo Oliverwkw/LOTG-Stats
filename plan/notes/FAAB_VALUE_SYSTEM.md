@@ -1670,3 +1670,17 @@ Tried and left out: `ONE_GAME` 5 or lower (loses c54, c117); a lift for a lead r
 | The tight end scoring line swung him on single games: $1,014 to $1,865 on October 25, $1,668 to $750 on November 15, 2022, below Hockenson ($1,066) | `TE_LINE_LAST`, `TE_LINE_HALF`: for a top-6 tight end with 14 points a game in both of the last two seasons, last season's expected points count as six more games and the line is less than half as steep. $1,459 to $1,807, then $1,762 to $1,249 |
 
 About six tight ends move (Kittle, Hockenson 2024-25, Zach Ertz 2020-21, Mark Andrews 2024). Tried and left out: the same for anyone with 10 points a game last season (Austin Hooper 2020 to $500; loses 16b, 29b, c7, c31, c100).
+
+### The price review, seventeenth round (2026-12-27): repairs to the one-game limit, backs who split the work
+
+158 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| `ONE_GAME` delayed some jumps instead of smoothing them: James Conner $137 to $870 on November 17, 2021, Travis Kelce $802 to $1,282 after 2.8 points in November 2024 | A game that lowers a player lets nothing more in, a held rise never takes him under his price before the game, a later tag does not release it, and it is in after two weeks, not four |
+| Jaylen Warren $56 after his 15.4-point game of November 21, 2024 (Oliver's call: over $75) | `SHARE_BACK`: a proven back to age 26.5 with 39% of the snaps and 8 points a game is pulled most of the way to $95. $86 to $90, and $80 after the next game |
+| Leonard Fournette kept the lift for holding his job on 13% of the snaps in September 2020 | `RB_HOLD_SNAP`: it needs 20-40% of the snaps. $492 on September 21, not $874 |
+| Cam Newton $71 to $772 on January 5, 2021, on a backup's one-year deal | `QB_STOPGAP`: a limit falling from $420 to $200 over the season. $200 all January |
+
+Tried and left out: Newton at Oliver's $50-120 all January (loses c32 by .0001, through his own two pickups: 2020-09-09 and 2020-12-06, AceMatthew); no ending-deal cut for restricted free agents (undrafted, third season: loses 24e through
+Gus Edwards 2020, and c44 through Jeff Wilson 2021).

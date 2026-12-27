@@ -641,6 +641,7 @@ SUMMER_END = 7                    # ... and ends this many days after kickoff (W
 SUMMER_TO_DRAFT = 0.5             # ... share of it lifted after the league draft (Oliver: a smaller post-draft impact; the Aug 2025
                                   # Conner trade $271 vs $292 at -0.7; Oliver chose 0.5)
 RB_OLD_AGE, RB_OLD_MINV = 32.0, 1000.0   # rb_old_hi: RBs this old, valued at least this (fading in from 75% of it)
+RB_HOLD_SNAP = (0.2, 0.4)        # rb_hold needs him to hold the job once he has played: none at the first share of the snaps, full at the second (Leonard Fournette, 13% in week 1 of 2020)
 RB_HOLD_TOP = 15                 # rb_hold: last season's RB rank (total PPR) at or above this
 RB_HOLD_LO, RB_HOLD_HI = 400.0, 1000.0   # ... base value range, fading over the 25% past each end (Conner $667 on 2025-08-02)
 RB_HOLD_MAXV = 600.0            # ... only while his value at this stage is under this (fading from 75% of it)
@@ -1126,6 +1127,8 @@ def final_terms(R, v, p, X):
     T["rb_hold"] = p.get("rb_hold", 0.0) * (pos == "RB") * (np.nan_to_num(rk_, nan=99) <= RB_HOLD_TOP) * (np.nan_to_num(col(R, "e_x_rb_comp"), nan=1) == 0) \
         * np.interp(base, [0.75 * RB_HOLD_LO, RB_HOLD_LO, RB_HOLD_HI, 1.25 * RB_HOLD_HI], [0, 1, 1, 0]) \
         * np.interp(lv, np.log([0.75 * RB_HOLD_MAXV, RB_HOLD_MAXV]), [1, 0])
+    if RB_HOLD_SNAP:
+        T["rb_hold"] = T["rb_hold"] * np.where(np.nan_to_num(col(R, "e_x_gp_cur")) > 0, np.clip((np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1.0) - RB_HOLD_SNAP[0]) / (RB_HOLD_SNAP[1] - RB_HOLD_SNAP[0]), 0, 1), 1.0)
     mvd = rb_moved(R)
     for k in ("rb_duds", "rb_inj"):
         if k in MOVE_DOCKS: T[k] = T[k] * (1 - mvd)
@@ -2469,6 +2472,10 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = bench_idle(out, R)
     if LEAD_BACK:
         out = lead_back(out, R)
+    if SHARE_BACK:
+        out = share_back(out, R)
+    if QB_STOPGAP:
+        out = qb_stopgap(out, R)
     return out
 
 
@@ -3377,6 +3384,40 @@ LEAD_BACK_KEEPS = (.9, 1.05)
 LEAD_BACK_PPG, LEAD_BACK_SNAPS, LEAD_BACK_AGE, LEAD_BACK_WK = (9.5, 11.5), (.45, .52), (28.5, 27.5), (0.0, 2.0)
 
 
+# SHARE_BACK (seventeenth round; Oliver's call: Jaylen Warren over $75 after his 15.4-point game of November 21, 2024, ours $56) $: a healthy back who splits the work, not the lead, is pulled
+#            SHARE_BACK_PULL of the way up to this: 39% of the snaps (none at 34%), 8 expected points a game (none at 7), SHARE_BACK_PPG points a game (this season's, or since he came back
+#            from an injury), five games in, to age 26.5 (none at 27.5), a top-27 finish in the last four years (none at 36). Contenders start him in a flex spot most weeks. Read from his
+#            averages: read from one big game, he fell from $90 to $39 the morning after the next one
+SHARE_BACK, SHARE_BACK_PULL, SHARE_BACK_PPG = 95.0, 0.8, (7.5, 8.1)
+
+
+def share_back(V, R):
+    """a proven younger back who splits his team's work and scores enough to start in a flex spot (see SHARE_BACK)"""
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
+    w = (R.pos.values == "RB") * r(z("e_x_gp_cur"), 2, 5) * (z("e_x_team_games_cur") > 0) * r(z("e_x_dc_rank", 9), 3, 2) * r(z("e_x_cur_off_pct"), .34, .39) * r(z("e_x_cur_xfp_pg"), 7, 8) * r(z("age", 40), 27.5, 26.5)
+    w = w * (R.injury.fillna("").astype(str).values == "" if "injury" in R else True) * r(z("e_x_best_rank_4y", 260), 36, 27) * r(np.where(z("e_x_gp_since_inj") >= 3, np.fmax(z("e_x_ppg_since_inj"), z("e_x_ppg_cur")), z("e_x_ppg_cur")), *SHARE_BACK_PPG)
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(max(SHARE_BACK, 1e-9))
+    return np.where(np.isnan(V) | (x >= at) | (w <= 0), V, np.exp(x + w * SHARE_BACK_PULL * (at - x)))
+
+
+# QB_STOPGAP (seventeenth round; Cam Newton 2020-21: $71 -> $772 overnight on January 5, 2021 and $892 by the end of the month, a 31-year-old on a one-year deal for under 1% of the cap who had been
+#            pulled from games; AceMatthew dropped him that December) $ limit, from his team's sixth game to its 13th (QB_STOPGAP_WK) and through February, for a passer of 30 or older (none at 28)
+#            whose team pays him like a backup (QB_STOPGAP_CAP, share of the cap: none at the first, in full at the second), whose deal ends with the season and who scores less than his chances
+#            are worth (in full at two points a game under). Nobody has committed to him past January. Under $190 at the end it loses c32 through his own two pickups of 2020
+QB_STOPGAP, QB_STOPGAP_WK, QB_STOPGAP_CAP, QB_STOPGAP_AGE = (420.0, 200.0), (6.0, 13.0), (.015, .011), (28.0, 30.0)
+
+
+def qb_stopgap(V, R):
+    """an older passer his team pays like a backup, on a deal that ends with the season (see QB_STOPGAP)"""
+    V = np.asarray(V, dtype=float)
+    if "date" not in R or "e_x_vet_deal_cap" not in R: return V
+    r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n); mo = pd.to_datetime(R.date).dt.month.values
+    tg = np.where((mo <= 2) & (z("e_x_team_games_cur") == 0), 17.0, z("e_x_team_games_cur")); fp = np.where(z("e_x_gp_cur") > 0, z("e_x_cur_fpoe_pg", 9), z("e_x_l0_fpoe_pg", 9)); cap = z("e_x_vet_deal_cap", 9)
+    w = (R.pos.values == "QB") * (cap > 0) * r(cap, *QB_STOPGAP_CAP) * r(z("age"), *QB_STOPGAP_AGE) * (z("e_x_contract_left", 9) <= 0) * r(fp, 0, -2) * r(tg, 0, QB_STOPGAP_WK[0]) * ((mo >= 9) | (mo <= 2))
+    at = np.log(QB_STOPGAP[0]) + r(tg, *QB_STOPGAP_WK) * np.log(QB_STOPGAP[1] / QB_STOPGAP[0]); x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))
+    return np.where(np.isnan(V) | (x <= at) | (w <= 0), V, np.exp(x + w * (at - x)))
+
+
 def lead_back(V, R):
     """a back who leads his backfield and scores like a starter is worth what a starter's weeks are worth (see LEAD_BACK)"""
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
@@ -3437,7 +3478,9 @@ def game_guard(V, R):
 #            eight, 35% after 17); what is over it comes in evenly over ONE_GAME_DAYS days, or with his next games. In full from ONE_GAME_G[1] games (none at [0]: early games are most of
 #            what is known) and ONE_GAME_V[1] $ (none at [0]). A new tag or a cleared one, a new team, a move on the depth chart or the starter going down counts at once: that is news.
 #            ONE_GAME 5 or lower loses c54 and c117
-ONE_GAME, ONE_GAME_G, ONE_GAME_V, ONE_GAME_DAYS = 6.0, (4.0, 7.0), (60.0, 120.0), 28.0
+#            (Repaired in the seventeenth round: a game that lowers him lets no more of an earlier rise in, a held rise never takes him under his price before the game, and a tag
+#            on a later day does not let it in all at once. James Conner went $137 -> $870 on November 17, 2021, Travis Kelce $802 -> $1,282 after 2.8 points.)
+ONE_GAME, ONE_GAME_G, ONE_GAME_V, ONE_GAME_DAYS = 6.0, (4.0, 7.0), (60.0, 120.0), 14.0
 
 
 def one_game(V, R):
@@ -3447,17 +3490,22 @@ def one_game(V, R):
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
     z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
     same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)
+    if "e_x_lg_n" in R:
+        mo = pd.to_datetime(R.date).dt.month.values[o]; new = new | (same & (z("e_x_lg_n") - back(z("e_x_lg_n")) == 1) & (z("e_x_lg_days", 9.0) <= 2) & ((mo >= 9) | (mo == 1)) & (gp > 0))
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = inj != back(inj)
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
     w = np.clip((gp - ONE_GAME_G[0]) / (ONE_GAME_G[1] - ONE_GAME_G[0]), 0, 1); cap = np.log1p(ONE_GAME / np.maximum(gp, 1)).tolist()
-    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in ONE_GAME_V); off, since, dl = 0.0, 0, dd.tolist()
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in ONE_GAME_V); dl = dd.tolist()
+    off = ref = raw = 0.0; seen = since = -99
     for k, (s_, n_, w_, g_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), w.tolist())):
-        if not s_ or w_: off = 0.0
+        if not s_: off, seen = 0.0, -99
         elif n_:
-            was = ys[k - 1]; over = xs[k] - was - cap[k]
-            off = over * g_ * min(max((was - a) / (b - a), 0.0), 1.0) if over > 0 else 0.0; since = dl[k]
-        ys[k] = xs[k] - off * max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0)
+            if dl[k] - seen > 3: ref, raw, seen = ys[k - 1], xs[k - 1], dl[k]        # his line catches up a day or two after the game is seen: one game, one limit
+            over = xs[k] - ref - (cap[k] if xs[k] > raw else 0.0)                    # a game that lowered him does not let the rest of an earlier rise in
+            off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - a) / (b - a), 0.0), 1.0); since = dl[k]
+        if off:
+            ys[k] = max(xs[k] - off * max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0), min(xs[k], ref))
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
