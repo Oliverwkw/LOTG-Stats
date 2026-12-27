@@ -1782,3 +1782,14 @@ Tried and left out: at most 35% off (34c, by two split votes); no rise for quart
 
 Tried and left out: the true contract years for quarterbacks' rules too (24f, 29b and c31: `QB_PAID` holds up more of them, among them four Jared Goff drops over $200); a smaller `CONTRACT_SOFT` of 0.7, 0.6 or 0.4 (A.J. Brown's call); 1% or 1.2% a day (c100 by
 .00004, through one trade: George Kittle on April 30, 2024).
+
+### The price review, twenty-fifth round (2026-12-27): veterans without a job
+
+158 of 182, nothing lost, both trade calls pass.
+
+| Problem | Fix |
+|---|---|
+| Round 24's longer `CALM_OUT` also held up men who were cut or unsigned: Joe Mixon $39 on April 14, 2026 (Oliver's call: $10 to $25), Dalvin Cook $468 on July 11, 2023 (Oliver: $225 to $350) | `CALM_JOBLESS`: the limit on falls is let go over a player's first 14 days without a team ($16 and $269). Only those two and Ezekiel Elliott in 2023 move by more than $15 |
+| The Joe Mixon call broke on the published prices while the score said every call passes: calls are scored on the inputs, about one row a month per player | A test reads every dated call on the daily history as well. All 97 pass |
+
+Known and left: team changes come from a weekly archive, so a release can count up to about a week late (Dalvin Cook, cut in early June 2023, counts from June 16).

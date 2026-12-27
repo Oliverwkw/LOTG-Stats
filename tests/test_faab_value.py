@@ -1273,6 +1273,22 @@ def test_the_hold_lets_go_slowly_after_the_season():
     assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 8)[14], 650 / 8)                  # not a rookie, not a cheap player
 
 
+def test_a_man_without_a_team_keeps_no_held_price():
+    """CALM_JOBLESS (Joe Mixon, April 2026; Dalvin Cook, July 2023): once he is out of a job the late-winter limit no longer holds his falls up"""
+    n = 40; d = pd.date_range("2026-03-01", periods=n); v = np.r_[np.full(10, 500.0), np.full(30, 200.0)]; days = np.r_[np.full(10, np.nan), np.arange(30.0)]
+    f = lambda free, V=v: F.calm(V, _rows(n, date=d, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, exp=8.0, e_x_free_agent=free * (np.arange(n) >= 10), e_x_free_days=days))
+    held, out = f(0.0), f(1.0)
+    assert held[20] > 300 and np.allclose(out[24:], 200) and (out <= held + 1e-9).all()
+    up = np.r_[np.full(10, 200.0), np.full(30, 500.0)]; assert np.allclose(f(1.0, up), f(0.0, up))      # only falls: being out of work never lets a rise in
+
+
+def test_dated_calls_hold_on_the_published_daily_prices():
+    """the calls are scored on the inputs, which hold a player about once a month, so a rule that works from day to day can break one unseen (Joe Mixon, April 2026): read each on the published history too"""
+    I = F.load_inputs().drop_duplicates("sid"); H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); H["name"] = H.sid.map(dict(zip(I.sid.astype(str), I.name)))
+    H = H.dropna(subset=["name", "value"]); bad = [n for n, x in LC.row_calls(H, H.value.values) if x > 0]
+    assert not bad, bad
+
+
 def test_a_new_star_beside_him_counts_until_the_games_show_it():
     """CROWD_GAMES (Hunter Renfrow, September 2022, beside Davante Adams)"""
     f = lambda d, **k: float(F.crowd_season(pd.DataFrame([dict(dict(sid="1", pos="WR", date=pd.Timestamp(d), e_x_offseason=0.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_ppg_cur=np.nan, e_x_ppg_l0=15.0), **k)]))[0])
