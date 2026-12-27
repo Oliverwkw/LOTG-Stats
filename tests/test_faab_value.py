@@ -1172,6 +1172,30 @@ def test_thirteenth_round_lead_backs():
         assert f(50.0, **k) == 50.0, k
 
 
+def test_a_player_out_for_the_season_does_not_gain_value():
+    """(Oliver 2026-12-27, Travis Etienne Jr. 2021) OUT_CEILING and OUT_KEEP: a lower first after the injury, never rising while he is hurt; handed over to his play the year after"""
+    day = pd.date_range("2021-08-17", "2022-10-04", freq="7D"); n = len(day); T = pd.Timestamp; feb, ko = T("2022-02-01"), T("2022-09-08")
+    v = np.where(day < T("2021-08-24"), 937.0, np.where(day == T("2021-08-31"), 918.0, np.where(day < T("2021-09-14"), 712.0, np.where(day < T("2021-09-28"), 654.0, np.where(day < feb, 753.0, np.where(day < ko, 400.0, 300.0))))))
+    q = pd.DataFrame(dict(sid="1", date=day, injury=np.where((day >= T("2021-09-14")) & (day < feb), "IR", ""), exp=0.0, e_x_draft_pick=25.0, e_x_l0_games=0.0, e_x_unsigned=0.0, e_x_gp_cur=np.maximum((day - ko).days // 7 + 1, 0) * 1.0,
+                          e_x_camp_ir=((day >= T("2021-08-24")) & (day < T("2021-09-14"))) * 1.0, e_x_year_out=np.where(day < T("2021-08-24"), 0, np.where(day < feb, 1.0, .5))))
+    f = lambda **k: F.out_hold(v, q.assign(**k)); a = f(); hurt = q.e_x_year_out.values == 1; k = int(np.flatnonzero(day >= T("2022-05-10"))[0])
+    assert a[0] == 937 and np.allclose(a[hurt], 937 * F.OUT_KEEP[0]) and np.isclose(a[k], 937 * F.OUT_KEEP[1]) and (np.diff(a) <= 1e-6).all()
+    assert 300 < a[n - 3] < a[k] and a[n - 1] == 300                                                     # fades over his first four games
+    b = f(e_x_draft_pick=200.0); assert (np.diff(b[hurt]) <= 1e-6).all() and np.isclose(b[hurt].min(), 654) and (b[~hurt] == v[~hurt]).all()      # everyone else: no rise, no floor
+    assert (f(e_x_year_out=0.0) == v).all() and (F.out_hold(v / 20, q.assign(e_x_draft_pick=200.0)) == v / 20).all()        # a passing injury and a few dollars are left alone
+    s = f(e_x_unsigned=(day >= T("2022-01-25")) * 1.0); assert (s[day >= feb] == v[day >= feb]).all()    # released: no floor
+
+
+def test_nobody_out_for_the_season_rises_in_the_history():
+    """every day of the committed history for the players in camp_season_enders.csv, from the first injured-reserve week to January 31"""
+    H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); R = F.load_inputs()
+    if "e_x_year_out" not in R: return                                                                   # until the first rebuild with it
+    C = pd.read_csv(F.DATA / "camp_season_enders.csv", parse_dates=["start"]); sid = dict(zip(R.name, R.sid.astype(str)))
+    for r in C.itertuples():
+        h = H[(H.sid == sid.get(r.player_name)) & (H.date >= f"{r.start.year}-09-21") & (H.date <= f"{r.start.year + 1}-01-31")].sort_values("date").value.values
+        if len(h) and h[0] >= F.OUT_V[1]: assert (h[1:] <= h[:-1] + 1).all(), r.player_name
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes

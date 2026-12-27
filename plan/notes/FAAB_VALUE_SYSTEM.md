@@ -1636,3 +1636,15 @@ Tried and left out: cutting the lift for big games itself for third-year and old
 | Backs who led their backfield all season stayed near $30-50, because the cuts for wear, an ending deal and last season add up: Jeff Wilson $50 on November 19, 2022 (Oliver: about $100), Jaylen Warren $31 on September 18, 2025 ($100-150); now $105 and $98 | `LEAD_BACK`: a proven, healthy back to age 27.5 who scores 11.5 a game on half the snaps, and still holds the job, is pulled most of the way to $145 |
 
 c44 has no room left: it sits at its target (-.0705), and the rule without the "still holds the job" test loses it through Zack Moss, October 2024.
+
+### The price review, fourteenth round (2026-12-27): out for the season
+
+158 of 182, nothing lost. Oliver's call on Travis Etienne Jr.: any first before the August 24, 2021 injury, a lower first after it, not going back up while hurt.
+
+| Problem | Fix |
+|---|---|
+| Calendar rules moved a player who could not play: Travis Etienne Jr. $712 to $918 in the week after he was ruled out, $654 to $753 in September, then $392 in February | `OUT_CEILING` (`out_hold`, new input `e_x_year_out` from camp_season_enders.csv): no rise from the day he is ruled out to the end of that season, only falls |
+| A first-round rookie who never played lost most of his price with nothing learned about him | `OUT_KEEP`: floor at 85% of the price before the injury, easing to 68% by May, gone after his first four games. Travis Etienne Jr. $937, then $796 all season, $637 in summer 2022 |
+
+Only players in camp_season_enders.csv are read. Tried and left out: the same ceiling for everyone on injured reserve (loses c44, the A.J. Brown and Omar Cooper Jr. calls; Rashee Rice and Cooper Kupp were expected back), and
+for every camp injured-reserve stay (loses c44).

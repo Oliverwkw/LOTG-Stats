@@ -2427,6 +2427,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = game_guard(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
+    if OUT_CEILING or OUT_KEEP[0]:
+        out = out_hold(out, R)
     if EDGE_LINE > 0:
         out = low_curve(out, R)
     if BENCH_QB[0]:
@@ -3417,6 +3419,41 @@ def idle_guard(V, R):
         ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], was - s_), was + s_)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
+# (Oliver 2026-12-27, on Travis Etienne Jr.: any first before his August 24, 2021 injury, then "worth a lower FRP" and "not go back up while injured") A player ruled out
+# for the season cannot play before it ends, so nothing he does can raise his price until then; the calendar steps meant for men who may play did ($712 -> $918 in one week).
+# Players and days: data/faab_value/camp_season_enders.csv (input e_x_year_out: 1 while the season he misses runs, 0.5 from February to the sixth week of the next one).
+#   OUT_CEILING   share of any rise taken back while he is on injured reserve or PUP (none under OUT_V[0] $, in full from OUT_V[1] up); his price can still fall
+#   OUT_KEEP      floor for a rookie picked in the top 32 (none at 45) who has never played, as a share of his price the day before: the first while he is out, easing to the
+#                 second from February to May. A buyer still gets the player he drafted, a year later. It fades over his first OUT_KEEP_GAMES games, when his play takes over
+OUT_CEILING, OUT_V = 1.0, (60.0, 150.0)
+OUT_KEEP, OUT_KEEP_PICK, OUT_KEEP_GAMES = (0.85, 0.68), (45.0, 32.0), 4.0
+
+
+def out_hold(V, R):
+    """a player ruled out for the season cannot gain value until he is back or the season is over (see OUT_CEILING)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "e_x_year_out" not in R: return V
+    who = R.sid.astype(str).values; yo = np.nan_to_num(np.asarray(col(R, "e_x_year_out"), float)); mine = np.flatnonzero(np.isin(who, np.unique(who[yo > 0])))
+    if not len(mine): return V
+    when = pd.to_datetime(R.date).iloc[mine]; dd = when.values.astype("datetime64[D]").astype(np.int64); o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd = who[ix], dd[o]
+    z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[ix]; inj = R.injury.fillna("").astype(str).values[ix] if "injury" in R else np.full(len(ix), ""); doy = when.dt.dayofyear.values[o]
+    out = (yo[ix] >= 1) & (np.isin(inj, ("IR", "PUP")) | (z("e_x_camp_ir") > 0)); after = (yo[ix] > 0) & (yo[ix] < 1); gone = z("e_x_unsigned") > 0
+    early = np.clip((OUT_KEEP_PICK[0] - z("e_x_draft_pick", 260)) / (OUT_KEEP_PICK[0] - OUT_KEEP_PICK[1]), 0, 1) * np.clip(1 - z("e_x_gp_cur") / OUT_KEEP_GAMES, 0, 1) * (z("e_x_l0_games") == 0) * (z("exp") <= 1)
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in OUT_V); was = low = None
+    for k, y in enumerate(xs):
+        run = k > 0 and ss[k] == ss[k - 1] and dd[k] - dd[k - 1] <= 31 and not gone[k]
+        if not run: was = low = None
+        if out[k]:
+            if low is None: was = ys[k - 1] if run else None; low = y if was is None else was
+            if was is not None: y += early[k] * max(was + float(np.log(OUT_KEEP[0])) - y, 0.0)
+            ys[k] = y - min(max((low - a) / (b - a), 0.0), 1.0) * OUT_CEILING * max(y - low, 0.0); low = min(low, ys[k])
+        elif after[k] and was is not None and OUT_KEEP[1]:
+            share = OUT_KEEP[0] + (OUT_KEEP[1] - OUT_KEEP[0]) * min(max((doy[k] - 32) / 90.0, 0.0), 1.0); ys[k] = y + early[k] * max(was + float(np.log(share)) - y, 0.0)
+        elif not after[k]: was = low = None
+    y = v.copy(); y[ix] = ys
+    return np.where(np.isnan(V) | (np.abs(y - v) < 1e-12), V, np.exp(y))
 
 
 def jump_ramp(V, R, job=None):
