@@ -3604,6 +3604,8 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
 CALM_OUT, CALM_OUT_V = 0.015, (100.0, 250.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
+CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
+                        # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
 CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
                  e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
@@ -3625,12 +3627,16 @@ def calm(V, R):
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
     first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
     lim = np.where(on, CALM_TOTAL, CALM_KICK).tolist()
+    jobless = np.zeros(len(dd))
+    if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
+        jobless = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.clip(np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)) / CALM_JOBLESS, 0, 1))[o]
+    jobless = np.where(late, jobless, 0.0).tolist()
     for k in np.flatnonzero(held).tolist():
         if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
         if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (a, b)
-        if abs(xs[k] - at) > m: w = min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
+        if abs(xs[k] - at) > m: w = min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
