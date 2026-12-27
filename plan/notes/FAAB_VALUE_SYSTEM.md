@@ -1715,3 +1715,18 @@ Round 18's `SPIKE_SHARE` had taken Tony Pollard from $1,000 to $957 in August 20
 
 Tried and left out: no way back to the price before a new injury (loses c44 on one trade, Joe Burrow, picked up September 28, 2022); a wider `DRAFT_COMP_BAND` (130 to 235 loses c31 and a vote call on Michael Pittman Jr.; an upper end at $1,200 loses c73,
 c100, c117). Of the 661 moves over 25% with no recorded news left after the eighteenth round, most are the morning after a game, which our data counts two days later.
+
+### The price review, twentieth round (2026-12-27): no news, no jump
+
+158 of 182, nothing lost, both trade calls pass.
+
+| Problem | Fix |
+|---|---|
+| In-season prices still moved overnight with nothing behind it (Joshua Palmer down every day in Christmas week 2022, players around the byes) | `CALM`: with no news, a price moves at most 1.5% a day. News is a game, an injury tag, a chart place, a team, a contract, a suspension, a drafted rival, or a teammate leaving, arriving or hurt; the four days after it are free. In full from $90, none under $30 |
+| The rules for a new season all arrive on kickoff night (Chase Claypool 2022 $170 to $290, Trey McBride 2024 $196 to $324, J.D. McKissic 2021 $8 to $68) | `CALM_WEEK1`: at most 6% a day until his own team has played |
+| David Montgomery $70 through August 2024, $450 the day the first chart came out | `RB_LEAD2` counts a proven lead back as listed until there is a chart. $108 to $450 over the three weeks before kickoff |
+| Chris Godwin Jr. $12 in September 2025, on a new three-year deal, because Tampa Bay drafted Emeka Egbuka | `DRAFT_COMP_PAID`: the drafted-rival cut is up to 60% smaller for a veteran on 6% of the cap a year with two more seasons to run. $80 to $100 |
+| Nyheim Miller-Hines up to $154 while unsigned (Oliver's call: at most $150) | `RB_SPIKY` $130 to $125: $151 on February 1, $146 or less from February 11 |
+
+Tried and left out: the same limit all year (loses 17, 33, c32, c42, c46, c54, c73, c117: real summer news such as a suspension lifted or a camp job is not in our inputs); February to July at 2% a day (c117); 1% a day in season (Michael
+Penix Jr.'s call); 2% a day at kickoff without the David Montgomery fix (c46).

@@ -950,6 +950,9 @@ CEIL_PTS, CEIL_SPAN, CEIL_BAND = 28.0, 4.0, (150.0, 250.0, 99999.0, 99999.0)
 CEIL_YOUNG_PTS, CEIL_YOUNG_EXP, CEIL_YOUNG_POS = 30.0, 3, ("TE",)   # TEs: a young WR/RB bar of 30 broke David Montgomery 2021 / Rachaad White 2024   # ceiling_lo: best game under 28 PPR (24 = full), base $250+
 NEW_HOME_PPG, NEW_HOME_G, NEW_HOME_V = 3.0, 5, (1200.0, 1800.0)   # ... at a value (after compression) fading in over NEW_HOME_V   # new_home: 3+ PPR a game over last season (9+ = full) on a new team, 5+ games
 CUTDOWN = ((8, 24), (9, 3))      # cutdown: the days before and at the NFL's roster cutdown (late August to Sep 3)
+# draft_comp: share taken off for a veteran whose own deal is worth the second share of the cap a year (none at the first) and runs two more seasons (none at one): a team that pays
+# him like a starter does not bench him for the rookie (Chris Godwin Jr. signed for three years in March 2025 and read $12 in September, after Tampa Bay drafted Emeka Egbuka)
+DRAFT_COMP_PAID, DRAFT_COMP_DEAL = 0.6, (0.03, 0.06)
 DRAFT_COMP_NEW = 0.5             # draft_comp: share taken off for a player who joined the team that offseason (not vs a first-rounder)
 
 
@@ -1452,6 +1455,9 @@ def apply_rules(R, p, X=None, explain=False):
     # team brought him in for the job as well (Oliver 2026-11-09, Dobbins and RJ Harvey, 2025)
     new_ = np.fmax(np.nan_to_num(col(R, "e_x_new_team")), np.nan_to_num(col(R, "e_x_moved_off"))) * (np.nan_to_num(col(R, "e_x_draft_comp_r1")) == 0)
     T_["draft_comp"] = T_["draft_comp"] * (1 - DRAFT_COMP_NEW * new_)
+    if DRAFT_COMP_PAID:
+        left_ = np.nan_to_num(np.asarray(col(R, "e_x_contract_left"), float)); deal_ = np.nan_to_num(np.asarray(col(R, "e_x_vet_deal_cap"), float))
+        T_["draft_comp"] = T_["draft_comp"] * (1 - DRAFT_COMP_PAID * np.clip((deal_ - DRAFT_COMP_DEAL[0]) / (DRAFT_COMP_DEAL[1] - DRAFT_COMP_DEAL[0]), 0, 1) * np.clip(left_ - 1, 0, 1))
     # a cheap player's team counts for more: a mediocre player on a bad team is worth little, on a good one he has a
     # path (team_q_lo, extra team-quality strength at base under $75, fading out by $150: Oliver, Tre Tucker 2025)
     # round 6 (Oliver 2026-11-22): the rookie-competition docks weigh less on a younger player (comp_young, full under
@@ -2489,6 +2495,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         if ROLL_END_ROOK: hold = hold * (np.nan_to_num(col(R, "exp")) > 1)
         hold = hold * np.clip((np.fmax(out, new) - ROLL_END_V[0]) / (ROLL_END_V[1] - ROLL_END_V[0]), 0, 1)
         out = np.where(hold > 0, np.exp(hold * np.log(np.maximum(new, .01)) + (1 - hold) * np.log(np.maximum(out, .01))), out)
+    if CALM: out = calm(out, R)
     return out
 
 
@@ -3168,7 +3175,8 @@ def open_job_raise(V, job):
 #             2026, two games at 21.7 points). His price keeps 30% of what is above the cap, on a log scale
 #   TE_LAST   cap: a tight end of 35 (none at 34) late in a season (week 10 -> 14): this may be his last one (Travis Kelce December 2024)
 #   RB_LEAD2  floor from final cuts (built up over late August, when camp has settled who starts) to his third game: a listed back of 28 or younger (none at 29) who scored 14 a game (none at 12.5)
-#             over 14 games (none at 10) on the same team (Javonte Williams, D'Andre Swift 2026)
+#             over 14 games (none at 10) on the same team (Javonte Williams, D'Andre Swift 2026). Before a chart exists he counts as listed: David Montgomery read $70
+#             the day before kickoff in 2024 and $450 the day after, when the first chart came out
 #   WR_SOPH2  floor before a second season: a receiver picked in the top 50 (none at 80) who scored 13 a game (none at 11) as a rookie (Tee Higgins)
 #   RB_RETURN what the RB_LOST floor (a young back's lost year) keeps after his first game back, gone by his fourth (J.K. Dobbins September 2022)
 #   RB_BENCHED cut of up to 45% late in a season (team game 8 -> 11) for a back who played 60% of the snaps last season (none at 50%) and is under 38% (none at
@@ -3196,12 +3204,12 @@ def open_job_raise(V, job):
 #              His next team is not known and his job here is spoken for (Devin Singletary, 2022, behind James Cook)
 #   ROOK_QUIET cap of $17 (30% stays): a rookie receiver or tight end picked after 80 (none at 50) who has played three games, averages under 4 points (none at 6) and is on
 #              under 37% of the snaps (none at 50%). Nobody in the league holds him (Tyquan Thornton, Kyle Philips, Tre Tucker); not while he is on injured reserve
-#   RB_SPIKY   cap of $130 (15% stays) from February until he has a new season's work: a back picked after 104 (none at 80) on under 38% of the snaps (none at 45%) whose
+#   RB_SPIKY   cap of $125 (15% stays) from February until he has a new season's work: a back picked after 104 (none at 80) on under 38% of the snaps (none at 45%) whose
 #              scoring swings more than its half (cv .6, none at .5). His two big games came in a part-time job that has not grown (Nyheim Miller-Hines 2021, Oliver: "no
 #              more than $150 while he was unsigned"). Not with 12% of the team's carries and targets open, nor at 60% of the snaps in the new season (Jordan Mason 2024)
 # FLOOR_GIVE: the share of a floor that follows the player's own price, for the floors that would hold several players at one number for months.
 FLOOR_GIVE = 0.4
-NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=130.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
+NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
 
@@ -3320,7 +3328,7 @@ def review_notes(V, R, notes=None):
     if k["TE_LAST"]:
         out = cap(out, (pos == "TE") * r(age, 34, 35) * np.fmax(r(tg, 9, 13), (doy < 60) * 1.0), k["TE_LAST"], 0.05)
     if k["RB_LEAD2"]:
-        out = floor(out, (pos == "RB") * stay * (dc <= 1) * r(tg, 3, 0) * r(age, 29, 28) * r(l0, 12.5, 14) * r(g0, 10, 14) * r(doy, 225, 250) * k["RB_LEAD2"])
+        out = floor(out, (pos == "RB") * stay * listed * r(tg, 3, 0) * r(age, 29, 28) * r(l0, 12.5, 14) * r(g0, 10, 14) * r(doy, 225, 250) * k["RB_LEAD2"])
     if k["WR_SOPH2"]:
         out = floor(out, (pos == "WR") * (exp_ == 1) * r(tg, 3, 0) * r(l0, 11, 13) * r(g0, 8, 12) * r(pick, 80, 50) * k["WR_SOPH2"], .25)
         out = floor(out, (pos == "WR") * (exp_ == 0) * r(tg, 14, 16) * r(cur, 11, 13) * r(gp, 8, 12) * r(pick, 80, 50) * k["WR_SOPH2"], .25)
@@ -3569,6 +3577,40 @@ OUT_KEEP, OUT_KEEP_PICK, OUT_KEEP_GAMES = (0.85, 0.68), (45.0, 32.0), 4.0
 #          the calls on Terry McLaurin and Jalen McMillan). When the injury is new (a week; none of it after three) he may go back to IR_ENTRY_WELL of his best price in the two
 #          weeks before it: the first days after he left the game were the overreaction (Joe Burrow, September 2025; without it c44 goes on his one trade)
 IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
+
+
+# CALM      (twentieth round, Oliver 2026-12-27: "start working on these no news jumps") a price with no news behind it drifts, it does not jump: CALM is the most it can move in a day
+#           (log, 0.02 = 2%; a week of offseason 15%), for a price over the first $ of CALM_V (in full from the second). News is a game of his or his team's, his injury tag, his
+#           place on a depth chart, his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt; for CALM_FREE days after it
+#           the other stages have a free hand. A depth chart that merely appears at kickoff is not news. It reads the player's own previous price, so it needs rows ten days apart or less
+CALM, CALM_V, CALM_FREE = 0.015, (30.0, 90.0), 4
+CALM_WEEK1 = 0.06      # the same between kickoff night and his own team's first game, when the rules for a new season come in
+CALM_OFF, CALM_OFF_DAYS = 0.0, (46, 212)      # the same in the offseason, and the days of the year it covers (mid-February to July)
+CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
+                 e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
+
+
+def calm(V, R):
+    """a price moves at most CALM a day while there is no news about the player (see CALM)"""
+    V = np.asarray(V, dtype=float)
+    if not CALM or "sid" not in R or "date" not in R or "injury" not in R or "e_x_team_games_cur" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
+    gap = np.r_[99, np.diff(dd)]; run = np.r_[False, ss[1:] == ss[:-1]] & (gap <= 10) & (gap > 0); inj = R.injury.fillna("").astype(str).values[o]; news = ~run | np.r_[True, inj[1:] != inj[:-1]]
+    for c in ("e_x_gp_cur", "e_x_team_games_cur", "e_x_lg_n"):
+        if c in R: x = np.nan_to_num(np.asarray(col(R, c), float))[o]; news |= np.r_[True, x[1:] > x[:-1]]
+    for c, n in CALM_NEWS.items():
+        if c in R: x = np.asarray(col(R, c), float)[o]; news |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
+    seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V); g = gap.tolist()
+    tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
+    ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; off = (tg < 1) & (doy >= CALM_OFF_DAYS[0]) & (doy <= CALM_OFF_DAYS[1])
+    rate = np.where(on, CALM, np.where(first, CALM_WEEK1, np.where(off, CALM_OFF, 0.0))); rl = rate.tolist()
+    for k in np.flatnonzero(run & ~free & (rate > 0)).tolist():
+        was, s_ = ys[k - 1], rl[k] * g[k]
+        if abs(xs[k] - was) > s_: w = min(max((max(was, xs[k]) - a) / (b - a), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], was - s_), was + s_)
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
 
 def ir_entry(V, R):

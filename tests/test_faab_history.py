@@ -176,8 +176,9 @@ def test_committed_history_matches_the_inputs():
     Rows backup_smooth, tiny_smooth, winter_smooth or jump_ramp can touch (deep backups under BACKUP_SMOOTH_MAX; anyone under
     TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; hurt players idle_guard can hold; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
     is the day before in the history but can be weeks earlier in the sparse inputs. game_guard carries over the same way, at any price, but only after a clearly good
-    or bad game: in season up to 16% of the rows may differ (12% until the guard also watched the morning after
-    a game and the day a player is cleared, December 2026: 14.1% now), out of season still 1%."""
+    or bad game: in season up to 20% of the rows may differ (12% until the guard also watched the morning after
+    a game and the day a player is cleared, December 2026: 14.1% then; 20% since calm, the 1.5% a day a price
+    can move without news, 18.1% now), out of season still 1%."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
         return
@@ -200,7 +201,7 @@ def test_committed_history_matches_the_inputs():
     assert len(m) > 0.15 * len(a), (len(m), len(a))
     bad = m[(m.v.round(1) - m.value).abs() > 0.15]
     live = bad.jump if V.GAME_GUARD else bad.jump & False
-    assert (~live).sum() <= 0.01 * n and live.sum() <= 0.16 * max(m.jump.sum(), 1), (len(bad), live.sum(), m.jump.sum(), bad[~live].head(10))
+    assert (~live).sum() <= 0.01 * n and live.sum() <= 0.20 * max(m.jump.sum(), 1), (len(bad), live.sum(), m.jump.sum(), bad[~live].head(10))
 
 
 def test_history_path_values_rows_like_load_inputs():

@@ -1250,6 +1250,18 @@ def test_injured_reserve_is_not_good_news():
     assert f[0] == 0 and f[70] == 1 and np.abs(np.diff(f)).max() < .2 and f[-1] == 0
 
 
+def test_a_price_with_no_news_drifts():
+    """CALM (Joshua Palmer, December 2022): no game, tag, chart or team news = a small step a day; news opens it up; summer is left alone"""
+    n = 12; v = np.r_[np.full(6, 300.0), np.full(6, 450.0)]; s = np.exp(F.CALM); g = lambda V=v, **k: F.calm(np.asarray(V, float), _rows(n, **k))
+    w = g(); assert np.allclose(w[:6], 300) and np.allclose(w[6:], 300 * s ** np.arange(1, 7))
+    assert np.allclose(g(600 - v)[6:], 300 / s ** np.arange(1, 7))
+    for k in (dict(e_x_gp_cur=[3.0] * 6 + [4.0] * 6), dict(injury=[""] * 6 + ["Out"] * 6), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 6), dict(e_x_team_games_cur=np.nan)): assert np.allclose(g(**k), v)     # October with no team games = no season to judge
+    assert not np.allclose(g(e_x_dc_rank=[np.nan] * 6 + [1.0] * 6), v)                            # a chart that only appears is no news
+    assert np.allclose(g(v / 20), v / 20)                                                         # cheap
+    k = _rows(12, date=pd.date_range("2024-08-30", periods=12), e_x_team_games_cur=[np.nan] * 11 + [1.0], e_x_gp_cur=[0.0] * 11 + [1.0])
+    w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[5:9] / 200, np.exp(F.CALM_WEEK1 * np.arange(4))) and np.isclose(w[-1], 330)      # kickoff was September 5
+
+
 def test_a_shared_backfield_forgets_two_big_games_by_summer():
     """SPIKE_SHARE (Ronald Jones 2021) and RB_SPIKY (Nyheim Miller-Hines 2021)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2021-08-15"), exp=3.0, e_x_l0_games=14.0, e_x_l0_off_pct=.48, e_x_gp_cur=0.0)
