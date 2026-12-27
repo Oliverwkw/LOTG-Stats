@@ -1626,3 +1626,13 @@ Still open: Allen Lazard on September 27, 2020 ($16; Oliver about $50); Darrell 
 | Veterans who were never near the top 24 were lifted to two or three times their own numbers by a few big games: Jakobi Meyers $293 and $251 (two 3rds), Jamison Crowder $255 ($90-130), Darrell Henderson $506 ($200-300), Devin Singletary 2021 $313 ($150-200), Chuba Hubbard January 2024 $245 ($150-200) | `WR_PLAIN`, `RB_PLAIN`: a limit of $120 and $190 with a quarter of the excess kept. $169 and $174, $151, $243, $266, $202 |
 
 Tried and left out: cutting the lift for big games itself for third-year and older players (metric 4, c44, c65, c128, and two Parker Washington calls); `RB_PLAIN` $160 (c44). Still off, each for a reason of its own: Stefon Diggs December 2022, Austin Ekeler October 2020, Jaylen Warren September 2025, Hunter Renfrow September 2022, Daniel Jones September 2020, Jonathon Brooks September 2024.
+
+### The price review, thirteenth round (2026-12-27): cheap lead backs
+
+158 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| Backs who led their backfield all season stayed near $30-50, because the cuts for wear, an ending deal and last season add up: Jeff Wilson $50 on November 19, 2022 (Oliver: about $100), Jaylen Warren $31 on September 18, 2025 ($100-150); now $105 and $98 | `LEAD_BACK`: a proven, healthy back to age 27.5 who scores 11.5 a game on half the snaps, and still holds the job, is pulled most of the way to $145 |
+
+c44 has no room left: it sits at its target (-.0705), and the rule without the "still holds the job" test loses it through Zack Moss, October 2024.

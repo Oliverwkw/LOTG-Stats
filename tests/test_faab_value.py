@@ -1163,6 +1163,15 @@ def test_twelfth_round_plain_veterans():
     assert f(100.0, **rb) == 100.0                                                                       # never a raise
 
 
+def test_thirteenth_round_lead_backs():
+    """(2026-12-27) LEAD_BACK: a cheap back who leads his backfield"""
+    q = dict(sid="1", pos="RB", injury="", age=27.0, e_x_gp_cur=10.0, e_x_team_games_cur=10.0, e_x_ppg_cur=11.6, e_x_dc_rank=1.0, e_x_cur_off_pct=.54, e_x_lead_out=0.0, e_x_best_rank_4y=32.0, e_x_last_snap_ratio=1.5)
+    f = lambda v, **k: float(F.lead_back(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
+    assert 50 < f(20.0) < f(50.0) < F.LEAD_BACK and f(200.0) == 200.0                                    # Jeff Wilson, November 19, 2022; not one flat price; never a cut
+    for k in (dict(age=29.0), dict(pos="WR"), dict(injury="Out"), dict(e_x_dc_rank=2.0), dict(e_x_lead_out=1.0), dict(e_x_ppg_cur=8.0), dict(e_x_cur_off_pct=.4), dict(e_x_best_rank_4y=60.0), dict(e_x_last_snap_ratio=.8)):
+        assert f(50.0, **k) == 50.0, k
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
