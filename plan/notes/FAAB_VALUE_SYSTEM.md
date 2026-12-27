@@ -1733,3 +1733,15 @@ c100, c117). Of the 661 moves over 25% with no recorded news left after the eigh
 Tried and left out: a limit per day (it adds up over a quiet week); the limit all year (loses 17, 33, c32, c42, c46, c54, c73, c117: summer news such as a camp job is not in our inputs); 3% at kickoff too (c46); 2% in season or two days for the
 news to work through (Michael Penix Jr.'s and Bo Nix's calls); `WR_UDFA` $170 (the vote call on Jalen Coker); `DRAFT_COMP_PAID` 0.6 (c100, by 0.00005). Still open: prices before kickoff do not know who won the job through 2024, so his team's first game
 now carries the correction; the offseason still moves week by week without news.
+
+### The price review, twenty-first round (2026-12-27): kickoff week and late January
+
+158 of 182, nothing lost, both trade calls pass.
+
+| Problem | Fix |
+|---|---|
+| Through 2024 our depth charts are blank until kickoff, and the August cut for men who are not starters read a blank as "not a starter": about 45 of 125 players over $100 moved 10% or more on kickoff night | `CHART_BLANK`: a blank reads last season's snaps (`BLANK_SNAPS`: a starter at 85%, not one at 50%). About 25 a year now, as many as a chart really tells. Not for quarterbacks (c31, Daniel Jones August 27, 2021) nor in 2020 (c44, c46) |
+| `CALM_TOTAL` let go the night the season's numbers roll over, and held prices caught up at once (Darnell Mooney January 26 to 27, 2022, $526 to $644) | `CALM_OUT`: the limit widens by 1% a day after the season. Moves over 10% that night: 22, 14, 9, 13, 14, 11 players a year to 10, 6, 5, 8, 8, 7 |
+
+Tried and left out: dating the first chart from the Monday to the day before kickoff (it moves the step to that day; and the file holds the game-day chart, so Justin Fields would be listed first before Russell Wilson was hurt); a starter at 60% of the
+snaps (puts Trey McBride at $284 in late August 2024, Oliver: leave him at $228; $259 now); the slow release for rookies (c54) and under $100 (c32).

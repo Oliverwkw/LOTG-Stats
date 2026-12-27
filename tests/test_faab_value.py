@@ -1265,6 +1265,14 @@ def test_a_price_with_no_news_stays_put():
     w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[6:11], 200 * np.exp(F.CALM_KICK)) and np.isclose(w[-1], 330)      # kickoff was September 5
 
 
+def test_the_hold_lets_go_slowly_after_the_season():
+    """CALM_OUT (Darnell Mooney, January 2022): the night the season's numbers roll over a held price does not catch up at once"""
+    n = 40; v = np.r_[np.full(8, 500.0), np.full(32, 650.0)]; tg = [17.0] * 14 + [np.nan] * 26
+    f = lambda V=v, **k: F.calm(np.asarray(V, float), _rows(n, date=pd.date_range("2022-01-13", periods=n), e_x_team_games_cur=tg, e_x_gp_cur=[17.0] * 14 + [0.0] * 26, **k))
+    w = f(); assert np.allclose(w[8:14], 500 * np.exp(F.CALM_TOTAL)) and np.abs(np.diff(np.log(w[8:]))).max() <= F.CALM_OUT + 1e-9 and np.isclose(w[-1], 650)
+    assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 8)[14], 650 / 8)                  # not a rookie, not a cheap player
+
+
 def test_a_second_back_does_not_live_on_his_big_weeks():
     """SPIKE_SECOND (Kenny Gainwell, December 2025)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2025-12-23"), exp=4.0, e_x_gp_cur=15.0, e_x_ppg_l0=3.7, e_x_ppg_l1=5.0, e_x_cur_off_pct=.47, e_x_l0_off_pct=.3, e_x_dc_rank=2.0)
