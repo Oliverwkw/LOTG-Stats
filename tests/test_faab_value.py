@@ -1098,6 +1098,32 @@ def test_ninth_round_teammate_cut():
         F.cold_starter = keep
 
 
+def test_tenth_round_bench_players():
+    """(2026-12-27) BENCH: listed behind others, healthy and barely used in season"""
+    q = dict(sid="1", pos="WR", injury="", date=pd.Timestamp("2025-11-04"), age=23.5, exp=0.0, e_x_team_games_cur=8.0, e_x_dc_rank=3.0, e_x_draft_pick=105.0, e_x_cur_xfp_pg=1.0, e_x_lg_days=2.0, e_x_lg_xfp=0.0,
+             e_x_lead_out=0.0, e_x_cuff_act=0.0)
+    f = lambda v, **k: float(F.bench_idle(np.array([v]), pd.DataFrame([dict(q, **k)]))[0]); at = F.BENCH[1]
+    assert np.isclose(f(12.8), at) and f(5.0) == 5.0                                                             # Danny Gray 2022; never a raise
+    assert at < f(19.0) < 19.0 and f(40.0) == 40.0 and f(12.8, e_x_team_games_cur=1.0) == 12.8                   # fades out with the price; not after one game
+    for k in (dict(e_x_dc_rank=1.0), dict(injury="IR"), dict(e_x_lg_xfp=9.0), dict(e_x_cur_xfp_pg=8.0), dict(e_x_draft_pick=40.0), dict(pos="QB"), dict(pos="RB", e_x_lead_out=1.0), dict(date=pd.Timestamp("2026-01-12"))):
+        assert f(12.8, **k) == 12.8, k
+
+
+def test_tenth_round_narrow_lead_and_soft_floor():
+    """(2026-12-27) LEAD_WEEKS, LEAD_MISSED, SOFT_FLOOR"""
+    lost = lambda w, tg=10.0, gp=9.0: float(F.lead_lost(pd.DataFrame([dict(e_x_team_games_cur=tg, e_x_gp_cur=gp, e_x_tgt_lead_w=w, e_x_wk_opp_ratio=1.8)]))[0])
+    assert np.isclose(lost(1 - 1 / 17), 1) and np.isclose(lost(1 - 2 / 17), .5) and np.isclose(lost(1 - 3 / 17), 0)   # a week's fluke, then a teammate who has passed him (A.J. Brown 2025)
+    assert lost(1 - 3 / 17, gp=7.0) == 1.0                                                                       # a real absence still counts
+    keep = F.SOFT_STAGES
+    def held(V, R): return np.maximum(V, 100.0)
+    try:
+        F.SOFT_STAGES = ("held",); out = F.softened(held, np.array([20.0, 60.0, 150.0]), None)
+        assert out[0] < out[1] < 100.0 and out[2] == 150.0
+        F.SOFT_STAGES = (); assert F.softened(held, np.array([20.0]), None)[0] == 100.0
+    finally:
+        F.SOFT_STAGES = keep
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes

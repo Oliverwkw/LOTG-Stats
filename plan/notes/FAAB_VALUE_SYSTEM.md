@@ -1590,3 +1590,15 @@ Tried and left out: `hurt_hold` for players listed as out (the cut for being out
 | 14% of the quarterbacks nobody owned were worth over $10 (Oliver: at most 8%) | `BENCH_QB`: a passer behind a healthy starter goes to about $9 from September to December; `BENCH_QB_VET`: so does a fill-in starter on an ending deal, from his third game. 7.5% now |
 
 Tried and left out: `PAIR_LEAST` $1,200 or more (c48, c100); `BENCH_QB` for a passer who came in within days (Joe Flacco, Jake Browning and others are picked up right then; loses 26), up to $110 for listed starters (Michael Penix Jr. falls under the third Oliver set) and for starters on longer deals (Matthew Stafford 2023; loses 43).
+
+### The price review, tenth round (2026-12-27): bench players, a narrow lost lead, and flat minimums
+
+158 of 182 (24d met: all of the unowned-player targets now are), nothing lost.
+
+| Problem | Fix |
+|---|---|
+| 5.6% of the players nobody owned were worth over $10 (Oliver: at most 5%); most were late-round rookies and third-stringers at $10-20 who hardly played | `BENCH`: listed behind others, healthy and barely used, they go to about $9 over the first four games, through December. 4.8% now |
+| A.J. Brown, November 18, 2025: $1,538 to $2,172 for falling one week behind in his team's target lead, and back to $1,716 when he led again (Oliver on December 3: a mid-low first at best) | `LEAD_WEEKS`, `LEAD_MISSED`: the lift for a lead lost by a week's fluke is gone at three weeks behind, and one missed game is not an absence. $1,713 on December 3 |
+| Minimums hold several players at one exact price for weeks | `SOFT_FLOOR` for the `still_wrs` stage: a fifth of what the minimum adds is left out (Daniel Jones, October 2026: exactly $100 to $84). `QB_TOP_ROOK` goes from $300 to $370 so that Tua Tagovailoa 2020 stays near $300 |
+
+Tried and left out: `SOFT_FLOOR` in the other stages (each costs a target, listed at the constant); `BENCH` up to $35 (loses 26). Still flat: Travis Etienne Jr. 2022 ($400), Kyle Pitts Sr. 2023 ($450), Tua Tagovailoa 2022 ($126), Jameson Williams 2023 ($390).
