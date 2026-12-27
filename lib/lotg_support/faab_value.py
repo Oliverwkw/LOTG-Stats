@@ -161,6 +161,12 @@ def cap(out, c, g):
     return out - np.asarray(g, dtype=float) * np.maximum(out - c, 0.0)
 
 
+def boom_age(R):
+    """1 while a player's best recent game is fresh, 0 once he has played on for a while (see YOUNG_BOOM_AGO)"""
+    if "e_x_recent_max_ago" not in R: return 1.0
+    return np.clip((YOUNG_BOOM_AGO[1] - np.nan_to_num(np.asarray(col(R, "e_x_recent_max_ago"), float))) / (YOUNG_BOOM_AGO[1] - YOUNG_BOOM_AGO[0]), 0, 1)
+
+
 def blend(gp, a, b, g0=3, w=2, fill=None):
     """this season's stat a, phased in over games played (w games around g0) from last season's b (NaN-safe); fill = the
     value a missing b stands for (e.g. 0 PPR/g for a player with no last season), so 2 games alone count only partly"""
@@ -608,6 +614,9 @@ TGT_LEAD_CATCH_GAP = 0.02         # ... the boost fades out this far below the m
 TGT_LEAD_QB = 600.0              # ... with a team QB whose base value is this much (full; none below 75% of it; Herbert $629 on 2026-10-24)
 YOUNG_BOOM_EXP = (1, 2)          # young_boom: 2nd-3rd NFL season (Sleeper's exp 1-2; Coker is a 2024 UDFA, exp 2)
 YOUNG_BOOM_PPG, YOUNG_BOOM_PTS = 12.0, 30.0   # ... with this PPR/g and a game over this in his last 3 healthy games
+# (fifteenth round; Khalil Herbert went $211 -> $391 overnight on November 1, 2022, when his average passed 12.0, on a 30.9-point game from September 25, and lost it all a week later)
+YOUNG_BOOM_RAMP = (2.0, 4.0)     # both lines are ramps this wide (points a game, points in the big game)
+YOUNG_BOOM_AGO = (2.0, 5.0)      # games he has played since the big one (e_x_recent_max_ago): in full until the first, gone by the second
 YOUNG_BOOM_MAX = 450.0           # ... for a player worth under this (full under 75% of it): a star is priced by his ceiling already
 RB_TOUCH_N = 3                   # rb_touch: an RB past his rookie year with fewer than this many 20+ touch games
 RB_TOUCH_EXP = 2                 # ... up to this NFL season (exp)
@@ -1072,7 +1081,7 @@ def final_terms(R, v, p, X):
     # the league prices the ceiling it has just seen (Oliver 2026-11-09, Coker)
     ppg_b = blend(gp, col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"))
     T["young_boom"] = p.get("young_boom", 0.0) * np.isin(pos, ("RB", "WR", "TE")) * (exp_ >= YOUNG_BOOM_EXP[0]) * (exp_ <= YOUNG_BOOM_EXP[1]) \
-        * (np.nan_to_num(ppg_b) >= YOUNG_BOOM_PPG) * (np.nan_to_num(col(R, "e_x_recent_max3")) > YOUNG_BOOM_PTS) \
+        * ge(np.nan_to_num(ppg_b), YOUNG_BOOM_PPG, YOUNG_BOOM_RAMP[0]) * ge(np.nan_to_num(col(R, "e_x_recent_max3")), YOUNG_BOOM_PTS, YOUNG_BOOM_RAMP[1]) * boom_age(R) \
         * np.interp(lv, np.log([0.75 * YOUNG_BOOM_MAX, YOUNG_BOOM_MAX]), [1, 0])
     # an RB past his rookie year who has rarely carried a full load (few career games over 20 touches): the league does
     # not pay for a workhorse it has not seen (Oliver 2026-11-09, Tuten: one such game)
@@ -1584,6 +1593,9 @@ def apply_rules(R, p, X=None, explain=False):
         T_["inj_out"] = T_["inj_out"] * (1 - OUT_QB1 * (pos == "QB") * _r(np.nan_to_num(col(R, "e_x_ppg_cur")), 11, 14) * _r(col(R, "e_x_gp_cur"), 5, 9) * _r(col(R, "e_x_dc_rank"), 2, 1) * _r(col(R, "age"), 32, 29))
     if RET_LEFT and "ret_bad" in T_:
         T_["ret_bad"] = T_["ret_bad"] * (1 - RET_LEFT * np.clip(exit_full / -.25, 0, 1))
+        if RET_SNAP:
+            sr_ = np.nan_to_num(col(R, "e_x_last_snap_ratio"), nan=9)
+            T_["ret_bad"] = T_["ret_bad"] * (1 - RET_LEFT * np.clip((RET_SNAP[0] - sr_) / (RET_SNAP[0] - RET_SNAP[1]), 0, 1) * np.clip((EXIT_DAYS[1] - np.nan_to_num(col(R, "e_x_last_opp_days"), nan=0)) / (EXIT_DAYS[1] - EXIT_DAYS[0]), 0, 1))
     # (far-off #5, Brooks Dec 2024): young upside needs a role once the season is well along: a player with 2+ games
     # played whose team has played 10+ and who is on under 30% of the snaps (15% = none left) keeps UPSIDE_ROLE less of it
     nr6 = (np.nan_to_num(col(R, "e_x_gp_cur")) >= 2) * (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 10) * np.clip((0.3 - np.nan_to_num(col(R, "e_x_cur_off_pct"), nan=1)) / 0.15, 0, 1)
@@ -2176,6 +2188,10 @@ OUT_QB1, XFP_JUMP_VET, AW_WR_FORM, VAC_MARCH = 0.8, 0.3, 0.9, 1.0
 #   SPENT_AGE     RB_SPENT (a veteran back who never scored like a starter) does not fit a back under 25.3 who has played 11 games this season (none at 26.8, or seven games):
 #                 he is still rising. Tony Pollard, December 2022
 COMP_HURT, RET_LEFT, JOB_RENTED = 0.8, 1.0, 0.6
+# RET_SNAP (fifteenth round; Garrett Wilson, November 10, 2025: back from injury, hurt again on 39% of the snaps, 0 points, $1,495 -> $921 overnight, then up $216 the day he went on
+#           injured reserve) the cut for a bad return is waived as his snaps in that game fall from the first number to the second (share of his usual): he was not on the field long
+#           enough to show whether he is right
+RET_SNAP = (0.7, 0.5)
 SLOW_PPG = (7.5, 6.0)
 QUIET_SNAPS = (.5, .37)
 NO15_GAMES, NO15_SHARE, SPENT_AGE = 5.0, (.27, .24), (25.3, 26.8)
@@ -2425,6 +2441,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = review_notes(out, R)
     if GAME_GUARD:
         out = game_guard(out, R)
+    if ONE_GAME:
+        out = one_game(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
     if OUT_CEILING or OUT_KEEP[0]:
@@ -3399,6 +3417,37 @@ def game_guard(V, R):
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
 
+# ONE_GAME   (fifteenth round; Oliver on Darnell Mooney: "look into that overnight 1/11 jump", $341 -> $512 on January 11, 2022 after his 17th game) one game is counted in his average,
+#            in his best recent game and in his team's points, and a cheap player's base is steep, so late in a season it could double a price or more: 237 of 5,107 games after the eighth
+#            raised one by 40% (Bucky Irving $248 -> $1,056 on December 3, 2024). The day a game counts, a price can rise at most by the share 1 + ONE_GAME / his games so far (75% after
+#            eight, 35% after 17); what is over it comes in evenly over ONE_GAME_DAYS days, or with his next games. In full from ONE_GAME_G[1] games (none at [0]: early games are most of
+#            what is known) and ONE_GAME_V[1] $ (none at [0]). A new tag or a cleared one, a new team, a move on the depth chart or the starter going down counts at once: that is news.
+#            ONE_GAME 5 or lower loses c54 and c117
+ONE_GAME, ONE_GAME_G, ONE_GAME_V, ONE_GAME_DAYS = 6.0, (4.0, 7.0), (60.0, 120.0), 28.0
+
+
+def one_game(V, R):
+    """one game late in a season raises a price only so far (see ONE_GAME)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "e_x_gp_cur" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
+    z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
+    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)
+    inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = inj != back(inj)
+    for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
+        if c in R: x = z(c, n); news |= x != back(x)
+    w = np.clip((gp - ONE_GAME_G[0]) / (ONE_GAME_G[1] - ONE_GAME_G[0]), 0, 1); cap = np.log1p(ONE_GAME / np.maximum(gp, 1)).tolist()
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in ONE_GAME_V); off, since, dl = 0.0, 0, dd.tolist()
+    for k, (s_, n_, w_, g_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), w.tolist())):
+        if not s_ or w_: off = 0.0
+        elif n_:
+            was = ys[k - 1]; over = xs[k] - was - cap[k]
+            off = over * g_ * min(max((was - a) / (b - a), 0.0), 1.0) if over > 0 else 0.0; since = dl[k]
+        ys[k] = xs[k] - off * max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0)
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
 # IDLE_STEP  (Oliver 2026-12-26, Zach Ertz 2020: "the big drop while injured that's worth looking into") a hurt player who has not played gives no news, yet his price moved with his
 #            team's results: on injured reserve he read $386, $517 a day later and $300 the week after. While he stays out with the same tag, his price moves at most this share a day
 #            (about 7% a week), up or down; a new tag, a return, a new team or a move on the depth chart counts at once. 0 = off
@@ -3443,7 +3492,7 @@ def out_hold(V, R):
     early = np.clip((OUT_KEEP_PICK[0] - z("e_x_draft_pick", 260)) / (OUT_KEEP_PICK[0] - OUT_KEEP_PICK[1]), 0, 1) * np.clip(1 - z("e_x_gp_cur") / OUT_KEEP_GAMES, 0, 1) * (z("e_x_l0_games") == 0) * (z("exp") <= 1)
     v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in OUT_V); was = low = None
     for k, y in enumerate(xs):
-        run = k > 0 and ss[k] == ss[k - 1] and dd[k] - dd[k - 1] <= 31 and not gone[k]
+        run = k > 0 and ss[k] == ss[k - 1] and dd[k] - dd[k - 1] <= 45 and not gone[k]
         if not run: was = low = None
         if out[k]:
             if low is None: was = ys[k - 1] if run else None; low = y if was is None else was

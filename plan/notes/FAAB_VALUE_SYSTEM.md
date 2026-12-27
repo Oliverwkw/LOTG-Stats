@@ -1648,3 +1648,15 @@ c44 has no room left: it sits at its target (-.0705), and the rule without the "
 
 Only players in camp_season_enders.csv are read. Tried and left out: the same ceiling for everyone on injured reserve (loses c44, the A.J. Brown and Omar Cooper Jr. calls; Rashee Rice and Cooper Kupp were expected back), and
 for every camp injured-reserve stay (loses c44).
+
+### The price review, fifteenth round (2026-12-27): one game at a time
+
+158 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| One late game could double a price overnight, because it counts in the average, the best recent game and the team's points: Darnell Mooney $341 to $512 on January 11, 2022, Bucky Irving $248 to $1,056 on December 3, 2024 | `ONE_GAME` (`one_game`): the day a game counts, a price rises at most by 1 + 6 / games played; the rest comes in over four weeks or with the next games. Mooney $422, Irving $372. News (tags, depth chart, starter out) still counts at once |
+| The young breakout lift was a hard line at 12.0 points a game and never aged: Khalil Herbert $211 to $391 on November 1, 2022, on a game from September 25 | `YOUNG_BOOM_RAMP`, `YOUNG_BOOM_AGO` (new input `e_x_recent_max_ago`): ramps, and gone five games after the big one. $227 to $299, then $315 to $183 after his 2.3-point game (Oliver's call: down) |
+| A game a returning player left hurt counted as a bad return: Garrett Wilson $1,495 to $921 on November 11, 2025 | `RET_SNAP`: waived as his snaps fall from 70% to 50% of his usual. $1,387, then $1,174 on injured reserve |
+
+Tried and left out: `ONE_GAME` 5 or lower (loses c54, c117); a lift for a lead receiver whose top teammate leaves (Darnell Mooney after Allen Robinson, March 2022: +30% at most; loses 4 and is mostly undone when Byron Pringle signs).
