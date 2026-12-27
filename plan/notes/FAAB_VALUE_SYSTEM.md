@@ -1718,15 +1718,18 @@ c100, c117). Of the 661 moves over 25% with no recorded news left after the eigh
 
 ### The price review, twentieth round (2026-12-27): no news, no jump
 
-158 of 182, nothing lost, both trade calls pass.
+158 of 182, nothing lost, both trade calls pass. Oliver: "Make sure it's a low % ability to move without news until the next news, so in a full week without news, it's not changing 1.5-6% every day."
 
 | Problem | Fix |
 |---|---|
-| In-season prices still moved overnight with nothing behind it (Joshua Palmer down every day in Christmas week 2022, players around the byes) | `CALM`: with no news, a price moves at most 1.5% a day. News is a game, an injury tag, a chart place, a team, a contract, a suspension, a drafted rival, or a teammate leaving, arriving or hurt; the four days after it are free. In full from $90, none under $30 |
-| The rules for a new season all arrive on kickoff night (Chase Claypool 2022 $170 to $290, Trey McBride 2024 $196 to $324, J.D. McKissic 2021 $8 to $68) | `CALM_WEEK1`: at most 6% a day until his own team has played |
-| David Montgomery $70 through August 2024, $450 the day the first chart came out | `RB_LEAD2` counts a proven lead back as listed until there is a chart. $108 to $450 over the three weeks before kickoff |
-| Chris Godwin Jr. $12 in September 2025, on a new three-year deal, because Tampa Bay drafted Emeka Egbuka | `DRAFT_COMP_PAID`: the drafted-rival cut is up to 60% smaller for a veteran on 6% of the cap a year with two more seasons to run. $80 to $100 |
+| In-season prices still moved with nothing behind it (Joshua Palmer down every day in Christmas week 2022, players around the byes) | `CALM_TOTAL`: from the first game to the end of the season a price stays within 3% of where the last news left it, however many days pass. News is a game, an injury tag, a chart place, a team, a contract, a suspension, a drafted rival, or a teammate leaving, arriving or hurt; it has four days to work through. In full from $90, none under $30 |
+| The rules for a new season all arrive on kickoff night. Through 2024 the first depth charts do too, and about half of the players over $100 moved 10% or more that night | `CALM_KICK`: within 14% in all until his own team has played |
+| David Montgomery $70 through August 2024, $450 the day the first chart came out | `RB_LEAD2` counts a proven lead back as listed until there is a chart |
+| Chris Godwin Jr. $12 in September 2025, on a new three-year deal, because Tampa Bay drafted Emeka Egbuka | `DRAFT_COMP_PAID`: the drafted-rival cut is up to 40% smaller for a veteran on 6% of the cap a year with two more seasons to run |
 | Nyheim Miller-Hines up to $154 while unsigned (Oliver's call: at most $150) | `RB_SPIKY` $130 to $125: $151 on February 1, $146 or less from February 11 |
+| Kenny Gainwell $185 in December 2025 (Oliver: "around $100, and that is a peak") | `SPIKE_SECOND`: a second back past his third season loses 90% of the big-weeks lift. $138 at his peak |
+| Jakobi Meyers $353 in October 2023 (Oliver: never worth more than two 3rds) | `WR_UDFA` $250 to $200 |
 
-Tried and left out: the same limit all year (loses 17, 33, c32, c42, c46, c54, c73, c117: real summer news such as a suspension lifted or a camp job is not in our inputs); February to July at 2% a day (c117); 1% a day in season (Michael
-Penix Jr.'s call); 2% a day at kickoff without the David Montgomery fix (c46).
+Tried and left out: a limit per day (it adds up over a quiet week); the limit all year (loses 17, 33, c32, c42, c46, c54, c73, c117: summer news such as a camp job is not in our inputs); 3% at kickoff too (c46); 2% in season or two days for the
+news to work through (Michael Penix Jr.'s and Bo Nix's calls); `WR_UDFA` $170 (the vote call on Jalen Coker); `DRAFT_COMP_PAID` 0.6 (c100, by 0.00005). Still open: prices before kickoff do not know who won the job through 2024, so his team's first game
+now carries the correction; the offseason still moves week by week without news.

@@ -177,8 +177,8 @@ def test_committed_history_matches_the_inputs():
     TINY_SMOOTH_MAX; January to March under WINTER_SMOOTH_MAX; hurt players idle_guard can hold; in season under JUMP_MAX) are left out: they carry a value over from the player's previous row, which
     is the day before in the history but can be weeks earlier in the sparse inputs. game_guard carries over the same way, at any price, but only after a clearly good
     or bad game: in season up to 20% of the rows may differ (12% until the guard also watched the morning after
-    a game and the day a player is cleared, December 2026: 14.1% then; 20% since calm, the 1.5% a day a price
-    can move without news, 18.1% now), out of season still 1%."""
+    a game and the day a player is cleared, December 2026: 14.1% then; 20% since calm, which holds a price
+    where the last news left it), out of season still 1%."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
         return

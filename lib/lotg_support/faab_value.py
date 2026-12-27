@@ -865,6 +865,10 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #               of the big-weeks lift as the offseason goes on (a backup with a base under $140 is worth his next chance, not last year, and keeps it): two big games last fall say little about next year when somebody else has half the work. From February
 #               to June, and back out over the first three games of the new season, at once if they are good. Not the year after a lost season (Javonte Williams 2024). Ronald Jones August 2021 (Oliver: $826 is "a big red flag")
 SPIKE_SHARE, SPIKE_SHARE_SNAP, SPIKE_SHARE_V, SPIKE_SHARE_LOW = 0.7, (0.515, 0.48), (600.0, 350.0), (140.0, 185.0)
+#   SPIKE_SECOND share of the big-weeks lift a second back loses who is past his third season (none in it), under 54% of the snaps (none at 62%) and scored under 5 a game the year
+#               before (none at 8): by then teams have seen what he is, and his big weeks last as long as the starter lets them (Kenny Gainwell December 2025 $185, Oliver: "at his
+#               peak around $100, and that is a peak"). It holds until his next season starts
+SPIKE_SECOND = 0.9
 THIRD_UP = 1.0
 THIRD_IDLE, SPIKE_OFF = 0.4, 0.3
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
@@ -952,7 +956,7 @@ NEW_HOME_PPG, NEW_HOME_G, NEW_HOME_V = 3.0, 5, (1200.0, 1800.0)   # ... at a val
 CUTDOWN = ((8, 24), (9, 3))      # cutdown: the days before and at the NFL's roster cutdown (late August to Sep 3)
 # draft_comp: share taken off for a veteran whose own deal is worth the second share of the cap a year (none at the first) and runs two more seasons (none at one): a team that pays
 # him like a starter does not bench him for the rookie (Chris Godwin Jr. signed for three years in March 2025 and read $12 in September, after Tampa Bay drafted Emeka Egbuka)
-DRAFT_COMP_PAID, DRAFT_COMP_DEAL = 0.6, (0.03, 0.06)
+DRAFT_COMP_PAID, DRAFT_COMP_DEAL = 0.4, (0.03, 0.06)
 DRAFT_COMP_NEW = 0.5             # draft_comp: share taken off for a player who joined the team that offseason (not vs a first-rounder)
 
 
@@ -1880,6 +1884,8 @@ def apply_rules(R, p, X=None, explain=False):
         T_["spike"] = np.where(T_["spike"] > SPIKE_OFF, T_["spike"] - so_ * (T_["spike"] - SPIKE_OFF), T_["spike"])
     if SPIKE_SHARE and "spike" in T_:
         T_["spike"] = np.where(T_["spike"] > 0, T_["spike"] * (1 - SPIKE_SHARE * shared_summer(R, raw)), T_["spike"])
+    if SPIKE_SECOND and "spike" in T_:
+        T_["spike"] = np.where(T_["spike"] > 0, T_["spike"] * (1 - SPIKE_SECOND * second_back(R)), T_["spike"])
     if QB_DC1 and "availability" in T_:   # (Oliver 2026-11-24, Anthony Richardson named the Colts' starter) a healthy QB first on the
         # depth chart has the job now: part of the missed-games dock goes
         # ... a young (under 26) first-round QB: his team's investment, not a stopgap (Sam Darnold / Tommy DeVito 2024 were priced low)
@@ -2495,7 +2501,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         if ROLL_END_ROOK: hold = hold * (np.nan_to_num(col(R, "exp")) > 1)
         hold = hold * np.clip((np.fmax(out, new) - ROLL_END_V[0]) / (ROLL_END_V[1] - ROLL_END_V[0]), 0, 1)
         out = np.where(hold > 0, np.exp(hold * np.log(np.maximum(new, .01)) + (1 - hold) * np.log(np.maximum(out, .01))), out)
-    if CALM: out = calm(out, R)
+    if CALM_TOTAL: out = calm(out, R)
     return out
 
 
@@ -3209,7 +3215,7 @@ def open_job_raise(V, job):
 #              more than $150 while he was unsigned"). Not with 12% of the team's carries and targets open, nor at 60% of the snaps in the new season (Jordan Mason 2024)
 # FLOOR_GIVE: the share of a floor that follows the player's own price, for the floors that would hold several players at one number for months.
 FLOOR_GIVE = 0.4
-NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=250.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
+NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=200.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
 
@@ -3579,21 +3585,21 @@ OUT_KEEP, OUT_KEEP_PICK, OUT_KEEP_GAMES = (0.85, 0.68), (45.0, 32.0), 4.0
 IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 
 
-# CALM      (twentieth round, Oliver 2026-12-27: "start working on these no news jumps") a price with no news behind it drifts, it does not jump: CALM is the most it can move in a day
-#           (log, 0.02 = 2%; a week of offseason 15%), for a price over the first $ of CALM_V (in full from the second). News is a game of his or his team's, his injury tag, his
-#           place on a depth chart, his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt; for CALM_FREE days after it
-#           the other stages have a free hand. A depth chart that merely appears at kickoff is not news. It reads the player's own previous price, so it needs rows ten days apart or less
-CALM, CALM_V, CALM_FREE = 0.015, (30.0, 90.0), 4
-CALM_WEEK1 = 0.06      # the same between kickoff night and his own team's first game, when the rules for a new season come in
-CALM_OFF, CALM_OFF_DAYS = 0.0, (46, 212)      # the same in the offseason, and the days of the year it covers (mid-February to July)
+# CALM      (twentieth round, Oliver 2026-12-27: "start working on these no news jumps", then "a low % ability to move without news until the next news, so in a full week without
+#           news, it's not changing 1.5-6% every day") from kickoff to the end of the season a price with no news behind it stays within CALM_TOTAL of where the last news left it,
+#           however many days pass, for a price over the first $ of CALM_V (in full from the second). News is a game of his or his team's, his injury tag, his place on a depth chart,
+#           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
+#           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
+CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
+CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
                  e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
 
 
 def calm(V, R):
-    """a price moves at most CALM a day while there is no news about the player (see CALM)"""
+    """a price stays within CALM_TOTAL of where the last news left it until there is more (see CALM)"""
     V = np.asarray(V, dtype=float)
-    if not CALM or "sid" not in R or "date" not in R or "injury" not in R or "e_x_team_games_cur" not in R: return V
+    if not CALM_TOTAL or "sid" not in R or "date" not in R or "injury" not in R or "e_x_team_games_cur" not in R: return V
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
     gap = np.r_[99, np.diff(dd)]; run = np.r_[False, ss[1:] == ss[:-1]] & (gap <= 10) & (gap > 0); inj = R.injury.fillna("").astype(str).values[o]; news = ~run | np.r_[True, inj[1:] != inj[:-1]]
     for c in ("e_x_gp_cur", "e_x_team_games_cur", "e_x_lg_n"):
@@ -3601,14 +3607,14 @@ def calm(V, R):
     for c, n in CALM_NEWS.items():
         if c in R: x = np.asarray(col(R, c), float)[o]; news |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
     seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
-    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V); g = gap.tolist()
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; off = (tg < 1) & (doy >= CALM_OFF_DAYS[0]) & (doy <= CALM_OFF_DAYS[1])
-    rate = np.where(on, CALM, np.where(first, CALM_WEEK1, np.where(off, CALM_OFF, 0.0))); rl = rate.tolist()
-    for k in np.flatnonzero(run & ~free & (rate > 0)).tolist():
-        was, s_ = ys[k - 1], rl[k] * g[k]
-        if abs(xs[k] - was) > s_: w = min(max((max(was, xs[k]) - a) / (b - a), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], was - s_), was + s_)
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); held = run & ~free & (on | first); at = 0.0      # first: kickoff night to his own team's first game
+    lim = np.where(on, CALM_TOTAL, CALM_KICK).tolist()
+    for k in np.flatnonzero(held).tolist():
+        if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
+        if abs(xs[k] - at) > lim[k]: w = min(max((max(at, xs[k]) - a) / (b - a), 0.0), 1.0); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - lim[k]), at + lim[k])
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -3636,6 +3642,13 @@ def ir_entry(V, R):
             ys[k] = y - w * max(y - low, 0.0)
     out = v.copy(); out[ix] = ys
     return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
+
+
+def second_back(R):
+    """0 to 1: a second back past his third season who did little the year before (see SPIKE_SECOND)"""
+    z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n); f = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); live = z("e_x_gp_cur") > 0
+    before = np.where(live, z("e_x_ppg_l0", 99), z("e_x_ppg_l1", 99)); snaps = np.where(live, z("e_x_cur_off_pct", 1.0), z("e_x_l0_off_pct", 1.0)); years = z("exp") + np.where(live, 0, -1)
+    return (R.pos.values == "RB") * f(years, 2, 3) * f(before, 8, 5) * f(snaps, .62, .54) * f(z("e_x_dc_rank", 2), 1, 2)
 
 
 def shared_summer(R, raw):
