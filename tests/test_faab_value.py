@@ -1150,6 +1150,19 @@ def test_eleventh_round_extension_dates():
     v = X.vet_deal_cap(rows, c); assert np.isnan(v[:2]).all() and v[2] == .032
 
 
+def test_twelfth_round_plain_veterans():
+    """(2026-12-27) WR_PLAIN, RB_PLAIN: proven mid-level veterans"""
+    q = dict(sid="1", injury="", date=pd.Timestamp("2024-02-27"), e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_ppg_cur=0.0, e_x_moved_off=0.0, e_x_l0_games=16.0)
+    f = lambda v, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
+    wr = dict(pos="WR", age=27.3, exp=5.0, V_raw=150.0, e_x_ppg_l0=13.7, e_x_ppg_l1=13.0, e_x_draft_pick=260.0, e_x_best_rank_4y=28.0)
+    assert F.WR_PLAIN < f(390.0, **wr) < 200                                                            # Jakobi Meyers, February 27, 2024
+    for k in (dict(e_x_draft_pick=12.0), dict(exp=3.0), dict(e_x_vet_deal_cap=.1), dict(e_x_ppg_l0=16.0), dict(e_x_best_rank_4y=8.0), dict(V_raw=400.0)):
+        assert f(390.0, **dict(wr, **k)) > 200, k
+    rb = dict(pos="RB", age=25.1, exp=3.0, V_raw=144.0, e_x_ppg_l0=13.6, e_x_ppg_l1=8.7, e_x_draft_pick=70.0, e_x_best_rank_4y=27.0)
+    assert F.RB_PLAIN < f(506.0, **rb) < 300 and f(506.0, **dict(rb, e_x_draft_pick=30.0)) == 506.0      # Darrell Henderson, September 8, 2022
+    assert f(100.0, **rb) == 100.0                                                                       # never a raise
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
@@ -1998,10 +2011,10 @@ def test_early_exit_reads_snaps_and_age():
     """few touches on a full day's snaps is a quiet game, not an early exit (Dallas Goedert, Nov 2020); an old back pays more (Josh Jacobs)"""
     R0 = F.load_inputs(); p = F.load_params()
     i = int(np.where((R0.pos == "RB") & (R0.V_raw > 800) & (R0.injury.fillna("") == ""))[0][0])
-    R = pd.concat([R0.iloc[[i]]] * 4, ignore_index=True); R["e_x_last_opp_ratio"] = 0.1; R["e_x_last_opp_days"] = 0.0
-    R["age"] = [25.0, 25.0, 25.0, 29.0]; R["e_x_last_snap_ratio"] = [0.3, 0.9, sum(F.EXIT_SNAP) / 2, 0.3]
+    R = pd.concat([R0.iloc[[i]]] * 5, ignore_index=True); R["e_x_last_opp_ratio"] = 0.1; R["e_x_last_opp_days"] = 0.0; R["e_x_ppg_cur"] = 15.0
+    R["age"] = [26.0, 26.0, 26.0, 29.0, 23.0]; R["e_x_last_snap_ratio"] = [0.3, 0.9, sum(F.EXIT_SNAP) / 2, 0.3, 0.3]
     d = next(np.asarray(x["exit_early"]) for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict) and "exit_early" in x)
-    assert np.allclose(d, [F.EXIT, 0, F.EXIT / 2, F.EXIT * F.EXIT_OLD])
+    assert np.allclose(d, [F.EXIT, 0, F.EXIT / 2, F.EXIT * F.EXIT_OLD, F.EXIT * F.EXIT_YOUNG])      # a young starter hardly pays (Travis Etienne Jr.)
 
 
 def _games(pts, V, **more):
