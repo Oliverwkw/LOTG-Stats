@@ -15,7 +15,7 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   --    13 Depth bias: side with more pieces (+ = rated too high): 0.108  target |x|<=0.075
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.109  target |x|<=0.125
   ok    15 Youth bias: side with a 0-1 year player: -0.013  target |x|<=0.05
-  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.216  target >=0.19
+  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.215  target >=0.19
   ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.180  target >=0.17
 
 [waivers]
@@ -48,25 +48,25 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   ok    33 2021 vet draft: Spearman of order with value the day before: 0.651  target >=0.6
 
 [votes]
-   ?    34 Votes A/B: share agreeing (each voter 1 unit per board, single-voter boards x0.5): 0.796  target >=0.88
-  ok   34a Vote items with one vote (A/B pairs + price checks): share FAAB agrees: 0.715  target >=0.6
-  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.779  target >=0.75
-  ok   34c Vote items won 2-1 / 3-2: share FAAB agrees with the winner: 0.696  target >=0.65
-   ?   35a Votes A/B: share agreeing, unweighted: 0.768  target >=0.88
-   ?   35b Votes A/B: share agreeing, each team weighs the same: 0.784  target >=0.88
-  --    36 Votes where FAAB and KTC disagree: share FAAB is right (weighted as 34): 0.382  target >=0.75  [pooled/unweighted 0.259]
+   ?    34 Votes A/B: share agreeing (each voter 1 unit per board, single-voter boards x0.5): 0.795  target >=0.88
+  ok   34a Vote items with one vote (A/B pairs + price checks): share FAAB agrees: 0.720  target >=0.6
+  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.788  target >=0.75
+  ok   34c Vote items won 2-1 / 3-2: share FAAB agrees with the winner: 0.652  target >=0.65
+   ?   35a Votes A/B: share agreeing, unweighted: 0.767  target >=0.88
+   ?   35b Votes A/B: share agreeing, each team weighs the same: 0.783  target >=0.88
+  --    36 Votes where FAAB and KTC disagree: share FAAB is right (weighted as 34): 0.380  target >=0.75  [pooled/unweighted 0.258]
    ?    37 Votes with 2+ teams: share agreeing with the majority: 0.844  target >=0.95
-  --    38 Votes 'even': mean |log ratio| of the pair: 0.276  target <=0.2
-   ?    39 Verdict 'lower than shown': share now lower (weighted): 0.882  target >=0.8
-   ?    40 Verdict 'higher than shown': share now higher (weighted): 0.667  target >=0.8
-   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.453  target >=0.6
+  --    38 Votes 'even': mean |log ratio| of the pair: 0.269  target <=0.2
+   ?    39 Verdict 'lower than shown': share now lower (weighted): 0.883  target >=0.8
+   ?    40 Verdict 'higher than shown': share now higher (weighted): 0.682  target >=0.8
+   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.441  target >=0.6
 
 [calls]
   ok 42_all Every league call passes (MUST): yes  
   ok   42b O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST): yes  
 
 [chat]
-  ok    43 League chat prices vs value (Spearman): 0.831  target >=0.83
+  ok    43 League chat prices vs value (Spearman): 0.832  target >=0.83
   ok    44 League chat valuations only (Spearman): 0.843  target >=0.79
 
 [stability]
