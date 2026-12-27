@@ -1701,3 +1701,17 @@ players moving over 10% at once.
 
 Tried and left out: starting the draft ramp before the draft (loses 8 to 16 targets) or over 14 to 30 days (c117, then 4 and c39); the January blend for rookies (c54), for prices under $100 (c32), over 60 days (c117). Still open: the day after
 kickoff through 2024, when depth charts appear in our data; rookies and players under $100 in late January.
+
+### The price review, nineteenth round (2026-12-27): injured reserve is not good news
+
+158 of 182, nothing lost.
+
+| Problem | Fix |
+|---|---|
+| Prices jumped up the day a player went on injured reserve, because the cut for being Out is deeper: Kyler Murray $900 to $1,430 (November 2025), Jaxson Dart $581 to $1,066 (October 2026), Brandon Aiyuk $151 to $302 | `IR_ENTRY`: the rise is let in over 90 days, or up to 90% of his price before the injury when it is new. $900, $628, $160 |
+| Receiver rules "in the offseason" started overnight on June 1 (Jamison Crowder 2021 $93 to $135, Hunter Renfrow 2022 $265 to $173) | `season_off`: in over the 30 days around June 1, out over the week before kickoff |
+
+Round 18's `SPIKE_SHARE` had taken Tony Pollard from $1,000 to $957 in August 2023, so Steve lost that trade by $164, under the $200 Oliver called (TRADE_CALLS: not part of the scoreboard, only a test). It now needs a back under 51.5% of the snaps, not 53%: $208.
+
+Tried and left out: no way back to the price before a new injury (loses c44 on one trade, Joe Burrow, picked up September 28, 2022); a wider `DRAFT_COMP_BAND` (130 to 235 loses c31 and a vote call on Michael Pittman Jr.; an upper end at $1,200 loses c73,
+c100, c117). Of the 661 moves over 25% with no recorded news left after the eighteenth round, most are the morning after a game, which our data counts two days later.

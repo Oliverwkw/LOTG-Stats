@@ -861,10 +861,10 @@ TWO_WAY_DEEP, SOPH_IDLE, SOPH_UP = 0.5, 0.5, 1.0
 #   TE_OFF_HI   the summer lift TE:off was sized on cheap tight ends: it fades from $600 to gone at $1,200, half for a top-five pick in his second year. TE_OFF_ROOK: rookies too,
 #               unless picked in the top five (full from pick 13): Brock Bowers 2024, Dalton Kincaid 2023; Kyle Pitts Sr. 2021 was priced right
 #               With it, proven stars read 1.5 to 6 times the worth of their KTC rank in June and July (George Kittle, Travis Kelce 2023)
-#   SPIKE_SHARE a back who shares his job (under half the snaps last season, none at 53%) and whose price is not yet high (none of it at a base of $600) keeps less and less
+#   SPIKE_SHARE a back who shares his job (under 48% of the snaps last season, none at 51.5%) and whose price is not yet high (none of it at a base of $600) keeps less and less
 #               of the big-weeks lift as the offseason goes on (a backup with a base under $140 is worth his next chance, not last year, and keeps it): two big games last fall say little about next year when somebody else has half the work. From February
 #               to June, and back out over the first three games of the new season, at once if they are good. Not the year after a lost season (Javonte Williams 2024). Ronald Jones August 2021 (Oliver: $826 is "a big red flag")
-SPIKE_SHARE, SPIKE_SHARE_SNAP, SPIKE_SHARE_V, SPIKE_SHARE_LOW = 0.7, (0.53, 0.48), (600.0, 350.0), (140.0, 185.0)
+SPIKE_SHARE, SPIKE_SHARE_SNAP, SPIKE_SHARE_V, SPIKE_SHARE_LOW = 0.7, (0.515, 0.48), (600.0, 350.0), (140.0, 185.0)
 THIRD_UP = 1.0
 THIRD_IDLE, SPIKE_OFF = 0.4, 0.3
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
@@ -1202,7 +1202,7 @@ def _attach(R, T_, pos, raw):
         m = (pos == "WR") * ge(c_("e_x_vet_deal_cap"), 0.09, 0.02) * ge(c_("e_x_ppg_l0"), 14, 1.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 4, 1.5) * off_
         spare("replacement line", m, 1.0); T_["at_paid_brk"] = AT_PAID_BRK * m
     if AT_CROWD:
-        T_["at_crowd"] = AT_CROWD * (np.isin(pos, ["WR", "TE"]) & (c_("exp") >= 1) & (c_("e_x_offseason") > 0)) * le(c_("e_x_vacated"), -0.08, 0.02, at=0.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 5, 1.5, at=0.5)
+        T_["at_crowd"] = AT_CROWD * (np.isin(pos, ["WR", "TE"]) & (c_("exp") >= 1)) * season_off(R) * le(c_("e_x_vacated"), -0.08, 0.02, at=0.5) * ge(c_("e_x_ppg_l0") - c_("e_x_ppg_l1", 99), 5, 1.5, at=0.5)
     if AT_OUT_EARLY:
         m = (R.injury.fillna("").values == "Out") & (c_("e_x_team_games_cur", 9) <= 2) & (c_("e_x_gp_cur") == 0) & (c_("e_x_l0_games") >= 12) & (c_("exp") >= 2) & (raw >= 300)
         spare("inj_out", m, AT_OUT_EARLY)
@@ -1281,7 +1281,7 @@ SUSP_INJ = -0.075   # log dock for the ban + long-absences record (see apply_rul
 
 def _term_scale(R, T, pos, v=None):
     if not TERM_SCALE: return
-    off = np.nan_to_num(col(R, "e_x_offseason")) if "e_x_offseason" in R else np.zeros(len(pos))
+    off = season_off(R)
     for (k, P, g), f in TERM_SCALE.items():
         if k not in T: continue
         w = (pos == P) * (1.0 if g == "all" else (off if g == "off" else 1 - off))
@@ -1447,7 +1447,7 @@ def apply_rules(R, p, X=None, explain=False):
     T_["usage"] = p.get("usage", 0) * ((1 - nd) * X["usage"] + nd * X["usage_h"])
     T_["youth_usage"] = p.get("youth_usage", 0) * ((1 - nd) * X["youth_usage"] + nd * X["youth_usage_h"])
     T_["qb_opening"] = p.get("qb_opening", 0.0) * X["qb_played"] * X["opening"] * X["qb_early"]   # a young QB who has played well (PPG over the QB line), competition only an aging backup
-    T_["draft_comp"] = p.get("draft_comp", 0.0) * X["draft_comp"] * np.interp(raw, [150, 200, 600, 800], [0, 1, 1, 0])   # base $200-600 (fading 150-200, 600-800): Oliver
+    T_["draft_comp"] = p.get("draft_comp", 0.0) * X["draft_comp"] * np.interp(np.log(np.maximum(raw, 1)), np.log(DRAFT_COMP_BAND), [0, 1, 1, 0])   # base $200-600 (fading out around it): Oliver
     # ... a bit less for a player who himself joined the team that offseason, unless the rookie is a first-rounder: the
     # team brought him in for the job as well (Oliver 2026-11-09, Dobbins and RJ Harvey, 2025)
     new_ = np.fmax(np.nan_to_num(col(R, "e_x_new_team")), np.nan_to_num(col(R, "e_x_moved_off"))) * (np.nan_to_num(col(R, "e_x_draft_comp_r1")) == 0)
@@ -2468,6 +2468,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = one_game(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
+    if IR_ENTRY:
+        out = ir_entry(out, R)
     if OUT_CEILING or OUT_KEEP[0]:
         out = out_hold(out, R)
     if EDGE_LINE > 0:
@@ -3561,6 +3563,39 @@ OUT_CEILING, OUT_V = 1.0, (60.0, 150.0)
 OUT_KEEP, OUT_KEEP_PICK, OUT_KEEP_GAMES = (0.85, 0.68), (45.0, 32.0), 4.0
 
 
+# IR_ENTRY (nineteenth round, Oliver 2026-12-26: "the big drop while injured that's worth looking into") the cut for a player ruled Out or who left hurt is often deeper than the one
+#          for injured reserve, so prices jumped up the day he was placed on it: Kyler Murray $900 -> $1,430 (November 2025), Jaxson Dart $581 -> $1,066 (October 2026), Brandon
+#          Aiyuk $151 -> $302 (October 2024). In season such a rise is let in over IR_ENTRY days, for a price over the first $ of IR_ENTRY_V (in full from the second: cheaper loses
+#          the calls on Terry McLaurin and Jalen McMillan). When the injury is new (a week; none of it after three) he may go back to IR_ENTRY_WELL of his best price in the two
+#          weeks before it: the first days after he left the game were the overreaction (Joe Burrow, September 2025; without it c44 goes on his one trade)
+IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
+
+
+def ir_entry(V, R):
+    """going on injured reserve is not good news: the rise that comes with it is let in over IR_ENTRY days (see IR_ENTRY)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "injury" not in R: return V
+    who = R.sid.astype(str).values; ir = R.injury.fillna("").astype(str).values == "IR"; tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))
+    mine = np.flatnonzero(np.isin(who, np.unique(who[ir & (tg > 0)])))
+    if not len(mine): return V
+    dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)[mine]; o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd = who[ix], dd[o]; on = (ir & (tg > 0))[ix]
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in IR_ENTRY_V); start = low = None; first = 0; well = float(np.log(max(IR_ENTRY_WELL, 1e-9)))
+    hurt = (R.injury.fillna("").astype(str).values != "")[ix]
+    for k, y in enumerate(xs):
+        run = k > 0 and ss[k] == ss[k - 1] and dd[k] - dd[k - 1] <= 10
+        if not run or not on[k]: start = None
+        if hurt[k] and not (run and hurt[k - 1]): first = k              # the first day of this stay on the injury report
+        if on[k] and run and not on[k - 1]:
+            before = [ys[j] for j in range(max(first - 14, 0), first) if ss[j] == ss[k] and dd[first] - dd[j] <= 14]
+            fresh = min(max((21 - (dd[k] - dd[first])) / 14.0, 0.0), 1.0)          # out for weeks already: yesterday's price knew it
+            start, low = dd[k], ys[k - 1] + fresh * max(max([x + well for x in before], default=ys[k - 1]) - ys[k - 1], 0.0)
+        if start is not None:
+            w = max(0.0, 1.0 - (dd[k] - start) / IR_ENTRY) * min(max((y - a) / (b - a), 0.0), 1.0)
+            ys[k] = y - w * max(y - low, 0.0)
+    out = v.copy(); out[ix] = ys
+    return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
+
+
 def shared_summer(R, raw):
     """0 to 1: how far into the offseason a back who shared his job last season is (see SPIKE_SHARE)"""
     if "date" not in R: return np.zeros(len(R))
@@ -4324,12 +4359,30 @@ def lone_wr1(R):
     return (R.pos.values == "WR") * r(col(R, "e_x_other_option"), LONE_ROOM[1], LONE_ROOM[0]) * r(col(R, "e_x_l0_tgt_share"), .17, .205)
 
 
+# OFF_IN  (Oliver 2026-12-27, no-news jumps) rules that hold "in the offseason" read a flag that turns on overnight on June 1 and off three days before kickoff. They now come in
+#         over the OFF_IN days around June 1 and go out over the OFF_LEAD days before the season. 0 = the flag
+OFF_IN = 30.0
+# the base prices the cut for a drafted rival applies to. Steep at the low end ($150 to $200 of base is worth 60% of the price); wider bands lose c31, c73, c100 or c117
+DRAFT_COMP_BAND = (150.0, 200.0, 600.0, 800.0)
+
+
+def season_off(R):
+    """0 to 1: how far the offseason rules apply on the day (see OFF_IN)"""
+    flag = np.nan_to_num(col(R, "e_x_offseason")) if "e_x_offseason" in R else np.zeros(len(R))
+    if not OFF_IN or "date" not in R: return flag
+    d = pd.to_datetime(R.date); mo = d.dt.month.values; y = d.dt.year
+    up = np.clip((d - pd.to_datetime(y.astype(str) + "-06-01")).dt.days.values / OFF_IN + .5, 0, 1)
+    left = (pd.to_datetime(y.map(lambda v: _kickoffs().get(v))) - d).dt.days.values - 3.0
+    out = np.where(np.isin(mo, (5, 6)) & (np.nan_to_num(col(R, "e_x_gp_cur")) == 0), up, flag)
+    return np.where(np.isin(mo, (8, 9)), out * np.nan_to_num(np.clip(left / OFF_LEAD, 0, 1), nan=1.0), out) if OFF_LEAD else out
+
+
 def rqb_season(R):
     """how much of the rookie-QB target boost applies on the day: all of it in the offseason, then the top-pick fade (see RQB_FADE)"""
     rq, tg = np.nan_to_num(col(R, "e_x_rookie_qb_pick"), nan=99), np.nan_to_num(col(R, "e_x_team_games_cur"))
     fall = pd.to_datetime(R.date).dt.month.values >= 9 if "date" in R else np.zeros(len(R), bool)
     fade = fall * np.interp(rq, RQB_STARTS, [1, 0]) * (1 - np.clip(tg / RQB_FADE, 0, 1))
-    return np.where(np.nan_to_num(col(R, "e_x_offseason")) > 0, 1.0, fade)
+    return np.fmax(season_off(R), fade)
 
 
 # (Oliver 2026-12-24, column c73; his guesses for the 2020 startup and the 2021 vet draft: "Goff around 500, Ryan around 200, rodgers

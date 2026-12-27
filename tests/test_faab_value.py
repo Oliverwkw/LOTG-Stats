@@ -1239,6 +1239,17 @@ def test_no_calendar_step_moves_a_price_overnight():
     off = np.asarray(F.ready_terms(np.full(len(q), 300.0), q)["off"], float); assert off[0] == 1 and off[-1] == 0 and np.abs(np.diff(off)).max() <= 1 / F.OFF_LEAD + 1e-9
 
 
+def test_injured_reserve_is_not_good_news():
+    """IR_ENTRY (Kyler Murray, November 2025) and season_off, the offseason rules without an overnight start"""
+    d = pd.date_range("2025-10-01", periods=60); v = np.r_[np.full(10, 1500.0), np.full(28, 900.0), np.full(22, 1430.0)]; tag = [""] * 10 + ["Out"] * 28 + ["IR"] * 22
+    R = pd.DataFrame(dict(sid="1", date=d, injury=tag, e_x_team_games_cur=6.0)); w = F.ir_entry(v, R)
+    assert np.isclose(w[38], 900) and (np.diff(w[38:]) > 0).all() and w[-1] < 1100 and (w[:38] == v[:38]).all()
+    new = F.ir_entry(np.r_[np.full(10, 1500.0), np.full(3, 700.0), np.full(5, 1430.0)], R.head(18).assign(injury=[""] * 10 + ["Out"] * 3 + ["IR"] * 5)); assert np.isclose(new[13], 1350)
+    assert (F.ir_entry(v, R.assign(e_x_team_games_cur=0.0)) == v).all() and (F.ir_entry(v / 30, R) == v / 30).all()
+    s = pd.date_range("2024-05-01", "2024-09-02"); f = F.season_off(pd.DataFrame(dict(date=s, e_x_offseason=(s >= "2024-06-01") * 1.0, e_x_gp_cur=0.0)))
+    assert f[0] == 0 and f[70] == 1 and np.abs(np.diff(f)).max() < .2 and f[-1] == 0
+
+
 def test_a_shared_backfield_forgets_two_big_games_by_summer():
     """SPIKE_SHARE (Ronald Jones 2021) and RB_SPIKY (Nyheim Miller-Hines 2021)"""
     b = dict(sid="1", pos="RB", date=pd.Timestamp("2021-08-15"), exp=3.0, e_x_l0_games=14.0, e_x_l0_off_pct=.48, e_x_gp_cur=0.0)
