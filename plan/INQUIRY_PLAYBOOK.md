@@ -1129,7 +1129,8 @@ list is here so an answer written by hand does not walk into them.
   them. `Q.load_sheet("picks")` still works and returns the two CONCATENATED,
   which is right for anything except O-Score comparisons; ask for the sheet by
   name when the distinction matters. Drafting skill weighs a non-rookie pick
-  0.5 against a rookie pick's 1.0.
+  0.5 against a rookie pick's 1.0, and is NOT the mean of the rookie sheet's
+  O-Scores: it swaps their points-added part for its pick-adjusted difference.
 - **`picks` cannot price a pick that was traded, and `Points added` is
   cumulative.** Every return column on `picks` stops at the pick's *next
   transaction*, so a pick flipped before its player suited up scores 0 no matter

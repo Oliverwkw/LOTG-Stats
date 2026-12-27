@@ -22952,6 +22952,30 @@ def build_all(repo_root: Path) -> None:
         "Pick-adjusted Difference in KTC 1 year after draft day",
         "Pick-adjusted Difference in KTC at end of rookie year",
         "Pick-adjusted Difference in KTC on draft day"]
+    # Drafting skill grades a rookie pick on the O-Score's four parts with ALL
+    # four judged against the draft slot. The O-Score's "Avg points added
+    # adjusted by position" is absolute, so in the O-Score a mean 1st sits above
+    # 50 for being a 1st and a bust 4th loses more than a bust 1st. Against the
+    # slot, a pick is scored on value minus expectation: a 1st has the most to
+    # lose, a late hit the most to gain, and every round averages about 50. No
+    # extra round weight on top: the slot baseline already carries the stake.
+    # startup / vet picks keep their O-Score (de-trended for slot below).
+    _pick_skill_stats = [
+        "Pick-adjusted Difference in Avg points added adjusted by position"] + _pick_oscore_stats[1:]
+
+    def _draft_skill_frame(_frame, _ktc_cols, _nr_mask):
+        """A copy of the picks frame whose O-Score is the Drafting skill grade.
+        Call after the O-Score is final; a pick with no O-Score gets no grade."""
+        _g = _frame.copy()
+        _rk = (~_nr_mask) if _nr_mask is not None else pd.Series(True, index=_g.index)
+        _add_oscore(_g, _pick_skill_stats, _ktc_cols, exclude_mask=~_rk,
+                    droppable=("Pick-adjusted Difference in Player addition value",),
+                    pool_mask=_rk)
+        if "O-Score" in _g.columns:
+            _g["O-Score"] = _g["O-Score"].where(pd.to_numeric(_frame["O-Score"], errors="coerce").notna())
+        return _g
+
+    _ph_skill = ph
     try:
         # Non-rookie = 2021 vet draft + 2020 startup. They are scored in their OWN
         # percentile pool (ranked only against each other), so rookie O-Scores are
@@ -22990,13 +23014,14 @@ def build_all(repo_root: Path) -> None:
         # slot's fitted expectation (pick_history.NONROOKIE_OSCORE_LAMBDA says
         # why that and not all of it).
         # Runs after the withholding so the two can't fight, and BEFORE the
-        # manager-skill aggregation below, which reads the O-Score column — the
-        # de-trended value is the O-Score, so Drafting skill sees exactly what
-        # the sheet shows.
+        # manager-skill aggregation below — the de-trended value is the O-Score,
+        # so for these picks Drafting skill sees exactly what the sheet shows.
         if _nr_osc is not None and bool(_nr_osc.any()):
             _dt = pick_history.detrend_non_rookie_oscore(ph, _nr_osc)
             if _dt:
                 _log(debug, f"[{_now_iso()}] INFO non-rookie O-Score de-trend: {_dt}")
+        if isinstance(ph, pd.DataFrame) and not ph.empty:
+            _ph_skill = _draft_skill_frame(ph, _pick_oscore_ktc, _nr_osc)
         _add_oscore(
             add_drops_df,
             ["Avg net points adjusted by position", "Player addition value",
@@ -23123,18 +23148,18 @@ def build_all(repo_root: Path) -> None:
             _tx_wt = pd.Series(1.0, index=add_drops_df.index)
             _tx_wt[_tx_pure.reindex(add_drops_df.index).fillna(False)] = 1.0 / 3.0
 
-        # Drafting skill is a shrunk mean of pick O-Scores; all picks (rookie,
-        # startup, 2021 vet) now carry an O-Score (startup/vet scored in their own
-        # percentile pool), so all feed the metric.
+        # Drafting skill is a shrunk mean of pick grades: a rookie pick's is
+        # scored wholly against its draft slot (_draft_skill_frame), a startup /
+        # 2021 vet pick's is its O-Score (own percentile pool, de-trended).
         #
         # Non-rookie picks count HALF. They are scored in a different percentile
         # universe from the rookie picks and, at 184 rows against 204, a plain
         # mean would let one 19-round startup dominate a manager's grade. Half
         # weight keeps the startup in the metric — it IS drafting — without
         # letting a draft nobody else ran decide the ranking. This lands on
-        # team_all_time (both drafts) and on team_year 2021 (the vet draft): the
-        # startup's Year is the non-numeric "startup" tag, which the year
-        # extraction below drops, so it reaches the all-time grade only.
+        # team_all_time (both drafts), team_year 2021 (the vet draft) and
+        # team_year 2020 (the startup: its Year still reads 2020 here and is
+        # relabeled "startup" only further down).
         _pick_wt = None
         try:
             if isinstance(ph, pd.DataFrame) and not ph.empty:
@@ -23146,7 +23171,7 @@ def build_all(repo_root: Path) -> None:
             _log_exc(debug, "drafting_skill_nonrookie_weight", e)
 
         _skill_specs = [
-            ("Drafting skill", ph, "Final Team", "Year", _pick_wt),
+            ("Drafting skill", _ph_skill, "Final Team", "Year", _pick_wt),
             ("Trading skill", tr, "Team", "Season", None),
             ("Add/Drop skill", add_drops_df, "Team", "Season", _tx_wt),
         ]
@@ -23188,6 +23213,7 @@ def build_all(repo_root: Path) -> None:
                 _weeks_completed_by_season.get(int(current_season_for_rookies), 0))
             if _nr_osc is not None and bool(_nr_osc.any()):
                 pick_history.detrend_non_rookie_oscore(_phf, _nr_osc)
+            _phf_skill = _draft_skill_frame(_phf, _fd_pick_ktc, _nr_osc)
             _adf = add_drops_df.copy()
             _add_oscore(_adf, ["Avg net points adjusted by position", "Player addition value",
                                "__MOST_RECENT_KTC__", "% of starts made while rostered"],
@@ -23250,6 +23276,7 @@ def build_all(repo_root: Path) -> None:
             _fd_pk = _fd_frame(ph, {"O-Score": _phf["O-Score"]},
                                ["Year", "Number", "Final Team", "Player Picked", "_player_id", "_is_startup"],
                                ["O-Score"] + [_c for _c in _pick_oscore_stats if not _c.startswith("__")]
+                               + _pick_skill_stats[:1]
                                + _pick_oscore_ktc + _fd_pick_ktc)
             _fd_pk["Non-rookie"] = (_nr_osc.reindex(ph.index).fillna(False).values
                                     if _nr_osc is not None else False)
@@ -23257,7 +23284,7 @@ def build_all(repo_root: Path) -> None:
             # Manager skills off the FAAB O-Scores (same weights, same shrinkage).
             _ty_fd = team_year[["Team", "Year"]].copy() if not team_year.empty else pd.DataFrame()
             _ta_fd = team_all[["Team"]].copy() if not team_all.empty else pd.DataFrame()
-            for _name, _df, _tc, _yc, _wts in [("Drafting skill", _phf, "Final Team", "Year", _pick_wt),
+            for _name, _df, _tc, _yc, _wts in [("Drafting skill", _phf_skill, "Final Team", "Year", _pick_wt),
                                                ("Trading skill", _trf, "Team", "Season", None),
                                                ("Add/Drop skill", _adf, "Team", "Season", _tx_wt)]:
                 _ym, _am = _skill_maps(_df, _tc, _yc, _wts)

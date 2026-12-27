@@ -90,6 +90,60 @@ def test_pick_adjust_window():
     assert abs(out[2] - (6 - 46 / 6)) < 1e-4
 
 
+def _rookie_side():
+    """the committed rookie picks in the side output's layout (None when exports/ is absent)"""
+    f = _ROOT / "exports" / "rookie_picks.csv"
+    if not f.exists():
+        return None
+    pk = pd.read_csv(f, dtype=str).rename(columns={"Team": "Final Team"})
+    pk = pk[pk["O-Score"].notna() & pk.Year.astype(int).le(2025)].reset_index(drop=True)   # completed seasons
+    pk["Non-rookie"] = False
+    empty = pd.DataFrame(columns=["Avg net points adjusted by position", "Trade addition value", "Trade impact score",
+                                  "Player addition value", "% of starts made while rostered", "Pure drop",
+                                  "Dropped avg points", "Dropped total points"], dtype=object)
+    return {"picks": pk, "trades": empty, "add_drops": empty}
+
+
+def test_drafting_skill_is_value_over_slot_expectation():
+    """per user 2026-12-27: a bad 1st hurts more than a bad 4th; a good 4th helps more than a 1st that does what 1sts do"""
+    side = _rookie_side()
+    if side is None:
+        print("skip: no exports/")
+        return
+    o = D.oscores(side, "ktc")
+    rd = side["picks"].Number.str[0].astype(int)
+    g = o["picks_skill"] - 50.0
+    first, fourth = g[rd == 1], g[rd == 4]
+    assert first.quantile(.25) < fourth.quantile(.25) < 0, "bad 1st must cost more than a bad 4th"
+    assert fourth.quantile(.75) > first.median(), "good 4th must gain more than a par 1st"
+    # early picks are worth nothing by themselves (the O-Score's own mean is ~13 points higher for a 1st than a 4th)
+    means = g.groupby(rd).mean()
+    assert means.loc[[1, 2, 3, 4]].abs().max() < 6.0, means.to_dict()
+    raw = o["picks"].groupby(rd).mean()
+    assert abs(means[1] - means[4]) < raw[1] - raw[4]
+
+
+def test_drafting_skill_grade_falls_back_and_leaves_the_oscore():
+    side = _rookie_side()
+    if side is None:
+        print("skip: no exports/")
+        return
+    o = D.oscores(side, "ktc")
+    old = dict(side, picks=side["picks"].drop(columns=[D.PICK_SKILL_STAT]))
+    p = D.oscores(old, "ktc")
+    assert p["picks"].equals(o["picks"]) and p["picks_skill"].equals(p["picks"])
+    nr = dict(side, picks=side["picks"].assign(**{"Non-rookie": True}))
+    q = D.oscores(nr, "ktc")
+    assert q["picks_skill"].equals(q["picks"])        # startup / vet picks: the de-trended O-Score itself
+
+
+def test_build_and_mirror_grade_the_same_part():
+    src = (_ROOT / "src" / "lotg.py").read_text()
+    i = src.index("_pick_skill_stats = [")
+    assert D.PICK_SKILL_STAT in src[i:i + 200]
+    assert '("Drafting skill", _ph_skill,' in src and '("Drafting skill", _phf_skill,' in src
+
+
 def test_side_output_reproduces_the_build():
     """every O-Score, Trade impact score and skill, KTC and FAAB, recomputed from the side output's components"""
     side = D.load_side()
