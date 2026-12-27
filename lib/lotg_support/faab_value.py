@@ -940,6 +940,10 @@ BOOM_RATE, BOOM_V, BOOM_POS = (0.3, 0.15), (500.0, 550.0, 850.0, 950.0), ("RB",)
 RUN_LO = (0.17, 0.21)
 RUN_BAND = (500.0, 550.0, 850.0, 950.0)   # rb_pass_team's base band
 RUN_BOOM = 0.3   # rb_pass_team only for an RB whose 20+ game rate is under this (9 = every RB)
+# (2026-12-27) Over The Cap gives an extension its new years only, and we counted them from the day it was signed: Cooper Kupp (signed through 2026) and George Kittle (through 2025)
+# entered their "final year" in March 2024. e_x_deal_left has the true end (DEAL_LEFT). Once the years counted from the signing are gone the guarantees mostly are too, and the
+# team can walk away (Kupp was cut in March 2025), so an aging player still takes CONTRACT_SOFT of the final-year cut. Without any, A.J. Brown and Derrick Henry fail their calls
+CONTRACT_SOFT, DEAL_LEFT = 0.8, True
 # (Oliver 2026-12-25, offseason fade-outs) the final contract year is a risk that comes closer as that season is played: contract_old grows over his
 # team's first CONTRACT_GAMES games instead of landing between February and April. 0 = at once.
 CONTRACT_GAMES = 0.0
@@ -1534,13 +1538,14 @@ def apply_rules(R, p, X=None, explain=False):
     # (contract_old); a younger one in his final year who just spiked is a free agent other teams will pay (contract_boom)
     cl_ = col(R, "e_x_contract_left"); last_ = (~np.isnan(cl_)) & ((np.nan_to_num(cl_, nan=9) == 0) | ((np.nan_to_num(cl_, nan=9) < 0) & (np.nan_to_num(col(R, "e_x_free_agent")) > 0))) & np.isin(pos, ["RB", "WR", "TE"])     # or it has run out and nobody has signed him
     age_ = np.nan_to_num(col(R, "age"), nan=25.0)
-    T_["contract_old"] = p.get("contract_old", 0.0) * last_ * np.clip((age_ - CONTRACT_AGE + 1) / 2.0, 0, 1)
+    more_ = np.nan_to_num(deal_left(R), nan=0) >= 1; near_ = last_ * np.where(more_, CONTRACT_SOFT, 1.0)
+    T_["contract_old"] = p.get("contract_old", 0.0) * near_ * np.clip((age_ - CONTRACT_AGE + 1) / 2.0, 0, 1)
     if CONTRACT_GAMES:
         T_["contract_old"] = T_["contract_old"] * np.clip(np.nan_to_num(col(R, "e_x_team_games_cur")) / CONTRACT_GAMES, 0, 1)
     if CONTRACT_OUT and "date" in R:
         dv_ = pd.to_datetime(R.date).dt.dayofyear.values
         T_["contract_old"] = T_["contract_old"] * np.where(dv_ < 60, 1 - CONTRACT_OUT * np.clip((dv_ - 22) / 38.0, 0, 1), 1.0)
-    T_["contract_boom"] = p.get("contract_boom", 0.0) * last_ * (age_ < CONTRACT_AGE) * np.clip(X["spike"], 0, 1.5)
+    T_["contract_boom"] = p.get("contract_boom", 0.0) * (last_ & ~more_) * (age_ < CONTRACT_AGE) * np.clip(X["spike"], 0, 1.5)
     # (Oliver 2026-11-24, Puka Nacua: "a cut for his expiring contract and suspension") a conduct suspension in the final
     # year of his deal: his team has the leverage (or the reason) not to pay him, and his next contract, team and
     # availability are all in doubt. e_x_suspended = share of a season suspended, from the announcement (data/suspensions.csv);
@@ -2727,7 +2732,7 @@ def swap_review(V, R):
         out = cap(out, QB_IR, w * ramp(top12, 3, 1) * (1 - ramp(c("e_x_aw_mvp"), 0.1, 0.3)))
     if RENTAL:
         since = np.where(days < -150, days + 365, days)
-        w = ramp(c("e_x_contract_left", 9), 1, 0) * np.maximum(ramp(age, *RENTAL_AGE), ramp(pick, 230, 262) * ramp(age, 24, 25)) \
+        w = ramp(np.nan_to_num(deal_left(R), nan=9), 1, 0) * np.maximum(ramp(age, *RENTAL_AGE), ramp(pick, 230, 262) * ramp(age, 24, 25)) \
             * np.maximum(ramp(tg, *RENTAL_WK), ramp(since, 60, 100)) * ramp(since, *RENTAL_END) * ramp(out, *RENTAL_V[::-1]) * fit * ramp(np.maximum(c("e_x_l0_games"), gp), 2, 6) \
             * np.select([pos == "QB", pos == "RB", pos == "WR"], RENTAL_POS[:3], RENTAL_POS[3]) \
             * np.where(pos == "QB", ramp(np.maximum(cur, last), *RENTAL_PPG[0]), ramp(np.maximum(cur, last * .9), *RENTAL_PPG[1])) \
@@ -3293,7 +3298,7 @@ def review_notes(V, R, notes=None):
     if k["RB_BENCHED"]:
         out = out * (1 - k["RB_BENCHED"] * (pos == "RB") * (exp_ >= 1) * r(tg, 8, 11) * r(gp, 4, 7) * r(z("e_x_form_last"), 8.5, 6) * r(z("e_x_cur_off_pct"), .46, .38) * r(z("e_x_l0_off_pct"), .5, .6) * (inj == ""))
     if k["RB_RENT"]:
-        out = cap(out, (pos == "RB") * r(age, 26, 27) * r(z("e_x_contract_left", 9), 1, 0) * r(z("e_x_rookie_backup"), 900, 1200) * r(z("e_x_vet_deal_cap", 1), .03, .025) * r(tg, 3, 0) * r(np.where(doy > 60, doy, 0), 121, 152), k["RB_RENT"], 0.1)
+        out = cap(out, (pos == "RB") * r(age, 26, 27) * r(np.nan_to_num(deal_left(R), nan=9), 1, 0) * r(z("e_x_rookie_backup"), 900, 1200) * r(z("e_x_vet_deal_cap", 1), .03, .025) * r(tg, 3, 0) * r(np.where(doy > 60, doy, 0), 121, 152), k["RB_RENT"], 0.1)
     if k["WR_HOT"]:
         best = z("e_x_best_rank_4y", 260); few = r(gp, 7, 5) * (tg >= 1) * r(z("e_x_cur_top_game_share") * np.maximum(gp, 1), 1.2, 1.45)
         out = cap(out, (pos == "WR") * (exp_ >= 1) * few * r(pick, 200, 240) * r(best, 40, 55) * r(np.fmax(l0, l1), 11, 9.5) * r(z("e_x_l0_off_pct"), .65, .5), k["WR_HOT"] * (.55 + .45 * r(z("e_x_max_2y"), 15, 24)), 0.05)
@@ -3304,7 +3309,7 @@ def review_notes(V, R, notes=None):
         since = np.fmax(cur * np.clip(gp / np.where(yr == 1, 5, 9), 0, 1), np.where(yr == 2, l0, 0))
         out = cap(out, (pos == "WR") * np.isin(yr, (1, 2)) * r(pick, 45, 32) * r(first, *SLOW_PPG) * played * r(since, 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20) * stay, k["WR_SLOW"], .05)
     if k["RB_REPLACED"]:
-        out = cap(out, (pos == "RB") * r(exp_, 2, 3) * r(z("e_x_draft_comp"), 0, 1) * r(z("e_x_contract_left", 9), 1, 0) * r(np.fmax(cur - REPLACED_HOT * r(gp, 2, 6), np.fmax(l0, l1)), 15, 12.5) * stay, k["RB_REPLACED"], .25)
+        out = cap(out, (pos == "RB") * r(exp_, 2, 3) * r(z("e_x_draft_comp"), 0, 1) * r(np.nan_to_num(deal_left(R), nan=9), 1, 0) * r(np.fmax(cur - REPLACED_HOT * r(gp, 2, 6), np.fmax(l0, l1)), 15, 12.5) * stay, k["RB_REPLACED"], .25)
     if k["ROOK_QUIET"]:
         out = cap(out, np.isin(pos, ("WR", "TE")) * (exp_ == 0) * live * r(pick, 50, 80) * r(gp, 1, 3) * r(cur, 6, 4) * r(z("e_x_cur_off_pct"), *QUIET_SNAPS) * np.where(np.isin(inj, ("IR", "PUP")), 0, 1), k["ROOK_QUIET"], .3)
     if k["QB_DEALT"]:
@@ -3597,7 +3602,8 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 #           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
 #           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
 CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
-CALM_OUT, CALM_OUT_V = 0.01, (100.0, 250.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
+CALM_OUT, CALM_OUT_V = 0.015, (100.0, 250.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
+CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
 CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
                  e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
@@ -3617,7 +3623,7 @@ def calm(V, R):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= 80) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
     lim = np.where(on, CALM_TOTAL, CALM_KICK).tolist()
     for k in np.flatnonzero(held).tolist():
         if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
@@ -4465,6 +4471,12 @@ def lone_wr1(R):
 OFF_IN = 30.0
 # the base prices the cut for a drafted rival applies to. Steep at the low end ($150 to $200 of base is worth 60% of the price); wider bands lose c31, c73, c100 or c117
 DRAFT_COMP_BAND = (150.0, 200.0, 600.0, 800.0)
+
+
+def deal_left(R):
+    """seasons left on his deal, extensions added to the deal they extend (e_x_deal_left); e_x_contract_left counts an extension from the day it was signed"""
+    old = np.asarray(col(R, "e_x_contract_left"), dtype=float)
+    return np.where(np.isnan(np.asarray(col(R, "e_x_deal_left"), float)), old, np.asarray(col(R, "e_x_deal_left"), float)) if "e_x_deal_left" in R and DEAL_LEFT else old
 
 
 def season_off(R):
