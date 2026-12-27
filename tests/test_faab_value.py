@@ -1228,6 +1228,27 @@ def test_seventeenth_round_share_back_and_stopgap_passer():
     for k in (dict(age=27.0), dict(e_x_vet_deal_cap=.017), dict(e_x_contract_left=1.0), dict(e_x_cur_fpoe_pg=.5), dict(e_x_vet_deal_cap=np.nan), dict(date=pd.Timestamp("2021-07-05"))): assert g(772.0, **k) == 772.0, k
 
 
+def test_no_calendar_step_moves_a_price_overnight():
+    """(Oliver 2026-12-27, "these no news jumps") the late-January switch and the three days before kickoff are spread over days"""
+    ro = [r for r in F.rollovers().values() if r.year == 2024][0]; days = pd.date_range(ro - pd.Timedelta(days=2), periods=F.ROLL_END_DAYS + 6)
+    R = pd.DataFrame(dict(sid="1", date=days, e_x_moved_off=0.0)); v = np.where(days < ro, 1500.0, 350.0); w = F.roll_ramp(v, R, F.ROLL_END_DAYS)
+    assert w[0] == 1500 and np.isclose(w[-1], 350) and np.abs(np.diff(np.log(w))).max() < .03
+    assert np.isclose(F.roll_ramp(v, R.assign(e_x_moved_off=1.0), F.ROLL_END_DAYS)[5], 350)          # a new team is news
+    ko = pd.Timestamp(F._kickoffs()[2024]); q = F.load_inputs(); q = q[(q.pos == "TE") & (q.exp >= 2)].head(1); d = pd.date_range(ko - pd.Timedelta(days=20), ko - pd.Timedelta(days=3))
+    q = pd.concat([q] * len(d), ignore_index=True).assign(date=d, e_x_offseason=[1.0] * (len(d) - 1) + [0.0], e_x_gp_cur=0.0, e_x_team_games_cur=np.nan)
+    off = np.asarray(F.ready_terms(np.full(len(q), 300.0), q)["off"], float); assert off[0] == 1 and off[-1] == 0 and np.abs(np.diff(off)).max() <= 1 / F.OFF_LEAD + 1e-9
+
+
+def test_a_shared_backfield_forgets_two_big_games_by_summer():
+    """SPIKE_SHARE (Ronald Jones 2021) and RB_SPIKY (Nyheim Miller-Hines 2021)"""
+    b = dict(sid="1", pos="RB", date=pd.Timestamp("2021-08-15"), exp=3.0, e_x_l0_games=14.0, e_x_l0_off_pct=.48, e_x_gp_cur=0.0)
+    f = lambda raw=189.0, **k: float(np.asarray(F.shared_summer(pd.DataFrame([dict(b, **k)]), np.array([raw])))[0])
+    assert np.isclose(f(), 1) and 0 < f(date=pd.Timestamp("2021-04-01")) < 1
+    for k in (dict(pos="WR"), dict(exp=1.0), dict(e_x_l0_off_pct=.6), dict(e_x_moved_off=1.0), dict(e_x_l1_games=4.0), dict(raw=700.0), dict(raw=60.0), dict(e_x_gp_cur=1.0, e_x_ppg_cur=16.0)): assert f(**k) == 0, k
+    R = F.load_inputs(); s = R[(R.name == "Nyheim Miller-Hines") & (R.date.astype(str).str[:7] == "2021-08")].head(1).reset_index(drop=True)
+    assert len(s) and F.review_notes(np.array([250.0]), s)[0] < 150 and F.review_notes(np.array([250.0]), s.assign(e_x_l0_off_pct=.6))[0] == 250
+
+
 def test_the_young_breakout_lift_fades_with_games():
     """(Khalil Herbert, November 2022) recent_max_ago and boom_age"""
     from lotg_support import faab_features as X

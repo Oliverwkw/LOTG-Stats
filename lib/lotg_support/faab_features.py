@@ -1572,15 +1572,22 @@ def catch_rate(rows, gl, seasons=3, min_tgt=30):
     return out
 
 
+# (Oliver 2026-12-27, "start working on these no news jumps") the half of the summer cut that ends with the league draft came off in one night: every year about 75 of the
+# 126 players worth $100+ rose 10% or more the day after it (Amari Cooper June 2023, $174 to $317). It now comes off over DRAFT_EASE days, quickest at first: teams have
+# their rookies and turn back to trading over the next week or so. Not in STARTUP_YEAR: that draft was the start of the league, with no price before it.
+DRAFT_EASE, STARTUP_YEAR = 10, 2020
+
+
 def league_draft_done(rows, adds):
-    """1 on dates after that calendar year's league rookie draft (its Draft additions' day), 0 before or on it, NaN in a
+    """0 to 1 over the DRAFT_EASE days after that calendar year's league rookie draft (its Draft additions' day), 0 before or on it, NaN in a
     year with no Draft rows (the summer rule then runs to kickoff - 3 days, as before): Oliver 2026-11-09, the summer
     level shift ends with the draft"""
     a = adds[adds.type == "Draft"].dropna(subset=["date"])
     day = pd.to_datetime(a.date).dt.normalize().groupby(pd.to_datetime(a.date).dt.year).max()
     dv = pd.to_datetime(pd.Series(np.asarray(rows.date))).dt.normalize()
-    d = dv.dt.year.map(day)
-    return np.where(d.isna(), np.nan, (dv > d).astype(float))
+    d = dv.dt.year.map(day); since = (dv - d).dt.days
+    done = np.where(dv.dt.year == STARTUP_YEAR, since > 0, np.sqrt(np.clip(since / DRAFT_EASE, 0, 1)))
+    return np.where(d.isna(), np.nan, done.astype(float))
 
 
 def league_draft_price(rows, adds):

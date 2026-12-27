@@ -1684,3 +1684,20 @@ About six tight ends move (Kittle, Hockenson 2024-25, Zach Ertz 2020-21, Mark An
 
 Tried and left out: Newton at Oliver's $50-120 all January (loses c32 by .0001, through his own two pickups: 2020-09-09 and 2020-12-06, AceMatthew); no ending-deal cut for restricted free agents (undrafted, third season: loses 24e through
 Gus Edwards 2020, and c44 through Jeff Wilson 2021).
+
+### The price review, eighteenth round (2026-12-27): jumps with no news
+
+158 of 182, nothing lost. Oliver: "start working on these no news jumps". Counted on every player worth $100+ and every pair of days with no game, injury, signing, trade or chart change: before, 27 days since 2020 had 20 or more
+players moving over 10% at once.
+
+| Problem | Fix |
+|---|---|
+| Late January, 20 weeks after kickoff: Davante Adams 2024 $1,553 to $347 overnight, Brock Purdy $691 to $1,487, Drake Maye 2026 $2,296 to $3,370 | `ROLL_END`: the finished price is blended over 75 days, not only the one before the later stages. From $100, in full at $250; not rookies |
+| The day after the league draft: about 75 of 126 players up 10% or more (Amari Cooper 2023 $174 to $317) | `DRAFT_EASE` (faab_features): the cut comes off over ten days, quickest at first |
+| Three days before kickoff: about 40 players, tight ends down 20% and backs 15% | `OFF_LEAD`: over the six days before that |
+| Ronald Jones $826 on August 31, 2021, on two big games ten months before | `SPIKE_SHARE`: the big-weeks lift fades from February to June for a back who shares his job. $385 |
+| Nyheim Miller-Hines $175 to $254 while unsigned in 2021 (Oliver's call: at most $150) | `RB_SPIKY`: $132 to $144 |
+| Devin Singletary lifted in October 2024 after Tyrone Tracy Jr. took his job | `SHARE_BACK` needs his touches to have held up in his last game |
+
+Tried and left out: starting the draft ramp before the draft (loses 8 to 16 targets) or over 14 to 30 days (c117, then 4 and c39); the January blend for rookies (c54), for prices under $100 (c32), over 60 days (c117). Still open: the day after
+kickoff through 2024, when depth charts appear in our data; rookies and players under $100 in late January.

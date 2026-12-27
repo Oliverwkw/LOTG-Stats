@@ -379,7 +379,9 @@ def test_league_draft_done_is_the_day_after_the_draft():
     adds = pd.DataFrame(dict(type=["Draft", "Draft", "Waiver"], date=pd.to_datetime(["2025-07-20", "2025-07-20", "2025-08-01"])))
     rows = pd.DataFrame(dict(date=pd.to_datetime(["2025-07-19", "2025-07-20", "2025-07-21", "2024-07-30"])))
     d = X.league_draft_done(rows, adds)
-    assert list(d[:3]) == [0, 0, 1] and np.isnan(d[3])        # no 2024 draft rows: unknown
+    assert list(d[:2]) == [0, 0] and 0 < d[2] < .4 and np.isnan(d[3])        # no 2024 draft rows: unknown
+    e = X.league_draft_done(pd.DataFrame(dict(date=pd.date_range("2025-07-20", periods=14))), adds)     # over DRAFT_EASE days, never back
+    assert (np.diff(e) >= 0).all() and np.diff(e).max() < .4 and e[X.DRAFT_EASE] == 1
 
 
 def test_target_lead_fades_over_17_games_after_the_lead_is_lost():
