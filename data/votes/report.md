@@ -289,9 +289,6 @@
   - young_upside x1.64, inj_ir x0.69, rookie_capital x1.37, team_q x1.23
 - 2026-10-28: **Jadarian Price** board $918, votes: too high 1 (1 answers) — DISAGREES
   - young_upside x1.64, inj_ir x0.69, rookie_capital x1.37, team_q x1.23
-- 2026-11-18: **Isaiah Likely** $1,674 vs **Jeremiyah Love** $1,164: votes say Jeremiyah Love (s -1.00, 2 answers) — DISAGREES
-  - Isaiah Likely: tgt_lead x1.47, availability x1.15, position curve x0.88, share_talent x0.90
-  - Jeremiyah Love: inj_ir x0.69, rookie_capital x1.40, efficiency x0.81, team_q x0.86
 - 2026-12-10: **Ted Hurst III** $59 vs **Dalton Kincaid** $115: votes say even (s +0.00, 1 answers) — DISAGREES
   - Ted Hurst III: share_talent x0.78, usage x0.78, team_q_lo x0.79, wr_talent x1.25
   - Dalton Kincaid: te_line x0.28, ceiling_lo x0.78, team_q x1.28, wr_talent x1.22
@@ -506,6 +503,8 @@
   - share_talent x1.37, team_q x0.87, inj_out x0.87, availability x1.06
 - 2026-10-27: **Cam Ward** board $1,240, votes: too high 1; typed $850 (2 answers) — DISAGREES
   - young_upside x1.47, availability x1.45, qb_quality x0.79, team_q x0.80
+- 2026-11-18: **Isaiah Likely** board $1,005, votes: about right 2 (2 answers) — DISAGREES
+  - availability x1.15, position curve x0.88, share_talent x0.90, team_q x0.94
 - 2026-10-24: **Jayden Daniels** board $1,553, votes: too low 1; typed $1,000; typed $2,436 (3 answers) — DISAGREES
   - aw_college x1.49, availability x0.77, pick_boom x1.21, qb_band x0.86
 - 2026-11-11: **Rashee Rice** $949 vs **Jonah Coleman** $774: votes say Jonah Coleman (s -1.00, 1 answers) — DISAGREES
@@ -2865,7 +2864,7 @@
 - 2026-11-18: **Tetairoa McMillan** board $1,706, votes: about right 2 (2 answers)
 - 2026-11-18: **Trevor Lawrence** $2,037 vs **Trey McBride** $2,453: votes say Trey McBride (s -0.55, 2 answers)
 - 2026-11-18: **Trey McBride** board $2,453, votes: about right 2 (2 answers)
-- 2026-11-18: **Isaiah Likely** board $1,674, votes: about right 2 (2 answers)
+- 2026-11-18: **Isaiah Likely** $1,005 vs **Jeremiyah Love** $1,164: votes say Jeremiyah Love (s -1.00, 2 answers)
 - 2026-11-18: **Caleb Williams** $1,868 vs **Tetairoa McMillan** $1,706: votes say Caleb Williams (s +1.00, 2 answers)
 - 2026-11-18: **Caleb Williams** board $1,868, votes: too low 2 (2 answers)
 - 2026-11-18: **Tetairoa McMillan** board $1,706, votes: about right 2 (2 answers)
