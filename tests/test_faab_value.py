@@ -1224,6 +1224,15 @@ def test_khalil_herbert_falls_after_his_bad_game():
     assert v["2022-11-08"] < v["2022-11-06"]
 
 
+def test_a_proven_tight_end_is_not_rejudged_on_one_game():
+    """(George Kittle, November 2022) TE_LINE_LAST and TE_LINE_HALF: smaller cuts and smaller swings, only with two strong seasons behind him"""
+    R = F.load_inputs(); p = F.load_params(); m = (R.pos == "TE") & (R.exp >= 4) & (R.e_x_gp_cur >= 5) & R.e_x_cur_xfp_pg.between(7.5, 10.5) & (R.e_x_l0_xfp_pg >= 10)
+    assert m.any(); Q = R[m].head(30).reset_index(drop=True); f = lambda **k: np.asarray([x for x in F.apply_rules(Q.assign(e_x_l0_games=16.0, **k), p, explain=True) if isinstance(x, dict)][0]["te_line"], float)
+    good = dict(e_x_best_rank_4y=2.0, e_x_ppg_l0=14.5, e_x_ppg_l1=14.5, e_x_te_top3=0.0); a = f(**good)
+    for k in (dict(e_x_best_rank_4y=14.0), dict(e_x_ppg_l1=11.0)):
+        b = f(**dict(good, **k)); assert (a >= b - 1e-9).all() and (a > b + .1).any(), k
+
+
 def test_reserve_codes_fills_a_missing_code_from_the_same_stay():
     try:
         from lotg_support.faab_formula import reserve_codes
@@ -2015,12 +2024,15 @@ def test_vacated_role_counts_a_retired_player_as_gone():
     from lotg_support import faab_features as X
     ep = [dict(season=2020, game_id=f"g{g}", player_id=q, posteam="NO", total_fantasy_points_exp=x, total_fantasy_points_exp_team=100.0) for q, x in (("brees", 20.0), ("winston", 1.0)) for g in range(8)]
     ro = lambda y, st: [dict(season=y, week=1, team="NO", position="QB", gsis_id=q, game_type="REG", status=st if q == "brees" else "ACT", draft_number=1.0, rookie_year=2010) for q in ("brees", "winston")]
-    got = {}
-    for st in ("ACT", "RET"):
-        with tempfile.TemporaryDirectory() as c:
-            pd.DataFrame(ep).to_parquet(Path(c) / "ep_weekly_2020.parquet")
-            for y, t in ((2020, "ACT"), (2021, st)): pd.DataFrame(ro(y, t)).to_parquet(Path(c) / f"roster_weekly_{y}.parquet")
-            got[st] = X.vacated_role(pd.DataFrame(dict(gsis=["winston"], pos=["QB"], date=["2021-08-28"])), c)[0]
+    got = {}; teams, X.RT = X.RT, None               # not the real teams, if another test has loaded them
+    try:
+        for st in ("ACT", "RET"):
+            with tempfile.TemporaryDirectory() as c:
+                pd.DataFrame(ep).to_parquet(Path(c) / "ep_weekly_2020.parquet")
+                for y, t in ((2020, "ACT"), (2021, st)): pd.DataFrame(ro(y, t)).to_parquet(Path(c) / f"roster_weekly_{y}.parquet")
+                got[st] = X.vacated_role(pd.DataFrame(dict(gsis=["winston"], pos=["QB"], date=["2021-08-28"])), c)[0]
+    finally:
+        X.RT = teams
     assert np.isclose(got["RET"], .20) and np.isclose(got["ACT"], 0)
 
 
