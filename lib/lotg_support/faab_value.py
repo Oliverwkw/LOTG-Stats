@@ -2433,6 +2433,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = bench_qb(out, R)
     if BENCH[0]:
         out = bench_idle(out, R)
+    if LEAD_BACK:
+        out = lead_back(out, R)
     return out
 
 
@@ -3329,6 +3331,27 @@ def bench_idle(V, R):
         d = pd.to_datetime(R.date); w = w * np.where(d.dt.month.values <= 2, r(d.dt.dayofyear.values, 9, 1), 1.0)
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(BENCH[1])
     return np.where(np.isnan(V) | (x <= at) | (w <= 0), V, np.exp(x + w * (at - x)))
+
+
+# LEAD_BACK (thirteenth round of the price review; Oliver: Jeff Wilson on November 19, 2022, about $100, ours $50; Jaylen Warren on September 18, 2025, $100-150, ours $31) $: a healthy back
+#                who leads his backfield is pulled LEAD_BACK_PULL of the way up to this. The cuts for wear, an ending deal and last season add up on him while he starts every week. In full
+#                from 11.5 points a game (this season's, or his last ten games'), 52% of the snaps and two games, to age 27.5 (none at 28.5); he has been a top-36 back in the last four
+#                years (none at 45), his team's lead back is not merely out, and he still holds the job: as many snaps in his last game as before (LEAD_BACK_KEEPS, his last game's
+#                snaps over his usual). Without that last test Zack Moss, October 2024, losing his job to Chase Brown, loses c44
+LEAD_BACK, LEAD_BACK_PULL = 145.0, 0.8
+LEAD_BACK_KEEPS = (.9, 1.05)
+LEAD_BACK_PPG, LEAD_BACK_SNAPS, LEAD_BACK_AGE, LEAD_BACK_WK = (9.5, 11.5), (.45, .52), (28.5, 27.5), (0.0, 2.0)
+
+
+def lead_back(V, R):
+    """a back who leads his backfield and scores like a starter is worth what a starter's weeks are worth (see LEAD_BACK)"""
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
+    gp = z("e_x_gp_cur"); ppg = np.fmax(z("e_x_ppg_cur"), z("e_x_form_last") * r(gp, 5, 9))
+    w = (R.pos.values == "RB") * r(gp, *LEAD_BACK_WK) * (z("e_x_team_games_cur") > 0) * r(z("e_x_dc_rank", 9), 2, 1) * r(ppg, *LEAD_BACK_PPG) * r(z("e_x_cur_off_pct"), *LEAD_BACK_SNAPS) * r(z("age", 40), *LEAD_BACK_AGE)
+    fit = R.injury.fillna("").astype(str).values == "" if "injury" in R else True
+    w = w * (1 - (z("e_x_lead_out") > 0)) * fit * r(z("e_x_best_rank_4y", 260), 45, 36) * r(z("e_x_last_snap_ratio", 9), *LEAD_BACK_KEEPS)
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(max(LEAD_BACK, 1e-9))
+    return np.where(np.isnan(V) | (x >= at) | (w <= 0), V, np.exp(x + w * LEAD_BACK_PULL * (at - x)))
 
 
 def game_guard(V, R):
