@@ -3479,13 +3479,18 @@ def share_back(V, R):
 # HANDCUFF   (thirty-first round; Oliver 2026-12-28 on Alexander Mattison, November 24, 2021, $16: too low, my view $90 to $150) $: a healthy backup who has already had two big games this season
 #            (none of it at one) is pulled HANDCUFF_PULL of the way up to this: he has shown he wins a week the day the starter is out, and he is one injury away from it. Second on
 #            the chart (none at third), to age 26.5 (none at 28). He counted as a barely used bench player (BENCH)
-HANDCUFF, HANDCUFF_PULL = 110.0, 0.8
+# HANDCUFF_DAYS  (thirty-third round) days after kickoff over which it fades out: his worth is the weeks the starter could still miss, and by the end of the playoffs there are none. It
+#            ended in one night when the season's games became last season's (Zack Moss January 25, 2024 $104 to $56, Darrel Williams January 27, 2022 $57 to $16)
+HANDCUFF, HANDCUFF_PULL, HANDCUFF_DAYS = 110.0, 0.8, (110.0, 137.0)
 
 
 def handcuff(V, R):
     """a younger backup who has already won weeks this season when he started (see HANDCUFF)"""
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
     w = (R.pos.values == "RB") * r(z("e_x_cur_big"), 1, 2) * (z("e_x_team_games_cur") > 0) * r(z("e_x_dc_rank", 9), 3, 2) * r(z("age", 40), 28, 26.5) * (R.injury.fillna("").astype(str).values == "" if "injury" in R else True)
+    from .faab_features import KO_ALL
+    d = pd.to_datetime(R["date"]).dt.normalize(); ko = pd.to_datetime((d.dt.year - (d.dt.month < 3)).map(lambda y: KO_ALL.get(y)))
+    w = w * r(np.nan_to_num((d - ko).dt.days.values.astype(float), nan=0.0), HANDCUFF_DAYS[1], HANDCUFF_DAYS[0])
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(max(HANDCUFF, 1e-9))
     return np.where(np.isnan(V) | (x >= at) | (w <= 0), V, np.exp(x + w * HANDCUFF_PULL * (at - x)))
 
