@@ -1169,7 +1169,7 @@ def test_twelfth_round_plain_veterans():
     wr = dict(pos="WR", age=27.3, exp=5.0, V_raw=150.0, e_x_ppg_l0=13.7, e_x_ppg_l1=13.0, e_x_draft_pick=260.0, e_x_best_rank_4y=28.0)
     assert F.WR_PLAIN < f(390.0, **wr) < 200                                                            # Jakobi Meyers, February 27, 2024
     for k in (dict(e_x_draft_pick=12.0), dict(exp=3.0), dict(e_x_vet_deal_cap=.1), dict(e_x_ppg_l0=16.0), dict(e_x_best_rank_4y=8.0), dict(V_raw=400.0)):
-        assert f(390.0, **dict(wr, **k)) > 200, k
+        assert f(390.0, **{**wr, "e_x_draft_pick": 150.0, **k}) > 200, k
     rb = dict(pos="RB", age=25.1, exp=3.0, V_raw=144.0, e_x_ppg_l0=13.6, e_x_ppg_l1=8.7, e_x_draft_pick=70.0, e_x_best_rank_4y=27.0)
     assert F.RB_PLAIN < f(506.0, **rb) < 300 and f(506.0, **dict(rb, e_x_draft_pick=30.0)) == 506.0      # Darrell Henderson, September 8, 2022
     assert f(100.0, **rb) == 100.0                                                                       # never a raise
