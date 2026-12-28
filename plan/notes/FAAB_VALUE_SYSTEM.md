@@ -1836,3 +1836,14 @@ Tried and left out: `THIRD_LATE` from round four on (Will Shipley over Tank Bigs
 
 Tried and left out: the same limit for cheap players (c117: Courtland Sutton 2022, William Fuller 2020 and Kyren Williams 2023 really broke out on one game); a limit on how fast a price falls on injured reserve, six ways (c44, c46, Terry McLaurin and Jalen McMillan's
 votes), because it only moves the fall to February. Known and left: Jared Goff November 11, 2020 is $1,743 since round 27 ($1,399 before, which Oliver called fine); Oliver asked that no rule be based on him.
+
+### The price review, twenty-ninth round (2026-12-28): one big game by a journeyman quarterback
+
+| Problem | Fix |
+|---|---|
+| Taylor Heinicke went from $35 to $196 and back to $76 within eight days of one 27.9-point game in October 2021. The limit from round 28 starts at $150 and needs last season's snaps, which a career backup does not have | `ONE_GAME_QB`: a quarterback with four years in the league (none of it at two) counts as 12 games known whatever last season was, from $35 up. The rest of a rise still comes in over 14 days or with his next games |
+
+It only lowers prices, for about two weeks each time, for 14 quarterbacks since 2020: Marcus Mariota September 30, 2025 $276 to $63, Jared Goff October 4, 2022 $466 to $181, Cam Newton September 22, 2020 $1,168 to $748.
+The cost is a real breakout seen later: Baker Mayfield October 8, 2024 $670 to $320, then $1,464 by October 22; Geno Smith October 11, 2022 $287 to $98, then $290 by November 1.
+
+Tried and left out: from the second year on (Tua Tagovailoa 2022 and Jordan Love 2023, who were still showing what they were). Same score. Heinicke's $67 on October 26, 2021 is unchanged: it follows his season average ($84 before the rules).
