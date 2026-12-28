@@ -754,6 +754,18 @@ def _rows(n, **k):
     return pd.DataFrame({**b, **k})
 
 
+def test_a_banned_player_has_a_team():
+    """BANNED_SIGNED (Calvin Ridley, autumn 2022): a suspension is not being unsigned; a free agent still is"""
+    f = lambda ban: F.season_over(_rows(2, e_x_unsigned=1.0, e_x_suspended=ban)).e_x_unsigned.tolist()
+    assert f(1.0) == [0, 0] and f(0.3) == [0, 0] and f(0.0) == [1, 1] and f(np.nan) == [1, 1]
+
+
+def test_the_lift_for_a_back_who_won_the_job_ends_gently():
+    """WON_JOB_V (Javonte Williams, September 2025, base $83 to $99 and price $1,286 to $590): a base that rises 10% costs him at most 6%"""
+    lo, hi = F.WON_JOB_V
+    assert 1.1 * np.exp(-F.AT_WON_JOB * np.log(1.1) / np.log(hi / lo)) > 0.94
+
+
 def test_idle_guard_moves_a_hurt_player_slowly():
     """(Zach Ertz 2020) hurt, same tag, no game: at most IDLE_STEP a day; a new tag, a return or a cheap price goes through"""
     v = np.array([500.0, 700.0, 700.0]); s = np.exp(F.IDLE_STEP); g = lambda V, **k: F.idle_guard(np.array(V), _rows(len(V), **k))

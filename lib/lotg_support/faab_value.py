@@ -1208,6 +1208,7 @@ AT_RB_EMPTY = 0.7
 # (Oliver 2026-12-10, "keeps falling as the low production continues, esp late in the season") the cut grows with every game
 # of it: 0 at 3 games, full at RB_EMPTY_FULL (Chase Brown: about $1,000 by 11-24 at 10 games, $850-900 by 12-10 at 12)
 RB_EMPTY_FULL, RB_EMPTY_POW = 14.0, 1.5   # POW > 1: the later games weigh more (the season is running out)
+WON_JOB_V = (75.0, 250.0)   # (thirty-second round) base $: in full to the first, gone by the second. It ended between $82 and $100, so a rising base cost him (Javonte Williams, September 17 to 19, 2025: $83 to $99, his price $1,286 to $590)
 WON_JOB_G = (2.0, 6.0)   # ... in full through this many games, gone by the second: it used to stop overnight after his second
 AT_WON_JOB = 1.8   # Malcolm Brown 2020: a veteran RB behind a league-priced rookie who led the backfield once games began (20%+ xFP share)
 
@@ -1250,7 +1251,7 @@ def _attach(R, T_, pos, raw):
             * ge(c_("e_x_team_implied_cur"), 23, 2, at=0.0) * ge(lr_, np.log(300), 0.3, at=0.0) * under(1200)
     if AT_WON_JOB:
         m = ((pos == "RB") & (c_("exp") >= 2) & (c_("e_x_rookie_backup") > 0) & (c_("e_x_gp_cur") >= 1) & (c_("e_x_gp_cur") < WON_JOB_G[1]) & (c_("e_x_cur_big") >= 1) & (c_("e_x_cur_xfp_share") >= 0.2)) \
-            * np.clip((WON_JOB_G[1] - c_("e_x_gp_cur")) / (WON_JOB_G[1] - WON_JOB_G[0]), 0, 1) * under(100)   # (2026-12-22) was a step at $100: James Cook, base $100.3 -> $99.1 on 2024-09-19, went $435 -> $2,207
+            * np.clip((WON_JOB_G[1] - c_("e_x_gp_cur")) / (WON_JOB_G[1] - WON_JOB_G[0]), 0, 1) * np.clip((np.log(WON_JOB_V[1]) - lr_) / np.log(WON_JOB_V[1] / WON_JOB_V[0]), 0, 1)   # (2026-12-22) was a step at $100: James Cook, base $100.3 -> $99.1 on 2024-09-19, went $435 -> $2,207
         for k in ("rookie_backup", "share_talent", "replacement line"): spare(k, m, 1.0)
         T_["at_won_job"] = AT_WON_JOB * m   # (rb_inj spared in final_terms)
 
@@ -1674,7 +1675,7 @@ def apply_rules(R, p, X=None, explain=False):
         gp0_ = (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) & (np.nan_to_num(col(R, "e_x_l0_games")) == 0) \
             & (np.nan_to_num(col(R, "e_x_l1_games")) == 0) & (np.nan_to_num(col(R, "exp")) >= 1)
         un_ = np.maximum(un_, UN_GAP * (gp0_ & np.isnan(col(R, "e_x_dc_rank")) & (R.injury.fillna("").values == "")))
-    T_["no NFL team"] = -UK * un_ * (1 - X["rostered"])     # on a roster last season or this one (IR, suspended): he has a team
+    T_["no NFL team"] = -UK * un_ * (1 - np.fmax(X["rostered"], banned(R)))     # on a roster last season or this one (IR, suspended): he has a team
     # an older player's regression fades his record boosts (elite streak, NFL awards, top-12 track)
     # ... and near or past the age wall, a declining player's record boosts fade (rec_age) and his value drops (old_cliff),
     # scaled by the drop in his expected PPG: an old star in decline is priced on his next season, not on his record (the
@@ -2196,10 +2197,21 @@ ROOK_OVER = False          # True also ends his rookie-without-a-game rules then
 ROOK_COMP = ("e_x_rookie_backup", "e_x_draft_comp", "e_x_draft_comp_r1")
 
 
+# BANNED_SIGNED  (thirty-second round, 2026-12-28) a suspended player is on his team's books: he counts neither as unsigned nor as a player with no NFL team (Calvin Ridley,
+#                September to October 2022, banned for the season with a year left on his Atlanta deal: $825 to $4, and $1,044 on the day of his trade)
+BANNED_SIGNED = True
+
+
+def banned(R):
+    """1 while he is suspended (BANNED_SIGNED)"""
+    return BANNED_SIGNED * (np.nan_to_num(np.asarray(col(R, "e_x_suspended"), dtype=float)) > 0) * 1.0
+
+
 def season_over(R):
     """the weeks between a season's end and March 1, when last spring's rookies still count as new and a rookie's own season is already "last season's": every
     path that values rows applies it (with team_now); R is changed in place and only once (the attrs flag)"""
     if not ROOK_COMP_DAYS or "date" not in R or "exp" not in R or R.attrs.get("season_over"): return R
+    if "e_x_unsigned" in R: R["e_x_unsigned"] = R["e_x_unsigned"] * (1 - banned(R))
     from .faab_features import KO_ALL
     d = pd.to_datetime(R["date"]).dt.normalize(); ko = pd.to_datetime((d.dt.year - 1).map(lambda y: KO_ALL.get(y)))
     t = (d - ko).dt.days.values - float(SEASON_ROLL); on = (t >= 0) & (d.dt.month.values <= 2)
