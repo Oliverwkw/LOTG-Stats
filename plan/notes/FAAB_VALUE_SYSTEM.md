@@ -1872,4 +1872,13 @@ Only what the game itself took off is held. A first version held the price at a 
 
 Good games followed by a lower price: 82 to 77. Tried and left out: the rest of a fall over 28 days (Jameson Williams $555) or 40 and 56 (c54); the limit for cheap passers (26 and c31, both through Gardner Minshew II in November 2020).
 
-Known and left: Javonte Williams September 17 to 18, 2025 ($1,286 to $774: the lift for a back who won the job fades as his base passes $80); Bucky Irving 2024 and Kaelon Black 2026, one day each before kickoff (the cut for a rookie nobody drafted ends a day before his base falls); Emari Demercado December 7 to 8, 2023 ($163 to $6 when the depth chart no longer counts him as having passed the backup).
+Known and left: Bucky Irving 2024 and Kaelon Black 2026, one day each before kickoff (the cut for a rookie nobody drafted ends a day before his base falls); Emari Demercado December 7 to 8, 2023 ($163 to $6 when the depth chart no longer counts him as having passed the backup).
+
+### The price review, thirty-second round (2026-12-28): two overnight cliffs with no news
+
+| Problem | Fix |
+|---|---|
+| Calvin Ridley, banned for the 2022 season with a year left on his Atlanta deal, counted as unsigned and as a player with no NFL team: $825 on September 13, about $6 in October, $1,044 on the day he was traded | `BANNED_SIGNED`: a suspended player has a team. $966 to $1,414 through October |
+| Javonte Williams, September 17 to 19, 2025, $1,286 to $590 with no news: the lift for a back who won the job from a rookie ended between a base of $82 and $100, and his base rose through it | `WON_JOB_V`: it ends between $75 and $250. $1,190 the next day. Also James Cook III and Jordan Mason, late September 2024 |
+
+Tried and left out: the credit for a rookie nobody drafted over a week after he is picked up (Bucky Irving September 2024, Kaelon Black September 2026; loses ten targets, among them 17, 18 and 21, because their prices on the day of the pickup count there); keeping Emari Demercado's floor after the beaten teammate is cut (December 8, 2023; c32 by .0004).
