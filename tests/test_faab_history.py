@@ -178,8 +178,9 @@ def test_committed_history_matches_the_inputs():
     is the day before in the history but can be weeks earlier in the sparse inputs. game_guard carries over the same way, at any price, but only after a clearly good
     or bad game: in season up to 25% of the rows may differ (12% until the guard also watched the morning after
     a game and the day a player is cleared, December 2026: 14.1% then; 20% since calm, which holds a price
-    where the last news left it; 25% since the guard holds until the next game, which moved it from 18.9% to 20.4%),
-    out of season still 1%."""
+    where the last news left it; 25% since the guard holds until the next game, which moved it from 18.9% to 20.4%;
+    30% since one_fall spreads a fall over two weeks, 21.5% to 25.6%: 134 of the 136 new rows are days it moved, half of them by under 0.2%),
+    but at most 8% by more than 5% (6.6% then), out of season still 1%."""
     if not FH.HISTORY.exists():
         print("skip: no committed history.csv")
         return
@@ -202,7 +203,8 @@ def test_committed_history_matches_the_inputs():
     assert len(m) > 0.15 * len(a), (len(m), len(a))
     bad = m[(m.v.round(1) - m.value).abs() > 0.15]
     live = bad.jump if V.GAME_GUARD else bad.jump & False
-    assert (~live).sum() <= 0.01 * n and live.sum() <= 0.25 * max(m.jump.sum(), 1), (len(bad), live.sum(), m.jump.sum(), bad[~live].head(10))
+    assert (~live).sum() <= 0.01 * n and live.sum() <= 0.30 * max(m.jump.sum(), 1), (len(bad), live.sum(), m.jump.sum(), bad[~live].head(10))
+    assert ((m.v / m.value - 1).abs() > 0.05)[m.jump].mean() <= 0.08
 
 
 def test_history_path_values_rows_like_load_inputs():

@@ -1847,3 +1847,17 @@ It only lowers prices, for about two weeks each time, for 14 quarterbacks since 
 The cost is a real breakout seen later: Baker Mayfield October 8, 2024 $670 to $320, then $1,464 by October 22; Geno Smith October 11, 2022 $287 to $98, then $290 by November 1.
 
 Tried and left out: from the second year on (Tua Tagovailoa 2022 and Jordan Love 2023, who were still showing what they were). Same score. Heinicke's $67 on October 26, 2021 is unchanged: it follows his season average ($84 before the rules).
+
+### The price review, thirtieth round (2026-12-28): one bad game
+
+| Problem | Fix |
+|---|---|
+| Since 2020 one game took more than half off the price of a healthy player worth $150 or more 170 times, and 33 of those were back above 60% of it two weeks later. The base is a steep curve, so a small step in an average falls down it: Tank Dell went from $900 to $14 on October 3 to 4, 2023 after one bad game | `GAME_FALL`: from a player's second game on, one game takes at most 40% off on the day; the rest comes in over 10 days or with his next games. In full from $300, none at $150. A tag, a new team or a move on the depth chart counts at once |
+
+Falls of more than half: 170 to 82. What is left is mostly first games, depth chart moves, older passers and prices near $150. Good games followed by a lower price: 81 before, 82 after.
+Examples: Marquise Brown December 14, 2021 $953 to $572 (was $220), Aaron Jones Sr. November 21, 2023 $668 to $401 (was $200), Antonio Gibson December 8, 2020 $900 (was $760; Oliver: about $900).
+
+It does not hold older passers (none of it from age 33): Ryan Tannehill was dropped five days after a bad game in December 2021. First games are left out for the same reason (Austin Hooper, September 2020). With both held, 29b goes from 22 to 24.
+
+Slightly worse: Jameis Winston November 19, 2020 $73 to $115 (Oliver: fine at $73), Cam Newton December 26, 2020 $160 to $182 (Oliver: $50 to $120).
+Only what the game itself took off is held. A first version held the price at a level, so it also kept up a player who fell for another reason (Henry Ruggs, released on November 2, 2021) and moved three times as many days; its branch rebuild failed two tests and was not merged.
