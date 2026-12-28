@@ -2446,6 +2446,16 @@ def test_round_34_prices_from_the_review():
     assert np.isclose(f(105, pos="RB", exp=0.0, e_x_draft_pick=125.0, e_x_gp_cur=0.0, x_picked_up=1.0), F.PICKED_UP) and np.isclose(f(9, pos="QB", e_x_named_start=1.0), F.NAMED_QB) and f(9, pos="QB", e_x_named_start=0.0) == 9
 
 
+def test_four_years_without_a_useful_season():
+    """UDFA_LATE (Jakobi Meyers 2022-23), NO15_NEVER (Curtis Samuel, winter 2021): lower limits only once four seasons have been seen"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2023-10-18"), injury="", age=26.9, exp=4.0, e_x_draft_pick=np.nan, e_x_best_rank_4y=28.0, e_x_gp_cur=5.0, e_x_team_games_cur=6.0, e_x_ppg_cur=13.0, e_x_ppg_l0=13.0,
+             e_x_ppg_l1=11.6, e_x_l0_games=14.0, e_x_l0_tgt_share=.21, e_x_cur_tgt_share=.25, e_x_moved_off=0.0, e_x_vet_deal_cap=.05, V_raw=150.0)
+    f = lambda **k: float(F.review_notes(np.array([900.0]), pd.DataFrame([dict(b, **k)]))[0])
+    assert f() < f(exp=2.0) - 40
+    late = dict(e_x_draft_pick=40.0, e_x_l0_tgt_share=.19, e_x_cur_tgt_share=.19, date=pd.Timestamp("2021-01-04"), exp=3.0, e_x_team_games_cur=17.0, e_x_gp_cur=15.0)
+    assert f(**late, e_x_best_rank_4y=36.0) < .85 * f(**late, e_x_best_rank_4y=24.0) and np.isclose(f(**dict(late, exp=2.0), e_x_best_rank_4y=36.0), f(**dict(late, exp=2.0), e_x_best_rank_4y=24.0))
+
+
 def test_the_chart_is_behind_the_games():
     """x_started2 (Justin Fields, September 2024) and x_picked_up (Bucky Irving, September 2024), the second one never carried over from another player"""
     d = pd.date_range("2024-09-16", periods=8)
