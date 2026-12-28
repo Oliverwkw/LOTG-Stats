@@ -869,6 +869,11 @@ SPIKE_SHARE, SPIKE_SHARE_SNAP, SPIKE_SHARE_V, SPIKE_SHARE_LOW = 0.7, (0.515, 0.4
 #               before (none at 8): by then teams have seen what he is, and his big weeks last as long as the starter lets them (Kenny Gainwell December 2025 $185, Oliver: "at his
 #               peak around $100, and that is a peak"). It holds until his next season starts
 SPIKE_SECOND = 0.9
+#   THIRD_LATE  the lift for young players also goes for a third-year back who went undrafted or in round five and later (full from pick 160, none at 130) and has only
+#               ever been a spare: 30 to 42% of the snaps last season (none under 20%, he has not had his chance yet, or at 50%), under 6.5 points a game (none at 8), never a top-50 back (none at 42nd). All
+#               season, unless he now starts, plays half the snaps or scores 10 a game. Nobody spent anything on him and two years have shown no more (Gus
+#               Edwards September 2020, $41 and $60, Oliver: "under $10 that September")
+THIRD_LATE, THIRD_LATE_PICK = 1.0, (130.0, 160.0)
 THIRD_UP = 1.0
 THIRD_IDLE, SPIKE_OFF = 0.4, 0.3
 TE_SLIDE, TE_OFF_HI, TE_OFF_ROOK = 0.4, 1.0, 1.0
@@ -1889,6 +1894,9 @@ def apply_rules(R, p, X=None, explain=False):
         if THIRD_UP:
             up_ = np.fmax(ti_ * (pos == "RB") * np.clip((np.nan_to_num(col(R, "e_x_best_rank_4y"), nan=120.0) - 36) / 24.0, 0, 1) * np.clip((.5 - np.nan_to_num(col(R, "e_x_cur_off_pct"))) / .15, 0, 1), (pos == "QB") * (np.nan_to_num(col(R, "exp")) == 2) * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 3.0, 0, 1)) * (np.nan_to_num(col(R, "e_x_moved_off")) > 0) * np.clip((9 - np.nan_to_num(col(R, "e_x_l0_games"))) / 4.0, 0, 1))
             T_["young_upside"] = np.where(T_["young_upside"] > 0, T_["young_upside"] * (1 - THIRD_UP * up_), T_["young_upside"])
+    if THIRD_LATE:
+        tl_ = third_late(R)
+        T_["young_upside"] = np.where(T_["young_upside"] > 0, T_["young_upside"] * (1 - THIRD_LATE * tl_), T_["young_upside"])
     if TE_SLIDE:
         T_["te_slide"] = np.log(1 - TE_SLIDE) * te_slid(R)
     if SPIKE_OFF and "spike" in T_:
@@ -3630,6 +3638,9 @@ CALM_OUT, CALM_OUT_V = 0.015, (100.0, 250.0)      # after the season's numbers r
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
+CALM_START = "2020-09-09"      # the first priced day (the 2020 startup draft, the night before kickoff) is no news: half of the summer cut lifted overnight and 77 of the 174 players
+                        # over $20 rose more than 20% (Gus Edwards $41 to $60, Oliver: "clearly wrong"). On kickoff day in 2021 to 2023 it is two at most.
+                        # Until his first game (or other news) a price stays within CALM_TOTAL of that day's, at any price
 CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
                  e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
@@ -3646,11 +3657,13 @@ def calm(V, R):
     for c, n in CALM_NEWS.items():
         if c in R: x = np.asarray(col(R, c), float)[o]; news |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
     seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
+    day1 = np.zeros(len(dd), dtype=bool)
+    if CALM_START: day1 = ~run[seen] & (dd[seen] == np.datetime64(CALM_START, "D").astype(np.int64)); free &= ~day1       # the first day we price anyone is not news about him
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
     first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
-    lim = np.where(on, CALM_TOTAL, CALM_KICK).tolist()
+    lim = np.where(on | day1, CALM_TOTAL, CALM_KICK).tolist()
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
         jobless = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.clip(np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)) / CALM_JOBLESS, 0, 1))[o]
@@ -3660,7 +3673,7 @@ def calm(V, R):
         if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (a, b)
-        if abs(xs[k] - at) > m: w = min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
+        if abs(xs[k] - at) > m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -3729,6 +3742,13 @@ def second_back(R):
     z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n); f = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); live = z("e_x_gp_cur") > 0
     before = np.where(live, z("e_x_ppg_l0", 99), z("e_x_ppg_l1", 99)); snaps = np.where(live, z("e_x_cur_off_pct", 1.0), z("e_x_l0_off_pct", 1.0)); years = z("exp") + np.where(live, 0, -1)
     return (R.pos.values == "RB") * f(years, 2, 3) * f(before, 8, 5) * f(snaps, .62, .54) * f(z("e_x_dc_rank", 2), 1, 2)
+
+
+def third_late(R):
+    """0-1: a third-year back nobody drafted early who has only been a spare (see THIRD_LATE)"""
+    f = lambda c, nan: np.nan_to_num(np.asarray(col(R, c), float), nan=nan); ramp = lambda x, none, full: np.clip((x - none) / (full - none), 0, 1)
+    return (R.pos.values == "RB") * (f("exp", 0) == 2) * ramp(f("e_x_draft_pick", 300.0), *THIRD_LATE_PICK) * ramp(f("e_x_l0_off_pct", 0.0), 0.50, 0.42) * ramp(f("e_x_l0_off_pct", 0.0), 0.20, 0.30) * ramp(f("e_x_ppg_l0", 99.0), 8.0, 6.5) \
+        * ramp(f("e_x_best_rank_4y", 120.0), 42.0, 50.0) * ramp(f("e_x_cur_off_pct", 0.0), 0.50, 0.35) * ramp(f("e_x_ppg_cur", 0.0), 10.0, 7.0) * (f("e_x_dc_rank", 9.0) != 1)
 
 
 def shared_summer(R, raw):

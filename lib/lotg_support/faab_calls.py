@@ -355,6 +355,11 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 *((d, "Nyheim Miller-Hines", 1, 150, "no more than $150 while he was unsigned") for d in ("2021-02-09", "2021-04-20", "2021-06-15", "2021-08-31", "2021-09-14")),
                 ("2024-01-09", "Marcus Mariota", 1, 15, "under $15"),
                 *((d, "Alec Pierce", 350, 580, "around the 2.01, down to about $350, after the big contract with Michael Pittman Jr. gone, very rough") for d in ("2026-03-17", "2026-05-12", "2026-08-07", "2026-09-07", "2026-09-19")),
+                ("2020-09-09", "Gus Edwards", 1, 10, "under $10 that September"),
+                ("2020-09-10", "Gus Edwards", 1, 10, "under $10 that September"),
+                ("2020-09-15", "Gus Edwards", 1, 10, "under $10 that September"),
+                ("2020-09-22", "Gus Edwards", 1, 10, "under $10 that September"),
+                ("2020-09-29", "Gus Edwards", 1, 10, "under $10 that September"),
                 ("2026-09-26", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"),
                 ("2026-12-22", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"))
 # one player worth less than another every day of a stretch, read on the published daily prices (first day, last day, the lesser, the other, what he said)
