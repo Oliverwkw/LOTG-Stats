@@ -3237,6 +3237,9 @@ def open_job_raise(V, job):
 #              more than $150 while he was unsigned"). Not with 12% of the team's carries and targets open, nor at 60% of the snaps in the new season (Jordan Mason 2024)
 # FLOOR_GIVE: the share of a floor that follows the player's own price, for the floors that would hold several players at one number for months.
 FLOOR_GIVE = 0.4
+#   RB_LET_GO_PRE  share of that cap taken off until he has shown something for the new team: back to the whole over five games at 13 a game (none at 9). Todd Gurley September 11, 2020
+#             (Oliver: $450 to $650)
+RB_LET_GO_PRE = 0.47
 NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=200.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
@@ -3299,7 +3302,8 @@ def review_notes(V, R, notes=None):
         out = cap(out, (pos == "RB") * (exp_ <= 1) * live * r(pick, 200, 240) * r(tg, 1, 3) * r(cur, 5, 3) * r(l0, 8, 6) * r(z("e_x_cur_off_pct"), .4, .32) * r(dc, 1, 2) * (1 - (z("e_x_lead_out") > 0) * r(gp, 4, 2)), k["RB_IDLE"], 0.05)
     if k["RB_LET_GO"]:
         moved = (z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)
-        out = cap(out, (pos == "RB") * moved * (z("e_x_vet_deal_cap") > 0) * r(z("e_x_vet_deal_cap"), .045, .035) * (exp_ >= 3) * r(np.where(gp >= 1, cur, 0), 20, 18), k["RB_LET_GO"], 0.05)
+        out = cap(out, (pos == "RB") * moved * (z("e_x_vet_deal_cap") > 0) * r(z("e_x_vet_deal_cap"), .045, .035) * (exp_ >= 3) * (1 - np.clip(gp / 3.0, 0, 1) * (1 - r(np.where(gp >= 1, cur, 0), 20, 18))),      # one big game does not lift it (Joe Mixon September 10, 2024)
+                  k["RB_LET_GO"] * (1 - RB_LET_GO_PRE * (1 - np.clip(gp / 5.0, 0, 1) * r(np.where(gp >= 1, cur, 0), 9, 13))), 0.05)
     if UNSIGNED_OFF and "e_x_free_agent" in R:
         out = np.fmax(np.minimum(out, UNSIGNED_CAP), out * (1 - UNSIGNED_OFF[1][-1] * unsigned_now(R) * (np.nan_to_num(col(R, "e_x_free_agent")) > 0)))     # not under the cap a man without a team gets in season
     if k["RB_SPIKY"]:
@@ -3558,6 +3562,12 @@ def game_guard(V, R):
 #            ONE_GAME 5 or lower loses c54 and c117
 #            (Repaired in the seventeenth round: a game that lowers him lets no more of an earlier rise in, a held rise never takes him under his price before the game, and a tag
 #            on a later day does not let it in all at once. James Conner went $137 -> $870 on November 17, 2021, Travis Kelce $802 -> $1,282 after 2.8 points.)
+# ONE_GAME_KNOWN  a player with last season behind him (ten games, none at four) counts as this many games known already, from his second game on: early in a season one big
+#            game doubled 100 prices that were back within two weeks (DJ Moore October 5, 2021 $1,594 to $2,886 to $2,054; Jared Goff October 4, 2022 $167 to $524 to $286).
+#            Not one with a bigger role than last season, by a tenth of the snaps (none of it at a quarter): last year says little about him (Kyren Williams October 2023)
+#            ONE_GAME_BACK: nor does the limit hold him under his own price of the last weeks (days): a good game after a bad one takes him back (William Fuller October 2020)
+ONE_GAME_KNOWN, ONE_GAME_ROLE, ONE_GAME_BACK = 12.0, (0.10, 0.25), 28
+ONE_GAME_KNOWN_V = (150.0, 300.0)      # price before the game: a cheap player's one game is how he breaks out (Courtland Sutton September 2022, $111 to $474, then $805)
 ONE_GAME, ONE_GAME_G, ONE_GAME_V, ONE_GAME_DAYS = 6.0, (4.0, 7.0), (60.0, 120.0), 14.0
 
 
@@ -3573,17 +3583,19 @@ def one_game(V, R):
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = inj != back(inj)
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
-    w = np.clip((gp - ONE_GAME_G[0]) / (ONE_GAME_G[1] - ONE_GAME_G[0]), 0, 1); cap = np.log1p(ONE_GAME / np.maximum(gp, 1)).tolist()
+    w = np.clip((gp - ONE_GAME_G[0]) / (ONE_GAME_G[1] - ONE_GAME_G[0]), 0, 1); known = np.clip((z("e_x_l0_games") - 4) / 6.0, 0, 1) * (gp >= 2) * (gp < ONE_GAME_G[1]) * np.clip((ONE_GAME_ROLE[1] - z("e_x_cur_off_pct") + z("e_x_l0_off_pct")) / (ONE_GAME_ROLE[1] - ONE_GAME_ROLE[0]), 0, 1) if ONE_GAME_KNOWN else np.zeros(len(V))
+    w = np.maximum(w, known); cap = np.log1p(ONE_GAME / np.maximum(gp, np.where(known > 0, ONE_GAME_KNOWN, 1))).tolist()
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in ONE_GAME_V); dl = dd.tolist()
-    off = ref = raw = 0.0; seen = since = -99
+    off = ref = raw = 0.0; seen = since = -99; kn_ = ((known > 0) & (gp < ONE_GAME_G[1])).tolist(); a2, b2 = (float(np.log(q)) for q in ONE_GAME_KNOWN_V)
     for k, (s_, n_, w_, g_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), w.tolist())):
         if not s_: off, seen = 0.0, -99
         elif n_:
             if dl[k] - seen > 3: ref, raw, seen = ys[k - 1], xs[k - 1], dl[k]        # his line catches up a day or two after the game is seen: one game, one limit
-            over = xs[k] - ref - (cap[k] if xs[k] > raw else 0.0)                    # a game that lowered him does not let the rest of an earlier rise in
-            off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - a) / (b - a), 0.0), 1.0); since = dl[k]
+            was = max((ys[j] for j in range(k - 1, max(k - 1 - ONE_GAME_BACK, -1), -1) if ss[j] == ss[k] and dl[k] - dl[j] <= ONE_GAME_BACK), default=ref) if ONE_GAME_BACK and kn_[k] else ref
+            over = xs[k] - (max(ref + cap[k], was) if xs[k] > raw else ref)                    # a game that lowered him does not let the rest of an earlier rise in
+            lo_, hi_ = (a2, b2) if kn_[k] else (a, b); off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0); since = dl[k] + (7 if xs[k] <= raw else 0)      # nor does it start coming in until his next game
         if off:
-            ys[k] = max(xs[k] - off * max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0), min(xs[k], ref))
+            ys[k] = max(xs[k] - off * min(max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0), 1.0), min(xs[k], ref))
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -4679,7 +4691,8 @@ WR_CHEAP = 0.5
 #                 scored 11.5 a game (none at 9.5). Fades over his first 4 games. Alec Pierce signed for four years and $114 million in March 2026 and fell from $276 to $122 by June. Oliver
 #                 2026-12-28, a very rough call: "After Pittman gone and big contract in offseason I'd put him around 2.01"
 #   WR_PAID_HURT  share of it taken off while he is ruled out or on injured reserve in season ("down to 2.06 ish after injury took him out for the year")
-WR_PAID, WR_PAID_HURT = 480.0, 0.36
+#   WR_PAID_SOFT  share of what the floor adds that is left out, so the price still follows his own (Oliver: "flat mins as isolated need to be addressed"): it sat at exactly $480 from April to September
+WR_PAID, WR_PAID_HURT, WR_PAID_SOFT = 505.0, 0.36, 0.12
 
 def hired_role(R):
     """0-1: this spring's arrival on a real deal (1.5% -> 2.7% of the cap) into a role that had opened on his new team (5% -> 15% of its expected points)"""
@@ -4723,10 +4736,11 @@ def preseason_vets(V, R):
     if WR_CHEAP:
         out = out * (1 - WR_CHEAP * r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "WR") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .055, .04) * r(out, 300, 600))
     if WR_PAID:
-        out = np.fmax(out, r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "WR") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .088, .095) \
-            * r(np.nan_to_num(deal_left(R)), 1, 2) * r(age_, 27.5, 26.5) * r(np.nan_to_num(p0), 9.5, 11.5) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) \
+        paid = r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "WR") * (np.nan_to_num(col(R, "exp")) >= 3) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), .088, .095) \
+            * r(np.nan_to_num(deal_left(R)), 1, 2) * r(age_ - np.where(doy > 244, (doy - 244) / 365.25, 0.0), 27.5, 26.5) * r(np.nan_to_num(p0), 9.5, 11.5) * ~(np.nan_to_num(col(R, "e_x_unsigned")) > 0) \
             * WR_PAID \
-            * (1 - WR_PAID_HURT * np.isin(R.injury.fillna("").values, ["Out", "Doubtful", "IR", "PUP"]) * (np.nan_to_num(col(R, "e_x_team_games_cur")) > 0)))
+            * (1 - WR_PAID_HURT * np.isin(R.injury.fillna("").values, ["Out", "Doubtful", "IR", "PUP"]) * (np.nan_to_num(col(R, "e_x_team_games_cur")) > 0))       # his age on September 1: a birthday in November is no news
+        out = np.where(paid > out, paid - WR_PAID_SOFT * (paid - out), out)
     if RB_MOVED_CAP:
         wm = r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "RB") * gone * (np.nan_to_num(col(R, "exp")) >= 3) * r(age_, 26.3, 27.1) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap"), nan=1.0), .04, .028) \
             * r(np.nan_to_num(p0, nan=0.0), 14.5, 13.3)

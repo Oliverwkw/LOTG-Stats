@@ -1825,3 +1825,14 @@ the guard in full from $80 instead of $150 (c31); `GAME_REST` of 14 to 42 or 10 
 Overnight moves over 20% on September 10 and 11, 2020: none. On September 15, after the first games, 115 players move over 20% (75 to 90 in other years), because the summer cut lifts then.
 
 Tried and left out: `THIRD_LATE` from round four on (Will Shipley over Tank Bigsby, a soft call), or for backs who hardly played the year before (26 by one row, Eno Benjamin 2022); the startup prices gone altogether, floors included (same score, but Dalvin Cook and Saquon Barkley lose a tenth or more for two years).
+
+### The price review, twenty-eighth round (2026-12-28): one big game early in a season
+
+| Problem | Fix |
+|---|---|
+| Since 2020 one game raised a price by 80% or more, to over $120, 116 times, and most of it was gone within two weeks (DJ Moore October 5, 2021 $1,594, $2,886, $2,054). `ONE_GAME` only starts late in a season | `ONE_GAME_KNOWN`: a player with last season behind him, in the same role, counts as 12 games known from his second game on (a rise of 50% at most, the rest over 14 days or with his next games). In full from $300, none at $150, and never under his own price of the last four weeks |
+| Alec Pierce sat at exactly $480 all summer, then slid from $154 to $130 on injured reserve because he turned 26 and a half in November | `WR_PAID_SOFT`: 12% of what the floor adds is left out, so he follows his own price; his age is read on September 1 |
+| Todd Gurley September 11, 2020 went from $578 to $1,122 in round 27 (Oliver: $450 to $650) | `RB_LET_GO_PRE`: the cap on a back his team let go starts at about half and rises as he shows something over five games; one big first game no longer lifts it (Joe Mixon September 10, 2024) |
+
+Tried and left out: the same limit for cheap players (c117: Courtland Sutton 2022, William Fuller 2020 and Kyren Williams 2023 really broke out on one game); a limit on how fast a price falls on injured reserve, six ways (c44, c46, Terry McLaurin and Jalen McMillan's
+votes), because it only moves the fall to February. Known and left: Jared Goff November 11, 2020 is $1,743 since round 27 ($1,399 before, which Oliver called fine); Oliver asked that no rule be based on him.

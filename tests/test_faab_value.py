@@ -1208,6 +1208,15 @@ def test_one_late_game_raises_a_price_only_so_far():
     assert (f(v / 10) == v / 10).all()                                                                   # a cheap player may double
 
 
+def test_one_early_game_raises_a_known_player_only_so_far():
+    """ONE_GAME_KNOWN (DJ Moore October 2021): not a cheap player, one in a new role, or one back to his own price of last month"""
+    n = 20; gp = np.where(np.arange(n) < 6, 3.0, 4.0); q = dict(e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_l0_games=16.0, e_x_l0_off_pct=.8, e_x_cur_off_pct=.8); v = np.where(gp == 3, 1000.0, 4000.0)
+    f = lambda V=v, **k: F.one_game(np.asarray(V, float), _rows(n, **dict(q, **k))); a = f()
+    assert np.isclose(a[6], 1000 * (1 + F.ONE_GAME / F.ONE_GAME_KNOWN)) and (np.diff(a[6:]) > 0).all() and a[-1] > 3500
+    assert np.allclose(f(v / 10), v / 10) and np.allclose(f(e_x_l0_off_pct=.4), v) and np.allclose(f(e_x_l0_games=np.nan), v)
+    dip = np.r_[4000.0, 4000.0, np.full(4, 1000.0), np.full(14, 4000.0)]; assert np.allclose(f(dip), dip)
+
+
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
     """(James Conner 2021, Travis Kelce 2024) the seventeenth round's repairs to ONE_GAME"""
     d = pd.date_range("2024-11-10", periods=14, freq="D"); gp = np.repeat([9.0, 10.0, 11.0], [2, 7, 5]); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0))
@@ -1263,6 +1272,14 @@ def test_a_price_with_no_news_stays_put():
     assert np.allclose(g(v / 20), v / 20)                                                         # cheap
     k = _rows(12, date=pd.date_range("2024-08-30", periods=12), e_x_team_games_cur=[np.nan] * 11 + [1.0], e_x_gp_cur=[0.0] * 11 + [1.0])
     w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[6:11], 200 * np.exp(F.CALM_KICK)) and np.isclose(w[-1], 330)      # kickoff was September 5
+
+
+def test_a_back_let_go_has_to_show_it_again():
+    """RB_LET_GO_PRE (Todd Gurley, September 2020; Joe Mixon, September 2024)"""
+    b = dict(sid="1", pos="RB", date=pd.Timestamp("2020-09-15"), injury="", age=26.1, exp=5.0, e_x_moved_off=1.0, e_x_new_team=1.0, e_x_vet_deal_cap=.028, e_x_ppg_l0=14.6, e_x_l0_games=15.0, e_x_dc_rank=1.0, e_x_cur_off_pct=.6)
+    f = lambda gp, ppg, **k: float(F.review_notes(np.array([2000.0]), pd.DataFrame([dict(b, e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_ppg_cur=ppg, **k)]))[0])
+    assert f(0.0, np.nan) < 700 and f(0.0, np.nan) < f(2.0, 14.0) < f(5.0, 14.0) < 1250
+    assert f(1.0, 30.0) < f(3.0, 30.0) and np.isclose(f(3.0, 30.0), 2000) and np.isclose(f(0.0, np.nan, e_x_vet_deal_cap=.05), 2000)
 
 
 def test_the_first_priced_day_is_no_news():
@@ -2351,8 +2368,9 @@ def test_a_paid_receiver_and_a_quarterback_who_lost_his_first_season():
     b = dict(sid="1", pos="WR", date=pd.Timestamp("2026-06-01"), injury="", age=26.1, exp=4.0, e_x_l0_tgt_share=.174, e_x_dc_rank=1.0, e_x_ppg_l0=12.2, e_x_ppg_l1=10.1, e_x_l0_games=15.0, e_x_team_games_cur=np.nan,
              e_x_gp_cur=0.0, e_x_draft_pick=53.0, e_x_moved_off=0.0, e_x_vet_deal_cap=.095, e_x_deal_left=3.0, e_x_contract_left=3.0, e_x_best_rank_4y=28.0, e_x_unsigned=0.0, e_x_l0_off_pct=.7, e_x_big_games=0.0)
     f = lambda v, **k: float(F.preseason_vets(np.array([v]), pd.DataFrame([dict(b, **k)]))[0])
-    assert np.isclose(f(120.0), F.WR_PAID) and f(120.0, e_x_vet_deal_cap=.085) == f(120.0, e_x_deal_left=1.0) == 120.0
+    assert np.isclose(f(120.0), F.WR_PAID - F.WR_PAID_SOFT * (F.WR_PAID - 120)) and f(240.0) > f(120.0) and f(120.0, e_x_vet_deal_cap=.085) == f(120.0, e_x_deal_left=1.0) == 120.0
     hurt = f(60.0, date=pd.Timestamp("2026-11-24"), injury="IR", e_x_gp_cur=2.0, e_x_team_games_cur=10.0); assert 131 < hurt < 197
+    assert np.isclose(hurt, f(60.0, date=pd.Timestamp("2026-11-24"), age=26.7, injury="IR", e_x_gp_cur=2.0, e_x_team_games_cur=10.0))      # turning 26 and a half in October is no news
     old = dict(pos="RB", date=pd.Timestamp("2023-09-01"), age=28.1, exp=7.0, e_x_moved_off=1.0, e_x_vet_deal_cap=.013, e_x_ppg_l0=12.4, e_x_ppg_l1=14.8, e_x_vacated=.085, e_x_deal_left=0.0)
     assert f(99.0, **old) > 95 and f(99.0, **dict(old, age=26.0)) < 50 and f(99.0, **dict(old, age=26.4, e_x_vacated=.227)) > 95 and f(600.0, **dict(old, age=26.0)) < 300
     q = dict(b, pos="QB", exp=0.0, e_x_draft_pick=10.0, e_x_ppg_l0=np.nan, e_x_l0_games=np.nan, injury="IR", date=pd.Timestamp("2024-12-15"), age=21.9)
