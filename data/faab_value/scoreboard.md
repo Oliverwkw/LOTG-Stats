@@ -20,11 +20,11 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
 
 [waivers]
   ok    17 Winning bids incl. $0 vs value (Spearman, within season-phase): 0.259  target >=0.25  [pooled/unweighted 0.296]
-  ok    18 Winning bids > $0 vs value (Spearman, within season-phase): 0.263  target >=0.25  [pooled/unweighted 0.259]
+  ok    18 Winning bids > $0 vs value (Spearman, within season-phase): 0.263  target >=0.25  [pooled/unweighted 0.260]
   --    19 Highest failed bid vs value (Spearman, within season-phase): 0.269  target >=0.33  [pooled/unweighted 0.341]
   ok    20 Number of bidders vs value (Spearman, within season-phase): 0.219  target >=0.15  [pooled/unweighted 0.224]
   ok    21 Top bid incl. failed vs value (Spearman, within season-phase): 0.239  target >=0.225  [pooled/unweighted 0.274]
-  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.663  target >=0.625  [pooled/unweighted 0.491]
+  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.663  target >=0.625  [pooled/unweighted 0.490]
   ok    23 $0 pickups valued over $100 (2022+, FAAB seasons): 0.010  target <=0.025
   ok    24 $0 pickups valued over $25 (2022+, FAAB seasons): 0.087  target <=0.25
   ok   24b $0 pickups valued over $50 (2022+, FAAB seasons): 0.035  target <=0.05
@@ -76,5 +76,5 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
 [columns] 114/133 met; misses: c30 0.472 (target >=0.541); c43 0.089 (target >=0.108); c53 0.825 (target >=0.852); c61 0.922 (target >=0.946); c62 0.869 (target >=0.900); c74 0.668 (target >=0.728); c75 0.648 (target >=0.740); c79 0.767 (target >=0.826); c80 0.762 (target >=0.827); c83 0.777 (target >=0.825); c84 0.742 (target >=0.790); c87 0.829 (target >=0.863); c88 0.683 (target >=0.718); c107 0.517 (target >=0.547); c108 0.665 (target >=0.726); c111 0.260 (target >=0.260); c113 0.808 (target >=0.884); c114 0.670 (target >=0.719); c116 0.581 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(41s)
+(31s)
 ```
