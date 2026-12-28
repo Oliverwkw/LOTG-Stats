@@ -1226,14 +1226,29 @@ def test_one_game_by_a_journeyman_quarterback_raises_him_only_so_far():
 
 
 def test_one_bad_game_takes_only_so_much_off_a_healthy_player():
-    """GAME_FALL (Tank Dell, October 2023): the rest over two weeks; not after a tag, a benching or a first game, not a cheap player or an old passer"""
-    n = 24; gp = np.where(np.arange(n) < 4, 3.0, 4.0); v = np.where(gp == 3, 900.0, 90.0); f = lambda V=v, **k: F.one_fall(np.asarray(V, float), _rows(n, **{**dict(e_x_gp_cur=gp), **k})); a = f()
-    assert np.isclose(a[4], 900 * (1 - F.GAME_FALL)) and (np.diff(a) <= 1e-9).all() and np.isclose(a[-1], 90) and (a[:4] == 900).all()
-    for k in (dict(injury=np.where(gp == 3, "", "Out")), dict(e_x_dc_rank=gp - 2), dict(e_x_gp_cur=gp - 3), dict(pos="QB", age=34.0)): assert np.allclose(f(**k), v), k
+    """GAME_FALL (Tank Dell, October 2023): the rest waits for the next game; not after a tag, a benching or a first game, not a cheap player or an old passer"""
+    n = 30; gp = np.where(np.arange(n) < 4, 3.0, 4.0); v = np.where(gp == 3, 900.0, 90.0); q = dict(e_x_gp_cur=gp, e_x_lg_pts=2.0, e_x_ppg_cur=9.0); f = lambda V=v, **k: F.one_fall(np.asarray(V, float), _rows(n, **{**q, **k})); a = f()
+    assert (a[:4] == 900).all() and np.allclose(a[4:12], 900 * (1 - F.GAME_FALL)) and (np.diff(a[12:]) <= 1e-9).all() and np.isclose(a[-1], 90)      # nothing moves in a quiet week
+    for k in (dict(injury=np.where(gp == 3, "", "Out")), dict(e_x_dc_rank=gp - 2), dict(e_x_gp_cur=gp - 3), dict(pos="QB", age=34.0), dict(pos="QB", e_x_dc_rank=2.0)): assert np.allclose(f(**k), v), k
     assert np.allclose(f(v / 7), v / 7) and np.allclose(f(v[::-1]), v[::-1])
-    two = np.where(np.arange(n) < 9, gp, 5.0); w = np.where(two == 5, 95.0, v); b = f(w, e_x_gp_cur=two)                  # a good game five days later: no further fall for a week
-    assert (b[9:16] >= b[8] - 1e-9).all() and b[-1] < b[8]
-    gone = v.copy(); gone[8:] = 3.0; assert (f(gone)[8:] <= 3.0 * 540 / 90 + 1e-9).all() and np.allclose(f(np.where(gp == 3, 900.0, np.where(np.arange(n) < 9, 700.0, 3.0)))[9:], 3.0)      # released later
+    two = np.where(np.arange(n) < 11, gp, 5.0); b = f(e_x_gp_cur=two); assert np.isclose(b[11], 900 * (1 - F.GAME_FALL) ** 2)                      # another poor game: the next part
+    c = f(e_x_gp_cur=two, e_x_lg_pts=np.where(two == 5, 20.0, 2.0)); assert np.allclose(c[4:18], 540)                                                # a good one: no fall
+    gone = np.where(np.arange(n) < 8, 700.0, 3.0); gone[:4] = 900.0; assert np.allclose(f(gone)[8:], 3.0)                                            # released later
+
+
+def test_a_poor_first_game_does_not_raise_a_price():
+    """DEBUT (James Cook III, September 2022)"""
+    n = 30; gp = np.where(np.arange(n) < 4, 0.0, 1.0); v = np.where(gp == 0, 320.0, 750.0); f = lambda V=v, **k: F.debut(np.asarray(V, float), _rows(n, **{**dict(e_x_gp_cur=gp, e_x_ppg_cur=1.0), **k})); a = f()
+    assert np.allclose(a[:7], 320) and (np.diff(a) >= -1e-9).all() and np.isclose(a[-1], 750)
+    assert np.allclose(f(e_x_ppg_cur=12.0), v) and np.allclose(f(v[::-1]), v[::-1]) and np.allclose(f(v / 20), v / 20)
+    g2 = np.where(np.arange(n) < 11, gp, 2.0); b = f(e_x_gp_cur=g2, e_x_ppg_cur=np.where(g2 == 2, 9.0, 1.0)); assert np.allclose(b[11:], 750)        # a better second game
+
+
+def test_a_backup_who_won_weeks_as_a_starter_keeps_a_price():
+    """HANDCUFF (Alexander Mattison, November 2021)"""
+    f = lambda v=16.0, **k: F.handcuff(np.array([v]), _rows(1, **{**dict(e_x_dc_rank=2.0, e_x_cur_big=2.0, age=23.0), **k}))[0]
+    assert 70 < f() < F.HANDCUFF and f(200.0) == 200
+    for k in (dict(e_x_cur_big=1.0), dict(e_x_dc_rank=3.0), dict(age=29.0), dict(injury="IR"), dict(pos="WR"), dict(e_x_team_games_cur=0.0)): assert f(**k) == 16, k
 
 
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():

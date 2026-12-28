@@ -1861,3 +1861,15 @@ It does not hold older passers (none of it from age 33): Ryan Tannehill was drop
 
 Slightly worse: Jameis Winston November 19, 2020 $73 to $115 (Oliver: fine at $73), Cam Newton December 26, 2020 $160 to $182 (Oliver: $50 to $120).
 Only what the game itself took off is held. A first version held the price at a level, so it also kept up a player who fell for another reason (Henry Ruggs, released on November 2, 2021) and moved three times as many days; its branch rebuild failed two tests and was not merged.
+
+### The price review, thirty-first round (2026-12-28): quiet weeks, poor first games, proven backups
+
+| Problem | Fix |
+|---|---|
+| Round 30 let the rest of a fall in a bit every night: 126 more overnight falls of 5% or more with no game behind them, on 1,026. It also left Jameson Williams (January 14, 2023), Cam Newton (December 26, 2020) and Jameis Winston (November 19, 2020) further from Oliver's prices | `GAME_FALL_GOOD`, `GAME_FALL_WAIT`: the rest comes in with his next game, up to 40% again, unless he plays well in it. `GAME_FALL_QB_V`: passers from $250 to $400 up, and not a backup who came in. 18 more falls instead of 126; the three prices are back at $390, $160 and $73 |
+| The summer cuts end with a player's first game, however he played: 60 poor first games since 2020 raised a price by 15% or more (James Cook III September 13, 2022, $322 to $750 after a fumble and -1.8 points) | `DEBUT`: after a first game of 3 points or fewer (none of it at 6) he keeps his price; the rise comes in over three weeks or with a better game. 60 to 22 |
+| Alexander Mattison, November 24, 2021, $16 (Oliver: too low): a backup with 23.1 and 26.3 points in his two starts counted as a barely used bench player | `HANDCUFF`: a healthy second back, to age 26.5, with two big games this season is pulled 80% of the way up to $110. $75 now. Also Tank Bigsby 2024, D'Ernest Johnson 2021 and Tyjae Spears 2024 |
+
+Good games followed by a lower price: 82 to 77. Tried and left out: the rest of a fall over 28 days (Jameson Williams $555) or 40 and 56 (c54); the limit for cheap passers (26 and c31, both through Gardner Minshew II in November 2020).
+
+Known and left: Javonte Williams September 17 to 18, 2025 ($1,286 to $774: the lift for a back who won the job fades as his base passes $80); Bucky Irving 2024 and Kaelon Black 2026, one day each before kickoff (the cut for a rookie nobody drafted ends a day before his base falls); Emari Demercado December 7 to 8, 2023 ($163 to $6 when the depth chart no longer counts him as having passed the backup).
