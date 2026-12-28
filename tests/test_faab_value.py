@@ -1213,7 +1213,8 @@ def test_one_late_game_raises_a_price_only_so_far():
     """(Darnell Mooney, January 11, 2022) ONE_GAME"""
     d = pd.date_range("2022-01-09", periods=40, freq="D"); gp = np.where(np.arange(40) < 2, 16.0, 17.0); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0, e_x_dc_team=5.0, e_x_unsigned=0.0, e_x_lead_out=0.0))
     v = np.where(gp == 16, 340.0, 700.0); f = lambda v=v, **k: F.one_game(np.asarray(v, float), q.assign(**k)); a = f()
-    assert a[1] == 340 and np.isclose(a[2], 340 * (1 + F.ONE_GAME / 17)) and (np.diff(a) >= -1e-9).all() and a[-1] == 700      # up at once by its share, the rest over four weeks
+    assert a[1] == 340 and np.isclose(a[2], 340 * (1 + F.ONE_GAME / 17)) and (np.diff(a) >= -1e-9).all() and a[-1] < 560      # up at once by its share; no game follows, so the rest comes in slowly (ONE_GAME_LAST)
+    fall = f(date=pd.date_range("2021-11-07", periods=40, freq="D"), e_x_team_games_cur=10.0); assert np.isclose(fall[2], a[2]) and fall[-1] == 700      # in season the rest comes in over ONE_GAME_DAYS
     small = np.where(gp == 16, 340.0, 400.0); assert (f(small) == small).all()
     down = np.where(gp == 16, 340.0, 100.0); assert (f(down) == down).all()                              # never holds a fall
     for k in (dict(injury=np.where(gp == 16, "Out", "")), dict(e_x_dc_rank=np.where(gp == 16, 2.0, 1.0)), dict(e_x_lead_out=gp - 16), dict(e_x_gp_cur=gp - 14)): assert (f(**k) == v).all(), k
@@ -2443,6 +2444,8 @@ def test_round_34_prices_from_the_review():
     burden = dict(spring, age=22.3, exp=1.0, e_x_draft_pick=39.0, e_x_l0_yprr=2.8); assert f(400, **burden) == F.SOPH_WR and f(400, **dict(burden, e_x_l0_yprr=2.0)) == 400
     mooney = dict(spring, age=24.4, exp=2.0, e_x_draft_pick=173.0, e_x_ppg_l0=12.9, e_x_l0_games=17.0, e_x_l0_tgt_share=.26, e_x_other_option=.1); assert f(250, **mooney) == F.ALONE_WR and f(250, **dict(mooney, e_x_other_option=.18)) == 250
     herbert = dict(pos="RB", age=24.4, exp=1.0, e_x_draft_pick=217.0, e_x_gp_cur=4.0, e_x_ppg_l0=5.0, e_x_dc_rank=2.0, e_x_lead_out=1.0); assert 250 < f(350, **herbert) < 300 and f(350, **dict(herbert, e_x_lead_out=0.0)) == 350
+    dell = dict(age=23.9, exp=0.0, e_x_draft_pick=69.0, e_x_gp_cur=3.0, e_x_ppg_cur=17.4, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan, e_x_cur_tgt_share=.17); assert f(900, **dell) == F.ROOK_BURST and f(900, **dict(dell, e_x_cur_tgt_share=.3)) == 900
+    nico = dict(age=25.6, exp=3.0, e_x_draft_pick=89.0, e_x_gp_cur=5.0, e_x_l0_games=15.0, e_x_ppg_cur=21.3, e_x_ppg_l0=17.4, e_x_ppg_l1=9.7); assert f(1500, **nico) == F.TWO_YEARS and f(1500, **dict(nico, e_x_ppg_l0=13.0)) == 1500
     assert np.isclose(f(105, pos="RB", exp=0.0, e_x_draft_pick=125.0, e_x_gp_cur=0.0, x_picked_up=1.0), F.PICKED_UP) and np.isclose(f(9, pos="QB", e_x_named_start=1.0), F.NAMED_QB) and f(9, pos="QB", e_x_named_start=0.0) == 9
 
 
@@ -2454,6 +2457,19 @@ def test_four_years_without_a_useful_season():
     assert f() < f(exp=2.0) - 40
     late = dict(e_x_draft_pick=40.0, e_x_l0_tgt_share=.19, e_x_cur_tgt_share=.19, date=pd.Timestamp("2021-01-04"), exp=3.0, e_x_team_games_cur=17.0, e_x_gp_cur=15.0)
     assert f(**late, e_x_best_rank_4y=36.0) < .85 * f(**late, e_x_best_rank_4y=24.0) and np.isclose(f(**dict(late, exp=2.0), e_x_best_rank_4y=36.0), f(**dict(late, exp=2.0), e_x_best_rank_4y=24.0))
+
+
+def test_a_game_left_hurt():
+    """left_game: LEFT_FALL (Amon-Ra St. Brown, October 2022), LEFT_RB and LEFT_STAR (Austin Ekeler, October 2020)"""
+    d = pd.date_range("2022-10-23", periods=6); hurt = [9.0, .1, .1, .1, .1, .1]
+    b = dict(sid="1", pos="WR", date=d, injury="", age=23.0, e_x_gp_cur=5.0, e_x_team_games_cur=5.0, e_x_last_opp_ratio=hurt, e_x_last_snap_ratio=hurt, e_x_last_opp_days=[7.0, 0, 1, 2, 3, 4], e_x_best_rank_4y=4.0, e_x_ppg_l0=19.0)
+    f = lambda v, **k: F.left_game(np.array(v, float), pd.DataFrame({**b, **k}))
+    v = [1600, 1350, 1350, 1300, 1300, 1300]
+    assert np.allclose(f(v), [1600] + [1600 * (1 - F.LEFT_FALL)] * 5) and np.allclose(f(v, age=30.0), v) and np.allclose(f(v, e_x_last_opp_ratio=1.0), v)
+    rb = dict(pos="RB"); v = [2400, 2270, 1360, 1360, 1200, 1200]; line = 2400 * (1 - F.LEFT_RB)
+    assert np.allclose(f(v, **rb), [2400] + [line] * 5) and np.allclose(f(v, **rb, injury=["", "", "", "IR", "IR", "IR"])[3:], line)
+    assert np.allclose(f(v, **rb, e_x_best_rank_4y=30.0), [2400, line, 1360, 1360, 1200, 1200])          # not proven: only the first day's cut
+    assert np.allclose(f([900, 850, 600, 600, 600, 600], **rb), [900, 850, 600, 600, 600, 600]) and np.allclose(f([2400, 2270] + [2270] * 4, **rb, e_x_team_games_cur=17.0, e_x_best_rank_4y=30.0), [2400] + [2270] * 5)
 
 
 def test_the_chart_is_behind_the_games():
