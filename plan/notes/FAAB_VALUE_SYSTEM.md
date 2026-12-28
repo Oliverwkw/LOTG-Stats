@@ -1882,3 +1882,7 @@ Known and left: Bucky Irving 2024 and Kaelon Black 2026, one day each before kic
 | Javonte Williams, September 17 to 19, 2025, $1,286 to $590 with no news: the lift for a back who won the job from a rookie ended between a base of $82 and $100, and his base rose through it | `WON_JOB_V`: it ends between $75 and $250. $1,190 the next day. Also James Cook III and Jordan Mason, late September 2024 |
 
 Tried and left out: the credit for a rookie nobody drafted over a week after he is picked up (Bucky Irving September 2024, Kaelon Black September 2026; loses ten targets, among them 17, 18 and 21, because their prices on the day of the pickup count there); keeping Emari Demercado's floor after the beaten teammate is cut (December 8, 2023; c32 by .0004).
+
+### The price review, thirty-third round (2026-12-28): the end of the season for a proven backup
+
+`HANDCUFF` (round 31) ended in one night in late January, when the season's games become last season's: Zack Moss January 25, 2024 $104 to $56, Darrel Williams January 27, 2022 $57 to $16. `HANDCUFF_DAYS`: it now fades from day 110 to day 137 after kickoff (late December to late January), because his worth is the weeks the starter could still miss. From day 95 it costs 26 by one row. Still there from before: Zack Moss $78 to $54 that night, and Darrel Williams $17 to $48 on February 5, 2022, when he drops off the depth chart.

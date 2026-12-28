@@ -1261,6 +1261,8 @@ def test_a_backup_who_won_weeks_as_a_starter_keeps_a_price():
     f = lambda v=16.0, **k: F.handcuff(np.array([v]), _rows(1, **{**dict(e_x_dc_rank=2.0, e_x_cur_big=2.0, age=23.0), **k}))[0]
     assert 70 < f() < F.HANDCUFF and f(200.0) == 200
     for k in (dict(e_x_cur_big=1.0), dict(e_x_dc_rank=3.0), dict(age=29.0), dict(injury="IR"), dict(pos="WR"), dict(e_x_team_games_cur=0.0)): assert f(**k) == 16, k
+    late = [f(date=[pd.Timestamp(d)]) for d in ("2025-12-20", "2026-01-05", "2026-01-15", "2026-01-21")]      # fades out before the season's games become last season's
+    assert late[0] == f() and (np.diff(late) < 0).all() and late[-1] < 20
 
 
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
