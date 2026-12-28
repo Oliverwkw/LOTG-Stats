@@ -1793,3 +1793,23 @@ Tried and left out: the true contract years for quarterbacks' rules too (24f, 29
 | The Joe Mixon call broke on the published prices while the score said every call passes: calls are scored on the inputs, about one row a month per player | A test reads every dated call on the daily history as well. All 97 pass |
 
 Known and left: team changes come from a weekly archive, so a release can count up to about a week late (Dalvin Cook, cut in early June 2023, counts from June 16).
+
+### The price review, twenty-sixth round (2026-12-28): moves against the game, small deals, big deals
+
+158 of 182, nothing lost, both trade calls pass. A scan of 5,932 clearly good or bad games since 2020 (players at $60 or more): 182 still moved the price the wrong way by more than 3% within three days, about 112 now.
+
+| Problem | Fix |
+|---|---|
+| The guard skipped a player's second game when he had no season before (Jayden Daniels 2024, Mac Jones 2021, TreVeyon Henderson 2025 all rose after a bad one), and read a missing scoring average as zero (Deebo Samuel Sr. September 2021, $299 to $1,001 after 10 points) | `GAME_FIRST` |
+| It watched only the two mornings after a game (Cooper Kupp January 2025, $99 to $184 after 3.9 points; Javonte Williams September 2025, $1,621 to $365 after 25) | `GAME_REST`: until his next game; with none, let go over 7 to 21 days |
+| Any chart change let any move through (Marvin Harrison Jr. January 1, 2026: scoreless, demoted, $1,228 to $1,525) | `GAME_NEWS`: a promotion explains only a rise, a demotion only a fall |
+| A star back's floor after a lost year ended by his third game, the docks for that year only by his fifth (Christian McCaffrey September 2022, $609 without the guard's old error) | `RB_STAR_HOLD` |
+| The lift for a back who won the job stopped overnight after two games | `WON_JOB_G` |
+| Older backs on small deals paid for the deal twice (Ezekiel Elliott September 1, 2023, $41; Oliver: $75 to $110), and so did one hired into an open job (Zack Moss May 14, 2024, $55; Oliver: $100 to $125) | `RB_CHEAP_ONCE`: $99 and about $109 |
+| Sam Darnold over J.J. McCarthy in December 2024 (call: under him through McCarthy's rookie year; "like a lucky spot starter") | `QB_NOW_SPOT`, `QB_LOST_HOLD`, `BELOW_CALLS` (tested on the daily prices) |
+| Alec Pierce fell from $276 to $122 after four years and $114 million in March 2026 (calls: around the 2.01, down to about $350, until he was hurt in week 2; around the 2.06 after) | `WR_PAID`, `WR_PAID_HURT` |
+
+Tried and left out: easing the cap on a passer who has hardly played over three or more games instead of two (Fernando Mendoza's call); a gentler start of the yards-per-carry cut (c65 or c117), so Ezekiel Elliott still falls from $748 to $508 on January 3, 2023;
+the guard in full from $80 instead of $150 (c31); `GAME_REST` of 14 to 42 or 10 to 28 days (c54 through one row, Anthony Richardson Sr.'s 2023); a second, lower `WR_PAID` of $275 from 8% of the cap (c100 by .000003, Christian Kirk 2022).
+
+`OUT_FALL` went from 40% to 42%: Alec Pierce's price today counts in the May 13, 2024 trade and tipped c100 by .000003.

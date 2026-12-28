@@ -1798,7 +1798,7 @@ def test_deals_and_draft_picks_set_a_price_before_a_season():
     for k in (dict(e_x_vet_deal_cap=np.nan), dict(e_x_vet_deal_cap=.05), dict(e_x_vet_deal_cap=.01, e_x_moved_off=0.0), dict(e_x_vet_deal_cap=.01, e_x_gp_cur=4.0)): assert np.isclose(f(700, **dict(mv, **k)), 700), k
     old = dict(mv, age=29.2, e_x_vet_deal_cap=.017)
     assert np.isclose(f(1100, **old), F.RB_MOVED_CAP[1]) and np.isclose(f(1100, **dict(old, age=27.2, e_x_vet_deal_cap=.028)), np.interp(27.2, [27, 29], F.RB_MOVED_CAP))
-    assert np.isclose(f(240, **dict(old, e_x_ppg_l0=14.51, e_x_vet_deal_cap=.031)), 240) and np.isclose(f(60, **old), 60 * (1 - F.RB_CHEAP * (60 - 40) / 60 * .8))   # Derrick Henry; a cheap one
+    assert np.isclose(f(240, **dict(old, e_x_ppg_l0=14.51, e_x_vet_deal_cap=.031)), 240) and np.isclose(f(60, **old), 60) and np.isclose(f(60, **dict(old, e_x_ppg_l0=9.0)), 60 * (1 - F.RB_CHEAP * (60 - 40) / 60 * .8))   # Derrick Henry; a cheap one
     jj = dict(pos="WR", exp=4.0, age=24.7, e_x_draft_pick=62.0, e_x_ppg_l0=14.6, e_x_l0_games=16.0, e_x_l0_tgt_share=.2, e_x_vet_deal_cap=.04)                    # JuJu Smith-Schuster 2021
     assert np.isclose(f(900, **jj), 900 * (1 - F.WR_CHEAP)) and np.isclose(f(900, **dict(jj, e_x_vet_deal_cap=.08)), 900) and np.isclose(f(900, **dict(jj, e_x_gp_cur=4.0)), 900)
     te = dict(pos="TE", date="2022-10-06", injury="", age=25.9, e_x_team_games_cur=4.0, e_x_gp_cur=4.0, e_x_cur_off_pct=.75, e_x_cur_tgt_share=.1, e_x_ppg_cur=5.8, e_x_ppg_l0=10.94, e_x_l0_off_pct=.87, e_x_dc_rank=1.0,
@@ -2241,6 +2241,21 @@ def test_game_guard_holds_a_price_that_moves_against_the_game():
     assert np.allclose(_games([10, 25], [50, 30]), [50, 30])                         # a bit player is left to the other rules
 
 
+def test_game_guard_reads_rookies_missing_averages_and_the_days_between_games():
+    """(2026-12-28, twenty-sixth round) GAME_FIRST, GAME_REST, GAME_NEWS"""
+    n = 6; d = pd.date_range("2025-09-15", periods=n); gp = [1.0] + [2.0] * (n - 1)
+    def run(V, second, **k):
+        R = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_ppg_cur=[15.0] + [(15.0 + second) / 2] * (n - 1), e_x_ppg_l0=np.nan, e_x_l0_games=np.nan, e_x_dc_team=1.0, e_x_dc_rank=2.0))
+        for a, b in k.items(): R[a] = b
+        return F.game_guard(np.array(V, float), R)
+    assert np.allclose(run([500] + [900] * 5, 2.0), 500)                                                  # a rookie's bad second game (Jayden Daniels, Mac Jones)
+    assert np.allclose(run([300] + [1000] * 5, 6.0, e_x_l0_games=7.0), 300)                                # no average on file is not an average of nothing (Deebo Samuel Sr. 2021)
+    assert np.allclose(run([500, 500, 500, 900, 900, 900], 2.0), 500)                                     # a rule that moves days later (Cooper Kupp, January 2025)
+    assert np.allclose(run([500, 500, 500, 200, 200, 200], 30.0), 500)                                    # and after a good game (Javonte Williams 2025)
+    assert np.allclose(run([500, 500, 500, 900, 900, 900], 2.0, e_x_dc_rank=[2, 2, 2, 4, 4, 4.0]), 500)     # a demotion frees no rise (Marvin Harrison Jr., January 2026)
+    assert np.allclose(run([500, 500, 500, 900, 900, 900], 2.0, e_x_dc_rank=[2, 2, 2, 1, 1, 1.0])[3:], 900)    # a promotion does
+
+
 def test_game_guard_watches_the_morning_after_and_lets_go():
     """(2026-12-26, ninth round) GAME_GUARD_DAY, TAG_LIFTED, GAME_FADE"""
     def run(vals, days, **k):
@@ -2304,3 +2319,28 @@ def test_the_end_of_the_roster_is_on_a_steeper_scale():
     assert (qb < spot + 1e-9).all() and qb[v == 40][0] < 20 < spot[v == 40][0]
     dell = f(pos="WR", e_x_l0_games=0.0, e_x_gp_since_inj=4.0, e_x_ppg_since_inj=10.0); assert dell[v == 25][0] > 23
     young = f(pos="QB", e_x_draft_pick=4.0, exp=2.0, e_x_dc_rank=1.0); assert young[v == 25][0] > 22
+
+
+def test_a_paid_receiver_and_a_quarterback_who_lost_his_first_season():
+    """WR_PAID (Alec Pierce 2026), QB_LOST_HOLD (J.J. McCarthy 2024), QB_NOW_SPOT (Sam Darnold 2024), RB_CHEAP_ONCE (Ezekiel Elliott 2023, Zack Moss 2024)"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2026-06-01"), injury="", age=26.1, exp=4.0, e_x_l0_tgt_share=.174, e_x_dc_rank=1.0, e_x_ppg_l0=12.2, e_x_ppg_l1=10.1, e_x_l0_games=15.0, e_x_team_games_cur=np.nan,
+             e_x_gp_cur=0.0, e_x_draft_pick=53.0, e_x_moved_off=0.0, e_x_vet_deal_cap=.095, e_x_deal_left=3.0, e_x_contract_left=3.0, e_x_best_rank_4y=28.0, e_x_unsigned=0.0, e_x_l0_off_pct=.7, e_x_big_games=0.0)
+    f = lambda v, **k: float(F.preseason_vets(np.array([v]), pd.DataFrame([dict(b, **k)]))[0])
+    assert np.isclose(f(120.0), F.WR_PAID) and f(120.0, e_x_vet_deal_cap=.085) == f(120.0, e_x_deal_left=1.0) == 120.0
+    hurt = f(60.0, date=pd.Timestamp("2026-11-24"), injury="IR", e_x_gp_cur=2.0, e_x_team_games_cur=10.0); assert 131 < hurt < 197
+    old = dict(pos="RB", date=pd.Timestamp("2023-09-01"), age=28.1, exp=7.0, e_x_moved_off=1.0, e_x_vet_deal_cap=.013, e_x_ppg_l0=12.4, e_x_ppg_l1=14.8, e_x_vacated=.085, e_x_deal_left=0.0)
+    assert f(99.0, **old) > 95 and f(99.0, **dict(old, age=26.0)) < 50 and f(99.0, **dict(old, age=26.4, e_x_vacated=.227)) > 95 and f(600.0, **dict(old, age=26.0)) < 300
+    q = dict(b, pos="QB", exp=0.0, e_x_draft_pick=10.0, e_x_ppg_l0=np.nan, e_x_l0_games=np.nan, injury="IR", date=pd.Timestamp("2024-12-15"), age=21.9)
+    h = lambda v, **k: float(F.qb_lost_hold(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
+    assert np.isclose(h(50.0), F.QB_LOST_HOLD[0]) and np.isclose(h(50.0, exp=1.0, injury="", date=pd.Timestamp("2025-08-01")), F.QB_LOST_HOLD[1]) and h(50.0, e_x_big_games=5.0) == 50.0 == h(50.0, e_x_draft_pick=80.0)
+    s = dict(q, exp=6.0, injury="", age=27.5, e_x_ppg_cur=19.0, e_x_gp_cur=13.0, e_x_draft_pick=3.0)
+    g = lambda **k: float(F.qb_now(np.array([100.0]), pd.DataFrame([dict(s, **k)]))[0])
+    assert np.isclose(g(e_x_big_games=70.0, e_x_best_rank_4y=28.0), F.QB_NOW * (1 - F.QB_NOW_SPOT)) and np.isclose(g(e_x_big_games=70.0, e_x_best_rank_4y=9.0), F.QB_NOW) == np.isclose(g(e_x_big_games=10.0, e_x_best_rank_4y=28.0), F.QB_NOW)
+
+
+def test_one_player_stays_under_another_where_oliver_said_so():
+    """BELOW_CALLS on the published daily prices (Sam Darnold under J.J. McCarthy, 2024)"""
+    I = F.load_inputs().drop_duplicates("sid"); H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); H["name"] = H.sid.map(dict(zip(I.sid.astype(str), I.name)))
+    for a, b, low, high, what in LC.BELOW_CALLS:
+        q = H[H.date.between(a, b) & H.name.isin([low, high])].pivot_table(index="date", columns="name", values="value")[[low, high]].dropna()
+        assert len(q) > 100 and (q[low] < q[high]).all(), (what, q[q[low] >= q[high]].index.tolist())
