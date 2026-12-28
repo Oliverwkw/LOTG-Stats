@@ -409,6 +409,7 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
     E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
+    E = E.assign(e_x_named_start=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "named_starters.csv", parse_dates=["start", "end"])))     # same reading: 1 from start to the day before end
     E = E.assign(e_x_cancer=came_back(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "cancer_comebacks.csv", parse_dates=["start"])))
     E = E.assign(e_x_year_out=year_out(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "camp_season_enders.csv", parse_dates=["start"])))
     E["e_x_camp_ir"] = np.maximum(E.e_x_camp_ir, camp_out(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "camp_season_enders.csv", parse_dates=["start"])))
