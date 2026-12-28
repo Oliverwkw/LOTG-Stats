@@ -1813,3 +1813,15 @@ Tried and left out: easing the cap on a passer who has hardly played over three 
 the guard in full from $80 instead of $150 (c31); `GAME_REST` of 14 to 42 or 10 to 28 days (c54 through one row, Anthony Richardson Sr.'s 2023); a second, lower `WR_PAID` of $275 from 8% of the cap (c100 by .000003, Christian Kirk 2022).
 
 `OUT_FALL` went from 40% to 42%: Alec Pierce's price today counts in the May 13, 2024 trade and tipped c100 by .000003.
+
+### The price review, twenty-seventh round (2026-12-28): the first week of prices, September 2020
+
+| Problem | Fix |
+|---|---|
+| 82 of the 174 players over $20 moved more than 20% overnight on September 9 to 10, 2020 (0 to 2 on kickoff day in 2021 to 2023). The base was pulled to each player's 2020 startup draft price the morning after, then let go over two weeks: Adam Thielen $108, $744, $363, $195; Kenyan Drake $531, $1,882, $788 | `STARTUP_DAY` in `faab_base.py`: those prices no longer pull a value. They stay known, because the floors under young players read them |
+| Half of the summer cut lifted the same night, because our own draft was done | `CALM_START`: the first priced day is no news, so prices stay within 3% of it until the first game |
+| Gus Edwards $41 to $60 (call: under $10 that September) had 2.4 times his price from the lift for young players | `THIRD_LATE`: gone for a third-year back who went late or undrafted and has only been a spare |
+
+Overnight moves over 20% on September 10 and 11, 2020: none. On September 15, after the first games, 115 players move over 20% (75 to 90 in other years), because the summer cut lifts then.
+
+Tried and left out: `THIRD_LATE` from round four on (Will Shipley over Tank Bigsby, a soft call), or for backs who hardly played the year before (26 by one row, Eno Benjamin 2022); the startup prices gone altogether, floors included (same score, but Dalvin Cook and Saquon Barkley lose a tenth or more for two years).

@@ -1265,6 +1265,31 @@ def test_a_price_with_no_news_stays_put():
     w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[6:11], 200 * np.exp(F.CALM_KICK)) and np.isclose(w[-1], 330)      # kickoff was September 5
 
 
+def test_the_first_priced_day_is_no_news():
+    """CALM_START (Gus Edwards, September 10, 2020, $41 to $60 overnight): prices stay within 3% of September 9 until the first game, cheap ones too; another year keeps the kickoff limit"""
+    f = lambda d, v: F.calm(np.asarray(v, float), _rows(6, date=pd.date_range(d, periods=6), e_x_team_games_cur=[np.nan] * 5 + [1.0], e_x_gp_cur=[0.0] * 5 + [1.0]))
+    for x in (10.0, 400.0):
+        w = f("2020-09-09", [x] + [1.5 * x] * 5); assert np.allclose(w[1:5], x * np.exp(F.CALM_TOTAL)) and np.isclose(w[0], x) and np.isclose(w[5], 1.5 * x)
+    assert np.isclose(f("2021-09-09", [400.0] + [600.0] * 5)[1], 600)
+
+
+def test_a_late_pick_who_has_only_been_a_spare_loses_the_young_lift():
+    """THIRD_LATE (Gus Edwards, September 2020)"""
+    q = dict(pos="RB", exp=2.0, e_x_draft_pick=np.nan, e_x_l0_off_pct=.36, e_x_ppg_l0=5.8, e_x_best_rank_4y=52.0, e_x_cur_off_pct=.28, e_x_ppg_cur=4.5, e_x_dc_rank=2.0)
+    f = lambda **k: F.third_late(pd.DataFrame([dict(q, **k)]))[0]
+    assert np.isclose(f(), 1) and 0 < f(e_x_draft_pick=145.0) < 1
+    for k in (dict(pos="WR"), dict(exp=1.0), dict(e_x_draft_pick=60.0), dict(e_x_l0_off_pct=.1), dict(e_x_l0_off_pct=.55), dict(e_x_ppg_l0=11.0), dict(e_x_ppg_l0=np.nan), dict(e_x_best_rank_4y=30.0),
+              dict(e_x_cur_off_pct=.6), dict(e_x_ppg_cur=12.0), dict(e_x_dc_rank=1.0)): assert f(**k) == 0, k
+
+
+def test_startup_draft_prices_pull_no_value():
+    """STARTUP_DAY (Kenyan Drake's base $279 to $1,240 overnight, September 10, 2020); a later draft still pulls"""
+    from lotg_support import faab_base as B
+    t = pd.DataFrame(dict(sid=["1", "1", "2", "2"], date=pd.to_datetime(["2020-09-09", "2020-09-10", "2021-08-25", "2021-08-26"]), L=5.0))
+    o = B.smooth_route(t, pd.DataFrame(dict(sid=["1", "2"], date=pd.to_datetime(["2020-09-09", "2021-08-25"]), y=7.0)))
+    assert np.isclose(o.Lf[1], 5) and o.Lf[3] > 6.5 and np.isclose(o.a_y[1], 7)
+
+
 def test_the_hold_lets_go_slowly_after_the_season():
     """CALM_OUT (Darnell Mooney, January 2022): the night the season's numbers roll over a held price does not catch up at once"""
     n = 40; v = np.r_[np.full(8, 500.0), np.full(32, 650.0)]; tg = [17.0] * 14 + [np.nan] * 26

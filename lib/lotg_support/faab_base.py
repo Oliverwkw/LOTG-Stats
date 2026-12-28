@@ -367,6 +367,12 @@ def hybrid(LD, LG):
     s = np.clip((np.maximum(LD, LG) - LO) / (HI - LO), 0, 1); return (1 - s) * LD + s * LG
 
 
+# The 2020 startup draft (September 9, the night before kickoff) put a price on 152 players at once. Pulling each one's value to his own the next morning, and letting go
+# over two weeks, moved half the league for no reason of theirs (Kenyan Drake's base $279, $1,240 the next day, $510 a week later; Jared Goff $898 to $167). One night's prices from eight
+# managers who had never played together say less than his record, so they no longer pull a value. The price itself stays known (a_y): the floors under young players read it.
+STARTUP_DAY = np.datetime64("2020-09-09")
+
+
 def smooth_route(tl, hist, a=0.1, b=1.0, k=1.0, c=0.25):
     """tl: sid, date, L (raw log1p $). hist: league prices sid, date, y. Smoothed (Ls) and routed (Lf) log1p $,
     each date using only earlier dates and league prices strictly before it"""
@@ -392,7 +398,8 @@ def smooth_route(tl, hist, a=0.1, b=1.0, k=1.0, c=0.25):
     gg = np.where(m.a_y.notna(), kp.nfl_weeks_between(m.a_date.fillna(m.date), m.date) + c * (m.date - m.a_date).dt.days.fillna(0).values / 30, 0)
     kk = tl[k].values if isinstance(k, str) else k
     lam2 = gg / (gg + kk)
-    tl["Lf"] = np.where(m.a_y.notna(), (1 - lam2) * (m.a_y.values + tl.Ls.values - aLs.values) + lam2 * tl.Ls.values, tl.Ls.values)
+    pull = m.a_y.notna().values & (m.a_date.values != STARTUP_DAY)
+    tl["Lf"] = np.where(pull, (1 - lam2) * (m.a_y.values + tl.Ls.values - aLs.values) + lam2 * tl.Ls.values, tl.Ls.values)
     tl["Lf"] = tl.Lf.clip(lower=0); tl["a_y"] = m.a_y.values; tl["a_date"] = m.a_date.values
     return tl
 
