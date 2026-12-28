@@ -1886,3 +1886,22 @@ Tried and left out: the credit for a rookie nobody drafted over a week after he 
 ### The price review, thirty-third round (2026-12-28): the end of the season for a proven backup
 
 `HANDCUFF` (round 31) ended in one night in late January, when the season's games become last season's: Zack Moss January 25, 2024 $104 to $56, Darrel Williams January 27, 2022 $57 to $16. `HANDCUFF_DAYS`: it now fades from day 110 to day 137 after kickoff (late December to late January), because his worth is the weeks the starter could still miss. From day 95 it costs 26 by one row. Still there from before: Zack Moss $78 to $54 that night, and Darrel Williams $17 to $48 on February 5, 2022, when he drops off the depth chart.
+
+### The price review, thirty-fourth round (2026-12-28): what was still open
+
+(Oliver: "Any open fixes? If so, work on them until everything so far is addressed.") Prices are the ones around the review date, before and after.
+
+| Problem | Fix |
+|---|---|
+| Receivers past their best years kept the price of those years: Chris Godwin Jr. September 17, 2023, A.J. Brown December 3, 2025, DeAndre Hopkins December 6, 2021, Keenan Allen November 6, 2020 | `PAST_WR`: a ceiling by points a game from age 26.5 on, only while he scores less than the year before or as games pile up, not for the best (over $2,600). $1,518 to about $1,140, $1,711 to $1,270, $1,468 to $1,360, $1,950 to $1,800 |
+| Receivers whose season was made by injuries or touchdowns: Christian Kirk November 2022, Joshua Palmer December 2022, Quentin Johnston spring 2026 | `LATE_WR`, `FILL_WR`, `TD_WR`: $996 to $794, $277 to $214, $403 to $324 |
+| Young receivers too low: Tee Higgins October 28, 2020, Luther Burden III spring 2026, Darnell Mooney after Allen Robinson left (March 17, 2022) | `ROOK_LEAD_WR`, `SOPH_WR`, `ALONE_WR`: $250 to $450, $450 to $550, and Mooney now rises to about $480 instead of falling to $205 |
+| A.J. Brown, November 5, 2022, $1,689: cut for playing next to a star, though he was the better one | `PAIR_BEST`: $2,065 (Oliver $2,034) |
+| Khalil Herbert October 7, 2022, a stand-in while David Montgomery was hurt | `FILL_RB`: $352 to $292 |
+| Daniel Jones, September 9, 2020, $675 | `QB_BAD_TEAM`: $493 |
+| Shedeur Sanders, November 6 to 8, 2026, $9 (a call: $55 or more): named the starter, but Deshaun Watson's concussion is missing from the injury data | `NAMED_QB` and a dated list with sources, `data/faab_value/named_starters.csv` (input `e_x_named_start`): $60. Add a passer there only when the injury list misses the one ahead of him |
+| Prices that moved with no news: Justin Fields September 27, 2024 (chart behind the games), Tyler Allgeier October 29, 2022 (the hurt starter leaves the chart), Zack Moss January 25, 2024 (the season rolls over), Bucky Irving September 3, 2024 and Kaelon Black September 8, 2026 (one day before kickoff) | `STARTED2` ($1,574 stays), `IR_LEAD_KEPT` ($138 to $185), `RENTAL_ROLL`, `PICKED_UP` (at most $50) |
+
+Tried and left out: `PAST_WR` at 0.7 and 0.8 (c39, c3); an earlier end for the stand-in backs' limit, which would stop Darrel Williams's rise on February 5, 2022 (26 and c32); carrying the last chart into February (c54); a smaller
+big-game lift for a back whose snaps fall (Devin Singletary October 5, 2021, $266, Oliver $150 to $200: it also cuts Isiah Pacheco by 40%, Rhamondre Stevenson and Javonte Williams, and fails Bucky Irving's call).
+Still open: Emari Demercado December 8, 2023 (c32 by .0004), Tank Dell September 26, 2023 (his base jumps on his third game).

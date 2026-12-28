@@ -2429,6 +2429,39 @@ def test_a_paid_receiver_and_a_quarterback_who_lost_his_first_season():
     assert np.isclose(g(e_x_big_games=70.0, e_x_best_rank_4y=28.0), F.QB_NOW * (1 - F.QB_NOW_SPOT)) and np.isclose(g(e_x_big_games=70.0, e_x_best_rank_4y=9.0), F.QB_NOW) == np.isclose(g(e_x_big_games=10.0, e_x_best_rank_4y=28.0), F.QB_NOW)
 
 
+def test_round_34_prices_from_the_review():
+    """open_prices, one player for each rule, and a neighbour each rule must leave alone"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2025-12-03"), injury="", age=28.4, exp=6.0, e_x_ppg_cur=13.0, e_x_ppg_l0=16.6, e_x_ppg_l1=19.0, e_x_gp_cur=11.0, e_x_l0_games=13.0, e_x_draft_pick=51.0,
+             e_x_best_rank_4y=5.0, e_x_dc_rank=1.0, e_x_moved_off=0.0, e_x_l0_tgt_share=.2, e_x_cur_tgt_share=.25, e_x_cur_off_pct=.85, e_x_l0_td_share=.1, e_x_l0_yprr=1.5, e_x_lead_out=0.0, e_x_other_option=.2)
+    f = lambda v, **k: round(float(F.open_prices(np.array([float(v)]), pd.DataFrame([dict(b, **k)]))[0]), 6)
+    assert 850 < f(1700) < 1300 and f(1700, age=26.0) == f(1700, e_x_gp_cur=4.0, e_x_ppg_cur=17.0, e_x_ppg_l1=16.0) == 1700 and f(3000) == 3000 and f(500) == 500          # A.J. Brown
+    kirk = dict(age=26.0, exp=4.0, e_x_best_rank_4y=30.0); assert 750 < f(1000, **kirk) < 830 and f(1000, **dict(kirk, e_x_best_rank_4y=12.0)) == 1000
+    palmer = dict(age=23.2, exp=1.0, e_x_ppg_l0=6.0, e_x_ppg_cur=11.0, e_x_dc_rank=2.0, e_x_cur_tgt_share=.18, e_x_draft_pick=77.0); assert 200 < f(280, **palmer) < 225 and f(280, **dict(palmer, e_x_dc_rank=1.0)) == 280
+    spring = dict(date=pd.Timestamp("2026-04-09"), e_x_gp_cur=0.0, e_x_ppg_cur=np.nan)
+    qj = dict(spring, age=24.6, exp=3.0, e_x_best_rank_4y=36.0, e_x_draft_pick=21.0, e_x_ppg_l0=12.0, e_x_l0_tgt_share=.19, e_x_l0_td_share=.3); assert 250 < f(400, **qj) < 280 and f(400, **dict(qj, e_x_l0_td_share=.15)) == 400
+    higgins = dict(age=21.8, exp=0.0, e_x_draft_pick=33.0, e_x_gp_cur=7.0, e_x_ppg_cur=14.5, e_x_ppg_l0=np.nan, e_x_ppg_l1=np.nan); assert f(250, **higgins) == F.ROOK_LEAD_WR and f(250, **dict(higgins, e_x_draft_pick=80.0)) == 250
+    burden = dict(spring, age=22.3, exp=1.0, e_x_draft_pick=39.0, e_x_l0_yprr=2.8); assert f(400, **burden) == F.SOPH_WR and f(400, **dict(burden, e_x_l0_yprr=2.0)) == 400
+    mooney = dict(spring, age=24.4, exp=2.0, e_x_draft_pick=173.0, e_x_ppg_l0=12.9, e_x_l0_games=17.0, e_x_l0_tgt_share=.26, e_x_other_option=.1); assert f(250, **mooney) == F.ALONE_WR and f(250, **dict(mooney, e_x_other_option=.18)) == 250
+    herbert = dict(pos="RB", age=24.4, exp=1.0, e_x_draft_pick=217.0, e_x_gp_cur=4.0, e_x_ppg_l0=5.0, e_x_dc_rank=2.0, e_x_lead_out=1.0); assert 250 < f(350, **herbert) < 300 and f(350, **dict(herbert, e_x_lead_out=0.0)) == 350
+    assert np.isclose(f(105, pos="RB", exp=0.0, e_x_draft_pick=125.0, e_x_gp_cur=0.0, x_picked_up=1.0), F.PICKED_UP) and np.isclose(f(9, pos="QB", e_x_named_start=1.0), F.NAMED_QB) and f(9, pos="QB", e_x_named_start=0.0) == 9
+
+
+def test_the_chart_is_behind_the_games():
+    """x_started2 (Justin Fields, September 2024) and x_picked_up (Bucky Irving, September 2024), the second one never carried over from another player"""
+    d = pd.date_range("2024-09-16", periods=8)
+    q = pd.DataFrame(dict(sid="1", pos="QB", date=d, e_x_dc_rank=[1.0] * 4 + [2.0] * 4, e_x_lg_days=[1.0, 2, 3, 4, 5, 6, 0, 1], e_x_cur_off_pct=1.0, e_x_last_snap_ratio=1.0)); F.started_second(q)
+    assert q.x_started2.tolist() == [0, 0, 0, 0, 0, 0, 1, 1]
+    d = pd.date_range("2024-08-31", periods=7); a = pd.DataFrame(dict(sid="1", pos="RB", date=d, exp=0.0, e_x_gp_cur=0.0, e_x_dc_rank=2.0, e_x_league_undrafted=[1.0, 1, 1, 0, 0, 0, 0]))
+    r = pd.concat([a, a.assign(sid="2", e_x_league_undrafted=0.0)], ignore_index=True); F.started_second(r)
+    assert r.x_picked_up[r.sid == "1"].sum() >= 2 and r.x_picked_up[3] == 1 and not r.x_picked_up[r.sid == "2"].any() and not r.x_picked_up[:3].any()
+
+
+def test_named_starters_are_dated_and_sourced():
+    """a dated public list like the one of open cases: every row has a source, and it ends"""
+    L = pd.read_csv(F.DATA / "named_starters.csv", parse_dates=["start", "end"])
+    assert L.source.astype(str).str.startswith("http").all() and ((L.end - L.start).dt.days <= 7).all() and L.gsis_id.str.match(r"00-\d{7}$").all()
+
+
 def test_one_player_stays_under_another_where_oliver_said_so():
     """BELOW_CALLS on the published daily prices (Sam Darnold under J.J. McCarthy, 2024)"""
     I = F.load_inputs().drop_duplicates("sid"); H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); H["name"] = H.sid.map(dict(zip(I.sid.astype(str), I.name)))
