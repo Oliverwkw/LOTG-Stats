@@ -353,7 +353,12 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2024-11-22", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"), ("2024-11-26", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"),
                 ("2024-12-01", "Jaylen Warren", 75, 9999, "over $75 after his 15.4-point game"),
                 *((d, "Nyheim Miller-Hines", 1, 150, "no more than $150 while he was unsigned") for d in ("2021-02-09", "2021-04-20", "2021-06-15", "2021-08-31", "2021-09-14")),
-                ("2024-01-09", "Marcus Mariota", 1, 15, "under $15"))
+                ("2024-01-09", "Marcus Mariota", 1, 15, "under $15"),
+                *((d, "Alec Pierce", 350, 580, "around the 2.01, down to about $350, after the big contract with Michael Pittman Jr. gone, very rough") for d in ("2026-03-17", "2026-05-12", "2026-08-07", "2026-09-07", "2026-09-19")),
+                ("2026-09-26", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"),
+                ("2026-12-22", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"))
+# one player worth less than another every day of a stretch, read on the published daily prices (first day, last day, the lesser, the other, what he said)
+BELOW_CALLS = (("2024-05-07", "2025-02-09", "Sam Darnold", "J.J. McCarthy", "Sam Darnold under J.J. McCarthy through McCarthy's rookie year (Oliver 2026-12-28; until the Super Bowl is Claude's reading)"),)
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
