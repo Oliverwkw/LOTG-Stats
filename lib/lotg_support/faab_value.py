@@ -2499,6 +2499,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = game_guard(out, R)
     if ONE_GAME:
         out = one_game(out, R)
+    if GAME_FALL: out = one_fall(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
     if IR_ENTRY:
@@ -3604,6 +3605,43 @@ def one_game(V, R):
             lo_, hi_ = qv if qb_[k] else (a2, b2) if kn_[k] else (a, b); off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0); since = dl[k] + (7 if xs[k] <= raw else 0)      # nor does it start coming in until his next game
         if off:
             ys[k] = max(xs[k] - off * min(max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0), 1.0), min(xs[k], ref))
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
+# GAME_FALL  (thirtieth round) the other side of ONE_GAME: since 2020 one game took more than half off a healthy player's price of $150 or more 170 times, because the base is a steep
+#            curve and a small step in his average falls down it (Tank Dell October 3, 2023 $900 to $14 after three good games and one bad one; Derek Carr November 1, 2022 $971 to
+#            $127). One game is one game: from his second on it takes at most this share off, the rest over GAME_FALL_DAYS days or with his next games. In full from GAME_FALL_V[1] $
+#            before the game (none at [0]). A tag, a new team or a move on the depth chart counts at once, and a first game does too: it is most of what is known since the summer.
+#            A game that did not lower him lets no more of an earlier fall in for a week. 14 days in place of 10 loses c46 by .0001
+# GAME_FALL_QB  not for an older passer (age: in full at the first, none at the second): in a league that starts one quarterback he is dropped at once (Ryan Tannehill, December 5,
+#            2021, dropped five days after a bad game: 29b)
+GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 10.0, (30.0, 33.0)
+
+
+def one_fall(V, R):
+    """one game takes only so much off a price (see GAME_FALL)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "pos" not in R or "e_x_gp_cur" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
+    z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
+    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)
+    inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = (inj != back(inj)) | (inj != "")
+    for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0)):
+        if c in R: x = z(c, n); news |= x != back(x)
+    full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1)); full = full.tolist()
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
+    on, ref, raw, since, less, big, was = False, 0.0, 0.0, -99, 0.0, 0.0, 0.0
+    for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
+        if not s_ or w_: on, big = False, 0.0; continue
+        if n_:
+            ref, raw = ys[k - 1], xs[k - 1]; up = xs[k] >= raw - 0.02; was = full[k] * big * max(1 - max(dl[k] - since - 2, 0) / GAME_FALL_DAYS, 0.0) if on and up else 0.0
+            big = max(min(max((ref - a) / (b - a), 0.0), 1.0), was); on, less = True, 0.0; since = dl[k] + (7 if up else 0)      # a game that did not lower him lets no more of an earlier fall in for a week
+        if dl[k] - since <= 2: less = min(less, max(xs[k] - raw, f_))                                  # no more than this game took off, read over three days: his line catches up late
+        if on:
+            w = (1.0 if was > 0 and dl[k] <= since else full[k] * big) * max(1 - max(dl[k] - since - 2, 0) / GAME_FALL_DAYS, 0.0)
+            if w <= 0: on, big = False, 0.0
+            else: ys[k] += w * max(ref + less - ys[k], 0.0)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 

@@ -1225,6 +1225,16 @@ def test_one_game_by_a_journeyman_quarterback_raises_him_only_so_far():
     assert np.allclose(f(exp=2.0), v) and np.allclose(f(pos="RB"), v) and np.allclose(f(v / 2.5), v / 2.5) and np.allclose(f(v[::-1]), v[::-1])
 
 
+def test_one_bad_game_takes_only_so_much_off_a_healthy_player():
+    """GAME_FALL (Tank Dell, October 2023): the rest over two weeks; not after a tag, a benching or a first game, not a cheap player or an old passer"""
+    n = 24; gp = np.where(np.arange(n) < 4, 3.0, 4.0); v = np.where(gp == 3, 900.0, 90.0); f = lambda V=v, **k: F.one_fall(np.asarray(V, float), _rows(n, **{**dict(e_x_gp_cur=gp), **k})); a = f()
+    assert np.isclose(a[4], 900 * (1 - F.GAME_FALL)) and (np.diff(a) <= 1e-9).all() and np.isclose(a[-1], 90) and (a[:4] == 900).all()
+    for k in (dict(injury=np.where(gp == 3, "", "Out")), dict(e_x_dc_rank=gp - 2), dict(e_x_gp_cur=gp - 3), dict(pos="QB", age=34.0)): assert np.allclose(f(**k), v), k
+    assert np.allclose(f(v / 7), v / 7) and np.allclose(f(v[::-1]), v[::-1])
+    two = np.where(np.arange(n) < 9, gp, 5.0); w = np.where(two == 5, 95.0, v); b = f(w, e_x_gp_cur=two)                  # a good game five days later: no further fall for a week
+    assert (b[9:16] >= b[8] - 1e-9).all() and b[-1] < b[8]
+
+
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
     """(James Conner 2021, Travis Kelce 2024) the seventeenth round's repairs to ONE_GAME"""
     d = pd.date_range("2024-11-10", periods=14, freq="D"); gp = np.repeat([9.0, 10.0, 11.0], [2, 7, 5]); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0))
