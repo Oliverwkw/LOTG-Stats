@@ -1914,3 +1914,18 @@ Still open: Emari Demercado December 8, 2023 (c32 by .0004), Tank Dell September
 | Curtis Samuel $428 on February 12, 2021 (Oliver: a couple of 3rds) | `NO15_NEVER`: $336. Also Christian Kirk in 2021 ($471 to $376, nearer his call) |
 
 Tried and left out: a lower `WR_UDFA` ($140 or $165) or `NO15_NEVER` for younger receivers (both fail the votes' call on Jalen Coker, about $367), `WR_NO15` at $330 for everyone (c46, c65, c100, Terry McLaurin's call).
+
+### The price review, thirty-sixth round (2026-12-28): the prices rounds 34 and 35 had not tried
+
+| Problem | Fix |
+|---|---|
+| Austin Ekeler, October 5, 2020, $2,270 and then $1,362 the next day (Oliver: about $1,750 through the injury) | `LEFT_RB`, `LEFT_STAR`: $1,747 both days and on injured reserve, easing to about $1,300 by late November. Twelve of the sixteen backs worth $1,000 or more who left a game early since 2020 were out within two weeks |
+| Amon-Ra St. Brown, October 25, 2022, $1,356 after leaving a game hurt (Oliver $1,500 to $1,900) | `LEFT_FALL`: $1,519 |
+| Nico Collins, October 8, 2024, $1,601 (Oliver $1,700 to $2,000) | `TWO_YEARS`: $1,736 |
+| Tank Dell, September 26, 2023, $51 to $898 on one big game | `ROOK_BURST`: at most $550 |
+| Jamison Crowder, January 20, 2021, $150 (Oliver $90 to $130) | `WR_PLAIN_KEEP`: $135 |
+| Devin Singletary behind James Cook III, $171 in November 2022 and $193 in January 2023 (Oliver about $137) | `REPLACED_PLAIN`: about $140 |
+| Darnell Mooney climbed from $341 to $626 in January and February 2022 with no game | `ONE_GAME_LAST`: he stops near $490 |
+
+Tried and left out: `RB_REPLACED` lower for every back ($90 or $115: c39, .2467 and .2469 of .2484); `PAST_WR` at 0.7 for A.J. Brown, December 2025 ($1,266 to $1,218: c39 by .0002). Cam Newton, December 2020, stays at $170 (round 17: Oliver's
+price loses c32 by .0001, through his own two pickups).
