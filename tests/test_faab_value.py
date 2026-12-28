@@ -1217,6 +1217,14 @@ def test_one_early_game_raises_a_known_player_only_so_far():
     dip = np.r_[4000.0, 4000.0, np.full(4, 1000.0), np.full(14, 4000.0)]; assert np.allclose(f(dip), dip)
 
 
+def test_one_game_by_a_journeyman_quarterback_raises_him_only_so_far():
+    """ONE_GAME_QB (Taylor Heinicke, October 2021): from four years in the league, with no last season to speak of; not a young one, another position or a price under $20"""
+    n = 20; gp = np.where(np.arange(n) < 6, 3.0, 4.0); q = dict(pos="QB", exp=6.0, e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_l0_games=np.nan, e_x_l0_off_pct=np.nan, e_x_cur_off_pct=.9); v = np.where(gp == 3, 40.0, 200.0)
+    f = lambda V=v, **k: F.one_game(np.asarray(V, float), _rows(n, **dict(q, **k))); a = f()
+    assert np.isclose(a[6], 40 * (1 + F.ONE_GAME / F.ONE_GAME_KNOWN)) and (np.diff(a[6:]) > 0).all() and a[-1] > 170
+    assert np.allclose(f(exp=2.0), v) and np.allclose(f(pos="RB"), v) and np.allclose(f(v / 2.5), v / 2.5) and np.allclose(f(v[::-1]), v[::-1])
+
+
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
     """(James Conner 2021, Travis Kelce 2024) the seventeenth round's repairs to ONE_GAME"""
     d = pd.date_range("2024-11-10", periods=14, freq="D"); gp = np.repeat([9.0, 10.0, 11.0], [2, 7, 5]); q = pd.DataFrame(dict(sid="1", date=d, injury="", e_x_gp_cur=gp, e_x_dc_rank=1.0))

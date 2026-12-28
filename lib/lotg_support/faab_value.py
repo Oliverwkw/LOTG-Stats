@@ -3568,6 +3568,10 @@ def game_guard(V, R):
 #            ONE_GAME_BACK: nor does the limit hold him under his own price of the last weeks (days): a good game after a bad one takes him back (William Fuller October 2020)
 ONE_GAME_KNOWN, ONE_GAME_ROLE, ONE_GAME_BACK = 12.0, (0.10, 0.25), 28
 ONE_GAME_KNOWN_V = (150.0, 300.0)      # price before the game: a cheap player's one game is how he breaks out (Courtland Sutton September 2022, $111 to $474, then $805)
+# ONE_GAME_QB  (twenty-ninth round; Oliver 2026-12-28: "heinicke might be too high") the same for a quarterback with this many years in the league (none at the first, in full from
+#            the second), whatever last season or his role was: a journeyman gets the job because of an injury, and his one big game says little against years of evidence. Taylor
+#            Heinicke went $35, $196, $76 around October 5, 2021, Marcus Mariota $276 on September 30, 2025. From ONE_GAME_QB_V[1] $ before the game (none at [0])
+ONE_GAME_QB, ONE_GAME_QB_V = (2.0, 4.0), (20.0, 35.0)
 ONE_GAME, ONE_GAME_G, ONE_GAME_V, ONE_GAME_DAYS = 6.0, (4.0, 7.0), (60.0, 120.0), 14.0
 
 
@@ -3584,16 +3588,20 @@ def one_game(V, R):
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0), ("e_x_lead_out", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
     w = np.clip((gp - ONE_GAME_G[0]) / (ONE_GAME_G[1] - ONE_GAME_G[0]), 0, 1); known = np.clip((z("e_x_l0_games") - 4) / 6.0, 0, 1) * (gp >= 2) * (gp < ONE_GAME_G[1]) * np.clip((ONE_GAME_ROLE[1] - z("e_x_cur_off_pct") + z("e_x_l0_off_pct")) / (ONE_GAME_ROLE[1] - ONE_GAME_ROLE[0]), 0, 1) if ONE_GAME_KNOWN else np.zeros(len(V))
+    qb = np.zeros(len(V), bool)
+    if ONE_GAME_QB and "pos" in R and "exp" in R:
+        q_ = (R.pos.astype(str).values[o] == "QB") * np.clip((z("exp") - ONE_GAME_QB[0]) / (ONE_GAME_QB[1] - ONE_GAME_QB[0]), 0, 1) * (gp >= 2) * (gp < ONE_GAME_G[1]); qb = q_ > 0; known = np.maximum(known, q_)
     w = np.maximum(w, known); cap = np.log1p(ONE_GAME / np.maximum(gp, np.where(known > 0, ONE_GAME_KNOWN, 1))).tolist()
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in ONE_GAME_V); dl = dd.tolist()
     off = ref = raw = 0.0; seen = since = -99; kn_ = ((known > 0) & (gp < ONE_GAME_G[1])).tolist(); a2, b2 = (float(np.log(q)) for q in ONE_GAME_KNOWN_V)
+    qb_ = qb.tolist(); qv = tuple(float(np.log(q)) for q in ONE_GAME_QB_V)
     for k, (s_, n_, w_, g_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), w.tolist())):
         if not s_: off, seen = 0.0, -99
         elif n_:
             if dl[k] - seen > 3: ref, raw, seen = ys[k - 1], xs[k - 1], dl[k]        # his line catches up a day or two after the game is seen: one game, one limit
             was = max((ys[j] for j in range(k - 1, max(k - 1 - ONE_GAME_BACK, -1), -1) if ss[j] == ss[k] and dl[k] - dl[j] <= ONE_GAME_BACK), default=ref) if ONE_GAME_BACK and kn_[k] else ref
             over = xs[k] - (max(ref + cap[k], was) if xs[k] > raw else ref)                    # a game that lowered him does not let the rest of an earlier rise in
-            lo_, hi_ = (a2, b2) if kn_[k] else (a, b); off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0); since = dl[k] + (7 if xs[k] <= raw else 0)      # nor does it start coming in until his next game
+            lo_, hi_ = qv if qb_[k] else (a2, b2) if kn_[k] else (a, b); off = 0.0 if w_ or over <= 0 else over * g_ * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0); since = dl[k] + (7 if xs[k] <= raw else 0)      # nor does it start coming in until his next game
         if off:
             ys[k] = max(xs[k] - off * min(max(1 - (dl[k] - since) / ONE_GAME_DAYS, 0.0), 1.0), min(xs[k], ref))
     y = np.empty(len(V)); y[o] = ys
