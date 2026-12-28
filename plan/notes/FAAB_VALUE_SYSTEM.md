@@ -1859,5 +1859,5 @@ Examples: Marquise Brown December 14, 2021 $953 to $572 (was $220), Aaron Jones 
 
 It does not hold older passers (none of it from age 33): Ryan Tannehill was dropped five days after a bad game in December 2021. First games are left out for the same reason (Austin Hooper, September 2020). With both held, 29b goes from 22 to 24.
 
-Slightly worse: Jameis Winston November 19, 2020 $73 to $115 (Oliver: fine at $73), Cam Newton December 26, 2020 $160 to $192 (Oliver: $50 to $120).
-Tried and left out: 14 days in place of 10 (c46 by .0001).
+Slightly worse: Jameis Winston November 19, 2020 $73 to $115 (Oliver: fine at $73), Cam Newton December 26, 2020 $160 to $182 (Oliver: $50 to $120).
+Only what the game itself took off is held. A first version held the price at a level, so it also kept up a player who fell for another reason (Henry Ruggs, released on November 2, 2021) and moved three times as many days; its branch rebuild failed two tests and was not merged.

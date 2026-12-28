@@ -3613,7 +3613,8 @@ def one_game(V, R):
 #            curve and a small step in his average falls down it (Tank Dell October 3, 2023 $900 to $14 after three good games and one bad one; Derek Carr November 1, 2022 $971 to
 #            $127). One game is one game: from his second on it takes at most this share off, the rest over GAME_FALL_DAYS days or with his next games. In full from GAME_FALL_V[1] $
 #            before the game (none at [0]). A tag, a new team or a move on the depth chart counts at once, and a first game does too: it is most of what is known since the summer.
-#            A game that did not lower him lets no more of an earlier fall in for a week. 14 days in place of 10 loses c46 by .0001
+#            A game that did not lower him lets no more of an earlier fall in for a week.
+#            Only what the game itself took off is held: a later fall with another cause counts in full (Henry Ruggs, released on November 2, 2021)
 # GAME_FALL_QB  not for an older passer (age: in full at the first, none at the second): in a league that starts one quarterback he is dropped at once (Ryan Tannehill, December 5,
 #            2021, dropped five days after a bad game: 29b)
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 10.0, (30.0, 33.0)
@@ -3631,17 +3632,15 @@ def one_fall(V, R):
         if c in R: x = z(c, n); news |= x != back(x)
     full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1)); full = full.tolist()
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
-    on, ref, raw, since, less, big, was = False, 0.0, 0.0, -99, 0.0, 0.0, 0.0
+    off = ref = raw = left = 0.0; day = since = -99; up = False
     for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
-        if not s_ or w_: on, big = False, 0.0; continue
+        if not s_ or w_: off, day = 0.0, -99; continue
         if n_:
-            ref, raw = ys[k - 1], xs[k - 1]; up = xs[k] >= raw - 0.02; was = full[k] * big * max(1 - max(dl[k] - since - 2, 0) / GAME_FALL_DAYS, 0.0) if on and up else 0.0
-            big = max(min(max((ref - a) / (b - a), 0.0), 1.0), was); on, less = True, 0.0; since = dl[k] + (7 if up else 0)      # a game that did not lower him lets no more of an earlier fall in for a week
-        if dl[k] - since <= 2: less = min(less, max(xs[k] - raw, f_))                                  # no more than this game took off, read over three days: his line catches up late
-        if on:
-            w = (1.0 if was > 0 and dl[k] <= since else full[k] * big) * max(1 - max(dl[k] - since - 2, 0) / GAME_FALL_DAYS, 0.0)
-            if w <= 0: on, big = False, 0.0
-            else: ys[k] += w * max(ref + less - ys[k], 0.0)
+            left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; up = xs[k] >= raw - 0.02; since = day + (9 if up else 2)
+        if dl[k] - day <= 2:                                                                          # what this game took off, read over three days: his line catches up late
+            w = 1.0 if up and left > 0 else full[k] * min(max((ref - a) / (b - a), 0.0), 1.0)          # after a game that did not lower him the rest of an earlier fall waits a week
+            off = max(w * (ref + min(max(xs[k] - raw, f_), 0.0) - xs[k]), 0.0)
+        if off: ys[k] = xs[k] + off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 

@@ -1233,6 +1233,7 @@ def test_one_bad_game_takes_only_so_much_off_a_healthy_player():
     assert np.allclose(f(v / 7), v / 7) and np.allclose(f(v[::-1]), v[::-1])
     two = np.where(np.arange(n) < 9, gp, 5.0); w = np.where(two == 5, 95.0, v); b = f(w, e_x_gp_cur=two)                  # a good game five days later: no further fall for a week
     assert (b[9:16] >= b[8] - 1e-9).all() and b[-1] < b[8]
+    gone = v.copy(); gone[8:] = 3.0; assert (f(gone)[8:] <= 3.0 * 540 / 90 + 1e-9).all() and np.allclose(f(np.where(gp == 3, 900.0, np.where(np.arange(n) < 9, 700.0, 3.0)))[9:], 3.0)      # released later
 
 
 def test_a_held_rise_is_not_let_in_by_a_bad_game_or_a_tag():
