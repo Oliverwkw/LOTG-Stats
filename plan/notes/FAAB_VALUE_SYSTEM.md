@@ -1905,3 +1905,12 @@ Tried and left out: the credit for a rookie nobody drafted over a week after he 
 Tried and left out: `PAST_WR` at 0.7 and 0.8 (c39, c3); an earlier end for the stand-in backs' limit, which would stop Darrel Williams's rise on February 5, 2022 (26 and c32); carrying the last chart into February (c54); a smaller
 big-game lift for a back whose snaps fall (Devin Singletary October 5, 2021, $266, Oliver $150 to $200: it also cuts Isiah Pacheco by 40%, Rhamondre Stevenson and Javonte Williams, and fails Bucky Irving's call).
 Still open: Emari Demercado December 8, 2023 (c32 by .0004), Tank Dell September 26, 2023 (his base jumps on his third game).
+
+### The price review, thirty-fifth round (2026-12-28): "never worth more than two 3rds"
+
+| Problem | Fix |
+|---|---|
+| Jakobi Meyers $227 on December 6, 2022 and $298 on October 18, 2023 (Oliver: two 3rds, about $110 to $190) | `UDFA_LATE`: $174 and $227 |
+| Curtis Samuel $428 on February 12, 2021 (Oliver: a couple of 3rds) | `NO15_NEVER`: $336. Also Christian Kirk in 2021 ($471 to $376, nearer his call) |
+
+Tried and left out: a lower `WR_UDFA` ($140 or $165) or `NO15_NEVER` for younger receivers (both fail the votes' call on Jalen Coker, about $367), `WR_NO15` at $330 for everyone (c46, c65, c100, Terry McLaurin's call).

@@ -3338,6 +3338,11 @@ FLOOR_GIVE = 0.4
 #   RB_LET_GO_PRE  share of that cap taken off until he has shown something for the new team: back to the whole over five games at 13 a game (none at 9). Todd Gurley September 11, 2020
 #             (Oliver: $450 to $650)
 RB_LET_GO_PRE = 0.47
+# (thirty-fifth round, 2026-12-28; Oliver: neither was ever worth more than a couple of 3rds)
+# UDFA_LATE   share off WR_UDFA from an undrafted receiver's fourth season (none in his third): by then the league knows what he is (Jakobi Meyers, December 2022 and October 2023)
+# NO15_NEVER  share off WR_NO15 at the end of a receiver's fourth season (none after three) when he was never better than 34th at his position in four years (none at 26th): four full years without one
+#             useful season say more than one good winter (Curtis Samuel, February 2021)
+UDFA_LATE, NO15_NEVER = 0.3, 0.3
 NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=200.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
@@ -3387,7 +3392,7 @@ def review_notes(V, R, notes=None):
     if k["WR_NO15"]:
         best = np.fmax(np.fmax(cur * np.clip(gp / (3 + (NO15_GAMES - 3) * r(l0, 13, 11.5)), 0, 1), l0), l1); years = np.where(over, exp_ + 1, exp_ + np.clip(tg / 17, 0, 1))
         moved = ((z("e_x_moved_off") > 0) | (z("e_x_new_team") > 0)) & (z("e_x_vet_deal_cap") > 0); share = np.fmax(z("e_x_l0_tgt_share"), z("e_x_cur_tgt_share") * (gp >= 4)); deal = z("e_x_vet_deal_cap")
-        out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, *NO15_PPG) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * np.maximum(r(share, *NO15_SHARE), NO15_LEAST), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0), WR_NO15_KEEP)
+        out = cap(out, (pos == "WR") * np.fmax(r(years, 2, 3), r(years, *NO15_YEARS) * r(pick, 32, 45)) * r(best, *NO15_PPG) * r(z("e_x_best_rank_4y", 260), 5, 12) * r(deal, .085, .065) * np.maximum(r(share, *NO15_SHARE), NO15_LEAST), k["WR_NO15"] * np.where(moved, WR_NO15_MOVED, 1.0) * (1 - NO15_NEVER * r(z("e_x_best_rank_4y", 260), 26, 34) * r(years, 3, 4)), WR_NO15_KEEP)
     base = np.asarray(R["V_raw"], float) if "V_raw" in R else np.full(len(V), np.nan)
     if WR_PLAIN:
         best = np.fmax(np.fmax(cur * np.clip(gp / 8, 0, 1), l0), l1)
@@ -3416,7 +3421,7 @@ def review_notes(V, R, notes=None):
         best = z("e_x_best_rank_4y", 260); few = r(gp, 7, 5) * (tg >= 1) * r(z("e_x_cur_top_game_share") * np.maximum(gp, 1), 1.2, 1.45)
         out = cap(out, (pos == "WR") * (exp_ >= 1) * few * r(pick, 200, 240) * r(best, 40, 55) * r(np.fmax(l0, l1), 11, 9.5) * r(z("e_x_l0_off_pct"), .65, .5), k["WR_HOT"] * (.55 + .45 * r(z("e_x_max_2y"), 15, 24)), 0.05)
     if k["WR_UDFA"]:
-        out = cap(out, (pos == "WR") * r(exp_, 1, 3) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"], .25)
+        out = cap(out, (pos == "WR") * r(exp_, 1, 3) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"] * (1 - UDFA_LATE * r(exp_, 2, 3)), .25)
     if k["WR_SLOW"]:
         yr = exp_ + over; first = np.where(yr == 1, l0, np.where(yr == 2, l1, np.nan)); played = np.where(yr == 1, r(z("e_x_l0_games"), 10, 13), 1.0)
         since = np.fmax(cur * np.clip(gp / np.where(yr == 1, 5, 9), 0, 1), np.where(yr == 2, l0, 0))

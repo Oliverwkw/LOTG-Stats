@@ -1169,7 +1169,7 @@ def test_twelfth_round_plain_veterans():
     wr = dict(pos="WR", age=27.3, exp=5.0, V_raw=150.0, e_x_ppg_l0=13.7, e_x_ppg_l1=13.0, e_x_draft_pick=260.0, e_x_best_rank_4y=28.0)
     assert F.WR_PLAIN < f(390.0, **wr) < 200                                                            # Jakobi Meyers, February 27, 2024
     for k in (dict(e_x_draft_pick=12.0), dict(exp=3.0), dict(e_x_vet_deal_cap=.1), dict(e_x_ppg_l0=16.0), dict(e_x_best_rank_4y=8.0), dict(V_raw=400.0)):
-        assert f(390.0, **dict(wr, **k)) > 200, k
+        assert f(390.0, **{**wr, "e_x_draft_pick": 150.0, **k}) > 200, k
     rb = dict(pos="RB", age=25.1, exp=3.0, V_raw=144.0, e_x_ppg_l0=13.6, e_x_ppg_l1=8.7, e_x_draft_pick=70.0, e_x_best_rank_4y=27.0)
     assert F.RB_PLAIN < f(506.0, **rb) < 300 and f(506.0, **dict(rb, e_x_draft_pick=30.0)) == 506.0      # Darrell Henderson, September 8, 2022
     assert f(100.0, **rb) == 100.0                                                                       # never a raise
@@ -2444,6 +2444,16 @@ def test_round_34_prices_from_the_review():
     mooney = dict(spring, age=24.4, exp=2.0, e_x_draft_pick=173.0, e_x_ppg_l0=12.9, e_x_l0_games=17.0, e_x_l0_tgt_share=.26, e_x_other_option=.1); assert f(250, **mooney) == F.ALONE_WR and f(250, **dict(mooney, e_x_other_option=.18)) == 250
     herbert = dict(pos="RB", age=24.4, exp=1.0, e_x_draft_pick=217.0, e_x_gp_cur=4.0, e_x_ppg_l0=5.0, e_x_dc_rank=2.0, e_x_lead_out=1.0); assert 250 < f(350, **herbert) < 300 and f(350, **dict(herbert, e_x_lead_out=0.0)) == 350
     assert np.isclose(f(105, pos="RB", exp=0.0, e_x_draft_pick=125.0, e_x_gp_cur=0.0, x_picked_up=1.0), F.PICKED_UP) and np.isclose(f(9, pos="QB", e_x_named_start=1.0), F.NAMED_QB) and f(9, pos="QB", e_x_named_start=0.0) == 9
+
+
+def test_four_years_without_a_useful_season():
+    """UDFA_LATE (Jakobi Meyers 2022-23), NO15_NEVER (Curtis Samuel, winter 2021): lower limits only once four seasons have been seen"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2023-10-18"), injury="", age=26.9, exp=4.0, e_x_draft_pick=np.nan, e_x_best_rank_4y=28.0, e_x_gp_cur=5.0, e_x_team_games_cur=6.0, e_x_ppg_cur=13.0, e_x_ppg_l0=13.0,
+             e_x_ppg_l1=11.6, e_x_l0_games=14.0, e_x_l0_tgt_share=.21, e_x_cur_tgt_share=.25, e_x_moved_off=0.0, e_x_vet_deal_cap=.05, V_raw=150.0)
+    f = lambda **k: float(F.review_notes(np.array([900.0]), pd.DataFrame([dict(b, **k)]))[0])
+    assert f() < f(exp=2.0) - 40
+    late = dict(e_x_draft_pick=40.0, e_x_l0_tgt_share=.19, e_x_cur_tgt_share=.19, date=pd.Timestamp("2021-01-04"), exp=3.0, e_x_team_games_cur=17.0, e_x_gp_cur=15.0)
+    assert f(**late, e_x_best_rank_4y=36.0) < .85 * f(**late, e_x_best_rank_4y=24.0) and np.isclose(f(**dict(late, exp=2.0), e_x_best_rank_4y=36.0), f(**dict(late, exp=2.0), e_x_best_rank_4y=24.0))
 
 
 def test_the_chart_is_behind_the_games():
