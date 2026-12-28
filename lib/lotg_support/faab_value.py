@@ -2500,6 +2500,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if ONE_GAME:
         out = one_game(out, R)
     if GAME_FALL: out = one_fall(out, R)
+    if DEBUT: out = debut(out, R)
     if IDLE_STEP:
         out = idle_guard(out, R)
     if IR_ENTRY:
@@ -2517,6 +2518,7 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = lead_back(out, R)
     if SHARE_BACK:
         out = share_back(out, R)
+    if HANDCUFF: out = handcuff(out, R)
     if QB_STOPGAP:
         out = qb_stopgap(out, R)
     if ROLL_END:
@@ -3462,6 +3464,20 @@ def share_back(V, R):
     return np.where(np.isnan(V) | (x >= at) | (w <= 0), V, np.exp(x + w * SHARE_BACK_PULL * (at - x)))
 
 
+# HANDCUFF   (thirty-first round; Oliver 2026-12-28 on Alexander Mattison, November 24, 2021, $16: too low, my view $90 to $150) $: a healthy backup who has already had two big games this season
+#            (none of it at one) is pulled HANDCUFF_PULL of the way up to this: he has shown he wins a week the day the starter is out, and he is one injury away from it. Second on
+#            the chart (none at third), to age 26.5 (none at 28). He counted as a barely used bench player (BENCH)
+HANDCUFF, HANDCUFF_PULL = 110.0, 0.8
+
+
+def handcuff(V, R):
+    """a younger backup who has already won weeks this season when he started (see HANDCUFF)"""
+    V = np.asarray(V, dtype=float); r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)
+    w = (R.pos.values == "RB") * r(z("e_x_cur_big"), 1, 2) * (z("e_x_team_games_cur") > 0) * r(z("e_x_dc_rank", 9), 3, 2) * r(z("age", 40), 28, 26.5) * (R.injury.fillna("").astype(str).values == "" if "injury" in R else True)
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); at = np.log(max(HANDCUFF, 1e-9))
+    return np.where(np.isnan(V) | (x >= at) | (w <= 0), V, np.exp(x + w * HANDCUFF_PULL * (at - x)))
+
+
 # QB_STOPGAP (seventeenth round; Cam Newton 2020-21: $71 -> $772 overnight on January 5, 2021 and $892 by the end of the month, a 31-year-old on a one-year deal for under 1% of the cap who had been
 #            pulled from games; AceMatthew dropped him that December) $ limit, from his team's sixth game to its 13th (QB_STOPGAP_WK) and through February, for a passer of 30 or older (none at 28)
 #            whose team pays him like a backup (QB_STOPGAP_CAP, share of the cap: none at the first, in full at the second), whose deal ends with the season and who scores less than his chances
@@ -3611,13 +3627,19 @@ def one_game(V, R):
 
 # GAME_FALL  (thirtieth round) the other side of ONE_GAME: since 2020 one game took more than half off a healthy player's price of $150 or more 170 times, because the base is a steep
 #            curve and a small step in his average falls down it (Tank Dell October 3, 2023 $900 to $14 after three good games and one bad one; Derek Carr November 1, 2022 $971 to
-#            $127). One game is one game: from his second on it takes at most this share off, the rest over GAME_FALL_DAYS days or with his next games. In full from GAME_FALL_V[1] $
+#            $127). One game is one game: from his second on it takes at most this share off; the rest waits for his next game. In full from GAME_FALL_V[1] $
 #            before the game (none at [0]). A tag, a new team or a move on the depth chart counts at once, and a first game does too: it is most of what is known since the summer.
-#            A game that did not lower him lets no more of an earlier fall in for a week.
+# GAME_FALL_GOOD, GAME_FALL_WAIT  (thirty-first round; Oliver on quiet weeks: "a low % ability to move without news until the next news") the rest comes in with his next game, again up to
+#            GAME_FALL, unless he scores this share of his average in it: then it waits for the one after. Without a next game it comes in over GAME_FALL_DAYS days from the day
+#            GAME_FALL_WAIT on (a bye takes 7). It used to come in a bit every night: 126 more falls of 5%+ with no game behind them
 #            Only what the game itself took off is held: a later fall with another cause counts in full (Henry Ruggs, released on November 2, 2021)
 # GAME_FALL_QB  not for an older passer (age: in full at the first, none at the second): in a league that starts one quarterback he is dropped at once (Ryan Tannehill, December 5,
 #            2021, dropped five days after a bad game: 29b)
-GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 10.0, (30.0, 33.0)
+# GAME_FALL_QB_V  the price range for a passer: a cheaper one is a fill-in who is dropped for the next one (Gardner Minshew II, November 6, 2020: 26 and c31). None either for a backup who
+#            came in (Jameis Winston, November 2020)
+GAME_FALL_QB_V = (250.0, 400.0)
+GAME_FALL_WAIT, GAME_FALL_GOOD = 8.0, 1.0
+GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
 
 def one_fall(V, R):
@@ -3630,17 +3652,44 @@ def one_fall(V, R):
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = (inj != back(inj)) | (inj != "")
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
-    full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1)); full = full.tolist()
+    full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.maximum(z("e_x_dc_rank", 1.0) > 1, np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1))); full = full.tolist()
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
-    off = ref = raw = left = 0.0; day = since = -99; up = False
+    qb = (R.pos.astype(str).values[o] == "QB").tolist(); qv = tuple(float(np.log(q)) for q in GAME_FALL_QB_V); off = ref = raw = left = top = 0.0; day = since = -99; good = (z("e_x_lg_pts") >= z("e_x_ppg_cur") * GAME_FALL_GOOD).tolist(); gd = False
     for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
         if not s_ or w_: off, day = 0.0, -99; continue
         if n_:
-            left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; up = xs[k] >= raw - 0.02; since = day + (9 if up else 2)
+            left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; gd = good[k]; since = day + GAME_FALL_WAIT
         if dl[k] - day <= 2:                                                                          # what this game took off, read over three days: his line catches up late
-            w = 1.0 if up and left > 0 else full[k] * min(max((ref - a) / (b - a), 0.0), 1.0)          # after a game that did not lower him the rest of an earlier fall waits a week
-            off = max(w * (ref + min(max(xs[k] - raw, f_), 0.0) - xs[k]), 0.0)
-        if off: ys[k] = xs[k] + off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0)
+            lo_, hi_ = qv if qb[k] else (a, b); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
+            if gd and left > 0: w = max(w, min(max((ref - lo_) / 0.4 + 1, 0.0), 1.0))          # after a good game the rest of an earlier fall waits for the next one
+            off = max(w * (ref + (min(max(xs[k] - raw, f_), 0.0) if gd else f_) - xs[k]), 0.0)
+            if off: top = xs[k] + off
+        if off: ys[k] = max(xs[k], min(xs[k] + off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0), top))      # what is held never lifts him above where the game left him
+    y = np.empty(len(V)); y[o] = ys
+    return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
+# DEBUT      (thirty-first round; Oliver: a rise after a bad game "is a flag") the summer cuts end with a player's first game, however he played, so 60 poor first games since 2020 raised a
+#            price of $60 or more by 15% or more (James Cook III, September 13, 2022: $322 to $750 after a fumble and -1.8 points; Jameson Williams December 2022, Jonathon Brooks November
+#            2024). After a first game of DEBUT[0] points or fewer (none of it at [1]) he keeps the price he had. The rise comes in over DEBUT_DAYS days, or at once with a better game
+# DEBUT_V    the higher of the two prices: none of it at the first $, in full from the second
+DEBUT, DEBUT_V, DEBUT_DAYS = (3.0, 6.0), (60.0, 120.0), 21.0
+
+
+def debut(V, R):
+    """a poor first game of the season does not raise a price (see DEBUT)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "e_x_gp_cur" not in R or "e_x_ppg_cur" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
+    z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; gp, pts = z("e_x_gp_cur"), z("e_x_ppg_cur", 99.0)
+    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; new = same & (gp == 1) & (np.r_[1.0, gp[:-1]] == 0); poor = np.clip((DEBUT[1] - pts) / (DEBUT[1] - DEBUT[0]), 0, 1).tolist()
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in DEBUT_V); dl, g = dd.tolist(), gp.tolist(); off = ref = 0.0; day = -99
+    for k, (s_, n_) in enumerate(zip(same.tolist(), new.tolist())):
+        if not s_: off, day = 0.0, -99; continue
+        if n_: ref, day = ys[k - 1], dl[k]
+        if g[k] != 1 and (g[k] > 3 or poor[k] <= 0): off, day = 0.0, -99; continue             # his play takes over
+        if dl[k] - day <= 2: off = max(xs[k] - ref, 0.0) * poor[k] * min(max((max(xs[k], ref) - a) / (b - a), 0.0), 1.0)
+        if off: ys[k] = max(xs[k] - off * min(max(1 - (dl[k] - day - 2) / DEBUT_DAYS, 0.0), 1.0), min(xs[k], ref))
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
