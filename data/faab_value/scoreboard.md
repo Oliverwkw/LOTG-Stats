@@ -8,15 +8,15 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   ok     4 Trades: share one side over 2x the other (+$25 pad): 0.097  target <=0.1
   ok     5 Trades: share within 50%: 0.683  target >=0.6667
   ok     6 Picks-only trades (held out of the fit): normalized error: 0.180  target <=0.185
-  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.530  target <=0.58
-  ok    9a Summer (May-Jul) trades: normalized error: 0.198  target <=0.225
+  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.519  target <=0.58
+  ok    9a Summer (May-Jul) trades: normalized error: 0.200  target <=0.225
   ok    9b August trades: normalized error: 0.207  target <=0.225
-  ok    10 Players-for-picks trades: normalized error: 0.197  target <=0.225
-  --    13 Depth bias: side with more pieces (+ = rated too high): 0.103  target |x|<=0.075
-  ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.110  target |x|<=0.125
-  ok    15 Youth bias: side with a 0-1 year player: -0.011  target |x|<=0.05
+  ok    10 Players-for-picks trades: normalized error: 0.198  target <=0.225
+  --    13 Depth bias: side with more pieces (+ = rated too high): 0.104  target |x|<=0.075
+  ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.111  target |x|<=0.125
+  ok    15 Youth bias: side with a 0-1 year player: -0.010  target |x|<=0.05
   ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.204  target >=0.19
-  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.183  target >=0.17
+  ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.182  target >=0.17
 
 [waivers]
   ok    17 Winning bids incl. $0 vs value (Spearman, within season-phase): 0.261  target >=0.25  [pooled/unweighted 0.293]
@@ -66,15 +66,15 @@ FAAB readiness: 44/49 metric targets met, 114/133 column targets met; all calls 
   ok   42b O-Score must: Jefferson (shmuel256), McBride (stevenb123), Hill (LWebs53), Dalvin Cook (AceMatthew) trades in the FAAB O-Score top X, X >= 6; the Cook trade may sit anywhere in the top 10 (MUST): yes  
 
 [chat]
-  ok    43 League chat prices vs value (Spearman): 0.832  target >=0.83
-  ok    44 League chat valuations only (Spearman): 0.844  target >=0.79
+  ok    43 League chat prices vs value (Spearman): 0.831  target >=0.83
+  ok    44 League chat valuations only (Spearman): 0.843  target >=0.79
 
 [stability]
   ok    45 Week-to-week rank stability (Spearman): 0.995  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.016  target <=0.0175
 
-[columns] 114/133 met; misses: c30 0.474 (target >=0.541); c43 0.091 (target >=0.108); c53 0.825 (target >=0.852); c61 0.922 (target >=0.946); c62 0.872 (target >=0.900); c74 0.669 (target >=0.728); c75 0.650 (target >=0.740); c79 0.768 (target >=0.826); c80 0.759 (target >=0.827); c83 0.777 (target >=0.825); c84 0.742 (target >=0.790); c87 0.829 (target >=0.863); c88 0.683 (target >=0.718); c107 0.518 (target >=0.547); c108 0.665 (target >=0.726); c111 0.260 (target >=0.260); c113 0.808 (target >=0.884); c114 0.669 (target >=0.719); c116 0.581 (target >=0.641)
+[columns] 114/133 met; misses: c30 0.474 (target >=0.541); c43 0.091 (target >=0.108); c53 0.825 (target >=0.852); c61 0.922 (target >=0.946); c62 0.872 (target >=0.900); c74 0.669 (target >=0.728); c75 0.650 (target >=0.740); c79 0.767 (target >=0.826); c80 0.758 (target >=0.827); c83 0.777 (target >=0.825); c84 0.742 (target >=0.790); c87 0.829 (target >=0.863); c88 0.683 (target >=0.718); c107 0.518 (target >=0.547); c108 0.665 (target >=0.726); c111 0.260 (target >=0.260); c113 0.808 (target >=0.884); c114 0.669 (target >=0.719); c116 0.581 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(43s)
+(42s)
 ```
