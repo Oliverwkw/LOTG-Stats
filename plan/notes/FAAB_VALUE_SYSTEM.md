@@ -1945,3 +1945,14 @@ after it are gone (median move under 1% for receivers and backs, base flat). Wha
 Left out: quarterbacks fall 28% between April 20 and June 1 on a flat base (`QB:winter`; .27 instead of .3 already loses 26, by one swap) and rise 7 to 11% in the week before kickoff (`QB:off` over 45 days
 loses c31, c48 and c128; without it c31, c48, c65 and c128). Keeping 35% of the tight ends' relief until the first game lost c46
 by .0001 in the rebuild (Mark Andrews, 2020 startup draft), and ending `TE:off` over 25 or 45 days loses 4, c48 and c50. 158 of 182, all calls, both trade calls ($208, $477).
+
+### The price review, thirty-eighth round (2026-12-29): the quarterbacks' winter lift
+
+Oliver, offered a cut by a third at no cost or all of it for one target: "Remove it fully". `QB:winter` 0.3 to 0: the fall from April 20 to June 1 goes from about 28% to 7%, on a flat base. Quarterbacks are cheaper from
+January to April (Jordan Love January 2, 2026 $824 to $704; Oliver had said $850 to $1,100). Alone
+that loses c100 (.7141, target .7155) through one trade, December 16, 2020: LWebs53 sent T.J. Hockenson to stevenb123 for Kenyan Drake, Cole Kmet and the 2021 2.01, Justin Fields, who two years later came out $19 short of
+T.J. Hockenson. Oliver: "Win back the targets".
+
+`SOPH_PROVEN`: every quarterback in his second year is cut 26% (`QB:soph`), because one season says little about who keeps the job. A first-round pick who scores like a top starter (16 to 20 points a game over 6 to 11
+games) now gets half of that cut back: Justin Fields December 2022 $1,022 to $1,187, Justin Herbert December 2021 $1,531 to $1,778, Kyler Murray autumn 2020 $1,865 to $2,107, Drake Maye autumn 2025 $1,386 to $1,609.
+c100 is .7165, more room than before. 158 of 182, all calls, both trade calls ($208, $477).

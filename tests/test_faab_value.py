@@ -2509,3 +2509,15 @@ def test_tight_ends_do_not_drop_in_the_last_week_before_kickoff():
     d = pd.date_range("2024-06-20", "2024-09-05"); off = (d < "2024-09-02") * 1.0
     w = F.te_flat_on(pd.DataFrame(dict(date=d, e_x_offseason=off)))
     assert w[0] == 1 and w[-1] == 0 and np.abs(np.diff(w)).max() <= 1 / F.TE_FLAT_DAYS + 1e-9
+
+
+def test_quarterbacks_have_no_winter_lift():
+    """no calendar lift for quarterbacks from January to April, which made them all fall 28% in May (Oliver, 2026-12-29)"""
+    assert F.READY["QB:winter"] == 0
+
+
+def test_a_second_year_passer_who_proves_it_gets_part_of_the_cut_back():
+    """soph_proven (Justin Fields, December 2022): by his points and games, first-round picks only, and no step when the season turns over in late January"""
+    f = lambda **k: float(F.soph_proven(pd.DataFrame({**dict(pos="QB", date=pd.to_datetime(["2022-12-16"]), e_x_team_games_cur=13.0, e_x_gp_cur=12.0, e_x_ppg_cur=20.5, e_x_ppg_l0=10.6, e_x_l0_games=12.0, e_x_draft_pick=11.0), **k}))[0])
+    assert f() == F.SOPH_PROVEN and f(e_x_ppg_cur=15.0) == 0 and f(e_x_gp_cur=5.0) == 0 and f(e_x_draft_pick=150.0) == 0 and f(pos="WR") == 0 and 0 < f(e_x_ppg_cur=18.0) < F.SOPH_PROVEN
+    assert f(date=pd.to_datetime(["2023-01-27"]), e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=20.5, e_x_l0_games=15.0) == F.SOPH_PROVEN
