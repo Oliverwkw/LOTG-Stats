@@ -4367,8 +4367,10 @@ BLANK_SNAPS = (.85, .5)
 BLANK_FROM = 2020       # not in 2020, when there was no preseason to learn the jobs from; and not for quarterbacks, who lose a job between seasons more often than anyone
 AUG0_GAMES = 0.0
 NODC_HURT_V = (400.0, 800.0)
+# (Oliver 2026-12-29, his choice) QB:winter was 0.3: every quarterback rose 9% in January and fell 28% between April 20 and June 1, with no news. Off. Alone it
+#   costs c100 through one trade (December 16, 2020, T.J. Hockenson for Kenyan Drake, Cole Kmet and the 2.01 that became Justin Fields); SOPH_PROVEN wins it back
 READY: dict = {
-    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.3, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
+    "QB:old": -0.2, "QB:young": -0.2, "QB:soph": -0.3, "QB:l0_lo": -0.2, "QB:cheap": -0.08, "QB:rmax_lo": -0.12, "QB:unsigned": -0.2, "QB:nodc": -0.2, "QB:aug0": -0.1, "QB:winter": 0.0, "QB:dp_lo_unp": -0.55, "QB:rookie": -0.1, "QB:pgin": 0.2, "QB:xfp_mid": 0.06, "QB:off": -0.1, "QB:yr3": 0.05,
     "RB:rookie_hurt": -0.25, "RB:cheap": -0.11, "RB:dc3": -0.2, "RB:off": 0.15, "RB:unsigned": -0.4, "RB:nodc": -0.2, "RB:winter": -0.2, "RB:pgin": 0.3, "RB:pg_cheap": 0.137, "RB:rmax_lo": -0.1, "RB:zly_pre": 0.25, "RB:soph_bust": -0.15, "RB:z_l0_sub": 0.05, "RB:rookie_pre": 0.05,
     "WR:cheap": -0.5, "WR:rmax_lo": -0.4, "WR:soph_bust": -0.3, "WR:paid_move": 0.7, "WR:soph_lo": -0.3, "WR:pgin": 0.1, "WR:pgy_pre": 0.1, "WR:l0_lo": -0.169, "WR:rookie_pre": -0.1, "WR:aug0": -0.1, "WR:l0_hi_sub": -0.086, "WR:off": 0.03,
     "TE:l0_lo": -0.3, "TE:dc3": -0.12, "TE:cheap": 0.2, "TE:off": 0.2, "TE:rmax_lo": -0.2, "TE:unsigned": -0.3, "TE:aug0": -0.2, "TE:pg_cheap": 0.25, "TE:aug": -0.2, "TE:winter": 0.1, "TE:z_l0_vet": 0.12, "TE:old": -0.1, "TE:pgin": 0.1, "WR:old": -0.03, "TE:pgy_pre": -0.1, "TE:rookie_pre": 0.24,
@@ -4392,6 +4394,22 @@ def _ready_consts():
 def _kickoffs():
     from .faab_features import KO
     return KO
+
+
+# SOPH_PROVEN  (2026-12-29, Oliver: "Win back the targets") "QB:soph" takes 26% off every quarterback in his second year, because one season says little about who keeps the job. One who has
+#              scored like a top starter for most of the second season has answered that, so this share of the cut goes: from SOPH_PROVEN_PPG[0] points a game, in full from [1], as his
+#              games go from SOPH_PROVEN_G[0] to [1]. First-round picks only (none from pick SOPH_PROVEN_PICK[1]): their teams have them signed for years. Justin Fields 2022, Justin Herbert 2021,
+#              Trevor Lawrence 2022, Drake Maye 2025. 0 = off
+SOPH_PROVEN, SOPH_PROVEN_PPG, SOPH_PROVEN_G, SOPH_PROVEN_PICK = 0.5, (16.0, 20.0), (6.0, 11.0), (32.0, 64.0)
+
+
+def soph_proven(R):
+    """0 to SOPH_PROVEN: the share of the second-year cut a quarterback has earned back (see SOPH_PROVEN)"""
+    if not SOPH_PROVEN or "date" not in R: return 0.0
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1)); d = pd.to_datetime(R.date); tg = np.nan_to_num(col(R, "e_x_team_games_cur"))
+    over = (d.dt.month.values == 1) & (tg == 0)                                    # late January: the season has become last season's
+    ppg = np.where(over, col(R, "e_x_ppg_l0"), col(R, "e_x_ppg_cur")); g = np.where(over, col(R, "e_x_l0_games"), col(R, "e_x_gp_cur"))
+    return SOPH_PROVEN * (R.pos.values == "QB") * r(ppg, *SOPH_PROVEN_PPG) * r(g, *SOPH_PROVEN_G) * r(np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0), *SOPH_PROVEN_PICK[::-1])
 
 
 def _team_games_or_weeks(R):
@@ -4469,7 +4487,7 @@ def ready_terms(V, R):
         "aw_r1": (exp_ == 0) * pre * college * r(dp, 48, 30) * r(lv, np.log(100), np.log(300)) * (1 - r(lv, np.log(1000), np.log(1300))),
         "bk_boom": summer * ((exp_ >= 1) & (exp_ <= 3)) * r(age, 26, 24.5) * r(col(R, "e_x_max_2y"), 20, 26) * r(col(R, "e_x_l0_off_pct"), .5, .35)
                    * r(col(R, "e_x_contract_left"), 0, 1) * (1 - r(lv, np.log(150), np.log(300))),
-        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * 1.0, "yr3": (exp_ == 2) * 1.0,
+        "old": old, "young": r(age, 25, 21.5), "rookie": (exp_ == 0) * 1.0, "rookie_hurt": (exp_ == 0) * inj_, "paid_move": (np.nan_to_num(col(R, "e_x_new_team")) > 0) * r(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_MOVE_CAP[0], PAID_MOVE_CAP[1]) * np.clip(1 - np.nan_to_num(col(R, "e_x_team_games_cur")) / PAID_MOVE_GAMES, 0, 1) * (r(np.nan_to_num(col(R, "e_x_ppg_cur"), nan=0), PAID_MOVE_PPG[1], PAID_MOVE_PPG[0]) if PAID_MOVE_PPG else 1.0), "soph_bust": (exp_ == 1) * r(np.nan_to_num(dp, nan=262), 64, 100) * np.fmax(r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8), 1.0 * (np.nan_to_num(l0g) < 2)), "soph": (exp_ == 1) * (1 - soph_proven(R)), "yr3": (exp_ == 2) * 1.0,
         "ppg_hi": r(col(R, "e_x_ppg_cur"), 10, 18) * r(gp, 1, 4), "ppg_lo": r(col(R, "e_x_ppg_cur"), 10, 4) * r(gp, 1, 4),
         "l0_hi": r(col(R, "e_x_ppg_l0"), 10, 18) * r(l0g, 2, 8), "l0_lo": r(col(R, "e_x_ppg_l0"), 8, 3) * r(l0g, 2, 8),
         "dc1": np.nan_to_num(dc == 1) * 1.0, "dc3": r(dc, 2, 4), "cheap": r(lv, np.log(60), np.log(8)),
