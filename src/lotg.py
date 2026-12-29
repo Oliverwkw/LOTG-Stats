@@ -2214,6 +2214,9 @@ def _preserve_na(col: str) -> bool:
                                           "faab value of picks held", "team faab value", "team faab value change from previous week"}:
         return True
     col_l = _faab_twin_base(col)
+    # Luck needs the result: blank on a two-week final's leg 1 until leg 2.
+    if col_l == "luck":
+        return True
     # A position-adjusted twin is blank exactly where its base is: it renders
     # N/A when the base does, and takes the base's 0-fill otherwise.
     if col_l.endswith(" adjusted by position"):
@@ -2587,6 +2590,11 @@ def _fill_missing_values(df: pd.DataFrame, cols: List[str]) -> pd.DataFrame:
         if _preserve_na(col):
             # First-occurrence values stay as NaN and render as 'N/A' in CSV.
             num = pd.to_numeric(df[col], errors="coerce")
+            if str(col).strip().lower() == "luck":
+                # The output-rounding pass skips a column holding an N/A, so the
+                # week between a two-week final's legs would print every week of
+                # Luck at 6 decimals: round to the sheet's usual 4 here.
+                num = num.round(4)
             if str(col).strip().lower() in {
                 "offseason starter turnover", "offseason roster turnover", "offseason trades",
                 "upst",
@@ -2959,6 +2967,48 @@ def _final_round_pending(playoff_start: Optional[int], season: Optional[int],
         return False
     loaded = {int(w) for w in loaded_weeks}
     return fw[0] in loaded and not all(w in loaded for w in fw)
+
+
+def _is_pending_final_week(year: Any, week: Any, result: Any,
+                           playoff_start_by_season: Dict[int, Optional[int]]) -> bool:
+    """True for a played leg of a 2026+ two-week final that has no result yet
+    (Win? blank until the last leg is in). The week WAS played: PF-based stats
+    count it, result-based ones wait."""
+    try:
+        y, w = int(year), int(week)
+    except (TypeError, ValueError):
+        return False
+    return (y >= FIRST_TWO_WEEK_FINAL_SEASON and (result is None or pd.isna(result))
+            and w in _finals_weeks(playoff_start_by_season.get(y), y))
+
+
+def _champions_by_year(tw: pd.DataFrame) -> Dict[int, str]:
+    """{season: champion} from team_week's 'Final' rows: the team with the win
+    (PF breaks a tie). A Final with a blank Win? is not decided — leg 1 of a
+    2026+ two-week final before leg 2 — and names no champion. (Ranking the
+    blank rows by PF crowned the leg-1 leader: the 2026 week 16 digest gave
+    Kirk Cousins a 4th title.)"""
+    out: Dict[int, str] = {}
+    if tw.empty or "Week Name" not in tw.columns:
+        return out
+    fin = tw[tw["Week Name"].astype(str) == "Final"].copy()
+    fin["_w"] = pd.to_numeric(fin["Win?"], errors="coerce")
+    fin["_pf"] = pd.to_numeric(fin["PF"], errors="coerce")
+    for yr, g in fin.groupby("Year"):
+        if g["_w"].isna().any():
+            continue
+        out[int(yr)] = str(g.sort_values(["_w", "_pf"], ascending=False).iloc[0]["Team"])
+    return out
+
+
+def _game_margins(g: pd.DataFrame) -> pd.Series:
+    """One margin per game (the week's higher scorer's row) for the league
+    sheets' Avg margin / Margin range. Read off Margin, not Win?: a leg of a
+    2026+ two-week final has no Win? until the round is over (every margin of
+    the week went missing and printed 0.00, a false record low), and after it
+    the round's winner can have lost the leg (a negative "winning" margin)."""
+    m = pd.to_numeric(g["Margin"], errors="coerce")
+    return m[m > 0]
 
 
 def _regular_season_games(playoff_start: Optional[int]) -> Optional[int]:
@@ -15995,6 +16045,10 @@ def build_all(repo_root: Path) -> None:
             # (floating-point summation order otherwise leaves ~1e-16 noise that
             # pollutes every build diff). 6 dp keeps full display precision.
             tw["Luck"] = pd.to_numeric(pd.Series(luck.values), errors="coerce").fillna(0.0).round(6).values
+            # Leg 1 of a two-week final has no result to be lucky about yet:
+            # N/A, not 0.00 (_preserve_na keeps it blank).
+            tw.loc[[_is_pending_final_week(_y, _w, _r, playoff_start_by_season)
+                    for _y, _w, _r in zip(tw["Year"], tw["Week"], tw["Win?"])], "Luck"] = np.nan
         except Exception as e:
             _log_exc(debug, "team_week_luck_formula", e)
 
@@ -16433,11 +16487,8 @@ def build_all(repo_root: Path) -> None:
                 _dup_final = _is_second_finals_week(row["Year"], row["Week"], playoff_start_by_season)
                 # A two-week final still in progress (leg 1 in, Win? blank) has
                 # no result yet: hold the streaks rather than reset them.
-                _pending_final = (
-                    not _dup_final and (result is None or pd.isna(result))
-                    and int(row["Year"]) >= FIRST_TWO_WEEK_FINAL_SEASON
-                    and int(row["Week"]) in _finals_weeks(
-                        playoff_start_by_season.get(int(row["Year"])), int(row["Year"])))
+                _pending_final = _is_pending_final_week(
+                    row["Year"], row["Week"], result, playoff_start_by_season)
                 if _dup_final or _pending_final:
                     pass
                 elif result == 1:
@@ -16468,7 +16519,8 @@ def build_all(repo_root: Path) -> None:
                     tw.loc[idx, _sc] = _aw[_sc]
 
                 # Dedicated streaks (all-time, no season reset)
-                _played = result in (0, 1, 0.5)
+                # A two-week final's leg 1 is a played week, result or not.
+                _played = result in (0, 1, 0.5) or _pending_final
                 _top = pd.notna(row.get("Top half of league?")) and float(row.get("Top half of league?")) == 1
                 _bot = (_bot + 1) if (_played and not _top) else 0
                 tw.loc[idx, "Bottom half streak"] = _bot
@@ -17181,19 +17233,12 @@ def build_all(repo_root: Path) -> None:
         # (Win? == 1, PF as tiebreak). For each player-season, flag whether the
         # player was: on the champion's roster at any point ('rostered by'),
         # started by the champion in any week ('started by'), or started in the
-        # championship game itself ('started in'). Only completed seasons have a
-        # Final, so an in-progress season contributes no championship.
+        # championship game itself ('started in'). Only a decided Final counts, so
+        # an in-progress season (leg 1 of a two-week final included) contributes
+        # no championship.
         champ_team_by_year: Dict[int, str] = {}
         try:
-            if not tw.empty and "Week Name" in tw.columns:
-                _fin = tw[tw["Week Name"].astype(str) == "Final"].copy()
-                if not _fin.empty:
-                    _fin["_w"] = pd.to_numeric(_fin["Win?"], errors="coerce")
-                    _fin["_pf"] = pd.to_numeric(_fin["PF"], errors="coerce")
-                    for _yv, _g in _fin.groupby("Year"):
-                        _gg = _g.sort_values(["_w", "_pf"], ascending=False)
-                        if len(_gg) and pd.notna(_yv):
-                            champ_team_by_year[int(_yv)] = str(_gg.iloc[0]["Team"])
+            champ_team_by_year = _champions_by_year(tw)
         except Exception as e:
             _log_exc(debug, "champ_team_by_year", e)
         _cteam = pw_work["Year"].map(
@@ -20933,13 +20978,14 @@ def build_all(repo_root: Path) -> None:
         rows = []
         for (yr, wk), g in g_week.groupby(["Year", "Week"]):
             margin_abs = g["Margin"].abs()
+            _gm = _game_margins(g)
             rows.append({
                 "Year": int(yr),
                 "Week": int(wk),
                 "PF": float(g["PF"].sum()),
                 "PF Range": float(g["PF"].max() - g["PF"].min()) if not g.empty else 0.0,
-                "Avg margin": (float(g.loc[pd.to_numeric(g.get("Win?"), errors="coerce") == 1, "Margin"].mean()) if (pd.to_numeric(g.get("Win?"), errors="coerce") == 1).any() else None),
-                "Margin range": (float(g.loc[pd.to_numeric(g.get("Win?"), errors="coerce") == 1, "Margin"].max() - g.loc[pd.to_numeric(g.get("Win?"), errors="coerce") == 1, "Margin"].min()) if (pd.to_numeric(g.get("Win?"), errors="coerce") == 1).any() else None),
+                "Avg margin": float(_gm.mean()) if len(_gm) else None,
+                "Margin range": float(_gm.max() - _gm.min()) if len(_gm) else None,
                 "Number of games within 10": int((margin_abs <= 10).sum() / 2),
                 "Number of games within 5": int((margin_abs <= 5).sum() / 2),
                 "Max PF": float(g["Max PF"].sum()),
@@ -20957,7 +21003,7 @@ def build_all(repo_root: Path) -> None:
                 # Tanking is already a normalized score; summing 8
                 # teams' scores would be misleading.
                 "Tanking": float(pd.to_numeric(g.get("Tanking"), errors="coerce").dropna().mean() or 0.0),
-                "Luck": float(pd.to_numeric(g.get("Luck"), errors="coerce").fillna(0.0).sum()),
+                "Luck": _sum_or_na(g["Luck"]),
                 "Increase in points from previous week": _sum_or_na(g.get("Increase in points from previous week")),
                 # League-wide total of the weekly QB×position-player same-NFL-team
                 # starting pairs (sum across every team that week).
@@ -21060,7 +21106,7 @@ def build_all(repo_root: Path) -> None:
         rows = []
         for yr, g in g_week.groupby("Year"):
             margin_abs = g["Margin"].abs()
-            win_mask = pd.to_numeric(g.get("Win?"), errors="coerce") == 1
+            _gm = _game_margins(g)
             # (smallest) Playoff tiebreaker: the tightest regular-season PF gap
             # that broke a same-record seeding tie this season. Seeding ranks by
             # (wins + 0.5*ties) then PF; among adjacent equal-record pairs the
@@ -21089,8 +21135,8 @@ def build_all(repo_root: Path) -> None:
                 "PF": float(g["PF"].sum()),
                 "Avg PF": float(g["PF"].mean()) if g["PF"].notna().any() else None,
                 "PF Range": float(g["PF"].max() - g["PF"].min()) if g["PF"].notna().any() else None,
-                "Avg margin": float(g.loc[win_mask, "Margin"].mean()) if win_mask.any() else None,
-                "Margin range": float(g.loc[win_mask, "Margin"].max() - g.loc[win_mask, "Margin"].min()) if win_mask.any() else None,
+                "Avg margin": float(_gm.mean()) if len(_gm) else None,
+                "Margin range": float(_gm.max() - _gm.min()) if len(_gm) else None,
                 "Number of games within 10": int((margin_abs <= 10).sum() / 2),
                 "Number of games within 5": int((margin_abs <= 5).sum() / 2),
                 "Max PF": float(g["Max PF"].sum()),
@@ -21279,12 +21325,13 @@ def build_all(repo_root: Path) -> None:
                 return 0.0
             return float(pd.to_numeric(team_year[_col], errors="coerce").fillna(0.0).sum())
 
+        _gm = _game_margins(g_week)
         league_all = pd.DataFrame([{
             "PF": float(pd.to_numeric(g_week["PF"], errors="coerce").fillna(0.0).sum()),
             "Avg PF": float(pd.to_numeric(g_week["PF"], errors="coerce").fillna(0.0).mean()),
             "PF Range": float(g_week["PF"].max() - g_week["PF"].min()) if g_week["PF"].notna().any() else None,
-            "Avg margin": (float(g_week.loc[pd.to_numeric(g_week.get("Win?"), errors="coerce") == 1, "Margin"].mean()) if (pd.to_numeric(g_week.get("Win?"), errors="coerce") == 1).any() else None),
-            "Margin range": (float(g_week.loc[pd.to_numeric(g_week.get("Win?"), errors="coerce") == 1, "Margin"].max() - g_week.loc[pd.to_numeric(g_week.get("Win?"), errors="coerce") == 1, "Margin"].min()) if (pd.to_numeric(g_week.get("Win?"), errors="coerce") == 1).any() else None),
+            "Avg margin": float(_gm.mean()) if len(_gm) else None,
+            "Margin range": float(_gm.max() - _gm.min()) if len(_gm) else None,
             "Number of games within 10": int((g_week["Margin"].abs() <= 10).sum() / 2),
             "Number of games within 5": int((g_week["Margin"].abs() <= 5).sum() / 2),
             "Max PF": float(pd.to_numeric(g_week["Max PF"], errors="coerce").fillna(0.0).sum()),

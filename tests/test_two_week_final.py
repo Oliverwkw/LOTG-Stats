@@ -10,6 +10,9 @@ These guard the pure decision helpers that gate that behavior:
   * _finals_weeks       -> which week(s) form the final round
   * _matchup_stage      -> SEMIS / FINALS / None per week
   * _is_second_finals_week -> the week-17 leg that additive win stats skip
+  * _champions_by_year  -> no champion between the legs (2026 wk16 digest)
+  * _game_margins       -> the week's margins without needing a result
+  * _is_pending_final_week -> leg 1 was played even though Win? is blank
 
 Run: python tests/test_two_week_final.py
 """
@@ -22,10 +25,16 @@ _ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(_ROOT / "lib"))
 sys.path.insert(0, str(_ROOT / "src"))
 
+import pandas as pd  # noqa: E402
+
 from lotg import (  # noqa: E402
     FIRST_TWO_WEEK_FINAL_SEASON,
+    _champions_by_year,
+    _fill_missing_values,
     _final_round_pending,
     _finals_weeks,
+    _game_margins,
+    _is_pending_final_week,
     _is_second_finals_week,
     _matchup_stage,
 )
@@ -108,6 +117,59 @@ def test_final_round_pending_only_between_legs():
     assert _final_round_pending(None, 2026, range(1, 17)) is False
 
 
+def _final_rows(leg1_win, leg2=None):
+    """2025's decided Final plus 2026's: leg 1 (B ahead by 5.78), maybe leg 2."""
+    rows = [("A", 2025, 17, "Final", 120.0, 20.0, 1.0), ("B", 2025, 17, "Final", 100.0, -20.0, 0.0),
+            ("A", 2026, 16, "Final", 133.06, -5.78, leg1_win[0]), ("B", 2026, 16, "Final", 138.84, 5.78, leg1_win[1]),
+            ("C", 2026, 16, "3rd Place", 168.34, 31.56, leg1_win[1]), ("D", 2026, 16, "3rd Place", 136.78, -31.56, leg1_win[0])]
+    rows += leg2 or []
+    return pd.DataFrame(rows, columns=["Team", "Year", "Week", "Week Name", "PF", "Margin", "Win?"])
+
+
+def test_no_champion_between_the_legs():
+    # The leg-1 leader was crowned on PF: Kirk Cousins' false 4th title.
+    assert _champions_by_year(_final_rows((None, None))) == {2025: "A"}
+    assert _champions_by_year(pd.DataFrame()) == {}
+
+
+def test_champion_is_the_combined_winner_even_if_he_lost_leg_1():
+    tw = _final_rows((1.0, 0.0), [("A", 2026, 17, "Final", 150.0, 40.0, 1.0), ("B", 2026, 17, "Final", 110.0, -40.0, 0.0)])
+    assert _champions_by_year(tw) == {2025: "A", 2026: "A"}
+
+
+def test_margins_do_not_need_a_result():
+    for win in ((None, None), (1.0, 0.0), (0.0, 1.0)):   # pending; leg-1 loser wins the round; leader does
+        wk = _final_rows(win).query("Year == 2026 and Week == 16")
+        assert sorted(_game_margins(wk)) == [5.78, 31.56], win
+
+
+def test_pending_leg_is_a_played_week():
+    ps = {2025: 16, 2026: 15}
+    assert _is_pending_final_week(2026, 16, None, ps) is True
+    assert _is_pending_final_week(2026, 16, float("nan"), ps) is True
+    assert _is_pending_final_week(2026, 16, 1.0, ps) is False      # decided
+    assert _is_pending_final_week(2026, 15, None, ps) is False     # semifinal
+    assert _is_pending_final_week(2025, 17, None, ps) is False     # one-week final
+    assert _is_pending_final_week(None, None, None, ps) is False
+
+
+def test_luck_is_na_not_zero_while_pending_and_keeps_four_decimals():
+    out = _fill_missing_values(pd.DataFrame({"Luck": [-0.254669, 0.0, None]}), ["Luck"])
+    assert out["Luck"].tolist() == [-0.2547, 0.0, "N/A"]
+
+
+def test_completed_seasons_keep_their_champions():
+    """Every decided one-week final names the champion team_year does."""
+    exp = _ROOT / "exports"
+    if not (exp / "team_week.csv").exists() or not (exp / "player_week.csv").exists():
+        return
+    tw = pd.read_csv(exp / "team_week.csv", usecols=["Team", "Year", "Week", "Week Name", "PF", "Win?"], low_memory=False)
+    tw = tw[tw["Year"] <= 2025]   # completed seasons only
+    tw["Win?"] = tw["Win?"].astype(str).str.lower().map({"true": 1.0, "false": 0.0})
+    assert _champions_by_year(tw) == {2020: "shmuel256", 2021: "stevenb123", 2022: "LWebs53",
+                                      2023: "LWebs53", 2024: "stevenb123", 2025: "shmuel256"}
+
+
 if __name__ == "__main__":
     for fn in (
         test_constant_is_2026,
@@ -119,6 +181,12 @@ if __name__ == "__main__":
         test_matchup_stage_2025_unchanged,
         test_second_finals_week_only_2026_week17,
         test_final_round_pending_only_between_legs,
+        test_no_champion_between_the_legs,
+        test_champion_is_the_combined_winner_even_if_he_lost_leg_1,
+        test_margins_do_not_need_a_result,
+        test_pending_leg_is_a_played_week,
+        test_luck_is_na_not_zero_while_pending_and_keeps_four_decimals,
+        test_completed_seasons_keep_their_champions,
     ):
         fn()
         print(f"ok: {fn.__name__}")
