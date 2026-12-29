@@ -1929,3 +1929,18 @@ Tried and left out: a lower `WR_UDFA` ($140 or $165) or `NO15_NEVER` for younger
 
 Tried and left out: `RB_REPLACED` lower for every back ($90 or $115: c39, .2467 and .2469 of .2484); `PAST_WR` at 0.7 for A.J. Brown, December 2025 ($1,266 to $1,218: c39 by .0002). Cam Newton, December 2020, stays at $170 (round 17: Oliver's
 price loses c32 by .0001, through his own two pickups).
+
+### The price review, thirty-seventh round (2026-12-29): rule-level problems left
+
+Oliver: "Any content-based rather than card-based fixes left?" The calendar scan of December 26 was run again on the prices of round 36. The steps on October 1, January 1, the day after kickoff and the week
+after it are gone (median move under 1% for receivers and backs, base flat). What was left:
+
+| Problem | Fix |
+|---|---|
+| Tight ends fell 11 to 18% in the last week before every kickoff from 2022 on: the relief from the August cut ended with the offseason | `TE_FLAT_KEEP`, `TE_FLAT_DAYS`: a third of it stays until his team has played, the rest goes out over 60 days. That week is now 1 to 12% (Brock Bowers 2026: $2,287 in July, $2,052 on September 3, $2,022 after the first game; it was $2,287, $1,898, $2,022) |
+| 215 stretches of 30 days or more on one exact price | `STUCK`: a quarter of what his games do to his own numbers comes through, 12% at most (Terry McLaurin autumn 2024: $360 every day, now $350 to $419 with his games) |
+| 108 of about 5,950 clearly good or bad games moved a price the wrong way | `GAME_LOW`: the guard against falls is in full from $110 instead of $150: 94 left. Most of them are players whose last season says the game was not a good one for them (Justin Herbert November 17, 2026) |
+| A bad start could still raise a price as the summer cut ended | `SUMMER_SLOW` .25, from .5: the cut ends up to four times as slowly (Dak Prescott autumn 2022 $781 to $684). About a quarter of the bad starters still rise: this changes how much, not how many |
+
+Left out: quarterbacks fall 28% between April 20 and June 1 on a flat base (`QB:winter`; .27 instead of .3 already loses 26, by one swap) and rise 7 to 11% in the week before kickoff (`QB:off` over 45 days
+loses c31, c48 and c128; without it c31, c48, c65 and c128). `TE_FLAT_KEEP` of .5 or more loses c46 through Mark Andrews in the 2020 startup draft. 158 of 182, all calls, both trade calls ($208, $474).

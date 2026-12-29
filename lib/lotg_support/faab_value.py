@@ -636,7 +636,7 @@ SUMMER_FADE_OUT = 0               # ... fading out linearly over this many days 
 # SUMMER_GAMES  (Oliver 2026-12-26, Zach Ertz September 2020: up 47% overnight with no game) ending the summer cut on one day lifted every price up to 40% a week after
 #               kickoff, however he had started. It now ends over his team's first games, so the season's own numbers take over as it goes. 0 = SUMMER_END's hard stop
 # SUMMER_SLOW   a player scoring under his own last season gets the cut back more slowly, down to this share of the pace: a bad first week must not lift him
-SUMMER_GAMES, SUMMER_SLOW = 2.5, 0.5
+SUMMER_GAMES, SUMMER_SLOW = 2.5, 0.25
 SUMMER_END = 7                    # ... and ends this many days after kickoff (Week 1 still counts)
 SUMMER_TO_DRAFT = 0.5             # ... share of it lifted after the league draft (Oliver: a smaller post-draft impact; the Aug 2025
                                   # Conner trade $271 vs $292 at -0.7; Oliver chose 0.5)
@@ -2595,6 +2595,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if NOTES:
         out = review_notes(out, R)
     if OPEN_PRICES: out = open_prices(out, R)
+    if STUCK: out = stuck(out, R)
     if GAME_GUARD:
         out = game_guard(out, R)
     if ONE_GAME:
@@ -3499,7 +3500,7 @@ GAME_GUARD_DAY = True
 # TAG_LIFTED (ninth round) a player listed Out is held near his earlier price, so the day he was cleared he could fall (Ladd McConkey, November 2026; DJ Moore, November 2026). Being cleared is good
 #                news: his price does not fall that day in season; his next game decides. 0 = off
 TAG_LIFTED = 1.0
-GAME_LOW = ((60.0, 150.0), (30.0, 80.0))     # falls and rises are held in full from the second $, not at all under the first: one game by a bit player is priced by other rules
+GAME_LOW = ((50.0, 110.0), (30.0, 80.0))     # falls and rises are held in full from the second $, not at all under the first: one game by a bit player is priced by other rules
 GAME_FADE = (14.0, 42.0)          # days: with no next game (his last of the season, or hurt) what is held is let go bit by bit over these
 GAME_GOOD, GAME_BAD, GAME_MIN, GAME_PRIOR = (1.1, 1.4), (0.85, 0.6), (8.0, 13.0), 4.0
 
@@ -3633,6 +3634,27 @@ def lead_back(V, R):
 # GAME_NEWS    (same round) a changed place on the depth chart let any move through, so a demotion could free a rise (Marvin Harrison Jr. January 1, 2026: scoreless, down to fourth on the
 #              chart, $1,228 to $1,525). A promotion now explains only a rise and a demotion only a fall; the same for the lead back ruled out or back. False = off
 GAME_FIRST, GAME_REST, GAME_NEWS = True, (7.0, 21.0), True
+
+
+# STUCK      (2026-12-29, Oliver: "flat mins as isolated need to be addressed", and rule-level problems left) a minimum or a cap says roughly what a player is worth; it does not say that nothing he
+#            does counts. 215 players since 2020 stood on one exact price for a month or more (Tyrone Tracy Jr. $200 from December 25, 2024 to September 8, 2025; Terry McLaurin $360 from
+#            September 12 to December 8, 2024, through 12 games). While the price stands still, this share of what his games have done to his own numbers (his base) since it stopped comes through,
+#            STUCK_MAX at most either way. In the offseason nothing moves: there are no games. In full from STUCK_V[1] $, not at
+#            all under [0], as in the game guard: one game by a bit player says little. 0 = off
+STUCK, STUCK_MAX, STUCK_V = 0.25, 0.12, (60.0, 120.0)
+
+
+def stuck(V, R):
+    """a price held on one number follows a part of the player's own base (see STUCK)"""
+    V = np.asarray(V, dtype=float)
+    if "sid" not in R or "date" not in R or "V_raw" not in R: return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); s, v = sid[o], np.nan_to_num(V)[o]
+    b = np.log(np.maximum(np.nan_to_num(np.asarray(R.V_raw, float)), 1.0))[o]
+    start = np.r_[True, (s[1:] != s[:-1]) | (np.abs(v[1:] - v[:-1]) > 1e-6 * np.maximum(v[1:], 1.0))]
+    first = np.maximum.accumulate(np.where(start, np.arange(len(o)), 0))
+    b = np.cumsum(np.r_[0.0, np.diff(b)] * (np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o] > 0))       # what his games did to it, not the turn of the year
+    y = np.empty(len(V)); y[o] = np.exp(np.clip(STUCK * (b - b[first]), -STUCK_MAX, STUCK_MAX) * np.clip((v - STUCK_V[0]) / (STUCK_V[1] - STUCK_V[0]), 0, 1))
+    return np.where(np.isnan(V), V, V * y)
 
 
 def game_guard(V, R):
@@ -4334,6 +4356,7 @@ AUG_GAMES = 4.0
 # OFF_LEAD      (Oliver 2026-12-27) ... and as a step it still moved about 40 of the 120 players worth $100+ by 10% overnight, three days before every kickoff. It now goes out over
 #               the OFF_LEAD days before that day. Longer (28 days) loses 4, c48, c73 and c128; over the first games instead (OFF_GAMES) loses 43, c44 and c73
 OFF_LEAD = 6.0
+#               (2026-12-29) the same over 45 days for quarterbacks alone, who rise 7 to 11% in that week, loses c31, c48 and c128
 # CHART_BLANK   depth charts are blank before kickoff through 2024, and a blank one was read as "not a starter": every tight end lost a quarter in August and got it back
 #               the day after kickoff. A blank chart before the season now reads last season's snaps instead: a starter at 85% (not one at 50%), BLANK_SNAPS
 # NODC_HURT     a player on injured reserve leaves the chart, and three weeks later he was cut 18% again for being on none (Christian McCaffrey October 2020, $4,251 -> $3,478)
@@ -4507,7 +4530,20 @@ def unsigned_now(R):
 # TE_AUG_HI: the share of the August cut for tight ends lifted off the pricey ones (from the first $, all of it at the second). Off: costs c10, c44, c46 and c100
 # TE_FLAT (2026-12-26, the price review: offseason variance): "TE:off" raised tight ends about 20% in June and "TE:aug" took it back in August, and nothing happens to a
 # tight end in between. In the offseason both shrink by this share, half for one worth up to $250, all of it from $700, so August and the season read as before.
+# TE_FLAT_KEEP (2026-12-29, Oliver: rule-level problems) the relief ended with the offseason, three days before kickoff, so the whole August cut came back on the pricey ones that
+# week: tight ends fell 11 to 18% in the last week before every kickoff with no news. This share of it now stays on until his team has played TE_FLAT_ON games, and the rest goes out
+# evenly over the last TE_FLAT_DAYS days before kickoff instead of in one week. KEEP 0.5 or more loses c46 through Mark Andrews (startup draft, 2020). KEEP 0 and DAYS 0 = as before
 TE_FLAT, TE_FLAT_V = (0.5, 1.0), (250.0, 700.0)
+TE_FLAT_KEEP, TE_FLAT_ON, TE_FLAT_DAYS = 0.35, 1.0, 60.0
+
+
+def te_flat_on(R):
+    """0 to 1: how much of the tight ends' offseason relief from the August cut is on (see TE_FLAT_KEEP)"""
+    off = (np.nan_to_num(col(R, "e_x_offseason")) > 0) * 1.0
+    if TE_FLAT_DAYS:
+        d = pd.to_datetime(R.date); ko = pd.to_datetime(d.dt.year.map(lambda v: _kickoffs().get(v))); left = (ko - d).dt.days.values - 3.0
+        off = off * (TE_FLAT_KEEP + (1 - TE_FLAT_KEEP) * np.nan_to_num(np.clip(left / TE_FLAT_DAYS, 0, 1), nan=1.0))
+    return np.maximum(off, TE_FLAT_KEEP * np.clip(1 - _team_games_or_weeks(R) / TE_FLAT_ON, 0, 1))
 TE_AUG_HI, TE_AUG_V = 0.0, (600.0, 1200.0)
 
 
@@ -4520,7 +4556,7 @@ def ready_adjust(V, R):
         if k == "TE:off":
             hi = (1 - TE_OFF_HI * np.clip((np.nan_to_num(V) - 600) / 600.0, 0, 1) * np.maximum(np.clip(np.nan_to_num(col(R, "exp")) / 2.0, 0, 1), TE_OFF_ROOK * np.clip((np.nan_to_num(col(R, "e_x_draft_pick"), nan=260.0) - 5) / 8.0, 0, 1))) * (1 - te_slid(R) if TE_SLIDE else 1.0)
         if k in ("TE:aug", "TE:off") and max(TE_FLAT):
-            hi = hi * (1 - np.interp(np.nan_to_num(V), TE_FLAT_V, TE_FLAT) * (np.nan_to_num(col(R, "e_x_offseason")) > 0))
+            hi = hi * (1 - np.interp(np.nan_to_num(V), TE_FLAT_V, TE_FLAT) * te_flat_on(R))
         if k in ("TE:aug", "TE:aug0") and TE_AUG_HI:
             hi = 1 - TE_AUG_HI * np.clip((np.nan_to_num(V) - TE_AUG_V[0]) / (TE_AUG_V[1] - TE_AUG_V[0]), 0, 1)
         if k == "TE:pgy_pre" and TE_PGY_HI:

@@ -2494,3 +2494,19 @@ def test_one_player_stays_under_another_where_oliver_said_so():
     for a, b, low, high, what in LC.BELOW_CALLS:
         q = H[H.date.between(a, b) & H.name.isin([low, high])].pivot_table(index="date", columns="name", values="value")[[low, high]].dropna()
         assert len(q) > 100 and (q[low] < q[high]).all(), (what, q[q[low] >= q[high]].index.tolist())
+
+
+def test_a_price_on_one_number_follows_the_games():
+    """stuck: a held price moves with what his games did to his own numbers, within STUCK_MAX, and not in the offseason (Terry McLaurin, autumn 2024)"""
+    d = pd.date_range("2024-09-12", periods=5); b = dict(sid="1", date=d, V_raw=[400.0, 400, 500, 500, 5000], e_x_team_games_cur=2.0); f = lambda v, **k: F.stuck(np.array(v, float), pd.DataFrame({**b, **k}))
+    y = f([360.0] * 5); assert np.allclose(y[:2], 360) and np.allclose(y[2:4], 360 * 1.25 ** F.STUCK) and np.isclose(y[4], 360 * np.exp(F.STUCK_MAX))
+    assert np.allclose(f([360.0] * 5, e_x_team_games_cur=0.0), 360) and np.allclose(f([50.0] * 5), 50) and np.allclose(f([360.0, 361, 362, 363, 364]), [360, 361, 362, 363, 364])
+    two = pd.concat([pd.DataFrame(b), pd.DataFrame({**b, "sid": "2", "V_raw": 9.0})], ignore_index=True); assert np.allclose(F.stuck(np.full(10, 360.0), two)[5:], 360)      # nothing carried over between players
+
+
+def test_tight_ends_do_not_drop_in_the_last_week_before_kickoff():
+    """te_flat_on: the relief from the August cut goes out over TE_FLAT_DAYS days, and TE_FLAT_KEEP of it stays until his team has played"""
+    d = pd.date_range("2024-06-20", "2024-09-05"); off = (d < "2024-09-02") * 1.0
+    w = F.te_flat_on(pd.DataFrame(dict(date=d, e_x_offseason=off, e_x_team_games_cur=0.0)))
+    assert w[0] == 1 and np.isclose(w[-1], F.TE_FLAT_KEEP) and np.abs(np.diff(w)).max() <= 1 / F.TE_FLAT_DAYS + 1e-9
+    assert F.te_flat_on(pd.DataFrame(dict(date=pd.to_datetime(["2024-09-20"]), e_x_offseason=0.0, e_x_team_games_cur=2.0)))[0] == 0
