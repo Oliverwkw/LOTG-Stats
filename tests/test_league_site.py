@@ -663,7 +663,15 @@ def test_privacy_scan_catches_a_leak():
     assert privacy_problems(d)
 
 
+def test_an_undecided_game_is_neither_won_nor_lost():
+    """Leg 1 of a 2026+ two-week final: a blank Win? is None, never a loss."""
+    from lotg_support.league_site import _result
+    assert [_result(v) for v in (True, "True", False, "false", float("nan"), None, "")] == \
+        [True, True, False, False, None, None, None]
+
+
 TESTS = [
+    test_an_undecided_game_is_neither_won_nor_lost,
     test_column_format_follows_the_workbook,
     test_clean_is_json_safe,
     test_digest_parser_reads_sections_and_flags_edits,

@@ -292,6 +292,7 @@ def main(argv=None) -> int:
     current["row_keys"] = D.all_row_keys(frames)
     # A player Sleeper re-spelled (a Jr./III added) is the same row as last week.
     prior = D.migrate_renamed_players(prior, current, frames)
+    prior = D.migrate_combined_winner(prior, frames)
 
     # What arrived since the prior snapshot, and whether an edit landed: the
     # evidence that sends a move only an edit explains to its own section at the

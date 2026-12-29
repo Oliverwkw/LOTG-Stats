@@ -1370,7 +1370,7 @@ EQUATIONS = {
     ('Avg points against', 'team_year / team_all_time'):
         'Σ_w PA(t,w) / |{w}|',
     ('Avg margin', 'league_week / league_year / league_all_time'):
-        'mean{ PF(t,w) − PA(t,w) : win(t,w) = 1 }  (one row per game)',
+        'mean{ PF(t,w) − PA(t,w) : PF(t,w) > PA(t,w) }  (one row per game)',
     ('Weeks of injuries', 'team_year / team_all_time'):
         'Σ_w Σ_{p ∈ R(t,w)} INJ(p,w)',
     ('Weeks of starter injuries', 'team_year / team_all_time'):

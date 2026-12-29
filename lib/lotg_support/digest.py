@@ -5170,6 +5170,31 @@ def apply_key_map(snapshot: dict, key_map: Dict[str, str], new_frames: dict) -> 
     return snapshot
 
 
+def migrate_combined_winner(prior: Optional[dict], frames: dict) -> Optional[dict]:
+    """`prior` with each team_week "Combined ..." entry on the row that holds the
+    game's number now. It is written in the winner's row, and week 1 of a 2026+
+    two-week final names its leader until week 2 decides the round: when the
+    trailing team comes back, the same game would "pass" itself."""
+    tw = (frames or {}).get("team_week")
+    if not isinstance(prior, dict) or tw is None or tw.empty or "Opponent" not in tw.columns:
+        return prior
+    entries = [e for e in _snapshot_board_entries(prior) if e.get("sheet") == "team_week"
+               and str(e.get("column")).startswith("Combined ") and e.get("column") in tw.columns]
+    if not entries:
+        return prior
+    recent = tw[pd.to_numeric(tw["Year"], errors="coerce") >= 2026]
+    rows = {_board_row_key("team_week", r): r for _, r in recent.iterrows()}
+    game = {(str(r["Team"]), int(r["Year"]), int(r["Week"])): k for k, r in rows.items()}
+    for e in entries:
+        r = rows.get(e.get("key"))
+        if r is None or _to_float(r[e["column"]]) is not None:
+            continue
+        k = game.get((str(r["Opponent"]), int(r["Year"]), int(r["Week"])))
+        if k is not None and _to_float(rows[k][e["column"]]) is not None:
+            e["key"], e["label"] = k, _board_label("team_week", rows[k])
+    return prior
+
+
 # ---------------------------------------------------------------------------
 # Renamed players (a name migration for the snapshot)
 # ---------------------------------------------------------------------------

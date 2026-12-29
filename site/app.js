@@ -474,6 +474,12 @@ function playoffStatus(teams, wins, games, set, spots, ex) {
   games.forEach((g, i) => { const p = set[i]; if (p) w[p === "a" ? g.a : g.b]++; else { left[g.a]++; left[g.b]++; } });
   return clinchStatus(w, left, spots);
 }
+// A two-week final's week, beside its own margin: undecided after week 1, or won
+// by the team that lost this week. win = the round's result for team a (null = open).
+function roundNote(win, margin, a, b) {
+  if (win == null) return " after week 1 of 2";
+  return margin && win !== margin > 0 ? ` that week · ${esc(win ? a : b)} won the two weeks` : "";
+}
 // What the played weeks have already decided, or null while the regular season is on. Once it
 // is over the seeds are final, points-for tiebreak included (H.standings is in that order), so
 // nothing is "still open" on a tie in wins; the semifinals then fix the finalists, and the
@@ -986,11 +992,11 @@ async function home() {
   const res = h.results || [];
   const gLink = (g) => `#/game/${meta.season}/${meta.week}/${tslug(g.a)}`;
   const games = res.map((g) => {
-    const aw = g.pa > g.pb, m = Math.abs(g.pa - g.pb);
+    const aw = g.pa > g.pb, m = Math.abs(g.pa - g.pb), open = g.win == null;   // open: week 1 of a two-week final
     return `<a class="game${ME && (g.a === ME || g.b === ME) ? " mine" : ""}" href="${gLink(g)}" title="Open the matchup">
-      <div class="${aw ? "won" : ""}"><span>${avatar(g.a)}${esc(g.a)}</span><span>${fmt({ d: 2 }, g.pa)}</span></div>
-      <div class="${aw ? "" : "won"}"><span>${avatar(g.b)}${esc(g.b)}</span><span>${fmt({ d: 2 }, g.pb)}</span></div>
-      <div class="gm"><span>${aw ? esc(g.a) : esc(g.b)} by ${fmt({ d: 2 }, m)}</span><span>${m < 5 ? "nail-biter" : m > 50 ? "blowout" : ""}</span></div></a>`;
+      <div class="${g.win ? "won" : ""}"><span>${avatar(g.a)}${esc(g.a)}</span><span>${fmt({ d: 2 }, g.pa)}</span></div>
+      <div class="${g.win || open ? "" : "won"}"><span>${avatar(g.b)}${esc(g.b)}</span><span>${fmt({ d: 2 }, g.pb)}</span></div>
+      <div class="gm"><span>${aw ? esc(g.a) : esc(g.b)} ${open ? "leads " : ""}by ${fmt({ d: 2 }, m)}</span><span>${open ? "week 1 of 2" : g.win !== aw && m ? `${esc(g.win ? g.a : g.b)} won the two weeks` : m < 5 ? "nail-biter" : m > 50 ? "blowout" : ""}</span></div></a>`;
   }).join("");
   const d = h.digest || { sections: [] };
   const groups = [];
@@ -2507,7 +2513,7 @@ function lineup(team, side) {
   const bestBench = bn.length ? Math.max(...bn.map((p) => p[4] || 0)) : null;
   const line = (p, bench) => `<tr><td class="l muted small">${esc(p[3] || p[2] || "")}</td><td class="l">${p[1] ? `<a href="#/player/${esc(p[1])}">${esc(p[0])}</a>` : esc(p[0])} ${posBadge(p[2])} <span class="muted small">${nflLink(p[6])}</span>${p[8] ? ` <span class="chip ${p[8] === "Bye" ? "" : p[8] === "Suspension" ? "live" : "bad"}" title="${esc({ Out: "Didn't play: injured or inactive", IR: "On NFL injured reserve that week", Bye: "His NFL team's bye week", Suspension: "Suspended that week" }[p[8]] || "")}">${esc(p[8])}</span>` : ""}${(p[7] || []).map(award).join("")}</td><td class="${!bench && (p[4] || 0) >= 20 ? "w" : bench && p[4] === bestBench && bestBench > 0 ? "muted" : ""}">${fmt({ d: 2 }, p[4])}</td></tr>`;
   const eff = side.max ? side.pf / side.max : null;
-  return `<div class="card"><h2>${teamLink(team)} <span class="${side.win ? "w" : "lo"}">${fmt({ d: 2 }, side.pf)}</span> <span class="chip ${side.win ? "ok" : "bad"}">${side.win ? "Won" : "Lost"}</span></h2>
+  return `<div class="card"><h2>${teamLink(team)} <span class="${side.win == null ? "" : side.win ? "w" : "lo"}">${fmt({ d: 2 }, side.pf)}</span> <span class="chip ${side.win == null ? "live" : side.win ? "ok" : "bad"}">${side.win == null ? "Week 1 of 2" : side.win ? "Won" : "Lost"}</span></h2>
     ${(side.awards || []).length ? `<p>${side.awards.map(award).join("")}</p>` : ""}
     <p class="muted small">vs ${teamLink(side.opp)} · max possible ${fmt({ d: 2 }, side.max)}${eff != null ? ` · ${Math.round(eff * 100)}% efficient` : ""}${side.max != null ? ` · ${fmt({ d: 2 }, side.max - side.pf)} left on the bench` : ""}</p>
     <table class="rk"><tbody>${st.map((p) => line(p, false)).join("")}</tbody></table>
@@ -2523,7 +2529,7 @@ async function game(rest) {
   setTitle(`${name} vs ${me.opp}, ${y} ${wk.week_name}`);
   const nav = await weekNav(y, w, (x) => `game/${x.y}/${x.w}/${tslug(name)}`).catch(() => "");
   $app.innerHTML = `${crumbs(["Weeks", "weeks/" + y], [`${y} ${wk.week_name}`, `week/${y}/${w}`], [`${name} vs ${me.opp}`])}
-    <div class="page-head"><div><h1>${esc(name)} vs ${esc(me.opp)}</h1><p class="lede">${y} ${esc(wk.week_name)} · ${margin != null ? `${esc(margin >= 0 ? name : me.opp)} by <b>${fmt({ d: 2 }, Math.abs(margin))}</b>` : ""} · team PF includes the semifinal +5; player points do not</p></div>
+    <div class="page-head"><div><h1>${esc(name)} vs ${esc(me.opp)}</h1><p class="lede">${y} ${esc(wk.week_name)} · ${margin != null ? `${esc(margin >= 0 ? name : me.opp)} ${me.win == null ? "leads " : ""}by <b>${fmt({ d: 2 }, Math.abs(margin))}</b>${roundNote(me.win, margin, name, me.opp)}` : ""} · team PF includes the semifinal +5; player points do not</p></div>
       <div class="actions"><a class="btn sec" href="#/h2h?a=${encodeURIComponent(name)}&b=${encodeURIComponent(me.opp)}">All their meetings</a>${shareBtn()}</div></div>
     ${nav}
     ${opp ? `<div class="card nocv" style="padding:12px 16px"><div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:6px"><span>${avatar(name)}${esc(name)} ${fmt({ d: 2 }, me.pf)}</span><span>${fmt({ d: 2 }, opp.pf)} ${esc(me.opp)}${avatar(me.opp)}</span></div>
@@ -2557,10 +2563,10 @@ async function week(rest) {
       ${topP ? `<div class="tile">${topP[1][1] ? `<a href="#/player/${esc(topP[1][1])}">` : ""}<span>Top starter</span><b>${esc(topP[1][0])} ${fmt({ d: 2 }, topP[1][4])}</b><small>${esc(topP[0])}</small>${topP[1][1] ? "</a>" : ""}</div>` : ""}
       ${close ? `<div class="tile"><a href="#/game/${y}/${w}/${tslug(close[0])}"><span>Closest game</span><b>${fmt({ d: 2 }, Math.abs(close[1].pf - close[3].pf))} pts</b><small>${esc(close[0])} v ${esc(close[2])}</small></a></div>` : ""}
     </div>
-    <div class="games">${games.map(([a, sa, b, sb]) => { const aw = sa.win; return `<a class="game${ME && (a === ME || b === ME) ? " mine" : ""}" href="#/game/${y}/${w}/${tslug(a)}">
-      <div class="${aw ? "won" : ""}"><span>${avatar(a)}${esc(a)}</span><span>${fmt({ d: 2 }, sa.pf)}</span></div>
+    <div class="games">${games.map(([a, sa, b, sb]) => { const open = sa.win == null, aw = sa.pf > (sb ? sb.pf : 0); return `<a class="game${ME && (a === ME || b === ME) ? " mine" : ""}" href="#/game/${y}/${w}/${tslug(a)}">
+      <div class="${sa.win ? "won" : ""}"><span>${avatar(a)}${esc(a)}</span><span>${fmt({ d: 2 }, sa.pf)}</span></div>
       <div class="${sb && sb.win ? "won" : ""}"><span>${avatar(b)}${esc(b)}</span><span>${fmt({ d: 2 }, sb && sb.pf)}</span></div>
-      ${sb ? `<div class="gm">${esc(aw ? a : b)} by ${fmt({ d: 2 }, Math.abs(sa.pf - sb.pf))}</div>` : ""}</a>`; }).join("")}</div>
+      ${sb ? `<div class="gm">${esc(aw ? a : b)} ${open ? "leads " : ""}by ${fmt({ d: 2 }, Math.abs(sa.pf - sb.pf))}${roundNote(sa.win, sa.pf - sb.pf, a, b)}</div>` : ""}</a>`; }).join("")}</div>
     <p class="small muted">Tap a matchup for both lineups. <kbd>[</kbd> and <kbd>]</kbd> step through the weeks.</p>`;
 }
 
