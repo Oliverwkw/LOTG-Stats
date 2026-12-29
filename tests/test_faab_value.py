@@ -2505,8 +2505,7 @@ def test_a_price_on_one_number_follows_the_games():
 
 
 def test_tight_ends_do_not_drop_in_the_last_week_before_kickoff():
-    """te_flat_on: the relief from the August cut goes out over TE_FLAT_DAYS days, and TE_FLAT_KEEP of it stays until his team has played"""
+    """te_flat_on: the relief from the August cut goes out over TE_FLAT_DAYS days"""
     d = pd.date_range("2024-06-20", "2024-09-05"); off = (d < "2024-09-02") * 1.0
-    w = F.te_flat_on(pd.DataFrame(dict(date=d, e_x_offseason=off, e_x_team_games_cur=0.0)))
-    assert w[0] == 1 and np.isclose(w[-1], F.TE_FLAT_KEEP) and np.abs(np.diff(w)).max() <= 1 / F.TE_FLAT_DAYS + 1e-9
-    assert F.te_flat_on(pd.DataFrame(dict(date=pd.to_datetime(["2024-09-20"]), e_x_offseason=0.0, e_x_team_games_cur=2.0)))[0] == 0
+    w = F.te_flat_on(pd.DataFrame(dict(date=d, e_x_offseason=off)))
+    assert w[0] == 1 and w[-1] == 0 and np.abs(np.diff(w)).max() <= 1 / F.TE_FLAT_DAYS + 1e-9

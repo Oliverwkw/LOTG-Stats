@@ -1937,10 +1937,11 @@ after it are gone (median move under 1% for receivers and backs, base flat). Wha
 
 | Problem | Fix |
 |---|---|
-| Tight ends fell 11 to 18% in the last week before every kickoff from 2022 on: the relief from the August cut ended with the offseason | `TE_FLAT_KEEP`, `TE_FLAT_DAYS`: a third of it stays until his team has played, the rest goes out over 60 days. That week is now 1 to 12% (Brock Bowers 2026: $2,287 in July, $2,052 on September 3, $2,022 after the first game; it was $2,287, $1,898, $2,022) |
+| Tight ends fell 11 to 18% in the last week before every kickoff from 2022 on: the relief from the August cut ended with the offseason | `TE_FLAT_DAYS`: it goes out over 60 days instead. That week now takes 0 to 15%, a few points less each year (Brock Bowers 2026: $2,275 in July, $1,934 on September 1, $2,022 after the first game; it was $2,287, $1,898, $2,022) |
 | 215 stretches of 30 days or more on one exact price | `STUCK`: a quarter of what his games do to his own numbers comes through, 12% at most (Terry McLaurin autumn 2024: $360 every day, now $350 to $419 with his games) |
 | 108 of about 5,950 clearly good or bad games moved a price the wrong way | `GAME_LOW`: the guard against falls is in full from $110 instead of $150: 94 left. Most of them are players whose last season says the game was not a good one for them (Justin Herbert November 17, 2026) |
 | A bad start could still raise a price as the summer cut ended | `SUMMER_SLOW` .25, from .5: the cut ends up to four times as slowly (Dak Prescott autumn 2022 $781 to $684). About a quarter of the bad starters still rise: this changes how much, not how many |
 
 Left out: quarterbacks fall 28% between April 20 and June 1 on a flat base (`QB:winter`; .27 instead of .3 already loses 26, by one swap) and rise 7 to 11% in the week before kickoff (`QB:off` over 45 days
-loses c31, c48 and c128; without it c31, c48, c65 and c128). `TE_FLAT_KEEP` of .5 or more loses c46 through Mark Andrews in the 2020 startup draft. 158 of 182, all calls, both trade calls ($208, $474).
+loses c31, c48 and c128; without it c31, c48, c65 and c128). Keeping 35% of the tight ends' relief until the first game lost c46
+by .0001 in the rebuild (Mark Andrews, 2020 startup draft), and ending `TE:off` over 25 or 45 days loses 4, c48 and c50. 158 of 182, all calls, both trade calls ($208, $477).

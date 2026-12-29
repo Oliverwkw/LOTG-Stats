@@ -4355,6 +4355,7 @@ AUG_GAMES = 4.0
 # OFF_GAMES     the same for the summer term, which ended three days before kickoff: tight ends fell 28% and backs 14% that night, every year. 0 = the step
 # OFF_LEAD      (Oliver 2026-12-27) ... and as a step it still moved about 40 of the 120 players worth $100+ by 10% overnight, three days before every kickoff. It now goes out over
 #               the OFF_LEAD days before that day. Longer (28 days) loses 4, c48, c73 and c128; over the first games instead (OFF_GAMES) loses 43, c44 and c73
+#               ... and over 25 or 45 days for tight ends alone, who still lose up to 15% in that week, loses 4, c48 and c50
 OFF_LEAD = 6.0
 #               (2026-12-29) the same over 45 days for quarterbacks alone, who rise 7 to 11% in that week, loses c31, c48 and c128
 # CHART_BLANK   depth charts are blank before kickoff through 2024, and a blank one was read as "not a starter": every tight end lost a quarter in August and got it back
@@ -4530,20 +4531,21 @@ def unsigned_now(R):
 # TE_AUG_HI: the share of the August cut for tight ends lifted off the pricey ones (from the first $, all of it at the second). Off: costs c10, c44, c46 and c100
 # TE_FLAT (2026-12-26, the price review: offseason variance): "TE:off" raised tight ends about 20% in June and "TE:aug" took it back in August, and nothing happens to a
 # tight end in between. In the offseason both shrink by this share, half for one worth up to $250, all of it from $700, so August and the season read as before.
-# TE_FLAT_KEEP (2026-12-29, Oliver: rule-level problems) the relief ended with the offseason, three days before kickoff, so the whole August cut came back on the pricey ones that
-# week: tight ends fell 11 to 18% in the last week before every kickoff with no news. This share of it now stays on until his team has played TE_FLAT_ON games, and the rest goes out
-# evenly over the last TE_FLAT_DAYS days before kickoff instead of in one week. KEEP 0.5 or more loses c46 through Mark Andrews (startup draft, 2020). KEEP 0 and DAYS 0 = as before
+# TE_FLAT_DAYS (2026-12-29, Oliver: rule-level problems) the relief ended with the offseason, three days before kickoff, so the whole August cut came back on the pricey ones that
+# week: tight ends fell 11 to 18% in the last week before every kickoff with no news. It now goes out evenly over this many days before that day. Keeping a part of it on until his team
+# has played loses c46 (.35 of it, by .0001, through Mark Andrews in the 2020 startup draft). 0 = as before
 TE_FLAT, TE_FLAT_V = (0.5, 1.0), (250.0, 700.0)
-TE_FLAT_KEEP, TE_FLAT_ON, TE_FLAT_DAYS = 0.35, 1.0, 60.0
+TE_FLAT_DAYS = 60.0
 
 
 def te_flat_on(R):
-    """0 to 1: how much of the tight ends' offseason relief from the August cut is on (see TE_FLAT_KEEP)"""
+    """0 to 1: how much of the tight ends' offseason relief from the August cut is on (see TE_FLAT_DAYS)"""
     off = (np.nan_to_num(col(R, "e_x_offseason")) > 0) * 1.0
-    if TE_FLAT_DAYS:
-        d = pd.to_datetime(R.date); ko = pd.to_datetime(d.dt.year.map(lambda v: _kickoffs().get(v))); left = (ko - d).dt.days.values - 3.0
-        off = off * (TE_FLAT_KEEP + (1 - TE_FLAT_KEEP) * np.nan_to_num(np.clip(left / TE_FLAT_DAYS, 0, 1), nan=1.0))
-    return np.maximum(off, TE_FLAT_KEEP * np.clip(1 - _team_games_or_weeks(R) / TE_FLAT_ON, 0, 1))
+    if not TE_FLAT_DAYS: return off
+    d = pd.to_datetime(R.date); ko = pd.to_datetime(d.dt.year.map(lambda v: _kickoffs().get(v))); left = (ko - d).dt.days.values - 3.0
+    return off * np.nan_to_num(np.clip(left / TE_FLAT_DAYS, 0, 1), nan=1.0)
+
+
 TE_AUG_HI, TE_AUG_V = 0.0, (600.0, 1200.0)
 
 
