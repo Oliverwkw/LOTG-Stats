@@ -726,6 +726,12 @@ def _kind_records(x: pd.DataFrame) -> Dict[str, int]:
     return out
 
 
+def _result(v) -> Optional[bool]:
+    """A Win? cell as won / lost / None: blank = no result yet (leg 1 of a 2026+
+    two-week final), which the page must not show as a loss."""
+    return {"true": True, "false": False}.get(str(v).strip().lower())
+
+
 def _one_row_per_final(g: pd.DataFrame) -> pd.DataFrame:
     """A 2026+ two-week final is ONE game: fold its legs into the first leg's
     row (PF and points against summed over the legs, Win? the round's result,
@@ -1028,7 +1034,7 @@ class Site:
             o = wk[wk.Team == r.Opponent]
             games.append({"a": r.Team, "b": r.Opponent, "pa": _clean(pd.to_numeric(r.PF, errors="coerce"), 2),
                           "pb": _clean(pd.to_numeric(o.PF.iloc[0], errors="coerce"), 2) if len(o) else None,
-                          "win": str(r["Win?"]).lower() == "true"})
+                          "win": _result(r["Win?"])})
         return games
 
     def home(self, odds) -> Dict[str, object]:
@@ -1201,7 +1207,7 @@ class Site:
                                if c in r.index and str(r[c]).lower() == "true"],
                     "opp": _clean(r.Opponent), "pf": _clean(pd.to_numeric(r.PF, errors="coerce"), 2),
                     "pa": _clean(pd.to_numeric(r["Points against"], errors="coerce"), 2),
-                    "win": str(r["Win?"]).lower() == "true",
+                    "win": _result(r["Win?"]),
                     "max": _clean(pd.to_numeric(r.get("Max PF"), errors="coerce"), 2),
                     "players": [[p.Player, self.slugs.get(str(p.Player)), _clean(p.Position),
                                  _clean(p["Position started in (if starter)"]) if p.st else None,
@@ -1273,6 +1279,7 @@ class Site:
         for c in ("PF", "Points against", "Margin"):
             tw[c] = pd.to_numeric(tw[c], errors="coerce")
         win = tw["Win?"].astype(str).str.lower().eq("true")
+        lost = tw["Win?"].astype(str).str.lower().eq("false")     # not ~win: an undecided final is neither
         lab = lambda d: [[str(r.Team), int(r.Year), str(r["Week Name"]), _clean(r.Opponent)] for _, r in d.iterrows()]
 
         def board_of(series: pd.Series, frame: pd.DataFrame, high: bool = True) -> dict:
@@ -1289,7 +1296,7 @@ class Site:
             "team": {
                 "Most points in a week": board_of(tw.PF, tw),
                 "Fewest points in a week": board_of(tw.PF, tw, high=False),
-                "Most points in a loss": board_of(tw.PF[~win], tw),
+                "Most points in a loss": board_of(tw.PF[lost], tw),
                 "Fewest points in a win": board_of(tw.PF[win], tw, high=False),
                 "Biggest margin of victory": board_of(tw.Margin[win], tw),
                 "Most combined points in a game": board_of((games.PF + games["Points against"]), games),

@@ -445,7 +445,11 @@ def run(tr: Trade, sims: int = 5000, seed: int = 20260807, rate: Optional[Dict[s
 def standings(year: int) -> pd.DataFrame:
     tw = fast.typed_sheet("team_week")
     t = tw[(tw["Year"] == year) & tw["Win?"].notna()]
-    g = t.groupby("Team").agg(W=("Win?", "sum"), G=("Win?", "size"), PF=("PF", "sum"))
+    # the 2026+ two-week final carries its result on both legs: one game
+    legs = Q.season_meta(int(year)).finals_weeks if int(year) >= 2026 else ()
+    game = t[~t["Week"].isin(legs[1:])] if len(legs) > 1 else t
+    g = game.groupby("Team").agg(W=("Win?", "sum"), G=("Win?", "size"))
+    g["PF"] = t.groupby("Team")["PF"].sum()
     g["L"] = g["G"] - g["W"]
     g["PF rank"] = g["PF"].rank(ascending=False, method="min").astype(int)
     return g.sort_values(["W", "PF"], ascending=False)[["W", "L", "PF", "PF rank"]]

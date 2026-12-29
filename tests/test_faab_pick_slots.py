@@ -35,6 +35,15 @@ def _league(weeks=15, season=2025):
     return PS.SlotOdds(tw=tw, rp=rp, pa=pa, value=lambda sid, d: val.get(sid))
 
 
+def test_two_week_final_sets_the_order_only_after_its_second_week():
+    g = lambda *w: pd.DataFrame([(x, "Final") for x in w] + [(15, "Semifinal")], columns=["Week", "Week Name"])   # noqa: E731
+    assert PS._last_final_week(g(), 2026) is None
+    assert PS._last_final_week(g(16, 16), 2026) is None         # both finalists' rows of the first week only
+    assert PS._last_final_week(g(16, 16, 17, 17), 2026) == 17
+    assert PS._last_final_week(g(17, 17), 2025) == 17           # one-week finals
+    assert PS._last_final_week(g(16, 16), 2020) == 16
+
+
 def test_state_by_date():
     S = _league()
     assert S.state(2027, "2025-10-01")[0] == "far"           # deciding season 2026 not next up in 2025

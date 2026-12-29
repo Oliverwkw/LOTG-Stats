@@ -2982,6 +2982,41 @@ def _is_pending_final_week(year: Any, week: Any, result: Any,
             and w in _finals_weeks(playoff_start_by_season.get(y), y))
 
 
+def _whole_win_flags(win: pd.Series) -> pd.Series:
+    """team_week's Win? as whole 1 / 0 (0.5 a tie, None no result), never 1.0.
+
+    Every in-build reader of Win? as text expects "1" / "0". A two-week final
+    turns the column float twice: by its blank between the legs, and by the
+    combined result (1.0 / 0.0) once both are in — which made every win of every
+    season read as "not won" (Loss from hardship? on wins, Luck penalised)."""
+    if pd.api.types.is_integer_dtype(win):
+        return win
+    vals = [None if pd.isna(v) else (int(v) if float(v).is_integer() else float(v)) for v in win]
+    whole = all(isinstance(v, int) for v in vals)
+    return pd.Series(vals, index=win.index, dtype="int64" if whole else object)
+
+
+def _once_per_round(tw: pd.DataFrame, col: str) -> pd.Series:
+    """A team_week win / loss flag for a season or career COUNT: 0 on the second
+    week of a 2026+ two-week round whose first week already carries it. The
+    round's one result is stamped on both weeks, so summing the flags would make
+    one loss two "Losses from hardship"; the records count the round once too."""
+    raw = tw[col]
+    on = raw.map(lambda v: 1.0 if v is True else (0.0 if v is False else v))
+    on = pd.to_numeric(on, errors="coerce")
+    d = pd.DataFrame({"t": tw["Team"].astype(str), "y": pd.to_numeric(tw["Year"], errors="coerce"),
+                      "w": pd.to_numeric(tw["Week"], errors="coerce"),
+                      "n": tw["Week Name"].astype(str), "on": on.fillna(0.0)}, index=tw.index)
+    d = d[(d["y"] >= 2026) & d["n"].isin(_TWO_WEEK_ROUNDS)].sort_values(["t", "y", "n", "w"], kind="stable")
+    before = d.groupby(["t", "y", "n"])["on"].cumsum() - d["on"]
+    again = before.index[(before > 0) & (d["on"] > 0)]
+    on.loc[again] = 0.0
+    return on
+
+
+_TWO_WEEK_ROUNDS = ("Final", "3rd Place", "Toilet Final", "Toilet Trash")
+
+
 def _champions_by_year(tw: pd.DataFrame) -> Dict[int, str]:
     """{season: champion} from team_week's 'Final' rows: the team with the win
     (PF breaks a tie). A Final with a blank Win? is not decided — leg 1 of a
@@ -9277,13 +9312,8 @@ def build_all(repo_root: Path) -> None:
         ]
     log_df(pw, 'player_week', sample_cols=['Points','Injury?','Suspension?','Bye?','Starter?'])
     tw = pd.DataFrame(team_week_rows)
-    # A blank Win? (a 2026+ two-week final's leg 1 before leg 2 is played) must
-    # not turn the column float: every in-build reader of Win? as text expects
-    # "1" / "0" (not "1.0"), as it reads in a week with no blank.
-    if "Win?" in tw.columns and tw["Win?"].isna().any():
-        tw["Win?"] = pd.Series([None if v is None or (isinstance(v, float) and v != v)
-                                else (int(v) if float(v).is_integer() else float(v))
-                                for v in tw["Win?"]], index=tw.index, dtype=object)
+    if "Win?" in tw.columns:
+        tw["Win?"] = _whole_win_flags(tw["Win?"])
 
     # Normalize team names (case-insensitive) across seasons so joins don't duplicate teams like 'Shmuel256' vs 'shmuel256'.
     if not tw.empty and "Team" in tw.columns:
@@ -19634,6 +19664,8 @@ def build_all(repo_root: Path) -> None:
 
             # Sort by Week first so 'last' actually means latest week.
             tw_sorted = tw.sort_values(["Team", "Year", "Week"])
+            for _bs in ("Brosenzweig", "Sisenzweig"):
+                tw_sorted[_bs] = _once_per_round(tw_sorted, _bs).fillna(0).astype(int)
             agg_year = tw_sorted.groupby(["Team", "Year"], as_index=False).agg(
                 **{
                     "Tanking": ("Tanking", _tank_last_week),
@@ -20079,7 +20111,9 @@ def build_all(repo_root: Path) -> None:
         # Fill missing Team-all-time columns from team-week (flags, roster composition, etc.)
         # --------------------------
         try:
-            agg_all = tw.groupby("Team", as_index=False).agg(
+            _tw_once = tw.assign(**{_bs: _once_per_round(tw, _bs).fillna(0).astype(int)
+                                    for _bs in ("Brosenzweig", "Sisenzweig")})
+            agg_all = _tw_once.groupby("Team", as_index=False).agg(
                 **{
                     "Times Brosenzweig": ("Brosenzweig", "sum"),
                     "Times Sisenzweig": ("Sisenzweig", "sum"),
@@ -21152,7 +21186,7 @@ def build_all(repo_root: Path) -> None:
                 "Offseason starter turnover": 0,  # filled from team_year below
                 "Inseason roster turnover": 0,    # filled from team_year below
                 "Offseason roster turnover": 0,   # filled from team_year below
-                "UPST": _upst_total(g.get("UPST")),
+                "UPST": _upst_total(_once_per_round(g, "UPST") if "UPST" in g else None),
                 # League-year Tanking = mean of weekly league Tanking.
                 "Tanking": float(pd.to_numeric(g.get("Tanking"), errors="coerce").dropna().mean() or 0.0),
                 "Luck": float(pd.to_numeric(g.get("Luck"), errors="coerce").fillna(0.0).sum()),
@@ -21339,7 +21373,7 @@ def build_all(repo_root: Path) -> None:
             "Efficiency": float(pd.to_numeric(g_week["Efficiency"], errors="coerce").dropna().mean()) if g_week["Efficiency"].notna().any() else None,
             "Number of weeks missed due to injury": int(pd.to_numeric(g_week.get("Number of Injuries"), errors="coerce").fillna(0.0).sum()),
             "Number of weeks missed due to suspensions": int(pd.to_numeric(g_week.get("Number of suspensions"), errors="coerce").fillna(0.0).sum()),
-            "UPST": _upst_total(g_week.get("UPST")),
+            "UPST": _upst_total(_once_per_round(g_week, "UPST") if "UPST" in g_week else None),
             # League-all-time Tanking = mean across all weeks.
             "Tanking": float(pd.to_numeric(g_week.get("Tanking"), errors="coerce").dropna().mean() or 0.0),
             "Luck": float(pd.to_numeric(g_week.get("Luck"), errors="coerce").fillna(0.0).sum()),
@@ -23340,8 +23374,10 @@ def build_all(repo_root: Path) -> None:
             _t["_yr"] = pd.to_numeric(_t["Year"], errors="coerce")
             _t = _t.dropna(subset=["_pf", "_yr"])
             def _flagcol(_name):
-                return (_t[_name].astype(str).str.lower().isin(["true", "1", "yes"])
-                        if _name in _t.columns else pd.Series(False, index=_t.index))
+                if _name not in _t.columns:
+                    return pd.Series(False, index=_t.index)
+                _on = _t[_name].astype(str).str.lower().isin(["true", "1", "yes"])
+                return _once_per_round(_t.assign(**{_name: _on}), _name) > 0
             _lhflag = _flagcol("Loss from hardship?")
             _lbflag = _flagcol("Loss from bye?")
             _wbflag = _flagcol("Win from bye?")
@@ -24470,8 +24506,9 @@ def build_all(repo_root: Path) -> None:
                     return (_on >= _date_pa(_det + 1, 1, 15)), 0
                 _last_end = max(_e for _yw, _e in _wks)
                 # Over only once its playoff weeks are on the calendar (a season
-                # in progress has only its played weeks there).
-                _over = max(_w0 for (_y0, _w0), _e in _wks) >= _ps + 1
+                # in progress has only its played weeks there): the LAST finals
+                # week, so not between the legs of a 2026+ two-week final.
+                _over = max(_w0 for (_y0, _w0), _e in _wks) >= _finals_weeks(_ps, _det)[-1]
                 if _over and _last_end and _on.isoformat() > _last_end:
                     return True, _ps - 1
                 return False, sum(1 for (_y0, _w0), _e in _wks if _w0 < _ps and _e and _e <= _on.isoformat())
@@ -24883,7 +24920,8 @@ def build_all(repo_root: Path) -> None:
                           "Win from hardship (2-sided)?" + _CP: "Wins from hardship (2-sided)" + _CP}
                 _ht = tw[["Team", "Year", "Week"] + list(_hcols)].copy()
                 for _c in _hcols:
-                    _ht[_c] = pd.to_numeric(_ht[_c].map(lambda v: 1.0 if v is True else (0.0 if v is False else v)), errors="coerce")
+                    _ht[_c] = (_once_per_round(tw, _c) if "?" in _c      # win / loss flags: once per round
+                               else pd.to_numeric(_ht[_c], errors="coerce"))
                 for _frame_name, _keys in (("team_year", ["Team", "Year"]), ("team_all", ["Team"])):
                     _fr = team_year if _frame_name == "team_year" else team_all
                     if isinstance(_fr, pd.DataFrame) and not _fr.empty:

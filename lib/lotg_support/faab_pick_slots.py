@@ -76,6 +76,16 @@ def _week_end(season: int, week: int) -> Optional[pd.Timestamp]:
     return pd.Timestamp(ko) + pd.Timedelta(days=7 * (int(week) - 1) + WEEK_END_DAYS)
 
 
+def _last_final_week(g: pd.DataFrame, season: int) -> Optional[int]:
+    """the week the season's Final ended, from its team_week rows; None until it has. The 2026+ Final runs two weeks
+    (the second and third playoff weeks): with only its first in, the order is not set yet"""
+    nm = g["Week Name"].astype(str)
+    fin = g.loc[nm == "Final", "Week"]
+    if not len(fin): return None
+    if season >= 2026 and fin.nunique() < 2: return None
+    return int(fin.max())
+
+
 def _scheduled_last_reg(exports: Path, season: int) -> Optional[int]:
     """the last regular-season week in the league's settings (playoff_week_start - 1), or None"""
     import json
@@ -119,7 +129,7 @@ class SlotOdds:
                 # Oliver: "its not locked at 2.01")
                 last_reg=max(played, sched) if (played is not None and sched is not None) else played,
                 semi=int(semi.Week.iloc[0]) if len(semi) else None,
-                final=int(g.loc[nm == "Final", "Week"].max()) if (nm == "Final").any() else None,
+                final=_last_final_week(g, int(y)),
                 reg=reg)
         rp = rp if rp is not None else pd.read_csv(exports / "rookie_picks.csv", usecols=["Year", "Number", "Original Team",
                                                                                           "Player Picked ID"], dtype={"Player Picked ID": str})

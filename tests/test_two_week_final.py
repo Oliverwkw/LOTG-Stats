@@ -37,6 +37,8 @@ from lotg import (  # noqa: E402
     _is_pending_final_week,
     _is_second_finals_week,
     _matchup_stage,
+    _once_per_round,
+    _whole_win_flags,
 )
 
 
@@ -158,6 +160,37 @@ def test_luck_is_na_not_zero_while_pending_and_keeps_four_decimals():
     assert out["Luck"].tolist() == [-0.2547, 0.0, "N/A"]
 
 
+def test_win_flags_stay_whole_when_the_combined_result_arrives():
+    # 1.0 read as text is not "1": every past win read as "not won".
+    text = lambda v: [str(x) for x in _whole_win_flags(pd.Series(v)) if x is not None]   # noqa: E731
+    assert text([1, 0, 1.0, 0.0]) == ["1", "0", "1", "0"]            # both legs in
+    assert text([1, 0, None, 0.5]) == ["1", "0", "0.5"]              # pending; a tie
+    assert _whole_win_flags(pd.Series([1, 0, 1.0])).dtype == "int64"
+
+
+def test_a_flag_on_both_legs_counts_one_game():
+    cols = ["Team", "Year", "Week", "Week Name", "F"]
+    rows = [("a", 2026, 15, "Toilet Semis", True), ("a", 2026, 16, "Toilet Trash", True), ("a", 2026, 17, "Toilet Trash", True),
+            ("b", 2026, 16, "Final", False), ("b", 2026, 17, "Final", True),          # only the second leg: still counts
+            ("c", 2025, 16, "Semifinal", True), ("c", 2025, 17, "Final", True),      # one-week rounds untouched
+            ("d", 2026, 16, "3rd Place", None)]
+    tw = pd.DataFrame(rows, columns=cols, index=[9, 8, 7, 6, 5, 4, 3, 2])
+    got = _once_per_round(tw, "F")
+    assert got.tolist()[:-1] == [1, 1, 0, 0, 1, 1, 1] and pd.isna(got.iloc[-1])
+    assert list(got.index) == list(tw.index)
+
+
+def test_a_combined_number_that_changes_rows_is_the_same_game():
+    from lotg_support import digest as D
+    tw = pd.DataFrame([("a", 2026, 16, "b", "winner"), ("b", 2026, 16, "a", 300.0), ("c", 2026, 16, "d", 250.0),
+                       ("d", 2026, 16, "c", "winner")], columns=["Team", "Year", "Week", "Opponent", "Combined PF"])
+    entry = lambda t: {"sheet": "team_week", "column": "Combined PF", "key": f"team_week|{t}|2026|16",   # noqa: E731
+                       "label": f"{t} 2026 week 16", "rank": 1, "end": "high", "value": 1.0}
+    prior = D.migrate_combined_winner({"event_board": [entry("a"), entry("c")]}, {"team_week": tw})
+    assert [(e["key"], e["label"]) for e in prior["event_board"]] == \
+        [("team_week|b|2026|16", "b 2026 week 16"), ("team_week|c|2026|16", "c 2026 week 16")]
+
+
 def test_completed_seasons_keep_their_champions():
     """Every decided one-week final names the champion team_year does."""
     exp = _ROOT / "exports"
@@ -186,6 +219,9 @@ if __name__ == "__main__":
         test_margins_do_not_need_a_result,
         test_pending_leg_is_a_played_week,
         test_luck_is_na_not_zero_while_pending_and_keeps_four_decimals,
+        test_win_flags_stay_whole_when_the_combined_result_arrives,
+        test_a_flag_on_both_legs_counts_one_game,
+        test_a_combined_number_that_changes_rows_is_the_same_game,
         test_completed_seasons_keep_their_champions,
     ):
         fn()
