@@ -1361,7 +1361,20 @@ def test_the_hold_lets_go_slowly_after_the_season():
     n = 40; v = np.r_[np.full(8, 500.0), np.full(32, 650.0)]; tg = [17.0] * 14 + [np.nan] * 26
     f = lambda V=v, **k: F.calm(np.asarray(V, float), _rows(n, date=pd.date_range("2022-01-13", periods=n), e_x_team_games_cur=tg, e_x_gp_cur=[17.0] * 14 + [0.0] * 26, **k))
     w = f(); assert np.allclose(w[8:14], 500 * np.exp(F.CALM_TOTAL)) and np.abs(np.diff(np.log(w[8:]))).max() <= F.CALM_OUT + 1e-9 and np.isclose(w[-1], 650)
-    assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 8)[14], 650 / 8)                  # not a rookie, not a cheap player
+    assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 80)[14], 650 / 80)                  # not a rookie, not a cheap player
+
+
+def test_february_tags_and_contract_ticks_are_not_news():
+    """the injury tags end for everyone in mid February and a contract loses its year in March: neither lets a price move, and a cheap player is held too (Matthew Stafford, Mitchell Trubisky)"""
+    n = 40; day = np.arange(n)
+    def f(at, start="2023-02-01", v=(27.0, 60.0), **k):
+        V = np.where(day < at, v[0], v[1]).astype(float)
+        return F.calm(V, _rows(n, date=pd.date_range(start, periods=n), e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, exp=8.0, **k))
+    held = f(20)[20]; assert held < 40                                                           # nothing happened: no jump, though he costs $27
+    tag = np.where(day < 20, "IR", ""); assert np.isclose(f(20, injury=tag)[20], held)            # his tag ends in February
+    assert np.isclose(f(20, start="2023-10-01", injury=tag)[20], 60)                              # cleared in October is news
+    years = np.where(day < 20, 3.0, 2.0); assert np.isclose(f(20, start="2023-02-15", e_x_contract_left=years)[20], f(20, start="2023-02-15")[20])
+    gone = np.where(day < 20, 1.0, -1.0); assert np.isclose(f(20, start="2023-02-15", e_x_contract_left=gone)[20], 60)      # losing the contract is news
 
 
 def test_a_man_without_a_team_keeps_no_held_price():

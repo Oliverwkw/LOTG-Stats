@@ -3883,7 +3883,9 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 #           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
 #           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
 CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
-CALM_OUT, CALM_OUT_V = 0.015, (100.0, 250.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
+CALM_OUT, CALM_OUT_V = 0.015, (10.0, 30.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
+CALM_TAG = True         # the injury tags end for everyone in the middle of February: a tag that goes away then is no news (Matthew Stafford February 21, 2023, $60 to $89)
+CALM_TICK = True        # a year coming off a contract each March is on the calendar, not news, while years are left (Matthew Stafford March 2023, $91 to $69)
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
@@ -3900,11 +3902,16 @@ def calm(V, R):
     V = np.asarray(V, dtype=float)
     if not CALM_TOTAL or "sid" not in R or "date" not in R or "injury" not in R or "e_x_team_games_cur" not in R: return V
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
-    gap = np.r_[99, np.diff(dd)]; run = np.r_[False, ss[1:] == ss[:-1]] & (gap <= 10) & (gap > 0); inj = R.injury.fillna("").astype(str).values[o]; news = ~run | np.r_[True, inj[1:] != inj[:-1]]
+    gap = np.r_[99, np.diff(dd)]; run = np.r_[False, ss[1:] == ss[:-1]] & (gap <= 10) & (gap > 0); inj = R.injury.fillna("").astype(str).values[o]; tag = np.r_[True, inj[1:] != inj[:-1]]
+    if CALM_TAG: tag &= ~((inj == "") & (pd.to_datetime(R.date).dt.month.values[o] == 2))
+    news = ~run | tag
     for c in ("e_x_gp_cur", "e_x_team_games_cur", "e_x_lg_n"):
         if c in R: x = np.nan_to_num(np.asarray(col(R, c), float))[o]; news |= np.r_[True, x[1:] > x[:-1]]
     for c, n in CALM_NEWS.items():
-        if c in R: x = np.asarray(col(R, c), float)[o]; news |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
+        if c in R: x = np.asarray(col(R, c), float)[o]; new_ = np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
+        else: continue
+        if CALM_TICK and c == "e_x_contract_left": new_ &= ~(np.r_[False, x[1:] - x[:-1] == -1] & (x >= 1) & np.isin(pd.to_datetime(R.date).dt.month.values[o], (2, 3)))
+        news |= new_
     seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
     day1 = np.zeros(len(dd), dtype=bool)
     if CALM_START: day1 = ~run[seen] & (dd[seen] == np.datetime64(CALM_START, "D").astype(np.int64)); free &= ~day1       # the first day we price anyone is not news about him

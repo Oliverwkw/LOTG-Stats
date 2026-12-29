@@ -1956,3 +1956,15 @@ T.J. Hockenson. Oliver: "Win back the targets".
 `SOPH_PROVEN`: every quarterback in his second year is cut 26% (`QB:soph`), because one season says little about who keeps the job. A first-round pick who scores like a top starter (16 to 20 points a game over 6 to 11
 games) now gets half of that cut back: Justin Fields December 2022 $1,022 to $1,187, Justin Herbert December 2021 $1,531 to $1,778, Kyler Murray autumn 2020 $1,865 to $2,107, Drake Maye autumn 2025 $1,386 to $1,609.
 c100 is .7165, more room than before. 158 of 182, all calls, both trade calls ($208, $477).
+
+### The price review, thirty-ninth round (2026-12-29): cheap players from the Super Bowl to the draft
+
+Three held quarterback cards still moved with nobody playing (Mitchell Trubisky January 28, 2021 $27 to $15; Matthew Stafford February 21, 2023 $60 to $89, then $69; Carson Wentz spring 2023 $24 to $55 to $23).
+The late-winter limit of `calm` (3%, plus 1.5% a day) began at $100 and was full only at $250, so it never held them.
+- `CALM_OUT_V` (100, 250) to (10, 30): it now holds nearly everyone. An earlier test of this for prices under $100 lost c32; it no longer does (.5813, target .5805).
+- `CALM_TAG`: the injury tags stop for everyone in mid February. A tag that goes away in February is not news.
+- `CALM_TICK`: a year coming off a contract in February or March, with years left, is not news. Losing the contract is.
+
+Nights from late January to April 20 with a move of 25% up or 20% down and no change of tag, team, contract or chart, for players worth $20 or more: 284 to 181 since 2020. Most of the rest are the first weeks of free
+agency. Rookies are still left out (c54): Kenny Gainwell January 29, 2022, $115 to $17 and back, when his team's lead back is marked out for a few days. 1% a day also scores the same and leaves 198 such nights.
+158 of 182, all calls, both trade calls ($208, $477).
