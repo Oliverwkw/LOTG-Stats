@@ -1383,7 +1383,7 @@ def test_a_man_without_a_team_keeps_no_held_price():
     f = lambda free, V=v: F.calm(V, _rows(n, date=d, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, exp=8.0, e_x_free_agent=free * (np.arange(n) >= 10), e_x_free_days=days))
     held, out = f(0.0), f(1.0)
     assert held[20] > 300 and np.allclose(out[24:], 200) and (out <= held + 1e-9).all()
-    up = np.r_[np.full(10, 200.0), np.full(30, 500.0)]; assert np.allclose(f(1.0, up), f(0.0, up))      # only falls: being out of work never lets a rise in
+    up = np.r_[np.full(10, 200.0), np.full(30, 500.0)]; assert (f(1.0, up) <= f(0.0, up) + 1e-9).all() and f(1.0, up)[-1] < 230 < f(0.0, up)[-1]      # and his price does not climb while nobody signs him (CALM_JOBLESS_UP; Carson Wentz, spring 2023)
 
 
 def test_dated_calls_hold_on_the_published_daily_prices():
