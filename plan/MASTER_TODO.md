@@ -2480,7 +2480,7 @@ guard-skipped fire), 581→584 (#453), 584→589 (#454), 589→597 (#455).
   - Not changed: the FAAB fit's own trade evidence (`faab_inputs`) still reads the Dobbins 2nd as unprotected.
 
 ## No result between the legs of the two-week final [per user, 2026-12-29]
-- [ ] **The week 16 digest crowned the leg-1 leader** [per user: "Digest not correctly handling 2 week. Ex: Kirk Cousins passes ... for highest Championships started by (4.00)"]
+- [x] **The week 16 digest crowned the leg-1 leader** [per user: "Digest not correctly handling 2 week. Ex: Kirk Cousins passes ... for highest Championships started by (4.00)"]
   - Build defects, all from `Win?` being (rightly) blank on week 16 until week 17 is in: (1) player_all_time's three title counts took the highest-PF row of an undecided Final as champion (43 / 19 / 10 players one title too many). (2) League Avg margin / Margin range averaged the `Win?` rows, had none, and printed 0.00 ("lowest ever"). They now read each game's margin, so a leg lost by the round's eventual winner is not a negative margin either. (3) Bottom half streak and Quiet streak read the week as not played and reset (LWebs53 25, plehv79 24, JacobRosenzweig 14). (4) Luck printed 0.0 for all 8 teams; now N/A until the round is decided.
   - `data/digest/ranks_snapshot.json`: the same values corrected in the rotated baseline (3 player columns, 13 board rows; `meta` untouched), so the week 17 digest reports the real title changes.
   - **Sweep for related defects** [per user: "Do a sweep for related fixes"], found by building a made-up week 17 (clock on 2027-01-05, the leg-1 loser wins the Final) and sending its digest from the real baseline:
@@ -2490,4 +2490,8 @@ guard-skipped fire), 581→584 (#453), 584→589 (#454), 589→597 (#455).
     - Digest: a week 16 "Combined ..." number moves to the round winner's row, so the game "passed" itself. `migrate_combined_winner`.
     - Site: week, game and home pages showed both teams "Lost" (or named the wrong winner) between the legs; "Most points in a loss" held undecided weeks. `scripts/trade.py` standings counted the round twice.
     - Left as is, by design: the weekly flags and Luck stay on both weeks (each week's own scores), and Narrowest victory? / Largest blowout? go by each week's margin.
-  - [ ] **3-part audit** on the post-merge run v run 906.
+  - [x] **3-part audit** on post-merge run 908 (663823a, #840) v run 906, both CI artifacts. PASS.
+    - Code: the diff touches only `Win?` readers, round counts, the pick-slot clock, one digest migration and the site's result display.
+    - Results: title counts recounted from player_week + team_week, 0 of 723 players off in all three columns (906: 43 / 19 / 10); league Avg margin and Margin range recomputed, 0 of 117 weeks off; streaks 26 / 25 / 15; Luck N/A for all 8 week 16 rows; 0 hardship losses on wins.
+    - Diff sweep: only those cells, 2026 / all-time Avg margin and the formulas text moved; the other sheets are identical. Same 3 test failures, same 67 logged errors as 906.
+    - [ ] After the real week 17 build (Tue 2027-01-05): confirm the champion, title counts and digest.
