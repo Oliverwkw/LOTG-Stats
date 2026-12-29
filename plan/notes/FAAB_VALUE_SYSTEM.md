@@ -1968,3 +1968,9 @@ The late-winter limit of `calm` (3%, plus 1.5% a day) began at $100 and was full
 Nights from late January to April 20 with a move of 25% up or 20% down and no change of tag, team, contract or chart, for players worth $20 or more: 284 to 181 since 2020. Most of the rest are the first weeks of free
 agency. Rookies are still left out (c54): Kenny Gainwell January 29, 2022, $115 to $17 and back, when his team's lead back is marked out for a few days. 1% a day also scores the same and leaves 198 such nights.
 158 of 182, all calls, both trade calls ($208, $477).
+
+### The price review, fortieth round (2026-12-29): no climb without a team
+
+`CALM_JOBLESS_UP`: after round 39 Carson Wentz still climbed 1.5% a day while nobody signed him ($26 to $45, March 7 to April 11, 2023). The days without a team no longer widen the late-winter limit on rises; falls
+were already let go (`CALM_JOBLESS`). It moves six players worth $10 or more by over 5%: Carson Wentz, Zach Ertz and David Njoku (April 2026), Nick Mullens (April 2021), Leonard Fournette (June 2023, $84 to $75),
+Brian Robinson Jr. 158 of 182, all calls, both trade calls.

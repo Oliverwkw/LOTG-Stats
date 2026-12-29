@@ -3889,6 +3889,7 @@ CALM_TICK = True        # a year coming off a contract each March is on the cale
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
+CALM_JOBLESS_UP = True  # the days a man goes without a team do not widen the limit on his rises: nobody signing him is no reason to pay more (Carson Wentz, March 7 to April 11, 2023, $26 to $45)
 CALM_START = "2020-09-09"      # the first priced day (the 2020 startup draft, the night before kickoff) is no news: half of the summer cut lifted overnight and 77 of the 174 players
                         # over $20 rose more than 20% (Gus Edwards $41 to $60, Oliver: "clearly wrong"). On kickoff day in 2021 to 2023 it is two at most.
                         # Until his first game (or other news) a price stays within CALM_TOTAL of that day's, at any price
@@ -3923,13 +3924,16 @@ def calm(V, R):
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
         jobless = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.clip(np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)) / CALM_JOBLESS, 0, 1))[o]
-    jobless = np.where(late, jobless, 0.0).tolist()
+    jobless = np.where(late, jobless, 0.0).tolist(); idle = np.zeros(len(dd))
+    if CALM_JOBLESS_UP and "e_x_free_agent" in R and "e_x_free_days" in R: idle = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)))[o]
+    idle = idle.tolist()
     for k in np.flatnonzero(held).tolist():
         if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
         if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (a, b)
-        if abs(xs[k] - at) > m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + m)
+        up = m if not late[k] else CALM_TOTAL + CALM_OUT * max(dd[k] - out_ - idle[k], 0.0)
+        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
