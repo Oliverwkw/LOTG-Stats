@@ -2503,4 +2503,7 @@ guard-skipped fire), 581→584 (#453), 584→589 (#454), 589→597 (#455).
   - A trade's used pick reads as the player drafted with it (KTC's dated trade columns keep reading the pick's own last quote); FAAB now = the board's value.
   - Out of: the digest (`discover_numeric_columns`), the weekly audit's diff (named in a note), every O-Score, the KTC provenance file.
   - Site: re-priced on every deploy (`scripts/refresh_now_values.py` step in `site.yml`), "Now" after the last checkpoint reached on the trade cards.
-  - [ ] 3-part audit: branch run, then post-merge main run v pre-merge main run.
+  - "Now" KTC reads dynasty-daddy's directory before the cached histories (one can end a day early: Cade Klubnik came out 0, not 2,036, on run 916); a player the directory still lists at an older quote is 0.
+  - **Branch audit PASS: run 52823741144 (917) v main run 52816449622 (915).** Code: 1348 passed / 1 skipped, the same 202 ERROR lines, KTC provenance byte-identical. Results: FAAB now = the board on every row checked (2078 / 1205 / 204); KTC now = the directory except 5 players it dropped on 12-29, who read 0; all 272 two-row trades cancel in both units; the saved asset values rebuild 582 of 582 trades; a refresh straight after the build changes 0 cells; no "now" column in the digest. Diff: 0 existing cells moved on the 14 data sheets.
+  - Time: build step 404 s and 309 s v 407 s on main; site refresh about 2 s.
+  - [ ] After merge: post-merge main run v pre-merge main run, and one site deploy with the refresh step.
