@@ -1974,3 +1974,17 @@ agency. Rookies are still left out (c54): Kenny Gainwell January 29, 2022, $115 
 `CALM_JOBLESS_UP`: after round 39 Carson Wentz still climbed 1.5% a day while nobody signed him ($26 to $45, March 7 to April 11, 2023). The days without a team no longer widen the late-winter limit on rises; falls
 were already let go (`CALM_JOBLESS`). It moves six players worth $10 or more by over 5%: Carson Wentz, Zach Ertz and David Njoku (April 2026), Nick Mullens (April 2021), Leonard Fournette (June 2023, $84 to $75),
 Brian Robinson Jr. 158 of 182, all calls, both trade calls.
+
+### The price review, forty-first round (2026-12-30): one weak month, one cut
+
+Chase Claypool was $11 on October 4, 2022, on the field for 88% of the snaps (Oliver: "Look into that $11"). The scoring rules had him at $81; four later stages (`COLD_STARTER`, `READY`, `LAST_GAME`, `FRINGE_FORM`)
+each cut him again for the same weak weeks.
+- `ONE_CUT`: a healthy receiver who plays every down (75% of the snaps over three games, none of it at 65%) keeps only the deepest of the four. To age 28 (none at 31), for a price of $80 after the scoring rules (none
+  at $40: without that line 24d, 26, c32 and c39 go).
+- `GAME_FALL_WR`: for the same receivers the limit on one bad game (40%) counts from $50, in full from $100, not $150 and $300. Chase Claypool October 4, 2022: $11 to $59.
+- 135 player-seasons move by $5 or more, 128 of them up: Courtland Sutton November 1, 2022 $68 to $142, Jonathan Mingo November 25, 2023 $58 to $131, Tutu Atwell October 17, 2023 $11 to $58. Romeo Doubs
+  now goes $164 to $202 after his 16 points of October 30, 2022 (it was $138 to $275).
+- `BACK_SIGNED`: the preseason minimums for backs need a team. The contract table still listed James Robinson's deal after the Giants waived him, so he went from $5 to a flat $40 (September 4 to 25, 2023). Now $5 to $6.
+
+Scored against main on the same day's data: nothing lost. BUT main itself went from 158 to 155 with the weekly export refresh of December 29, before this change: c44 (-.0708, target -.0705), c65 (.9451, target .9456) and
+c124 (.3372, target .3422). Their outcomes moved, and eleven pickups from December 2021 reached five years (c124). All calls and both trade calls ($208, $477) hold.

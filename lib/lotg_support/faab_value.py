@@ -2474,6 +2474,27 @@ def open_prices(V, R):
     return np.where(np.isnan(V), V, out)
 
 
+# ONE_CUT      (forty-first round, Oliver 2026-12-30: "Look into that $11") four stages each cut a cheap receiver for the same weak weeks: no 15-point game lately (COLD_STARTER, READY), a poor last game (LAST_GAME)
+#              and little work in it (FRINGE_FORM). Chase Claypool, on the field for 88% of the snaps, went from $81 after the scoring rules to $11 on October 4, 2022. A receiver who plays every down
+#              still has the job, which is what the next good game comes from, so this share of every cut but the deepest is given back. Healthy receivers on the field for ONE_CUT_SNAP of the snaps (none at the
+#              first, in full from the second) over ONE_CUT_G games, to age ONE_CUT_AGE (none at the first): an old receiver's weak weeks are how he ends
+ONE_CUT, ONE_CUT_SNAP, ONE_CUT_G, ONE_CUT_AGE, ONE_CUT_V = 1.0, (0.65, 0.75), (1.0, 3.0), (31.0, 28.0), (40.0, 80.0)
+
+
+def every_down(R):
+    """0 to 1: a healthy receiver, not old, who is on the field nearly every down this season (see ONE_CUT)"""
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1))
+    return (R.pos.values == "WR") * (np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1) * r(col(R, "e_x_cur_off_pct"), *ONE_CUT_SNAP) * r(col(R, "e_x_gp_cur"), *ONE_CUT_G) * r(col(R, "age"), *ONE_CUT_AGE) \
+        * (R.injury.fillna("").astype(str).values == "")
+
+
+def one_cut(V, R, cuts, start):
+    """the weaker of several cuts for the same weak weeks are given back to a receiver who plays every down (see ONE_CUT); cuts = each stage's log change"""
+    r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, dtype=float) - a) / (b - a), 0, 1)); c = np.minimum(np.nan_to_num(np.array(cuts, dtype=float)), 0.0)
+    w = ONE_CUT * every_down(R) * r(np.log(np.maximum(start, .5)), *np.log(ONE_CUT_V))
+    return np.where(w > 0, V * np.exp(w * (c.min(axis=0) - c.sum(axis=0))), V)
+
+
 def post_rules(V, R, p, mate, lag, X=None):
     """the rules that read another row's value (after apply_rules; the other row's own value is taken before them):
     wr_pair: when a team's two WRs are both worth PAIR_MIN+, the lesser one x exp(wr_pair x the other's target share),
@@ -2503,8 +2524,9 @@ def post_rules(V, R, p, mate, lag, X=None):
         has = lag >= 0
         lim = np.where(has, np.maximum(c * V[np.maximum(lag, 0)], p.get("lag_floor", 0.0)), np.inf)
         out = np.minimum(out, lim)
+    cuts = []; start = out; ratio = lambda a, b: np.log(np.maximum(a, .5) / np.maximum(b, .5))
     if COLD_STARTER:
-        out = cold_starter(out, R)
+        was = out; out = cold_starter(out, R); cuts.append(ratio(out, was))
     if ROLL_DAYS > 0 and not ROLL_LATE:
         out = roll_ramp(out, R)
     if UNSIGNED_CAP > 0:
@@ -2512,7 +2534,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if FRINGE_FLOOR > 0 and FRINGE_AT == "ready":
         out = fringe_floor(out, R)
     if READY:
-        out = ready_adjust(out, R)
+        was = out; out = ready_adjust(out, R); cuts.append(ratio(out, was))
     if BID:
         out = bid_adjust(out, R)
     if FRINGE_FLOOR > 0 and FRINGE_AT == "waiver":
@@ -2566,9 +2588,10 @@ def post_rules(V, R, p, mate, lag, X=None):
     if BACKUP_SMOOTH_DAYS > 0:
         out = backup_smooth(out, R)
     if LAST_GAME:
-        out = last_game_adjust(out, R)
+        was = out; out = last_game_adjust(out, R); cuts.append(ratio(out, was))
     if FRINGE_FORM or EXPECTED_FORM:
-        out = fringe_form(out, R)
+        was = out; out = fringe_form(out, R); cuts.append(ratio(out, was))
+    if ONE_CUT and len(cuts) > 1 and "pos" in R and "injury" in R: out = one_cut(out, R, cuts, start)
     if WR_STILL:
         out = softened(still_wrs, out, R)
     job = open_job(R)
@@ -3782,6 +3805,8 @@ def one_game(V, R):
 #            came in (Jameis Winston, November 2020)
 GAME_FALL_QB_V = (250.0, 400.0)
 GAME_FALL_WAIT, GAME_FALL_GOOD = 8.0, 1.0
+# GAME_FALL_WR the price range for a receiver who plays every down (see ONE_CUT): he keeps the job after one empty game (Chase Claypool, October 4, 2022: no points on 73% of the snaps, $99 to $41). None = as others
+GAME_FALL_WR = (50.0, 100.0)
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
 
@@ -3797,13 +3822,13 @@ def one_fall(V, R):
         if c in R: x = z(c, n); news |= x != back(x)
     full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.maximum(z("e_x_dc_rank", 1.0) > 1, np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1))); full = full.tolist()
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
-    qb = (R.pos.astype(str).values[o] == "QB").tolist(); qv = tuple(float(np.log(q)) for q in GAME_FALL_QB_V); off = ref = raw = left = top = 0.0; day = since = -99; good = (z("e_x_lg_pts") >= z("e_x_ppg_cur") * GAME_FALL_GOOD).tolist(); gd = False
+    qb = (R.pos.astype(str).values[o] == "QB").tolist(); qv = tuple(float(np.log(q)) for q in GAME_FALL_QB_V); wide = (every_down(R)[o] if GAME_FALL_WR and "injury" in R else np.zeros(len(V))).tolist(); wv = tuple(float(np.log(q)) for q in (GAME_FALL_WR or GAME_FALL_V)); off = ref = raw = left = top = 0.0; day = since = -99; good = (z("e_x_lg_pts") >= z("e_x_ppg_cur") * GAME_FALL_GOOD).tolist(); gd = False
     for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
         if not s_ or w_: off, day = 0.0, -99; continue
         if n_:
             left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; gd = good[k]; since = day + GAME_FALL_WAIT
         if dl[k] - day <= 2:                                                                          # what this game took off, read over three days: his line catches up late
-            lo_, hi_ = qv if qb[k] else (a, b); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
+            lo_, hi_ = qv if qb[k] else (a + wide[k] * (wv[0] - a), b + wide[k] * (wv[1] - b)); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
             if gd and left > 0: w = max(w, min(max((ref - lo_) / 0.4 + 1, 0.0), 1.0))          # after a good game the rest of an earlier fall waits for the next one
             off = max(w * (ref + (min(max(xs[k] - raw, f_), 0.0) if gd else f_) - xs[k]), 0.0)
             if off: top = xs[k] + off
@@ -4953,6 +4978,7 @@ def preseason_roles(V, R):
 # RB_STAR_PASS adds 30% for an elite pass catcher (14% -> 18% of the targets, best finish 4th -> 1st): Christian McCaffrey 2022.
 #   RB_AWAY   a cap: he missed all of last season (none at three games) and is third or lower on the chart from his fourth season on, until he scores (4 -> 8
 #             points a game). A.J. Dillon read $57 as Philadelphia's fourth back in August 2025, on his 2023 season
+BACK_SIGNED = True        # these minimums are for backs on a team: a contract the table still lists is no job once he is waived (James Robinson, September 4 to 25, 2023, $5 to a flat $40)
 RB_TAKE, RB_WORK, RB_MOVED, RB_KEEP, RB_AWAY = 400.0, 400.0, 125.0, 165.0, 25.0
 RB_STAR, RB_STAR_LO, RB_STAR_PASS = 1900.0, 1500.0, .3
 # RB_STAR_WELL: the star floor is for a back whose last season undersells him, so it is 25% lower after a full season (14 -> 17 games) that was no worse
@@ -5084,6 +5110,7 @@ def preseason_backs(V, R):
     V = np.asarray(V, dtype=float); r = lambda x, a, b: np.nan_to_num(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
     pos = R.pos.values if "pos" in R else np.full(len(V), ""); doy = pd.to_datetime(R.date).dt.dayofyear.values
     pre = r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_team_games_cur")), 0, QB_PRE_GAMES))
+    if BACK_SIGNED: pre = pre * (1 - np.clip(np.nan_to_num(col(R, "e_x_unsigned")) - np.nan_to_num(col(R, "e_x_suspended")), 0, 1))
     ok = (pos == "RB") * pre * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"]) * (1 - np.nan_to_num(col(R, "e_x_moved_off"))); age = np.nan_to_num(col(R, "age"), nan=40.0)
     dc = np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) <= 1
     out = np.fmax(V, ok * dc * r(vacated(R), .13, .17) * r(col(R, "e_x_recent_max3"), 18, 25) * r(age, 28, 26) * np.where(doy < 200, r(doy, *TAKE_IN), 1.0) * r(col(R, "e_x_l0_off_pct"), *TAKE_SNAP) * RB_TAKE)
