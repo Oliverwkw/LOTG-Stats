@@ -3524,6 +3524,9 @@ GAME_GUARD_DAY = True
 #                news: his price does not fall that day in season; his next game decides. 0 = off
 TAG_LIFTED = 1.0
 GAME_LOW = ((50.0, 110.0), (30.0, 80.0))     # falls and rises are held in full from the second $, not at all under the first: one game by a bit player is priced by other rules
+# GAME_GUARD_WR a receiver who plays every down (see ONE_CUT): a game is good if it beats his average of this season, not only the one with last season in it (none at 6 points, in full from 9), and he is held
+#            from these $: Chase Claypool's best game of the fall, 10 points, took him from $74 to $48 (October 11, 2022). None = as others
+GAME_GUARD_WR = (30.0, 60.0)
 GAME_FADE = (14.0, 42.0)          # days: with no next game (his last of the season, or hurt) what is held is let go bit by bit over these
 GAME_GOOD, GAME_BAD, GAME_MIN, GAME_PRIOR = (1.1, 1.4), (0.85, 0.6), (8.0, 13.0), 4.0
 
@@ -3699,6 +3702,10 @@ def game_guard(V, R):
     known = new & (n0 + g_now >= (1 if GAME_FIRST else 2)) & (usual > 0); ratio = np.where(known, pts / np.maximum(usual, 1e-9), 1.0)
     ramp = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1)
     good = ramp(ratio, *GAME_GOOD) * ramp(pts, *GAME_MIN); bad = ramp(ratio, *GAME_BAD) * ramp(usual, 4, 7)
+    wide = every_down(R)[o] if GAME_GUARD_WR and "pos" in R and "injury" in R else np.zeros(len(o))
+    if GAME_GUARD_WR:                                                               # for a receiver who plays every down, good for this season is enough
+        now = np.where(new & (g_now >= 3), back(tot) / np.maximum(back(gp), 1.0), np.nan); now = np.where(new & (z("e_x_gp_cur") == back(gp)), tot / np.maximum(gp, 1.0), now)
+        good = np.maximum(good, wide * np.nan_to_num(ramp(pts / np.maximum(now, 1.0), *GAME_GOOD)) * ramp(pts, 6.0, 9.0))
     inj = R.injury.fillna("").astype(str).values[o]
     was_inj = np.r_[inj[:1], inj[:-1]]; news = inj != was_inj; tag_only = same & np.isin(was_inj, ["Out", "IR", "PUP", "Doubtful"]) & (inj == "") & (z("e_x_team_games_cur") > 0) & (z("e_x_unsigned") == 0) & (when.dt.month.values[o] >= 9)
     lifts, lowers = np.zeros(len(o), bool), np.zeros(len(o), bool)
@@ -3710,9 +3717,10 @@ def game_guard(V, R):
         else: news |= x != back(x)
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); off = 0.0; DOWN, UP = ([float(np.log(q)) for q in b] for b in GAME_LOW)
     TOP = float(np.log(4300.0))     # nobody is held above the top of the board
-    step = lambda x, a, b: min(max((x - a) / (b - a), 0.0), 1.0)
+    step = lambda x, a, b: min(max((x - a) / (b - a), 0.0), 1.0); LOW = DOWN; WR_ = [float(np.log(q)) for q in (GAME_GUARD_WR or GAME_LOW[0])]; wide = wide.tolist()
     since, dl = 0, d[o].tolist(); ref, wt, n = 0.0, 0.0, False                               # his price before the game, and how much of it is held: + a good game's floor, - a bad one's ceiling
     for k, (s_, n_, w_, g_, b_, t_, u_, l_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist(), good.tolist(), bad.tolist(), (tag_only & bool(TAG_LIFTED)).tolist(), lifts.tolist(), lowers.tolist())):
+        DOWN = [a + wide[k] * (b - a) for a, b in zip(LOW, WR_)] if wide[k] else LOW
         if GAME_NEWS and s_ and not t_ and not w_ and (u_ or l_):                      # a move on the chart, or the lead back's tag: a reason to move that way only
             move = xs[k] - ys[k - 1]; w_ = (u_ and (move > 0 or off < 0)) or (l_ and (move < 0 or off > 0))
         if s_ and t_:                                                               # cleared to play, and nothing else is new: no reason to be worth less (his game decides, if it is in already)
@@ -3805,7 +3813,7 @@ def one_game(V, R):
 #            came in (Jameis Winston, November 2020)
 GAME_FALL_QB_V = (250.0, 400.0)
 GAME_FALL_WAIT, GAME_FALL_GOOD = 8.0, 1.0
-# GAME_FALL_WR the price range for a receiver who plays every down (see ONE_CUT): he keeps the job after one empty game (Chase Claypool, October 4, 2022: no points on 73% of the snaps, $99 to $41). None = as others
+# GAME_FALL_WR the price range for a receiver who plays every down (see ONE_CUT): he keeps the job after one empty game, not after a second in a row (Alec Pierce, October 22, 2024) (Chase Claypool, October 4, 2022: no points on 73% of the snaps, $99 to $41). None = as others
 GAME_FALL_WR = (50.0, 100.0)
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
@@ -3828,7 +3836,7 @@ def one_fall(V, R):
         if n_:
             left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; gd = good[k]; since = day + GAME_FALL_WAIT
         if dl[k] - day <= 2:                                                                          # what this game took off, read over three days: his line catches up late
-            lo_, hi_ = qv if qb[k] else (a + wide[k] * (wv[0] - a), b + wide[k] * (wv[1] - b)); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
+            u = wide[k] * (left <= 0); lo_, hi_ = qv if qb[k] else (a + u * (wv[0] - a), b + u * (wv[1] - b)); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
             if gd and left > 0: w = max(w, min(max((ref - lo_) / 0.4 + 1, 0.0), 1.0))          # after a good game the rest of an earlier fall waits for the next one
             off = max(w * (ref + (min(max(xs[k] - raw, f_), 0.0) if gd else f_) - xs[k]), 0.0)
             if off: top = xs[k] + off
@@ -5605,6 +5613,12 @@ FRINGE_LATE_PG, FRINGE_LATE_V = 0.8, (15.0, 60.0)
 FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 9.0, (2.0, 12.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
 
 
+# FRINGE_OLD, FRINGE_DEEP  (forty-second round, 2026-12-30) the production part of the floor goes for a player near 30 (none of it lost at the first age, all at the second) who is well down his team's chart (none at
+#            second in line, in full from fourth): what he scored a year or two ago was for a job he no longer has, and nobody claims him as a fill-in (Ameer Abdullah, 33 and fourth in line, 2.4 points a
+#            game, was $5 in December 2026). Not quarterbacks: the third one still starts some day
+FRINGE_OLD, FRINGE_DEEP = (26.0, 30.0), (2.0, 4.0)
+
+
 def fringe_floor(V, R):
     V = np.asarray(V, dtype=float)
     c_ = lambda n: np.nan_to_num(np.asarray(col(R, n), float))
@@ -5616,6 +5630,7 @@ def fringe_floor(V, R):
     ex = np.asarray(R["exp"], float) if "exp" in R else c_("exp")
     s_u = FRINGE_UP * np.clip((FRINGE_EXP[1] - np.nan_to_num(ex, nan=99)) / (FRINGE_EXP[1] - FRINGE_EXP[0]), 0, 1) \
         * np.clip((FRINGE_PICK[1] - dp) / (FRINGE_PICK[1] - FRINGE_PICK[0]), 0, 1)
+    if FRINGE_OLD: s_p = s_p * np.where(R.pos.values == "QB", 1.0, 1 - np.clip((np.nan_to_num(col(R, "age"), nan=26.0) - FRINGE_OLD[0]) / (FRINGE_OLD[1] - FRINGE_OLD[0]), 0, 1) * (np.clip((np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) - FRINGE_DEEP[0]) / (FRINGE_DEEP[1] - FRINGE_DEEP[0]), 0, 1)))
     ret = np.clip(c_("e_x_career_over"), 0, 1)
     fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - ret) + FRINGE_RET * s_p * ret
     fl = np.where(c_("e_x_unsigned") > 0, np.minimum(fl, UNSIGNED_CAP), fl)
