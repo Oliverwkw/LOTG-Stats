@@ -5605,6 +5605,12 @@ FRINGE_LATE_PG, FRINGE_LATE_V = 0.8, (15.0, 60.0)
 FRINGE_FLOOR, FRINGE_PPG, FRINGE_L1, FRINGE_UP, FRINGE_EXP, FRINGE_PICK = 9.0, (2.0, 12.0), 0.7, 0.5, (2.0, 4.0), (100.0, 290.0)
 
 
+# FRINGE_OLD, FRINGE_DEEP  (forty-second round, 2026-12-30) the production part of the floor goes for a player near 30 (none of it lost at the first age, all at the second) who is well down his team's chart (none at
+#            second in line, in full from fourth): what he scored a year or two ago was for a job he no longer has, and nobody claims him as a fill-in (Ameer Abdullah, 33 and fourth in line, 2.4 points a
+#            game, was $5 in December 2026). Not quarterbacks: the third one still starts some day
+FRINGE_OLD, FRINGE_DEEP = (26.0, 30.0), (2.0, 4.0)
+
+
 def fringe_floor(V, R):
     V = np.asarray(V, dtype=float)
     c_ = lambda n: np.nan_to_num(np.asarray(col(R, n), float))
@@ -5616,6 +5622,7 @@ def fringe_floor(V, R):
     ex = np.asarray(R["exp"], float) if "exp" in R else c_("exp")
     s_u = FRINGE_UP * np.clip((FRINGE_EXP[1] - np.nan_to_num(ex, nan=99)) / (FRINGE_EXP[1] - FRINGE_EXP[0]), 0, 1) \
         * np.clip((FRINGE_PICK[1] - dp) / (FRINGE_PICK[1] - FRINGE_PICK[0]), 0, 1)
+    if FRINGE_OLD: s_p = s_p * np.where(R.pos.values == "QB", 1.0, 1 - np.clip((np.nan_to_num(col(R, "age"), nan=26.0) - FRINGE_OLD[0]) / (FRINGE_OLD[1] - FRINGE_OLD[0]), 0, 1) * (np.clip((np.nan_to_num(col(R, "e_x_dc_rank"), nan=1.0) - FRINGE_DEEP[0]) / (FRINGE_DEEP[1] - FRINGE_DEEP[0]), 0, 1)))
     ret = np.clip(c_("e_x_career_over"), 0, 1)
     fl = FRINGE_FLOOR * np.maximum(s_p, s_u) * (1 - ret) + FRINGE_RET * s_p * ret
     fl = np.where(c_("e_x_unsigned") > 0, np.minimum(fl, UNSIGNED_CAP), fl)

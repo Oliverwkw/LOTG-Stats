@@ -1986,5 +1986,16 @@ each cut him again for the same weak weeks.
   now goes $164 to $202 after his 16 points of October 30, 2022 (it was $138 to $275).
 - `BACK_SIGNED`: the preseason minimums for backs need a team. The contract table still listed James Robinson's deal after the Giants waived him, so he went from $5 to a flat $40 (September 4 to 25, 2023). Now $5 to $6.
 
-Scored against main on the same day's data: nothing lost. BUT main itself went from 158 to 155 with the weekly export refresh of December 29, before this change: c44 (-.0708, target -.0705), c65 (.9451, target .9456) and
-c124 (.3372, target .3422). Their outcomes moved, and eleven pickups from December 2021 reached five years (c124). All calls and both trade calls ($208, $477) hold.
+Nothing lost against main on the same day's data. All calls and both trade calls ($208, $477) hold.
+
+Main itself went from 158 to 152 with the data refresh of December 29, before this change (the same prices, scored again on the new files): lost c44, c65, c101, c103, c105, c117 and c124, gained c111. The players'
+outcomes moved with week 16, and pickups from December 2021 reached five years (c124). To compare a variant, score it on the side files of the latest main build (LOTG_outputs), as the rebuild does: old ones hide this.
+c101, c103, c105 and c117 barely depend on our prices. On the new data KTC itself scores .5933, .3228, .3357 and 131.6 there; ours .5952, .3116, .3251 and 129.6.
+
+### The price review, forty-second round (2026-12-30): the veteran minimum for old third-stringers
+
+`FRINGE_OLD`, `FRINGE_DEEP`: `fringe_floor` keeps a veteran at up to $9 for what he scored a year or two ago. That part now goes between ages 26 and 30 for a player third in line or lower (in full from fourth;
+quarterbacks left out). It wins back c124 (.3423, target .3422: little room), brings c65 to .9455 (target .9456) and c44 to -.0710 (target -.0705), and loses nothing: 153 of 182. Ameer Abdullah $5 to about nothing
+(autumn 2026), Austin Ekeler January 2026 $10 to $1, Allen Lazard August 2025 $29 to $21.
+Left out: any age line lower or steeper, or third place counting in full (metric 26 by one swap, c128); the fade with no look at the chart (26, c27, c32); half the unsigned minimum (c65); $0.50 for an unsigned man who
+did not play last season (26; wins c44 but costs c65 and c124).

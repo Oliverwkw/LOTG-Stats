@@ -1375,6 +1375,15 @@ def test_one_weak_month_is_cut_once_for_a_receiver_who_plays_every_down():
     assert np.isclose(g(), 60) and np.isclose(g(e_x_cur_off_pct=.5), 40)                         # one empty game takes 40% at most
 
 
+def test_an_old_third_stringer_gets_no_veteran_minimum():
+    """FRINGE_OLD, FRINGE_DEEP (Ameer Abdullah, December 2026, $5): the floor for past production goes with age for a man well down the chart"""
+    b = dict(exp=8.0, e_x_ppg_cur=2.0, e_x_ppg_l0=8.0, e_x_ppg_l1=8.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_draft_pick=150.0)
+    f = lambda **k: F.fringe_floor(np.array([0.2]), _rows(1, **{**b, **k}))[0]
+    top = f(age=33.0, e_x_dc_rank=1.0); assert top > 4
+    assert np.isclose(f(age=33.0, e_x_dc_rank=4.0), 0.2) and np.isclose(f(age=25.0, e_x_dc_rank=4.0), top) and np.isclose(f(age=33.0, e_x_dc_rank=4.0, pos="QB"), top) and np.isclose(f(age=33.0, e_x_dc_rank=np.nan), top)
+    assert 1 < f(age=28.0, e_x_dc_rank=4.0) < top and 1 < f(age=33.0, e_x_dc_rank=3.0) < top
+
+
 def test_a_back_without_a_team_gets_no_preseason_minimum():
     """BACK_SIGNED (James Robinson, September 4, 2023, $5 to a flat $40 a week after the Giants waived him); a ban is not being unsigned"""
     b = dict(date=[pd.Timestamp("2023-09-04")], age=25.0, exp=3.0, e_x_team_games_cur=np.nan, e_x_moved_off=1.0, e_x_vacated=0.0, e_x_recent_max3=10.0, e_x_l0_off_pct=.4, e_x_best_rank_4y=7.0, e_x_ppg_l0=6.0, e_x_ppg_l1=14.0)
