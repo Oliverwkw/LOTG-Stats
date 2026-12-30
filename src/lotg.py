@@ -2277,7 +2277,7 @@ def _preserve_na(col: str) -> bool:
     # untracked player, a future checkpoint (KTC never pulls forward — e.g. end
     # of season for an in-progress season, or "4 years after" for a recent add),
     # or the KTC index failed to build. Distinct from 'KTC is actually zero'.
-    if col_l in {"ktc at pickup", "ktc at end of season"}:
+    if col_l in {"ktc at pickup", "ktc at end of season", "ktc now"}:
         return True
     if re.match(r"^ktc \d+ years? after pickup$", col_l):
         return True
@@ -8197,6 +8197,7 @@ def build_all(repo_root: Path) -> None:
                                 "KTC value difference 1 year later": None,
                                 "KTC value difference 2 years later": None,
                                 "KTC value difference 3 years later": None,
+                                "KTC value difference now": None,
                                 "Pick value received": None,
                                 "Change in pick value at draft time": None,
                                 "Assets retained now": None,
@@ -11916,6 +11917,11 @@ def build_all(repo_root: Path) -> None:
     # plus 1/2/3 calendar years — a fixed horizon from the move itself.
     #
     # Per transaction row: KTC of added, dropped, and net at deal time.
+    #
+    # Every sheet with these checkpoints also gets "... now" columns: today's
+    # value, whatever the row's age (lotg_support.now_values: what "now" reads,
+    # and the league site's own refresh of them between builds). A pick already
+    # used is the drafted player there. No O-Score or digest item reads them.
     # --------------------------
     # FAAB Value twins: every column in KTC units gets a "FAAB Value" twin read
     # from the FAAB value system's committed dated history (data/faab_value/
@@ -11939,7 +11945,28 @@ def build_all(repo_root: Path) -> None:
     except Exception as e:
         _fidx = None
         _log_exc(debug, "faab_history_load", e)
+    # today's FAAB values for the "now" columns (None without a history)
+    from lotg_support import now_values as _nowv
+    _fnow = None
+    if _fidx is not None:
+        try:
+            _fnow = _nowv.FaabNow.load(_fidx, repo_root / "docs" / "rate" / "board.json", datetime.utcnow().date())
+            _log(debug, f"[{_now_iso()}] INFO FAAB 'now' columns: {len(_fnow.board)} board values, picks as of {_fnow.day}")
+        except Exception as e:
+            _log_exc(debug, "faab_now_load", e)
     _ktc_idx = None
+    _ktc_dir_now: Dict[str, float] = {}
+
+    def _ktc_now(_sid) -> Optional[float]:
+        """a player's KTC today, for the "now" columns"""
+        if _sid is None or _ktc_idx is None:
+            return None
+        if str(_sid) in _ktc_dir_now:
+            return _ktc_dir_now[str(_sid)]
+        from lotg_support.ktc import asset_value_at as _at
+        with _nowv.unrecorded():
+            return _at(None, str(_sid), datetime.utcnow().date(), _ktc_idx)
+
     try:
         from lotg_support.ktc import build_index, asset_value_at, KTC_FLOOR
         today = datetime.utcnow().date()
@@ -12053,6 +12080,14 @@ def build_all(repo_root: Path) -> None:
         # Capture under a stable name: `idx` is later reused as a loop variable
         # (the trades enumerate loop), so the picks-KTC pass uses _ktc_idx.
         _ktc_idx = idx
+        # "now" reads the directory first: a cached history can end a day before
+        # the mirror does, which reads as dropped off KTC (Cade Klubnik, 2,036 on
+        # 2026-12-30, came out 0). Off the directory -> the history's rule.
+        try:
+            from lotg_support.ktc import load_directory as _ktc_load_directory
+            _ktc_dir_now = _nowv.directory_values(_ktc_load_directory(repo_root))[0]
+        except Exception as e:
+            _log_exc(debug, "ktc_now_directory", e)
 
         # --- Future-pick deal-time valuation rule ---
         # A pick traded BEFORE the start of its determining season (the season whose
@@ -12245,13 +12280,15 @@ def build_all(repo_root: Path) -> None:
                 return _pc_slot.get((int(y), int(c.rnd), _norm_team_name(o)))
             return _known
 
-        def _pc_ktc_pv(c, target):
+        def _pc_ktc_pv(c, target, used_is_player=False):
             _known = _pc_known(c, target)
 
             def _settled(o, slot, y):
                 # a drafted pick at its own slot: priced like a pick leg
                 _lbl = f"{int(y)} {int(c.rnd)}.{int(slot):02d}"
-                _v = asset_value_at(_lbl, None, target, _ktc_idx)
+                _v = _pick_drafted_value((int(y), int(c.rnd), str(o)), target) if used_is_player else None
+                if _v is None:
+                    _v = asset_value_at(_lbl, None, target, _ktc_idx)
                 if _v is None:
                     _v = _pick_drafted_value((int(y), int(c.rnd), str(o)), target)
                 if _v is None:
@@ -12267,9 +12304,9 @@ def build_all(repo_root: Path) -> None:
                 return _v
             return _pcond.unit_pick_value(c.rnd, _whole, _settled, _known), _known
 
-        def _pc_ktc(c, target) -> Optional[float]:
+        def _pc_ktc(c, target, used_is_player=False) -> Optional[float]:
             try:
-                return _pcond.value(c, _pick_conds, *_pc_ktc_pv(c, target))
+                return _pcond.value(c, _pick_conds, *_pc_ktc_pv(c, target, used_is_player))
             except Exception as e:
                 _log_exc(debug, f"pick_condition_value_{c.cid}", e)
                 return None
@@ -12407,6 +12444,24 @@ def build_all(repo_root: Path) -> None:
             # the right answer for a one-way move.
             return _ktc_adjusted_diff(recv_vals, sent_vals)
 
+        def _now_side(ids, picks, metas, faab, conds) -> List[List[Any]]:
+            """[kind, key, KTC today] per asset (None = unpriced): p = a player, or
+            the player a used pick became; k = a pick still to be made; c = a pick
+            swap / protection; f = FAAB. Kept in raw/faab_derived/trades.csv so the
+            site can re-price the trade between builds (now_values.refresh)."""
+            _out: List[List[Any]] = [["p", str(_s), _ktc_now(_s)] for _s in ids]
+            for _lbl, _m in zip(picks, metas):
+                _dk = _pick_drafted_ktc.get((int(_m[0]), int(_m[1]), _norm_team_name(str(_m[2]))))
+                if _dk and _dk[0] and today >= _dk[1]:
+                    _out.append(["p", str(_dk[0]), _ktc_now(_dk[0])])
+                    continue
+                _v = asset_value_at(str(_lbl), None, today, idx)
+                _out.append(["k", str(_lbl), _v if _v is not None else _pick_ktc_estimate(str(_lbl), today)])
+            _out += [["c", str(_c.cid), _pc_ktc(_c, today, used_is_player=True)] for _c in conds]
+            if faab > 0:
+                _out.append(["f", "", float(faab) * _ktc_per_faab])
+            return _out
+
         # --- Trades pass ---
         for row in trades_rows:
             ds = row.get("Date")
@@ -12517,6 +12572,19 @@ def build_all(repo_root: Path) -> None:
                         pick_recv_hits += 1
                 if pick_recv_hits:
                     row["Pick value received"] = round(pick_recv_total, 1)
+
+            # Now: today's values (see lotg_support.now_values)
+            if trade_date <= today:
+                try:
+                    with _nowv.unrecorded():
+                        _nr = _now_side(recv_ids, recv_picks, recv_pick_metas, recv_faab, recv_conds)
+                        _ns = _now_side(drop_ids, drop_picks, drop_pick_metas, drop_faab, drop_conds)
+                    diff = _nowv.ktc_margin(_nr, _ns, len(_nr), len(_ns))
+                    if diff is not None:
+                        row["KTC value difference now"] = diff
+                    row["_fd_now_recv"], row["_fd_now_sent"] = json.dumps(_nr), json.dumps(_ns)
+                except Exception as e:
+                    _log_exc(debug, "ktc_now_trade", e)
 
             # 'Change in pick value at draft time' — for each received
             # pick, (value at the draft snapshot for that pick's year)
@@ -12686,14 +12754,24 @@ def build_all(repo_root: Path) -> None:
                     tx_row[f"KTC value of player dropped {label}"] = round(v_d, 1)
                 if v_net is not None:
                     tx_row[f"Net KTC value {label}"] = v_net
+            if tx_date <= today:
+                v_a = _ktc_now(added_pid) if added_pid else None
+                v_d = _ktc_now(dropped_pid) if dropped_pid else None
+                v_net = None if v_a is None and v_d is None else round((v_a or 0.0) - (v_d or 0.0), 1)
+                if v_a is not None:
+                    tx_row["KTC value of player added now"] = round(v_a, 1)
+                if v_d is not None:
+                    tx_row["KTC value of player dropped now"] = round(v_d, 1)
+                if v_net is not None:
+                    tx_row["Net KTC value now"] = v_net
         # --- FAAB Value twins of the trades / add_drops KTC columns ---
         try:
             if _fidx is not None:
                 # pick swaps / protections in FAAB values: the same expectation,
                 # each slot at its FAAB pick price (drafted player once drafted)
-                _pcond.set_faab_context(_fidx, _pick_conds, {
-                    _k: (_v, _pick_drafted_ktc.get(_k)) for _k, _v in _pc_slot.items()},
-                    lambda _y: _season_start(int(_y)))
+                _pc_fv_slots = {_k: (_v, _pick_drafted_ktc.get(_k)) for _k, _v in _pc_slot.items()}
+                _pc_fv_start = lambda _y: _season_start(int(_y))  # noqa: E731
+                _pcond.set_faab_context(_fidx, _pick_conds, _pc_fv_slots, _pc_fv_start)
                 def _fv_picks(_metas, _on):
                     """[(label, drafted)] for a side's picks: the KTC pass's
                     valuation label (future-pick rule) + the drafted player."""
@@ -12772,6 +12850,16 @@ def build_all(repo_root: Path) -> None:
                                            for _l, _dk in _pks])
                     row["_fd_pk_recv"] = _fd_pk_spec(r_pk)
                     row["_fd_pk_sent"] = _fd_pk_spec(s_pk)
+                    # Now: the latest FAAB values (conditions read them through
+                    # the context, so it points at them for this one call)
+                    if _fnow is not None:
+                        try:
+                            _pcond.set_faab_context(_fnow, _pick_conds, _pc_fv_slots, _pc_fv_start)
+                            _v = _fh.trade_diff(_fnow, _fnow.day, _fnow.day, r_ids, s_ids, r_pk, s_pk, r_f, s_f)
+                        finally:
+                            _pcond.set_faab_context(_fidx, _pick_conds, _pc_fv_slots, _pc_fv_start)
+                        if _v is not None:
+                            row["FAAB Value difference now"] = _v
                     # 'Change in pick FAAB Value at draft time': the drafted
                     # player's value the day after Labor Day of the pick's
                     # year minus the pick's price at the deal.
@@ -12823,6 +12911,16 @@ def build_all(repo_root: Path) -> None:
                         _vn = _fh.net(_va, _vd)
                         if _vn is not None:
                             tx_row[f"Net FAAB Value {label}"] = _vn
+                    if _fnow is not None and tx_date <= today:
+                        _va = _fnow.player(_a_pid) if _a_pid else None
+                        _vd = _fnow.player(_d_pid) if _d_pid else None
+                        if _va is not None:
+                            tx_row["FAAB Value of player added now"] = round(_va, 1)
+                        if _vd is not None:
+                            tx_row["FAAB Value of player dropped now"] = round(_vd, 1)
+                        _vn = _fh.net(_va, _vd)
+                        if _vn is not None:
+                            tx_row["Net FAAB Value now"] = _vn
                 _log(debug, f"[{_now_iso()}] INFO FAAB Value trade differences filled: {_n_fv}")
         except Exception as e:
             _log_exc(debug, "faab_value_trades_txns", e)
@@ -13635,6 +13733,7 @@ def build_all(repo_root: Path) -> None:
             "KTC 1 year after draft day", "KTC 2 years after draft day",
             "KTC 3 years after draft day", "KTC 4 years after draft day",
             "KTC 5 years after draft day",
+            "KTC now",                  # today's value (lotg_support.now_values)
         ]
         try:
             from lotg_support.ktc import asset_value_at as _ktc_value_at
@@ -13688,10 +13787,16 @@ def build_all(repo_root: Path) -> None:
                             _v = None
                         if _v is not None:
                             ph.at[_i, _col] = round(_v, 1)
+                    try:
+                        _v = _ktc_now(_sid)
+                    except Exception:
+                        _v = None
+                    if _v is not None:
+                        ph.at[_i, "KTC now"] = round(_v, 1)
         except Exception as e:
             _log_exc(debug, "picks_ktc_8d", e)
 
-        # --- FAAB Value twins of the seven pick checkpoints (same dates) ---
+        # --- FAAB Value twins of the pick checkpoints (same dates) and of "now" ---
         _pick_faab_cols = [_c.replace("KTC", "FAAB Value", 1) for _c in _pick_ktc_cols]
         try:
             if not ph.empty and {"Year", "Player Picked"}.issubset(set(ph.columns)):
@@ -13725,6 +13830,9 @@ def build_all(repo_root: Path) -> None:
                               else _fidx.player(str(_sid), _tgt))
                         if _v is not None:
                             ph.at[_i, _col] = round(_v, 1)
+                    _v = _fnow.player(str(_sid)) if _fnow is not None else None
+                    if _v is not None:
+                        ph.at[_i, "FAAB Value now"] = round(_v, 1)
         except Exception as e:
             _log_exc(debug, "picks_faab_value", e)
 
@@ -13873,11 +13981,11 @@ def build_all(repo_root: Path) -> None:
             "KTC on draft day", "KTC at end of rookie year",
             "KTC 1 year after draft day", "KTC 2 years after draft day",
             "KTC 3 years after draft day", "KTC 4 years after draft day",
-            "KTC 5 years after draft day",
+            "KTC 5 years after draft day", "KTC now",
             "FAAB Value on draft day", "FAAB Value at end of rookie year",
             "FAAB Value 1 year after draft day", "FAAB Value 2 years after draft day",
             "FAAB Value 3 years after draft day", "FAAB Value 4 years after draft day",
-            "FAAB Value 5 years after draft day",
+            "FAAB Value 5 years after draft day", "FAAB Value now",
         ]
         try:
             if not ph.empty and {"Year", "Number"}.issubset(set(ph.columns)):
@@ -23320,7 +23428,7 @@ def build_all(repo_root: Path) -> None:
                 tr, {"Wins added": tr.get("_fd_wins"), "Wins added per season": tr.get("_fd_wins_rate"),
                      "Trade impact score": tr["_fd_tis"], "O-Score": _trf["O-Score"]},
                 ["Team", "Date", "Season", "Assets received", "Assets sent", "Player IDs received", "Player IDs sent",
-                 "_fd_pk_recv", "_fd_pk_sent"],
+                 "_fd_pk_recv", "_fd_pk_sent", "_fd_now_recv", "_fd_now_sent"],
                 ["Wins added", "Wins added per season", "Trade impact score", "O-Score",
                  "Avg net points adjusted by position", "Trade addition value", "Avg net points",
                  "Asset difference in average age", "Pick value received", "Pick FAAB Value received"]
@@ -24016,6 +24124,9 @@ def build_all(repo_root: Path) -> None:
             ktc_4 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 4)) if pickup_dt else None
             ktc_5 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 5)) if pickup_dt else None
 
+            ktc_now = _ktc_now(pid) if (pid and pickup_dt) else None
+            ktc_now = None if ktc_now is None else round(float(ktc_now), 0)
+
             def _kdiff(_later, _base):
                 if _later is None or _base is None:
                     return None
@@ -24034,6 +24145,9 @@ def build_all(repo_root: Path) -> None:
                 fv_pick = None if _v0 is None else round(float(_v0), 1)
             fv_end = _pa_fv(_date_pa(season + 1, 2, 1)) if (pickup_dt and season) else None
             fv_n = [_pa_fv(_pa_plus_years(pickup_dt, _n)) if pickup_dt else None for _n in (1, 2, 3, 4, 5)]
+
+            fv_now = _fnow.player(pid) if (_fnow is not None and pid and pickup_dt) else None
+            fv_now = None if fv_now is None else round(float(fv_now), 1)
 
             def _fvdiff(_later, _base):
                 if _later is None or _base is None:
@@ -24083,12 +24197,14 @@ def build_all(repo_root: Path) -> None:
                 "KTC 3 years after pickup": ktc_3,
                 "KTC 4 years after pickup": ktc_4,
                 "KTC 5 years after pickup": ktc_5,
+                "KTC now": ktc_now,
                 "KTC change by end of season": _kdiff(ktc_end, ktc_pick),
                 "KTC change 1 year after pickup": _kdiff(ktc_1, ktc_pick),
                 "KTC change 2 years after pickup": _kdiff(ktc_2, ktc_pick),
                 "KTC change 3 years after pickup": _kdiff(ktc_3, ktc_pick),
                 "KTC change 4 years after pickup": _kdiff(ktc_4, ktc_pick),
                 "KTC change 5 years after pickup": _kdiff(ktc_5, ktc_pick),
+                "KTC change to now": _kdiff(ktc_now, ktc_pick),
                 "FAAB Value at pickup": fv_pick,
                 "FAAB Value at end of season": fv_end,
                 "FAAB Value 1 year after pickup": fv_n[0],
@@ -24096,12 +24212,14 @@ def build_all(repo_root: Path) -> None:
                 "FAAB Value 3 years after pickup": fv_n[2],
                 "FAAB Value 4 years after pickup": fv_n[3],
                 "FAAB Value 5 years after pickup": fv_n[4],
+                "FAAB Value now": fv_now,
                 "FAAB Value change by end of season": _fvdiff(fv_end, fv_pick),
                 "FAAB Value change 1 year after pickup": _fvdiff(fv_n[0], fv_pick),
                 "FAAB Value change 2 years after pickup": _fvdiff(fv_n[1], fv_pick),
                 "FAAB Value change 3 years after pickup": _fvdiff(fv_n[2], fv_pick),
                 "FAAB Value change 4 years after pickup": _fvdiff(fv_n[3], fv_pick),
                 "FAAB Value change 5 years after pickup": _fvdiff(fv_n[4], fv_pick),
+                "FAAB Value change to now": _fvdiff(fv_now, fv_pick),
                 "Weeks between pickup and start": sc.get("_weeks_before_start"),
                 "Link to next transaction": next_link,
                 # Inputs to the price / points-above-expectation pass below;

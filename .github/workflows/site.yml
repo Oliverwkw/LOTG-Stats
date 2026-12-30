@@ -29,7 +29,9 @@ on:
       - "docs/**"
       - "site/**"
       - "lib/lotg_support/league_site.py"
+      - "lib/lotg_support/now_values.py"
       - "scripts/build_site.py"
+      - "scripts/refresh_now_values.py"
       - ".github/workflows/site.yml"
   workflow_dispatch:
     inputs:
@@ -114,6 +116,14 @@ jobs:
           else
             echo "no build sheets; using the committed exports/"
           fi
+
+      - name: Refresh the "now" columns
+        # KTC / FAAB Value "now" (trades, add_drops, player_additions, the pick sheets) at today's
+        # values, so they follow the Wednesday FAAB rebuild without a build (lotg_support.now_values;
+        # a few seconds). Best-effort: without it the site serves the build's own "now".
+        continue-on-error: true
+        run: |
+          python scripts/refresh_now_values.py --exports exports --side "$RUNNER_TEMP/build_out/raw/faab_derived"
 
       - name: Build the site
         env:

@@ -758,11 +758,15 @@ Points over expected also count only the best game's excess at half, the definit
 every grid date, valued with every rule and the committed `params.json`, sorted by date so git stores each week as
 a small delta) and `pick_prices.csv` (the slot medians `faab_inputs.Picks` prices picks with, one block per league
 draft day). `lotg_support.faab_history.FaabIndex` reads them for the build: every column in KTC value units has a
-"FAAB Value" twin beside it (63 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
+"FAAB Value" twin beside it (73 on add_drops, trades, both pick sheets and player_additions), same dates, FAAB moved at $1 = $1, a pick at its FAAB pick price until its draft and then the drafted player.
 The trades sheet's `FAAB Value difference` columns sum each side straight (Oliver 2026-11-29), where the KTC
 columns beside them keep their 0.6 depth tax: the fit scores trades as straight sums, so a tax on top counted
 consolidation twice (Dalvin Cook 2020-11-29: Luke +$1,039 taxed, Matthew +$1,777 straight; over 260 league trades a
 0.6 tax under-rated the deeper side ~19% and took trades over 2x off from 25 to 35).
+The "now" columns ("KTC now", "FAAB Value difference now", ...; `lotg_support.now_values`) are the undated member of each
+family: today's value on every row, a pick already used read as the player drafted. FAAB "now" takes the board's value
+(`docs/rate/board.json`), not the history's last day: the two can differ (on 2026-12-30, 79 of 724 players by more than $1).
+The site re-prices them on each deploy, so they follow the Wednesday rebuild. No O-Score, digest item or readiness target reads them.
 Blank before 2021. A merged refit re-values the history with `scripts/faab_rebuild.py --history-only` (the
 workflow runs it on a push that changes `params.json`; a manual dispatch can too). A draftee's first value lands on
 the grid date after the league draft, so the draft-day columns take it (`FaabIndex.player_entering`).

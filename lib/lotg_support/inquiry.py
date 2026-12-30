@@ -585,7 +585,7 @@ def rankable_columns(sheet: str) -> List[str]:
     """Every column of a sheet that ranks — discovered, not curated.
 
     Delegates to the digest's own discovery so an inquiry and the weekly email
-    consider exactly the same set of stats. Record strings ("34-20"), result
+    consider the same set of stats (plus the "now" columns, which the email leaves out). Record strings ("34-20"), result
     labels ("Champion") and name columns fail numeric parsing and drop out on
     their own, with no exclusion list to maintain.
     """
@@ -593,7 +593,7 @@ def rankable_columns(sheet: str) -> List[str]:
 
     name = sheet_name(sheet)
     df = load_sheet(name)
-    return discover_numeric_columns(df, ENTITY_COL.get(name, ""))
+    return discover_numeric_columns(df, ENTITY_COL.get(name, ""), include_now=True)
 
 
 def row_label(sheet: str, row: pd.Series) -> str:

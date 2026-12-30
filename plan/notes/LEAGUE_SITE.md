@@ -12,7 +12,7 @@ A static site for league-mates, published on GitHub Pages at
 | Player: recent games (his last 6 played, up top) and a game log by season (every NFL game since 2020 in league scoring — `Site.nfl_points`, the build's own nflverse scorer, downloading the seasons the site build has no cache of — with his league team, role, slot, the team's opponent and result, snaps, targets, carries, xFP); seasons include Points (full season) and every season since 2020, rostered or not; career tiles (incl. career xFP, points minus xFP), career by team, every acquisition (player_additions), seasons, usage per season (snaps, targets, carries, red-zone looks, xFP), trades | `#/player/<key>` | `data/player/<key>.json` |
 | Record book: top/bottom 5 of **every** numeric column on 13 sheets, the digest's board rule (shared places "T2", a tie that does not fit the 5 left off); week sheets split all / regular season / playoffs (semis, final) / 3rd place game / toilet bowl / toilet losers game, matching the build's team records; one row per trade, zero-sum trade columns show only the top | `#/records/<sheet>` | `data/records/<sheet>.json` |
 | Head-to-head matrix (all / regular season / playoffs / 3rd place game / toilet bowl / toilet losers game) | `#/h2h` | `data/h2h.json` |
-| Trade history with each side's KTC difference at the deal, season end, +1, +2 and +3 years, impact score, wins added, net points | `#/trades` | `data/trades.json` |
+| Trade history with each side's KTC difference at the deal, season end, +1, +2 and +3 years and now, impact score, wins added, net points | `#/trades` | `data/trades.json` |
 | Draft history (rookie; startup & vet picks) | `#/draft` | `data/draft.json` |
 | FAAB values: the current board (filter by position / owner / free agents), roster value by team = players + **every rookie pick held for the next 5 drafts** (by position, by pick year), rookie-pick values, each value as rookie-pick equivalents; links to the rating page and embeds it | `#/faab` | `rate/board.json` (fetched live from docs/rate/) |
 | Data: **every sheet in exports/, every row and column** (filter any cell or one column, sort, choose columns, definitions from formulas.csv, CSV download) | `#/data/<sheet>?c=<col>&v=<value>` | `data/sheets/<sheet>/<chunk>.json`, `downloads/<sheet>.csv` |
@@ -49,7 +49,7 @@ A static site for league-mates, published on GitHub Pages at
 | career | he's active in the NFL | a pick's career PPG |
 | next17 | about a year after the drop | the dropped player's next 17 games |
 | checkpoint | until its date | KTC at season end, N years later/after |
-| always | always | wins added, impact score, O-Score, pick-adjusted figures, % of all-time team points, points above expectation |
+| always | always | KTC / FAAB Value now, wins added, impact score, O-Score, pick-adjusted figures, % of all-time team points, points above expectation |
 
 Season rows count while the season is in progress, and career rows while the player is rostered. Week rows are final. Team and league all-time totals move every week, so the board says so instead of tagging each row. Pick boards lead with the pick: "2025 3.08 · AceMatthew → Jalen Milroe".
 
@@ -86,6 +86,12 @@ If Sleeper fails, or takes longer than 4 s, the page keeps the build's rosters a
   the privacy scan (`tests/test_league_site.py --check-dir`), and deploys with `actions/deploy-pages`.
   **Nothing generated is committed**, so the repo does not grow with the site.
 - The main build is untouched (separate workflow).
+- **"Now" columns** (KTC / FAAB Value today on trades, add_drops, player_additions, the pick sheets): the build writes them, and
+  the workflow re-prices them on its copy of the sheets before every site build (`scripts/refresh_now_values.py`,
+  `lotg_support.now_values.refresh`), so they follow a FAAB rebuild without a build. It reads the FAAB board and
+  history, one KTC request, and the build's per-asset trade values (`raw/faab_derived/trades.csv` in the
+  artifact). Only those cells change; if it fails the build's values stand. On a trade card the page puts "Now" right
+  after the last checkpoint reached (`withNow` in `site/app.js`).
 
 ## Numbers (2026-10-29, through 2026 week 7)
 

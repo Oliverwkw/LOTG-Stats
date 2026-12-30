@@ -2496,3 +2496,14 @@ guard-skipped fire), 581→584 (#453), 584→589 (#454), 589→597 (#455).
     - Diff sweep: only those cells, 2026 / all-time Avg margin and the formulas text moved; the other sheets are identical. Same 3 test failures, same 67 logged errors as 906.
   - [x] **No champion without week 17's scores** (found rehearsing the week 17 build, 2026-12-30): `Result` and the vs-champion / vs-playoff records went by the clock alone, so a build after the cutoff with week 17 missing named the leg-1 leader Champion. `_finish_is_known` also needs a result on the Final. 5th-8th place cutoff now follows the calendar (week 14 from 2026, was a fixed 15 that took in the toilet semis); no place changes in 2026.
     - [ ] After the real week 17 build (Tue 2027-01-05): confirm the champion, title counts and digest.
+
+## KTC / FAAB Value "now" [per user, 2026-12-30]
+- [ ] **"Now" columns on every sheet with yearly KTC / FAAB Value columns** [per user: "Add faab and ktc "now" columns for all that have yearly data. Don't include in digest but do put on website. Rebuild each week to the current values and refresh with other faab refreshes on the website. Make sure nothing is slowed down too much for this" / "For website trade etc cards, have it dynamically inserted after the most recent check"]
+  - 20 stats (10 KTC + their FAAB twins): trades 1, add_drops 3, player_additions 2 (value and change), the pick sheets 2 (value and pick-adjusted), each x2. `lotg_support.now_values`.
+  - A trade's used pick reads as the player drafted with it (KTC's dated trade columns keep reading the pick's own last quote); FAAB now = the board's value.
+  - Out of: the digest (`discover_numeric_columns`), the weekly audit's diff (named in a note), every O-Score, the KTC provenance file.
+  - Site: re-priced on every deploy (`scripts/refresh_now_values.py` step in `site.yml`), "Now" after the last checkpoint reached on the trade cards.
+  - "Now" KTC reads dynasty-daddy's directory before the cached histories (one can end a day early: Cade Klubnik came out 0, not 2,036, on run 916); a player the directory still lists at an older quote is 0.
+  - **Branch audit PASS: run 52823741144 (917) v main run 52816449622 (915).** Code: 1348 passed / 1 skipped, the same 202 ERROR lines, KTC provenance byte-identical. Results: FAAB now = the board on every row checked (2078 / 1205 / 204); KTC now = the directory except 5 players it dropped on 12-29, who read 0; all 272 two-row trades cancel in both units; the saved asset values rebuild 582 of 582 trades; a refresh straight after the build changes 0 cells; no "now" column in the digest. Diff: 0 existing cells moved on the 14 data sheets.
+  - Time: build step 404 s and 309 s v 407 s on main; site refresh about 2 s.
+  - [ ] After merge: post-merge main run v pre-merge main run, and one site deploy with the refresh step.
