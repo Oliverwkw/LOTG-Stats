@@ -2659,6 +2659,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if MISSED_RISE is not None: out = missed_rise(out, R)
     if QB_KEPT_JOB: out = qb_kept_job(out, R)
     if PLAYOFF_GAMES: out = playoff_games(out, R)
+    if PLAYOFF_POOR: out = poor_playoffs(out, R)
     return out
 
 
@@ -3896,6 +3897,11 @@ GAME_FALL_LOW, GAME_FALL_PLAY = (25.0, 75.0), {"WR": (.35, .5), "RB": (.45, .65)
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
 
+# GAME_FALL_SEEN  (forty-sixth round) a game counts from the day it is first read, not from the day it joins his season line: what an earlier good game had held fell off in between, outside the limit (Khalil Shakir,
+#                 November 15 to 17, 2026, $71 to $27 to $21 after 7.5 points against 9.5 a game)
+GAME_FALL_SEEN = True
+
+
 def one_fall(V, R):
     """one game takes only so much off a price (see GAME_FALL)"""
     V = np.asarray(V, dtype=float)
@@ -3903,18 +3909,26 @@ def one_fall(V, R):
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
     z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
     same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)
+    late, nil = np.zeros(len(o), bool), np.zeros(len(o), bool)                                                       # the days a game already counted joins his season line
+    if GAME_FALL_SEEN and "e_x_lg_n" in R:                                             # the game is in some inputs days before that. No points and no chances (nil): he sat out, or he played and never saw the ball; it starts no second fall while the last game's is held
+        seen = same & (z("e_x_lg_n") - back(z("e_x_lg_n")) == 1) & (z("e_x_lg_days", 9.0) <= 2) & (pd.to_datetime(R.date).dt.month.values[o] >= 9) & (gp > 0); nil = seen & (z("e_x_lg_pts") == 0) & (z("e_x_lg_xfp") <= 0)
+        pend, nw, who_ = -99, new.copy(), None
+        for k in np.flatnonzero(seen | new).tolist():
+            if new[k] and not seen[k] and 0 < dd[k] - pend <= 6 and ss[k] == who_: nw[k] = False; late[k] = True; pend = -99
+            elif seen[k]: nw[k] = True; pend, who_ = (-99 if new[k] else dd[k]), ss[k]
+        new = nw; late |= same & back(late)
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = (inj != back(inj)) | (inj != "")
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
     full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.maximum(z("e_x_dc_rank", 1.0) > 1, np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1))); full = full.tolist()
-    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
+    late_, nil_ = late.tolist(), nil.tolist(); x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
     qb = (R.pos.astype(str).values[o] == "QB").tolist(); qv = tuple(float(np.log(q)) for q in GAME_FALL_QB_V); wide = (every_down(R)[o] if GAME_FALL_WR and "injury" in R else np.zeros(len(V))).tolist(); wv = tuple(float(np.log(q)) for q in (GAME_FALL_WR or GAME_FALL_V)); off = ref = raw = left = top = 0.0; day = since = -99; good = (z("e_x_lg_pts") >= z("e_x_ppg_cur") * GAME_FALL_GOOD).tolist(); gd = False
     ps, sn = R.pos.astype(str).values[o], z("e_x_cur_off_pct"); plays = sum((ps == q) * np.clip((sn - a_) / (b_ - a_), 0, 1) for q, (a_, b_) in GAME_FALL_PLAY.items()).tolist(); lw = tuple(float(np.log(q)) for q in (GAME_FALL_LOW or (1.0, 2.0)))
     for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
         if not s_ or w_: off, day = 0.0, -99; continue
-        if n_:
+        if n_ and not (nil_[k] and off > 0 and dl[k] - since < GAME_FALL_DAYS):
             left = off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0); ref, raw, day, off = ys[k - 1], xs[k - 1], dl[k], 0.0; gd = good[k]; since = day + GAME_FALL_WAIT
-        if dl[k] - day <= 2:                                                                          # what this game took off, read over three days: his line catches up late
+        if dl[k] - day <= 2 or (late_[k] and day > 0):                                                   # what this game took off, read over three days: his line catches up late
             u = wide[k] * (left <= 0); lo_, hi_ = qv if qb[k] else (a + u * (wv[0] - a), b + u * (wv[1] - b)); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
             if GAME_FALL_LOW and not qb[k] and left <= 0: w = max(w, full[k] * plays[k] * min(max((ref - lw[0]) / (lw[1] - lw[0]), 0.0), 1.0))
             if gd and left > 0: w = max(w, min(max((ref - lo_) / 0.4 + 1, 0.0), 1.0))          # after a good game the rest of an earlier fall waits for the next one
@@ -4149,7 +4163,7 @@ def missed_rise(V, R):
     dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)[mine]; o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd, on = who[ix], dd[o], tag[ix]; z = lambda c: np.nan_to_num(np.asarray(col(R, c), float))[ix]
     gp, tg = z("e_x_gp_cur"), np.floor(np.nan_to_num(np.asarray(_team_games_or_weeks(R), float)))[ix]; tot = gp * z("e_x_ppg_cur"); other = np.zeros(len(ix), bool)
     for c, n in CALM_NEWS.items():
-        if c in R: x = np.asarray(col(R, c), float)[ix]; other |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]
+        if c in R: x = np.asarray(col(R, c), float)[ix]; other |= np.r_[True, (np.abs(x[1:] - x[:-1]) > n + 1e-9) & ~((c == "e_x_camp_ir") & (x[1:] < x[:-1]) & on[1:])]      # the weekly tag taking over from the camp list is no news
     v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in MISSED_V); at, t0, g0 = None, 0.0, 0.0
     camp = (z("e_x_camp_ir") > 0) & (R.pos.values[ix] != "QB") & (z("e_x_suspended") <= 0) if "e_x_camp_ir" in R else np.zeros(len(ix), bool); low = None; spell = None        # what the tag left him at
     for k in range(1, len(ix)):
@@ -4173,8 +4187,8 @@ def missed_rise(V, R):
 
 # QB_KEPT_JOB    (forty-fifth round) the share of his mid-February price a young first-round passer keeps through the offseason while he still has his job: Bryce Young, the first pick of 2023, went from $1,204 in February 2025
 #                to $285 in July without a game, a signing or a drafted rival. He falls to it evenly until July 1 (day 182), and it ends over his team's first three games
-# QB_KEPT_*      in full / none: picks, seasons played, games and points a game last season (a starter, not a stopgap), yards-and-points value a dropback (Anthony Richardson Sr., -.14, was about to lose his), pick of a rookie rival
-QB_KEPT_JOB, QB_KEPT_PICK, QB_KEPT_EXP, QB_KEPT_G, QB_KEPT_PPG, QB_KEPT_EPA = 0.55, (32.0, 12.0), (4.0, 3.0), (9.0, 12.0), (13.0, 13.9), (-0.12, -0.08)
+# QB_KEPT_*      in full / none: picks, seasons played, games and points a game last season (a starter, not a stopgap), yards-and-points value a dropback (Anthony Richardson Sr., -.14, was about to lose his). A passer drafted behind him ends it, a late pick (none of it from 140) hardly
+QB_KEPT_JOB, QB_KEPT_PICK, QB_KEPT_EXP, QB_KEPT_G, QB_KEPT_PPG, QB_KEPT_EPA = 0.75, (32.0, 12.0), (4.0, 3.0), (9.0, 12.0), (13.0, 13.9), (-0.12, -0.08)
 
 
 def qb_kept_job(V, R):
@@ -4188,7 +4202,7 @@ def qb_kept_job(V, R):
     v = V[ix]; feb = pd.Series(np.where((doy >= 25) & (doy <= 46), v, np.nan)).groupby([who[o], y]).ffill().values           # his last price up to February 15
     here = 1 - np.clip(z("e_x_unsigned") + z("e_x_free_agent") + z("e_x_new_team") + z("e_x_moved_off") + z("e_x_moved_cur"), 0, 1)
     w = r(z("e_x_draft_pick", 300.0), *QB_KEPT_PICK) * r(z("exp", 9.0), *QB_KEPT_EXP) * r(z("e_x_l0_games"), *QB_KEPT_G) * r(z("e_x_ppg_l0"), *QB_KEPT_PPG) * r(z("e_x_l0_epa_db", -1.0), *QB_KEPT_EPA) * here \
-        * (z("e_x_rookie_qb_pick") <= 0) * r(np.fmax(z("e_x_dc_rank", 1.0), 1.0), 2, 1) * r(z("e_x_team_games_cur"), 3, 0) * (doy > 46) * (doy < 310)
+        * np.where(z("e_x_rookie_qb_pick") <= 0, 1.0, r(z("e_x_rookie_qb_pick"), 40, 140)) * r(np.fmax(z("e_x_dc_rank", 1.0), 1.0), 2, 1) * r(z("e_x_team_games_cur"), 3, 0) * (doy > 46) * (doy < 310)
     least = np.nan_to_num(feb) * (1 - (1 - QB_KEPT_JOB) * r(doy, 46, 182)); out = V.copy(); out[ix] = np.where(np.isnan(v), v, v + w * np.maximum(least - v, 0.0))
     return out
 
@@ -4203,6 +4217,39 @@ PLAYOFF_GAMES, PLAYOFF_OVER, PLAYOFF_V, PLAYOFF_FADE = 0.2, (1.5, 6.5), (3500.0,
 PLAYOFF_AGE, PLAYOFF_QB = (30.5, 27.5), 7.0
 
 
+# PLAYOFF_POOR   (forty-sixth round) shares of his average (in full, none): a playoff game under it lets nothing rise. A game used to open the limits on moves without news in both directions, so Matthew Stafford went from $260 to $428
+#                after 10.2 points against 20.9, and Colston Loveland from $1,410 to $1,801 after 9.6 against 10.5 (January 19, 2026). What came with the game then comes in by CALM_TOTAL and CALM_OUT a day, or with other news
+PLAYOFF_POOR = (0.95, 1.1)
+
+
+def last_sunday(year):
+    """the last regular-season Sunday (days since 1970) of the seasons that began in `year`: weeks after Labor Day's"""
+    sept = pd.to_datetime(pd.Series(year).astype(str) + "-09-01")
+    return (sept + pd.to_timedelta((7 - sept.dt.dayofweek) % 7 + 6 + 7 * np.where(np.asarray(year) >= 2021, 17, 16), unit="D")).values.astype("datetime64[D]").astype(np.int64)
+
+
+def poor_playoffs(V, R):
+    """a poor NFL playoff game does not raise a price (see PLAYOFF_POOR)"""
+    V = np.asarray(V, dtype=float)
+    if not PLAYOFF_POOR or any(c not in R for c in ("sid", "date", "e_x_lg_pts", "e_x_lg_avg", "e_x_lg_n", "e_x_lg_days")): return V
+    when = pd.to_datetime(pd.Series(R.date.values)); mine = np.flatnonzero(when.dt.month.values <= 4)
+    if not len(mine): return V
+    dd = when.values.astype("datetime64[D]").astype(np.int64)[mine]; who = R.sid.astype(str).values[mine]; o = np.lexsort((dd, who)); ix, ss, dd = mine[o], who[o], dd[o]; z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[ix]
+    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 10)]; n = z("e_x_lg_n"); new = same & (n > np.r_[n[:1], n[:-1]]) & (dd - z("e_x_lg_days", 99.0) - last_sunday(when.dt.year.values[ix] - 1) >= 4)
+    poor = np.clip((PLAYOFF_POOR[1] - z("e_x_lg_pts") / np.maximum(z("e_x_lg_avg"), 1.0)) / (PLAYOFF_POOR[1] - PLAYOFF_POOR[0]), 0, 1); news = ~same
+    for c in ("e_x_new_team", "e_x_moved_off", "e_x_unsigned", "e_x_vacated"):
+        if c in R: x = z(c); news |= np.abs(x - np.r_[x[:1], x[:-1]]) > CALM_NEWS.get(c, 0.0) + 1e-9
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); at, w, day, off = None, 0.0, 0, 0.0
+    for k in range(len(ix)):
+        if news[k]: at = None
+        if new[k]: at, w, day, off = (ys[k - 1], poor[k], dd[k], 0.0) if poor[k] > 0 else (None, 0.0, 0, 0.0)
+        if at is None: continue
+        if dd[k] - day <= 2: off = max(xs[k] - at - CALM_TOTAL, 0.0)                  # only what came with the game: a later rise has its own cause (Brock Purdy, February 4, 2023)
+        ys[k] = max(xs[k] - w * max(off - CALM_OUT * (dd[k] - day), 0.0), min(xs[k], at))
+    out = v.copy(); out[ix] = ys
+    return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
+
+
 def playoff_games(V, R):
     """a good NFL playoff game raises a price (see PLAYOFF_GAMES)"""
     V = np.asarray(V, dtype=float)
@@ -4210,8 +4257,7 @@ def playoff_games(V, R):
     dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); who = R.sid.astype(str).values; o = np.lexsort((dd, who)); ss, dd = who[o], dd[o]; z = lambda c: np.asarray(col(R, c), float)[o]
     r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); ago, n = z("e_x_lg_days"), z("e_x_lg_n"); when = pd.to_datetime(pd.Series(R.date.values[o]))
     first = np.r_[True, ss[1:] != ss[:-1]]; new = np.r_[False, (n[1:] > n[:-1])] & ~first
-    yr = when.dt.year.values - 1; sept = pd.to_datetime(pd.Series(yr).astype(str) + "-09-01")
-    last = (sept + pd.to_timedelta((7 - sept.dt.dayofweek) % 7 + 6 + 7 * np.where(yr >= 2021, 17, 16), unit="D")).values.astype("datetime64[D]").astype(np.int64)     # the season's last regular Sunday: weeks after Labor Day's
+    last = last_sunday(when.dt.year.values - 1)
     part = np.where(when.dt.month.values <= 3, r(dd - np.nan_to_num(ago, nan=99.0) - last, 1, 5), 0.0)      # a game after it
     y = when.dt.year.values; grp = np.cumsum(first | np.r_[False, y[1:] != y[:-1]])
     got = pd.DataFrame(dict(g=grp, s=np.where(new, part * np.nan_to_num(z("e_x_lg_pts") - z("e_x_lg_avg")), 0.0), n=np.where(new, part, 0.0))).groupby("g")[["s", "n"]].cumsum()
@@ -4656,6 +4702,21 @@ def _team_games_or_weeks(R):
     return np.where(np.isnan(tg), wk, tg)
 
 
+# SWITCH_G     (forty-sixth round, Oliver 2026-12-30: "No sharp cutoffs") games over which this season's points a game take over from last season's in the terms below; they used to switch in one go at the third
+#              game. None = that switch. A player with only one of the two is read on it (this season's from his third game)
+#              SWITCH_V: prices over which that comes in. The cheapest are waiver bodies, and there the league does move on his first three games (metric 26)
+SWITCH_G, SWITCH_V = (1.0, 4.0), (25.0, 75.0)
+
+
+def form_now(R, ins, gp, V):
+    """points a game: last season's, handing over to this season's (see SWITCH_G)"""
+    cur, l0, gp = col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"), np.nan_to_num(gp)
+    if not SWITCH_G: return np.where(ins & (gp >= 3), cur, l0)
+    w = ins * np.clip((gp - SWITCH_G[0]) / (SWITCH_G[1] - SWITCH_G[0]), 0, 1); w = np.where(np.isnan(cur), 0.0, np.where(np.isnan(l0) & ins & (gp >= 3), 1.0, w))
+    k = np.clip((np.nan_to_num(np.asarray(V, float)) - SWITCH_V[0]) / (SWITCH_V[1] - SWITCH_V[0]), 0, 1); w = np.where(np.isnan(cur), 0.0, k * w + (1 - k) * (ins & (gp >= 3)))
+    return np.where(w <= 0, l0, np.where((w >= 1) | np.isnan(l0) & (w > 0) & (gp >= 3), cur, w * np.nan_to_num(cur) + (1 - w) * l0))
+
+
 def ready_terms(V, R):
     """{term: array} of the READY stage's inputs for rows R with values V (before the stage)"""
     K = _ready_consts(); n = len(R)
@@ -4682,7 +4743,7 @@ def ready_terms(V, R):
         m = pos == P; old[m] = r(age[m], a, b)
     old = old * (1 - OLD_QB_HOT * (pos == "QB") * r(age, 40, 38) * r(col(R, "e_x_ppg_cur"), *OLD_QB_HOT_PPG) * r(gp, 4, 10))
     # production-implied dollars: the frozen per-position curve of value against PPG (this season once 3+ games, else last)
-    ppg = np.where(ins & (np.nan_to_num(gp) >= 3), col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"))
+    ppg = form_now(R, ins, gp, V)
     ok = ~np.isnan(ppg) & (exp_ >= 1) & (np.asarray(V, float) > 0)
     lp = np.full(n, np.nan); g = np.asarray(K["ppg_curve"]["grid"])
     for P, cv in K["ppg_curve"]["curves"].items():
@@ -4899,7 +4960,7 @@ def season_lean(V, R):
     when = np.where(doy <= SEASON_LEAN_END, r(doy, *SEASON_LEAN_IN) * np.clip((SEASON_LEAN_END - doy) / (SEASON_LEAN_END - SEASON_LEAN_IN[1]), 0, 1), 0.0)
     cheap = r(np.log(np.maximum(V1, .5)), np.log(SEASON_LEAN_CHEAP[1]), np.log(SEASON_LEAN_CHEAP[0]))
     ins = np.nan_to_num(col(R, "e_x_team_games_cur")) >= 1; gp = np.nan_to_num(col(R, "e_x_gp_cur"))
-    ppg = np.where(ins & (gp >= 3), col(R, "e_x_ppg_cur"), col(R, "e_x_ppg_l0"))
+    ppg = form_now(R, ins, gp, V1)
     games = r(np.where(ins, gp, np.nan_to_num(col(R, "e_x_l0_games"))), 2, 8)
     exp_, age, role = col(R, "exp"), col(R, "age"), r(ppg, 3, 8) * games
     gap = ready_terms(V1, R)["pg_all"]; lim = np.where(pos == "WR", 1.5, 1.0)
