@@ -2687,6 +2687,7 @@ def test_no_climb_on_the_list_before_his_first_game():
     """MISSED_NEW (Jameson Williams, September 2022): the ceiling is what the tag left him at, not his price before it"""
     v = np.array([955.0, 955, 819, 870, 920, 982]); q = dict(pos="WR", injury=[""] * 2 + ["PUP"] * 4, e_x_gp_cur=0.0, e_x_team_games_cur=[1.0, 1, 1, 2, 2, 3], e_x_ppg_cur=np.nan)
     y = F.missed_rise(v, _rows(6, **q)); assert np.allclose(y[:3], v[:3]) and (y[3:] <= 819 * np.exp(F.MISSED_RISE) + 1e-6).all()
+    y = F.missed_rise(v, _rows(6, **{**q, "e_x_camp_ir": [0.0, 0, 1, 1, 0, 0]})); assert (y[3:] <= 819 * np.exp(F.MISSED_RISE) + 1e-6).all()      # the weekly tag taking over from the camp list
 
 
 def test_being_named_the_starter_does_not_lower_a_backup():
@@ -2694,6 +2695,18 @@ def test_being_named_the_starter_does_not_lower_a_backup():
     b = dict(pos="QB", date=pd.date_range("2023-12-08", periods=1), exp=4.0, age=27.7, e_x_gp_cur=4.0, e_x_team_games_cur=12.0, e_x_ppg_cur=12.3, e_x_dc_rank=1.0, e_x_last_opp_days=3.0, e_x_contract_left=0.0, e_x_lg_pts=26.7)
     f = lambda **k: float(np.asarray(F.bench_qb(np.array([25.0]), _rows(1, **{**b, **k})))[0])
     assert np.isclose(f(), 25) and f(e_x_lg_pts=8.0) < 15 and f(e_x_gp_cur=8.0) < 15
+
+
+def test_a_poor_playoff_game_raises_nothing():
+    """PLAYOFF_POOR (Matthew Stafford, January 19, 2026: 10.2 points against 20.9 a game): the rise that came with it waits; a good game and other news let it through, a fall is not touched"""
+    d = pd.date_range("2026-01-12", "2026-02-20"); after = (d >= "2026-01-19")
+    def h(pts, V, team=0.0):
+        R = pd.DataFrame(dict(sid="1", date=d, e_x_lg_pts=np.where(after, pts, 22.0), e_x_lg_avg=20.0, e_x_lg_n=np.where(after, 18.0, 17.0), e_x_lg_days=np.where(after, (d - pd.Timestamp("2026-01-18")).days, (d - pd.Timestamp("2026-01-11")).days), e_x_new_team=np.where(d >= "2026-02-01", team, 0.0)))
+        return pd.Series(F.poor_playoffs(V, R), index=d)
+    up = np.where(after, 430.0, 260.0); a = h(10.0, up); assert a["2026-01-18"] == 260 and a["2026-01-19"] < 260 * np.exp(F.CALM_TOTAL + F.CALM_OUT) + 1e-6 and (a.diff().dropna() >= -1e-9).all()
+    assert np.allclose(h(25.0, up), up) and h(10.0, up, 1.0)["2026-02-02"] == 430 and np.allclose(h(10.0, np.where(after, 200.0, 260.0)), np.where(after, 200.0, 260.0))
+    assert a["2026-01-19"] < h(20.5, up)["2026-01-19"] < 430          # between the two shares: part of it
+    late = np.where(d >= "2026-02-04", 371.0, 26.0); assert np.allclose(h(10.0, late), late)          # Brock Purdy, February 2023: a rise two weeks after the game is not the game's
 
 
 def test_nfl_playoff_games_raise_a_price():
@@ -2744,3 +2757,23 @@ def test_last_seasons_record_is_last_seasons_in_february():
     with tempfile.TemporaryDirectory() as t:
         G.to_parquet(Path(t) / "games.parquet"); w, im = X.team_now_l0(pd.DataFrame(dict(gsis="1", date=pd.to_datetime(D_))), W, cache=t)
     assert w[0] == 1 and im[0] == 23 and w[1] == 0 and im[1] == 20 and (np.isnan(w[2]) or w[2] == 0)
+
+
+# --- the price review, forty-sixth round (2026-12-31) ---
+
+def test_this_season_takes_over_gradually():
+    """SWITCH_G: 20 points a game this season, 8 last season: no switch at the third game (Oliver: no sharp cutoffs); the cheapest keep it"""
+    gp = np.arange(0.0, 8.0); n = len(gp); R = _rows(n, e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_ppg_cur=20.0, e_x_ppg_l0=8.0); ins = gp >= 1
+    y = F.form_now(R, ins, gp, np.full(n, 300.0)); assert y[1] <= 11.1 and y[-1] == 20 and (np.diff(y) >= 0).all() and np.diff(y).max() < 7
+    z = F.form_now(R, ins, gp, np.full(n, 5.0)); assert (z[:3] == 8).all() and (z[3:] == 20).all()
+    q = F.form_now(_rows(n, e_x_ppg_cur=20.0, e_x_ppg_l0=np.nan), ins, gp, np.full(n, 300.0)); assert np.isnan(q[:3]).all() and (q[3:] == 20).all()
+
+
+def test_one_bad_game_counts_from_the_day_it_is_read():
+    """GAME_FALL_SEEN (Khalil Shakir, November 15 to 17, 2026): the game is read a day before it joins his season line; the limit covers both days, once"""
+    b = dict(pos="WR", date=pd.date_range("2026-11-13", periods=6), e_x_gp_cur=[8.0] * 4 + [9.0] * 2, e_x_team_games_cur=[8.0] * 4 + [9.0] * 2, e_x_lg_n=[8.0] * 3 + [9.0] * 3, e_x_lg_days=[4.0, 5, 6, 1, 2, 3], e_x_lg_pts=7.5, e_x_ppg_cur=9.5, e_x_cur_off_pct=.62, age=26.7)
+    y = F.one_fall(np.array([100.0, 100, 100, 27, 21, 21]), _rows(6, **b)); assert np.allclose(y[:3], 100) and (y[3:5] > 55).all() and y[3] < 65
+    v = np.array([20.0, 20, 20, 20, 9, 9]); two = pd.concat([_rows(6, **b).assign(sid="1"), _rows(6, **{**b, "injury": [""] * 3 + ["Out"] + [""] * 2}).assign(sid="2")], ignore_index=True)
+    assert F.one_fall(np.r_[np.full(6, 500.0), v], two)[6:].max() <= 20 + 1e-6                                      # after other news nothing is held, least of all the last man's price
+    g = {**b, "date": pd.date_range("2026-11-13", periods=8), "e_x_gp_cur": [8.0] * 2 + [9.0] * 6, "e_x_team_games_cur": 9.0, "e_x_lg_n": [8.0] + [9.0] * 4 + [10.0] * 3, "e_x_lg_days": [6.0, 0, 1, 2, 3, 0, 1, 2], "e_x_lg_pts": [9.0] + [3.0] * 4 + [0.0] * 3, "e_x_lg_xfp": [9.0] + [5.0] * 4 + [0.0] * 3}
+    w = F.one_fall(np.array([400.0] + [100.0] * 7), _rows(8, **g)); assert np.allclose(w[1:], 240)                  # a game he sat out starts no second fall (Aaron Jones Sr., November 24, 2023)

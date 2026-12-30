@@ -2069,3 +2069,19 @@ Darnell Mooney, winter 2022: the rise from $167 to $473 follows two real games (
 called it a lot of offseason movement.
 
 Same 156 of 182 locally, nothing lost, all calls hold.
+
+### The price review, forty-sixth round (2026-12-31): the third game
+
+A check of every rule for sharp cutoffs (Oliver: "phased in/out. No sharp cutoffs").
+- `SWITCH_G`, `SWITCH_V`: the readiness terms and the season lean read last season's points a game until the third game of this one, then switched in one go. The new season now takes over from game 1 to game 4, for prices from $25 (in
+  full from $75). For cheaper players the switch stays: those rows are waiver bodies and metric 26 is lost by one or two swaps without it. (2, 4) loses 26, (1, 5) leaves c117 .003 of room.
+- `GAME_FALL_SEEN`: the limit on one bad game started when the game joined the season line, a day after other inputs had read it. Khalil Shakir, November 15 to 17, 2026, $72 to $21 after 7.5 points against 9.5 a game; now $43.
+- `QB_KEPT_JOB`: any drafted passer ended it; now an early pick does and a late one (from 140) does not.
+- `PLAYOFF_POOR`: any NFL playoff game opened the limits on moves without news, also upwards after a poor one. Matthew Stafford, January 18 to 19, 2026, $260 to $428 after 10.2 points against 20.9 a game; now $268. Colston Loveland, the
+  same night, $1,410 to $1,801 after 9.6 against 10.5; now $1,453. What came with the game then comes in by 1.1% a day, or with other news; a later rise has its own cause and counts (Brock Purdy, February 4, 2023).
+- `missed_rise`: the weekly injury tag taking over from the camp list counted as news (Jameson Williams, September 13 to 21, 2022, $819 to $911 on the non-football injury list; now $819 to $846).
+- `QB_KEPT_JOB` .55 to .75: Bryce Young, February 10 to July 1, 2025, $1,197 to $668 with no news; now about $920.
+Darnell Mooney, February 11 to March 14, 2022 ($505 to $385): this is the `summer` cut, which starts 90 days before the NFL draft for everyone. Starting it 60 or 30 days before keeps 156 or 155 targets but only moves the same fall into
+March and April (about 13% to 17% and 26% in April), so it was left.
+
+156 of 182 locally, nothing lost, all calls hold.
