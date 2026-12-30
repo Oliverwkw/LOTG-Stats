@@ -8,7 +8,7 @@ site's "now" would sit at Tuesday's values next to a newer FAAB board.
 What "now" reads:
   FAAB Value  a player's value on docs/rate/board.json, the board the site's FAAB page shows (else the committed
               history on its last date); a pick's price on that date (faab_history), the drafted player once drafted
-  KTC         today's superflex quote (dynasty-daddy's directory on a refresh); a pick already used is the drafted
+  KTC         today's superflex quote (dynasty-daddy's directory; a cached history can end a day early); a pick already used is the drafted
               player, unlike the dated KTC trade columns, which keep reading the pick's own last quote
 
 They move every day by design, so they are left out of the weekly digest (`digest.discover_numeric_columns`),
@@ -113,8 +113,14 @@ def ktc_margin(recv: Sequence, sent: Sequence, n_recv: int, n_sent: int) -> Opti
 # ------------------------------------------------------------------------------------------ the site's refresh
 
 def directory_values(rows) -> tuple:
-    """dynasty-daddy's directory -> ({Sleeper id: superflex value}, {pick name: value})"""
+    """dynasty-daddy's directory -> ({Sleeper id: superflex value}, {pick name: value}).
+    The directory keeps a player KTC has just dropped at his last quote for a while (2026-12-30: Zach Ertz still
+    441, quoted 12-29), so a player not quoted on its latest day is 0, as in ktc.asset_value_at. A latest day
+    covering under half the players is a scrape under way: then every row stands as it is."""
     players, picks = {}, {}
+    days = [str(r.get("date") or "")[:10] for r in rows or [] if r.get("position") != "PI" and r.get("sleeper_id")]
+    latest = max(days, default="")
+    whole = bool(latest) and days.count(latest) * 2 >= len(days)
     for r in rows or []:
         v = r.get("sf_trade_value")
         if not isinstance(v, (int, float)):
@@ -122,7 +128,8 @@ def directory_values(rows) -> tuple:
         if r.get("position") == "PI":
             picks[str(r.get("full_name") or "")] = float(v)
         elif r.get("sleeper_id"):
-            players.setdefault(str(r["sleeper_id"]), float(v))
+            off = whole and str(r.get("date") or "")[:10] != latest
+            players.setdefault(str(r["sleeper_id"]), 0.0 if off else float(v))
     return players, picks
 
 

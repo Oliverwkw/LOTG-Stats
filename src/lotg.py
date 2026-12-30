@@ -11955,6 +11955,18 @@ def build_all(repo_root: Path) -> None:
         except Exception as e:
             _log_exc(debug, "faab_now_load", e)
     _ktc_idx = None
+    _ktc_dir_now: Dict[str, float] = {}
+
+    def _ktc_now(_sid) -> Optional[float]:
+        """a player's KTC today, for the "now" columns"""
+        if _sid is None or _ktc_idx is None:
+            return None
+        if str(_sid) in _ktc_dir_now:
+            return _ktc_dir_now[str(_sid)]
+        from lotg_support.ktc import asset_value_at as _at
+        with _nowv.unrecorded():
+            return _at(None, str(_sid), datetime.utcnow().date(), _ktc_idx)
+
     try:
         from lotg_support.ktc import build_index, asset_value_at, KTC_FLOOR
         today = datetime.utcnow().date()
@@ -12068,6 +12080,14 @@ def build_all(repo_root: Path) -> None:
         # Capture under a stable name: `idx` is later reused as a loop variable
         # (the trades enumerate loop), so the picks-KTC pass uses _ktc_idx.
         _ktc_idx = idx
+        # "now" reads the directory first: a cached history can end a day before
+        # the mirror does, which reads as dropped off KTC (Cade Klubnik, 2,036 on
+        # 2026-12-30, came out 0). Off the directory -> the history's rule.
+        try:
+            from lotg_support.ktc import load_directory as _ktc_load_directory
+            _ktc_dir_now = _nowv.directory_values(_ktc_load_directory(repo_root))[0]
+        except Exception as e:
+            _log_exc(debug, "ktc_now_directory", e)
 
         # --- Future-pick deal-time valuation rule ---
         # A pick traded BEFORE the start of its determining season (the season whose
@@ -12429,11 +12449,11 @@ def build_all(repo_root: Path) -> None:
             the player a used pick became; k = a pick still to be made; c = a pick
             swap / protection; f = FAAB. Kept in raw/faab_derived/trades.csv so the
             site can re-price the trade between builds (now_values.refresh)."""
-            _out: List[List[Any]] = [["p", str(_s), asset_value_at(None, str(_s), today, idx)] for _s in ids]
+            _out: List[List[Any]] = [["p", str(_s), _ktc_now(_s)] for _s in ids]
             for _lbl, _m in zip(picks, metas):
                 _dk = _pick_drafted_ktc.get((int(_m[0]), int(_m[1]), _norm_team_name(str(_m[2]))))
                 if _dk and _dk[0] and today >= _dk[1]:
-                    _out.append(["p", str(_dk[0]), asset_value_at(None, _dk[0], today, idx)])
+                    _out.append(["p", str(_dk[0]), _ktc_now(_dk[0])])
                     continue
                 _v = asset_value_at(str(_lbl), None, today, idx)
                 _out.append(["k", str(_lbl), _v if _v is not None else _pick_ktc_estimate(str(_lbl), today)])
@@ -12735,8 +12755,9 @@ def build_all(repo_root: Path) -> None:
                 if v_net is not None:
                     tx_row[f"Net KTC value {label}"] = v_net
             if tx_date <= today:
-                with _nowv.unrecorded():
-                    v_a, v_d, v_net = _tx_value_at(today, added_pid, dropped_pid)
+                v_a = _ktc_now(added_pid) if added_pid else None
+                v_d = _ktc_now(dropped_pid) if dropped_pid else None
+                v_net = None if v_a is None and v_d is None else round((v_a or 0.0) - (v_d or 0.0), 1)
                 if v_a is not None:
                     tx_row["KTC value of player added now"] = round(v_a, 1)
                 if v_d is not None:
@@ -13767,8 +13788,7 @@ def build_all(repo_root: Path) -> None:
                         if _v is not None:
                             ph.at[_i, _col] = round(_v, 1)
                     try:
-                        with _nowv.unrecorded():
-                            _v = _ktc_value_at(None, str(_sid), _ktc_today, _ktc_idx)
+                        _v = _ktc_now(_sid)
                     except Exception:
                         _v = None
                     if _v is not None:
@@ -24104,8 +24124,8 @@ def build_all(repo_root: Path) -> None:
             ktc_4 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 4)) if pickup_dt else None
             ktc_5 = _pa_ktc(pid, _pa_plus_years(pickup_dt, 5)) if pickup_dt else None
 
-            with _nowv.unrecorded():
-                ktc_now = _pa_ktc(pid, _pa_today) if pickup_dt else None
+            ktc_now = _ktc_now(pid) if (pid and pickup_dt) else None
+            ktc_now = None if ktc_now is None else round(float(ktc_now), 0)
 
             def _kdiff(_later, _base):
                 if _later is None or _base is None:

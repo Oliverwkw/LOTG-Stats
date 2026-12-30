@@ -155,6 +155,14 @@ _DIR = [{"sleeper_id": "1", "position": "WR", "sf_trade_value": 2000}, {"sleeper
         {"sleeper_id": None, "full_name": "2027 Early 1st", "position": "PI", "sf_trade_value": 5000}]
 
 
+def test_a_player_ktc_dropped_yesterday_is_zero():
+    row = lambda sid, v, day: {"sleeper_id": sid, "position": "TE", "sf_trade_value": v, "date": f"{day}T08:01:00Z"}  # noqa: E731
+    d = [row("1", 9000, "2026-12-30"), row("2", 8000, "2026-12-30"), row("3", 441, "2026-12-29")]
+    assert NV.directory_values(d)[0] == {"1": 9000.0, "2": 8000.0, "3": 0.0}
+    d = [row("1", 9000, "2026-12-30"), row("2", 8000, "2026-12-29"), row("3", 441, "2026-12-29")]     # mid-scrape
+    assert NV.directory_values(d)[0] == {"1": 9000.0, "2": 8000.0, "3": 441.0}
+
+
 def test_refresh_reprices_only_the_now_cells():
     with tempfile.TemporaryDirectory() as t:
         d = Path(t)
