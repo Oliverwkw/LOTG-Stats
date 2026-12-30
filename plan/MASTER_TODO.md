@@ -2496,3 +2496,14 @@ guard-skipped fire), 581→584 (#453), 584→589 (#454), 589→597 (#455).
     - Diff sweep: only those cells, 2026 / all-time Avg margin and the formulas text moved; the other sheets are identical. Same 3 test failures, same 67 logged errors as 906.
   - [x] **No champion without week 17's scores** (found rehearsing the week 17 build, 2026-12-30): `Result` and the vs-champion / vs-playoff records went by the clock alone, so a build after the cutoff with week 17 missing named the leg-1 leader Champion. `_finish_is_known` also needs a result on the Final. 5th-8th place cutoff now follows the calendar (week 14 from 2026, was a fixed 15 that took in the toilet semis); no place changes in 2026.
     - [ ] After the real week 17 build (Tue 2027-01-05): confirm the champion, title counts and digest.
+
+## Health email 2026-12-30 [per user, 2026-12-30: "Investigate health email and make necessary fixes", then "Clear to test/merge/audit"]
+- [x] **7 breakages, none of them wrong data** — #847 (`7a5060f`)
+  - Schema: re-pinned the 20 "3 years later" / "5 years after" columns #777 added without a re-pin (the same miss as "% of league points", #698).
+  - Tests: two FAAB tests that need scipy / scikit-learn return early where those are not installed; the binary-file guard allows the unowned players' parquets (#800; git packs them smaller than CSV).
+  - Six "highly fragmented" warnings: `faab_value.load_inputs` and `faab_history.rule_rows` consolidate the frame.
+  - Email: completed seasons' red-zone tables (28-day refresh) are dated apart from the rest of the NFLverse cache.
+  - **3-part audit PASS — branch run 52812074662 (914) and post-merge main run 52816449622 (915, `7a5060f`) v pre-merge main run 52812047062 (913, `8e3fd68`).**
+    - Code: builds succeed; the same single ERROR-matching log line on all three; 1333 passed / 1 expected skip / 0 warnings on 915 (913: 3 failed, 265 warnings).
+    - Results: the pin equals 915's headers on 14 of 14 sheets; the 3 failing tests pass; 0 PerformanceWarnings; `inputs.csv` values identical on 21,860 rows; the cache line reads "2026-12-29 (1 day ago; completed seasons' red-zone tables, refreshed every 28 days: 2026-12-02)"; `audit_weekly.py` on 915 v 913 reports 0 findings.
+    - Diff: 0 cells differ on all 15 sheets, 914 v 913 and 915 v 913.
