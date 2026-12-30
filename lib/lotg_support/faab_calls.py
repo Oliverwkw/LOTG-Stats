@@ -269,7 +269,8 @@ ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,50
 # A price a player never fell below over a stretch of time: (first day, last day, player, least $, label). Judged on his lowest
 # row in the inputs, which hold one every FLOOR_EVERY days of it (faab_pipeline.row_call_rows).
 FLOOR_EVERY = 14
-FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaurin never under $350 from the 2020 startup draft to his trade on 2024-10-16 (Oliver 2026-12-24)"),)
+FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaurin never under $350 from the 2020 startup draft to his trade on 2024-10-16 (Oliver 2026-12-24)"),
+               ("2023-02-13", "2026-12-29", "Brock Purdy", 275, "Brock Purdy never under $275 since the playoffs of his rookie year (Oliver 2026-12-30)"))
 
 
 # Oliver's review (2026-12-23) of the 50 widest add-for-drop swaps since 2021: (date, the player worth more, the other). "Soft
@@ -361,9 +362,16 @@ REVIEW_CALLS = (("2026-11-08", "Josh Jacobs", 867, 1301, "about $1,084 before th
                 ("2020-09-22", "Gus Edwards", 1, 10, "under $10 that September"),
                 ("2020-09-29", "Gus Edwards", 1, 10, "under $10 that September"),
                 ("2026-09-26", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"),
-                ("2026-12-22", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"))
+                ("2026-12-22", "Alec Pierce", 131, 197, "around the 2.06 once the injury ended his season, very rough"),
+                # Oliver 2026-12-30
+                ("2023-02-21", "Carson Wentz", 0.01, 20, "no more than $20, a week before Washington cut him"),
+                *((d, "Mitchell Trubisky", 35, 75, "$35 to $75 while he was a free agent") for d in ("2021-01-12", "2021-02-02", "2021-02-23", "2021-03-16")),
+                *((d, "Mitchell Trubisky", 0.01, 20, "under $20 once he signed as a backup") for d in ("2021-04-06", "2021-05-25", "2021-07-20", "2021-09-14", "2021-11-09", "2021-12-28")),
+                ("2023-01-03", "Zay Jones", 0.01, 30, "under $30, dropped soon after without a fuss"))
 # one player worth less than another every day of a stretch, read on the published daily prices (first day, last day, the lesser, the other, what he said)
 BELOW_CALLS = (("2024-05-07", "2025-02-09", "Sam Darnold", "J.J. McCarthy", "Sam Darnold under J.J. McCarthy through McCarthy's rookie year (Oliver 2026-12-28; until the Super Bowl is Claude's reading)"),)
+# a player worth more on every day of one stretch than on any day of another, read on the published daily prices (first day, last day, first and last day of the other, player, what he said)
+OVER_SELF_CALLS = (("2023-11-17", "2024-01-07", "2023-09-01", "2023-11-16", "Jake Browning", "Jake Browning worth more while Joe Burrow was out in 2023 than when he was healthy (Oliver 2026-12-30, 2023 only)"),)
 # trades he called: (key in the trade log, the team, the least it loses on trade day, what he said)
 TRADE_CALLS = (("2023-08-24 12:20:27|plehv79|stevenb123", "stevenb123", 200, "Tony Pollard for his own 2026 1st: an under-value tanking move"),
                ("2023-08-24 11:41:45|shmuel256|stevenb123", "stevenb123", 200, "Jalin Hyatt for his own 2024 1st: an under-value tanking move"))
