@@ -847,7 +847,7 @@ def test_spring_floors_wait_for_free_agency_to_settle():
     assert np.isclose(f("2025-03-18"), 50) and 51 < f("2025-04-08") < f("2025-05-01") and np.isclose(f("2025-05-01"), F.RB_TAKE) and np.isclose(f("2025-05-01", e_x_l0_off_pct=.04), 50)
     q = dict(pos="QB", injury="", exp=1.0, e_x_draft_pick=10.0, e_x_big_games=0.0, e_x_vacated=.25, e_x_dc_rank=np.nan, e_x_team_games_cur=0.0)
     h = lambda d: F.qb_heir(np.array([40.0]), pd.DataFrame([{**q, "date": pd.Timestamp(d)}]))[0]
-    assert np.isclose(h("2025-03-10"), 40) and np.isclose(h("2025-04-15"), F.QB_HEIR)
+    assert np.isclose(h("2025-03-10"), 40) and np.isclose(h("2025-04-15"), F.QB_HEIR + F.QB_HEIR_NEW)
 
 
 def test_camp_season_enders_start_on_the_day_they_were_reported():
@@ -1052,7 +1052,7 @@ def test_seventh_round_offseason():
     """(2026-12-26) prices that rose from January to April with no news: HEIR_TRIED, QB_YOUNG_LATE, RENTAL_END, QB_L1"""
     b = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2022-04-20"), age=25.0, exp=4.0, e_x_draft_pick=10.0, e_x_vacated=.25, e_x_big_games=16.0, e_x_career_over=0.0, e_x_team_games_cur=np.nan, e_x_dc_rank=np.nan)
     heir = lambda **k: float(F.qb_heir(np.array([5.0]), pd.DataFrame([dict(b, **k)]))[0])
-    assert heir() == 5.0 and heir(e_x_big_games=2.0) == F.QB_HEIR == heir(exp=1.0) and heir(exp=1.0, e_x_career_over=1.0) == 5.0      # Josh Rosen; Jordan Love; Dwayne Haskins
+    assert heir() == 5.0 and heir(e_x_big_games=2.0) == F.QB_HEIR + F.QB_HEIR_NEW and heir(exp=1.0) == F.QB_HEIR and heir(exp=1.0, e_x_career_over=1.0) == 5.0      # Josh Rosen; Jordan Love; Dwayne Haskins
     y = dict(sid="1", pos="QB", injury="", date=pd.Timestamp("2024-03-05"), age=23.5, exp=2.0, e_x_l0_games=17.0, e_x_ppg_l0=15.15, e_x_moved_off=0.0, e_x_vet_deal_cap=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0,
              e_x_l0_tgt_share=0.0, e_x_l0_off_pct=1.0, e_x_best_rank_4y=16.0, e_x_dc_rank=np.nan, e_x_ppg_l1=np.nan)
     young = lambda **k: float(F.preseason_vets(np.array([200.0]), pd.DataFrame([dict(y, **k)]))[0])
@@ -1610,8 +1610,8 @@ def test_heir_qb_floor_fades_and_reaches_only_the_heir():
                       "e_x_draft_pick": [26.0, 200.0, 26.0, 26.0, 26.0, 26.0], "e_x_big_games": [1.0] * n, "e_x_vacated": [.9, .9, 0.0, np.nan, np.nan, .9],
                       "e_x_dc_rank": [np.nan, np.nan, np.nan, 1.0, 1.0, np.nan], "e_x_team_games_cur": [0.0, 0.0, 0.0, 2.0, 6.0, 0.0]})
     out = F.qb_heir(np.array([3.0] * n), R)
-    assert out[0] == F.QB_HEIR and list(out[[1, 2, 4, 5]]) == [3.0] * 4
-    assert 3.0 < out[3] < F.QB_HEIR
+    assert out[0] == F.QB_HEIR + F.QB_HEIR_NEW and list(out[[1, 2, 4, 5]]) == [3.0] * 4
+    assert 3.0 < out[3] < F.QB_HEIR + F.QB_HEIR_NEW
     assert F.qb_heir(np.array([900.0] * n), R).tolist() == [900.0] * n      # a floor, never a cut
 
 
@@ -2547,6 +2547,14 @@ def test_one_player_stays_under_another_where_oliver_said_so():
         assert len(q) > 100 and (q[low] < q[high]).all(), (what, q[q[low] >= q[high]].index.tolist())
 
 
+def test_a_player_is_worth_more_in_the_stretch_oliver_named():
+    """OVER_SELF_CALLS on the published daily prices (Jake Browning while Joe Burrow was out, 2023)"""
+    I = F.load_inputs().drop_duplicates("sid"); H = pd.read_csv(F.DATA / "history.csv", dtype={"sid": str}); H["name"] = H.sid.map(dict(zip(I.sid.astype(str), I.name)))
+    for a, b, c, d, who, what in LC.OVER_SELF_CALLS:
+        h = H[H.name == who]; x, y = h[h.date.between(a, b)].value, h[h.date.between(c, d)].value
+        assert len(x) > 30 and len(y) > 30 and x.min() > y.max(), (what, x.min(), y.max())
+
+
 def test_a_price_on_one_number_follows_the_games():
     """stuck: a held price moves with what his games did to his own numbers, within STUCK_MAX, and not in the offseason (Terry McLaurin, autumn 2024)"""
     d = pd.date_range("2024-09-12", periods=5); b = dict(sid="1", date=d, V_raw=[400.0, 400, 500, 500, 5000], e_x_team_games_cur=2.0); f = lambda v, **k: F.stuck(np.array(v, float), pd.DataFrame({**b, **k}))
@@ -2572,3 +2580,86 @@ def test_a_second_year_passer_who_proves_it_gets_part_of_the_cut_back():
     f = lambda **k: float(F.soph_proven(pd.DataFrame({**dict(pos="QB", date=pd.to_datetime(["2022-12-16"]), e_x_team_games_cur=13.0, e_x_gp_cur=12.0, e_x_ppg_cur=20.5, e_x_ppg_l0=10.6, e_x_l0_games=12.0, e_x_draft_pick=11.0), **k}))[0])
     assert f() == F.SOPH_PROVEN and f(e_x_ppg_cur=15.0) == 0 and f(e_x_gp_cur=5.0) == 0 and f(e_x_draft_pick=150.0) == 0 and f(pos="WR") == 0 and 0 < f(e_x_ppg_cur=18.0) < F.SOPH_PROVEN
     assert f(date=pd.to_datetime(["2023-01-27"]), e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=20.5, e_x_l0_games=15.0) == F.SOPH_PROVEN
+
+
+# --- the price review, forty-third round (2026-12-30) ---
+
+def test_the_day_a_passer_signs_as_a_backup():
+    """MOVED_SPARE, KEPT_SPARE and the smoothing of cheap backups (Mitchell Trubisky, March 2021; Jake Browning, March 2024)"""
+    b = dict(pos="QB", date=pd.date_range("2021-03-26", periods=8), injury="", e_x_moved_off=[0.0] * 4 + [1.0] * 4, e_x_vet_deal_cap=.014, e_x_vacated=0.0, e_x_ppg_l0=15.4, e_x_dc_rank=np.nan, e_x_team_games_cur=0.0, exp=4.0, e_x_draft_pick=2.0)
+    y = F.spare_qb(np.full(8, 66.0), _rows(8, **b)); assert np.allclose(y[:4], 66) and (y[4:] < 15).all()
+    assert np.allclose(F.backup_smooth(np.array([66.0] * 4 + [8.0] * 4), _rows(8, **b))[4:], 8)                                  # his old price is not carried over
+    assert F.backup_smooth(np.array([40.0] * 4 + [8.0] * 4), _rows(8, **{**b, "e_x_moved_off": 0.0}))[4] > 8                    # without the move it still is
+    assert np.allclose(F.spare_qb(np.full(8, 66.0), _rows(8, **{**b, "e_x_vet_deal_cap": .08})), 66)                             # a starter's pay
+    k = dict(pos="QB", date=pd.date_range("2024-03-16", periods=2), e_x_moved_off=0.0, e_x_vet_deal_cap=.005, e_x_vacated=0.0, e_x_dc_rank=np.nan, e_x_team_games_cur=0.0, exp=5.0, e_x_draft_pick=260.0, e_x_l0_games=9.0, e_x_starter_3y=0.0)
+    f = lambda **q: float(F.spare_qb(np.full(2, 82.0), _rows(2, **{**k, **q}))[0]); assert f() < 15 and f(e_x_l0_games=16.0) == 82 and f(e_x_starter_3y=1.0) == 82 and f(e_x_draft_pick=20.0) == 82
+
+
+def test_minimums_that_follow_a_players_own_price():
+    """RB_LED, WORK_RB, WR_LOST, WR_FIRST, WR_DEAL: not flat (RB_LED_OWN of his price on top), and only where the reason holds"""
+    rb = dict(date=pd.date_range("2025-04-14", periods=1), age=26.0, e_x_l0_xfp_pg=14.0, e_x_ppg_l0=14.0, e_x_ppg_l1=12.0, e_x_l0_games=16.0, e_x_starter_3y=2.0, e_x_ypc_2y=4.7, e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_best_rank_4y=12.0)
+    f = lambda v=40.0, **k: float(F.led_backs(np.array([v]), _rows(1, **{**rb, **k}))[0])
+    assert np.isclose(f(), F.RB_LED + F.RB_LED_OWN * 40) and f(60.0) > f(40.0) and f(e_x_starter_3y=0.0) == 40 and f(age=35.0) == 40 and f(injury="IR") == 40 and f(900.0) == 900 and 40 < f(age=32.0) < f()
+    w = dict(e_x_cur_off_pct=.85, e_x_cur_xfp_pg=12.0, e_x_gp_cur=3.0, e_x_team_games_cur=3.0, e_x_starter_3y=2.0)
+    g = lambda **k: float(F.work_backs(np.array([80.0]), _rows(1, **{**w, **k}))[0])
+    assert np.isclose(g(), F.WORK_RB + F.RB_LED_OWN * 80) and g(e_x_cur_off_pct=.5) == 80 and g(e_x_starter_3y=0.0) == 80 and g(injury="Out") == 80 and g(e_x_gp_cur=1.0) == 80
+    wr = dict(pos="WR", date=pd.date_range("2022-08-10", periods=1), e_x_team_games_cur=0.0, e_x_l0_games=10.0, e_x_l0_tgt_share=.2, exp=2.0, age=23.3, e_x_draft_pick=15.0, e_x_l0_yprr=1.95, e_x_l1_yprr=1.95, e_x_ppg_l1=8.0, e_x_l1_games=16.0)
+    h = lambda **k: float(F.lost_season(np.array([100.0]), _rows(1, **{**wr, **k}))[0])
+    assert np.isclose(h(), F.WR_FIRST + F.RB_LED_OWN * 100) and h(e_x_draft_pick=43.0) == 100 and h(e_x_l0_yprr=1.0, e_x_l1_yprr=1.0) == 100 and h(exp=4.0) == 100 and h(date=pd.date_range("2022-11-10", periods=1)) == 100
+    paid = dict(exp=4.0, e_x_draft_pick=40.0, age=26.8, e_x_vet_deal_cap=.08, e_x_deal_left=3.0); assert np.isclose(h(**paid), F.WR_DEAL + F.RB_LED_OWN * 100) and h(**{**paid, "e_x_vet_deal_cap": .02}) == 100
+    lost = dict(exp=3.0, age=25.1, e_x_ppg_l1=14.0, e_x_l0_games=8.0, e_x_l0_yprr=1.0, e_x_l1_yprr=1.0); assert np.isclose(h(**lost), F.WR_LOST + F.RB_LED_OWN * 100) and h(**{**lost, "e_x_l0_games": 15.0}) == 100
+
+
+def test_a_young_passer_who_won_the_job():
+    """YOUNG_QB and YOUNG_QB_NEXT (Brock Purdy, never under $275 since February 13, 2023)"""
+    q = dict(pos="QB", age=23.1, date=pd.date_range("2023-07-01", periods=1), e_x_cur_off_pct=np.nan, e_x_cur_epa_db=np.nan, e_x_l0_epa_db=.25, e_x_l0_games=9.0, e_x_ppg_l0=14.0, e_x_gp_cur=0.0, e_x_team_games_cur=0.0)
+    f = lambda **k: float(F.work_backs(np.array([15.0]), _rows(1, **{**q, **k}))[0])
+    assert f() >= 330 and f(e_x_l0_epa_db=.05) == 15 and f(age=30.0) == 15 and f(e_x_l0_games=3.0) == 15 and f(e_x_moved_off=1.0) == 15
+    s = dict(date=pd.date_range("2023-10-31", periods=1), e_x_gp_cur=8.0, e_x_team_games_cur=8.0, e_x_ppg_cur=17.3, e_x_cur_epa_db=.2, age=23.8, e_x_l0_games=0.0); assert f(**s) >= 400 and f(**{**s, "e_x_cur_epa_db": -.1}) == 15
+
+
+def test_older_receivers_and_tight_ends():
+    """HOT_WR (Zay Jones), FADED_WR (Jarvis Landry, and the same price after the season's numbers roll over), OLD_THIRD (Allen Lazard), TE_LIMIT (David Njoku)"""
+    b = dict(pos="WR", age=27.8, exp=5.0, e_x_gp_cur=15.0, e_x_ppg_l0=6.0, e_x_ppg_l1=5.0, e_x_best_rank_4y=50.0, e_x_vet_deal_cap=.03, e_x_ppg_cur=12.0)
+    f = lambda **k: float(F.hot_wr(np.array([100.0]), _rows(1, **{**b, **k}))[0]); assert f() < 35 and f(age=24.0) == 100 and f(e_x_ppg_l0=12.0) == 100 and f(e_x_best_rank_4y=10.0) == 100 and f(e_x_vet_deal_cap=.08) == 100
+    c = dict(pos="WR", age=28.1, e_x_gp_cur=10.0, e_x_ppg_cur=10.0, e_x_ppg_l0=14.8, e_x_ppg_l1=13.6); g = lambda v=700.0, **k: float(F.faded_wr(np.array([v]), _rows(1, **{**c, **k}))[0])
+    assert 350 < g() < 500 and g(age=26.0) == 700 and g(e_x_ppg_cur=13.0) == 700 and g(e_x_ppg_l0=20.0) == 700 and g(300.0) == 300 and g(e_x_gp_cur=4.0) == 700
+    assert np.isclose(g(), g(e_x_gp_cur=0.0, e_x_ppg_cur=np.nan, e_x_ppg_l0=10.0, e_x_ppg_l1=14.8, e_x_l0_games=16.0))
+    d = dict(pos="WR", date=pd.date_range("2025-08-10", periods=1), age=29.7, e_x_dc_rank=3.0, e_x_best_rank_4y=40.0, e_x_vet_deal_cap=.01, e_x_team_games_cur=0.0); h = lambda **k: float(F.old_thirds(np.array([29.0]), _rows(1, **{**d, **k}))[0])
+    assert h() < 15 and h(e_x_dc_rank=2.0) == 29 and h(age=27.0) == 29
+
+
+def test_no_climb_on_missed_games():
+    """MISSED_RISE (Chris Godwin Jr., September 2025) and MISSED_QB (Jake Browning, September 2024)"""
+    n = 8; v = np.array([69.0, 69, 69, 190, 190, 303, 303, 303]); b = dict(pos="WR", injury=[""] * 2 + ["Out"] * 6, e_x_gp_cur=2.0, e_x_team_games_cur=[2.0, 2, 2, 3, 3, 4, 4, 4], e_x_ppg_cur=8.0, e_x_dc_rank=1.0)
+    y = F.missed_rise(v, _rows(n, **b)); assert (y <= 69 * np.exp(F.MISSED_RISE) + 1e-6).all() and np.allclose(F.missed_rise(v, _rows(n, **{**b, "injury": ""})), v)
+    q = {**b, "pos": "QB", "injury": "", "e_x_dc_rank": 2.0}; assert (F.missed_rise(v, _rows(n, **q)) <= 69 * np.exp(F.MISSED_RISE) + 1e-6).all() and np.allclose(F.missed_rise(v, _rows(n, **{**q, "e_x_dc_rank": 1.0})), v)
+
+
+def test_a_player_who_left_his_team():
+    """AWAY (Calvin Ridley, November 2021): a PUP tag after games played; a man on the list since the summer is untouched"""
+    f = lambda **k: float(F.away(np.array([1000.0]), _rows(1, **{**dict(pos="WR", injury="PUP", date=pd.date_range("2021-12-04", periods=1), e_x_gp_cur=5.0, e_x_team_games_cur=11.0), **k}))[0])
+    assert np.isclose(f(), 1000 * (1 - F.AWAY)) and f(e_x_gp_cur=0.0) == 1000 and f(injury="IR") == 1000 and 450 < f(e_x_team_games_cur=8.0) < 1000
+
+
+def test_one_leap():
+    """ONE_LEAP (Nico Collins, October 3, 2023, about $750): one game multiplies a price only so far, not for rookies and second-year players, nor on news"""
+    n = 6; v = np.array([120.0, 120, 120, 1000, 1000, 1000]); b = dict(pos="WR", exp=2.0, date=pd.date_range("2023-09-30", periods=n), e_x_gp_cur=[3.0] * 3 + [4.0] * 3, e_x_team_games_cur=[3.0] * 3 + [4.0] * 3)
+    y = F.one_game(v, _rows(n, **b)); assert np.isclose(y[3], 120 * F.ONE_LEAP) and (np.diff(y[3:]) >= 0).all() and y[5] < 1000
+    assert np.allclose(F.one_game(v, _rows(n, **{**b, "exp": 1.0})), v) and np.allclose(F.one_game(v, _rows(n, **{**b, "e_x_dc_rank": [2.0] * 3 + [1.0] * 3})), v)
+
+
+def test_a_backup_in_his_last_year():
+    """WAIT_BACK (A.J. Dillon, summer 2023)"""
+    b = dict(date=pd.date_range("2023-07-17", periods=1), exp=3.0, e_x_starter_3y=0.0, e_x_deal_left=0.0, e_x_ypc_2y=4.2, e_x_l0_games=17.0, e_x_team_games_cur=0.0); f = lambda v=243.0, **k: float(F.wait_backs(np.array([v]), _rows(1, **{**b, **k}))[0])
+    assert 130 < f() < 160 and f(100.0) == 100 and f(e_x_starter_3y=1.0) == 243 and f(e_x_deal_left=2.0) == 243 and f(e_x_ypc_2y=5.0) == 243 and f(exp=1.0) == 243 and f(e_x_team_games_cur=3.0, date=pd.date_range("2023-09-27", periods=1)) == 243
+
+
+def test_an_old_passers_best_season_and_a_young_backs_deal():
+    """OLD_QB_HOT (Aaron Rodgers, December 2020): the age term goes for a passer of 38 and under in a season among the best; CHEAP_YOUNG (D'Andre Swift, June 2024) in the preseason trim of backs on small deals"""
+    b = dict(pos="QB", date=pd.date_range("2020-12-16", periods=1), age=37.0, exp=15.0, e_x_ppg_cur=24.1, e_x_gp_cur=13.0, e_x_team_games_cur=13.0)
+    f = lambda **k: float(F.ready_terms(np.array([1000.0]), _rows(1, **{**b, **k}))["old"][0])
+    assert f() == 0 and f(e_x_ppg_cur=19.0) > .8 and f(age=43.0) == 1 and f(e_x_gp_cur=3.0) > .8 and 0 < f(e_x_ppg_cur=22.0) < f(e_x_ppg_cur=20.0)
+    s = dict(date=pd.date_range("2024-06-15", periods=1), age=25.4, exp=4.0, e_x_ppg_l0=12.5, e_x_ppg_l1=13.6, e_x_l0_games=16.0, e_x_moved_off=1.0, e_x_vet_deal_cap=.031, e_x_vacated=.05, e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_l0_tgt_share=.09, e_x_dc_rank=np.nan, e_x_best_rank_4y=16.0)
+    g = lambda **k: float(F.preseason_vets(np.array([530.0]), _rows(1, **{**s, **k}))[0])
+    assert g(age=27.5) < g() - 20 and g(e_x_ppg_l1=8.0) < g() - 20

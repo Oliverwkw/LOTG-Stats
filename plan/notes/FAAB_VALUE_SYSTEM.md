@@ -1994,7 +1994,8 @@ Nothing lost against main on the same day's data. All calls and both trade calls
 
 Main itself went from 158 to 152 with the data refresh of December 29, before this change (the same prices, scored again on the new files): lost c44, c65, c101, c103, c105, c117 and c124, gained c111. The players'
 outcomes moved with week 16, and pickups from December 2021 reached five years (c124). To compare a variant, score it on the side files of the latest main build (LOTG_outputs), as the rebuild does: old ones hide this.
-c101, c103, c105 and c117 barely depend on our prices. On the new data KTC itself scores .5933, .3228, .3357 and 131.6 there; ours .5952, .3116, .3251 and 129.6.
+(Corrected in round 43: c101, c103 and c105 do depend on our prices, through how a trade's wins are shared out down its line, but the scoreboard reads them from the last main build, so a change
+shows up there only after the next one. c117 is computed afresh.) On the new data KTC itself scores .5933, .3228, .3357 and 131.6 there; ours .5952, .3116, .3251 and 129.6.
 
 ### The price review, forty-second round (2026-12-30): the veteran minimum for old third-stringers
 
@@ -2007,3 +2008,26 @@ Two side effects of round 41, found by the price review:
 - `GAME_GUARD_WR`: Chase Claypool fell from $74 to $48 after his best game of the fall (10 points, October 11, 2022): with last season in the average it did not count as good. For a receiver who plays every down a game
   above his average of this season is enough, and he is held from $30 (in full from $60), not $50 and $110. He now keeps $74.
 - `GAME_FALL_WR` counts for the first bad game only, not for a second in a row: Alec Pierce, October 22, 2024, after 0.0 and 3.5 points, $105 to $90 (Oliver: $40 to $75, not a call; $79 before round 41).
+
+### The price review, forty-third round (2026-12-30): the lost targets, and who is a starter
+
+Oliver: "Keep all unmet, but work on fixes so they can be met again", "back to at least 158". Main was at 153. No target was changed.
+
+Minimums, each with RB_LED_OWN (15%) of the player's own price on top so none is flat:
+- `RB_LED` (backs who led their teams last season, January to the third game), `WORK_RB` (a back with 75% of the snaps in season), `WR_LOST` (a young proven receiver after a season lost to injury), `WR_FIRST` (a first-round
+  receiver who was good per route), `WR_DEAL` (a receiver of 27 and under on a starter's deal), `YOUNG_QB` / `YOUNG_QB_NEXT` (a young passer who won the job and plays well: Brock Purdy), `QB_HEIR_NEW`.
+Limits:
+- `HOT_WR` (a veteran receiver's first good season: Zay Jones), `FADED_WR` (a receiver of 28 in a poor season: Jarvis Landry 2020), `OLD_THIRD`, `TE_LIMIT`, `WAIT_BACK` (a backup back in his last year: A.J. Dillon 2023),
+  `MOVED_SPARE`, `KEPT_SPARE`, `QB_LET_GO`, `BENCH_QB_SAT` (backup passers), `AWAY` (a player who left his team: Calvin Ridley, November 2021), `ONE_LEAP` (one game multiplies a price by 6.2 at most: Nico Collins, October 3, 2023).
+Rules about news:
+- `MISSED_RISE`, `MISSED_QB`: no price climbs on games the man himself missed. What is held comes back when he plays.
+- A passer who signs elsewhere carries nothing of his old price over (`backup_smooth`): Mitchell Trubisky is under $20 the day he signs with Buffalo.
+Eased: `OLD_QB_HOT` (no age cut for a passer of 38 and under in a season like Aaron Rodgers's 2020), `CHEAP_YOUNG` (D'Andre Swift 2024), `NO15_SHARE_G` and `role_up` (Courtland Sutton, September 2022), `NODC_STAR` (Jonathan
+Taylor, October 2023).
+
+New calls: Carson Wentz, Mitchell Trubisky, Zay Jones, Brock Purdy (`FLOOR_CALLS`), Jake Browning (`OVER_SELF_CALLS`, read on the daily prices).
+
+What moves the targets:
+- c44: Jordan Love's price on July 17, 2023 is worth .003 for every $100 (he returned little): $350 is the most it can be. c117 wants him higher.
+- c103 and c105 were lost for a while through Wan'Dale Robinson, April 30, 2024 ($25 to $44 from `WR_FIRST`, pick 43): the pick now ends at 40.
+- Metric 26 has one swap of room: Mack Hollins for Robbie Chosen, September 28, 2022. `ONE_LEAP` without `ONE_LEAP_V` (leaps to under $400) loses it; so does `GAME_FALL_V` from $60.
