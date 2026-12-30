@@ -1364,6 +1364,24 @@ def test_the_hold_lets_go_slowly_after_the_season():
     assert np.isclose(f(exp=0.0)[14], 650) and np.isclose(f(v / 80)[14], 650 / 80)                  # not a rookie, not a cheap player
 
 
+def test_one_weak_month_is_cut_once_for_a_receiver_who_plays_every_down():
+    """ONE_CUT, GAME_FALL_WR (Oliver 2026-12-30 on Chase Claypool, October 4, 2022, $11: "Look into that $11"): only the deepest of several cuts for the same weak weeks stays"""
+    b = dict(pos="WR", age=24.0, e_x_cur_off_pct=.88, e_x_gp_cur=4.0, e_x_team_games_cur=4.0); cuts = [np.log([.65]), np.log([.7]), np.log([.45]), np.log([1.1])]; v = np.array([80 * .65 * .7 * .45])
+    f = lambda start=80.0, **k: F.one_cut(v, _rows(1, **{**b, **k}), cuts, np.array([start]))[0]
+    assert np.isclose(f(), 80 * .45)                                                             # the raise is not touched
+    for k in (dict(pos="RB"), dict(age=32.0), dict(e_x_cur_off_pct=.5), dict(injury="Out"), dict(e_x_gp_cur=1.0), dict(e_x_team_games_cur=0.0), dict(start=30.0)): assert np.isclose(f(**k), v[0]), k
+    n = 12; gp = np.where(np.arange(n) < 4, 3.0, 4.0); p = np.where(gp == 3, 100.0, 40.0)
+    g = lambda **k: F.one_fall(p, _rows(n, **{**b, "e_x_gp_cur": gp, "e_x_lg_pts": 0.0, "e_x_ppg_cur": 6.0, **k}))[4]
+    assert np.isclose(g(), 60) and np.isclose(g(e_x_cur_off_pct=.5), 40)                         # one empty game takes 40% at most
+
+
+def test_a_back_without_a_team_gets_no_preseason_minimum():
+    """BACK_SIGNED (James Robinson, September 4, 2023, $5 to a flat $40 a week after the Giants waived him); a ban is not being unsigned"""
+    b = dict(date=[pd.Timestamp("2023-09-04")], age=25.0, exp=3.0, e_x_team_games_cur=np.nan, e_x_moved_off=1.0, e_x_vacated=0.0, e_x_recent_max3=10.0, e_x_l0_off_pct=.4, e_x_best_rank_4y=7.0, e_x_ppg_l0=6.0, e_x_ppg_l1=14.0)
+    f = lambda **k: F.preseason_backs(np.array([6.0]), _rows(1, **{**b, **k}))[0]
+    assert f(e_x_unsigned=0.0) > 60 and np.isclose(f(e_x_unsigned=1.0), 6) and f(e_x_unsigned=1.0, e_x_suspended=1.0) > 60
+
+
 def test_february_tags_and_contract_ticks_are_not_news():
     """the injury tags end for everyone in mid February and a contract loses its year in March: neither lets a price move, and a cheap player is held too (Matthew Stafford, Mitchell Trubisky)"""
     n = 40; day = np.arange(n)
