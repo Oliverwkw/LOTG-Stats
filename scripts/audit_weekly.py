@@ -88,7 +88,7 @@ import re
 import subprocess
 import sys
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Set, Tuple
 
@@ -155,6 +155,7 @@ _MAX_SUMMARY_COLS = 8  # cap the per-sheet "columns that moved" roll-up
 # everything and lets the per-sheet roll-up carry the explanation instead.
 from lotg_support.external import read_fetch_log  # noqa: E402
 from lotg_support.snapshot import snapshot_built_from_commit  # noqa: E402
+from lotg_support.usage import HISTORICAL_MAX_AGE_DAYS  # noqa: E402
 from lotg_support.nflverse_drift import (  # noqa: E402
     Drift, diff_nflverse_cache, name_variants, normalize_name,
 )
@@ -1168,6 +1169,9 @@ def strip_stable_links(changed: List[tuple], base_frames: Dict[str, pd.DataFrame
 #
 # Once the exports are rebuilt at the same commit (the next Tuesday build), this
 # stops applying and any residual movement flags normally.
+_RED_ZONE_FILE = re.compile(r"^nflverse_red_zone_\d{4}\.csv$")
+
+
 def nflverse_cache_age(before_dir: Optional[Path] = None) -> Optional[str]:
     """How stale the OLDEST file on the drift's BEFORE side is, as
     "YYYY-MM-DD (N days ago)".
@@ -1179,16 +1183,29 @@ def nflverse_cache_age(before_dir: Optional[Path] = None) -> Optional[str]:
     the cache — the oldest stamp is where it shows, and averaging or reporting
     the newest would hide exactly the case worth seeing.
 
+    A completed season's red-zone table is on a horizon of its own
+    (`usage.HISTORICAL_MAX_AGE_DAYS`), so it is dated separately: counted with
+    the rest it made a day-old cache read "28 days ago" (2026-12-30). Once one is
+    past that horizon plus a week (the build that refreshes it is weekly) it has
+    stopped refreshing, and it counts as the oldest file like any other.
+
     Falls back to the git date of `.cache` when the baseline carries no fetch
     log, which is the cold-start case (a cache restore miss, or an `exports/`
     from before the log existed)."""
-    stamp = None
+    stamp, note = None, ""
     if before_dir is not None:
         log = read_fetch_log(Path(before_dir))
         present = {p.name for p in Path(before_dir).glob("*.csv")}
-        stamps = sorted(v for k, v in log.items() if k in present)
-        if stamps:
-            stamp = stamps[0][:10]
+        stamps = {k: v for k, v in log.items() if k in present}
+        rz = sorted(k for k in stamps if _RED_ZONE_FILE.match(k))
+        overdue = (date.today() - timedelta(days=HISTORICAL_MAX_AGE_DAYS + 7)).isoformat()
+        slow = {k: stamps[k] for k in rz[:-1] if stamps[k][:10] >= overdue}     # rz[-1]: the season in progress
+        rest = [v for k, v in stamps.items() if k not in slow]
+        if rest:
+            stamp = min(rest)[:10]
+            if slow and min(slow.values())[:10] < stamp:
+                note = (f"; completed seasons' red-zone tables, refreshed every "
+                        f"{HISTORICAL_MAX_AGE_DAYS:.0f} days: {min(slow.values())[:10]}")
     if stamp is None:
         try:
             out = subprocess.run(
@@ -1201,7 +1218,7 @@ def nflverse_cache_age(before_dir: Optional[Path] = None) -> Optional[str]:
         days = (date.today() - date.fromisoformat(stamp)).days
     except ValueError:
         return None
-    return f"{stamp} ({days} days ago)"
+    return f"{stamp} ({days} day{'' if days == 1 else 's'} ago{note})"
 
 
 def exports_built_from(baseline_dir: Optional[Path]) -> Optional[str]:

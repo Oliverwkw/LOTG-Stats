@@ -1350,7 +1350,8 @@ def test_a_late_pick_who_has_only_been_a_spare_loses_the_young_lift():
 
 def test_startup_draft_prices_pull_no_value():
     """STARTUP_DAY (Kenyan Drake's base $279 to $1,240 overnight, September 10, 2020); a later draft still pulls"""
-    from lotg_support import faab_base as B
+    try: from lotg_support import faab_base as B
+    except ImportError: return      # scipy / sklearn missing outside the FAAB jobs (build.yml, the health email); the FAAB smoke test runs it
     t = pd.DataFrame(dict(sid=["1", "1", "2", "2"], date=pd.to_datetime(["2020-09-09", "2020-09-10", "2021-08-25", "2021-08-26"]), L=5.0))
     o = B.smooth_route(t, pd.DataFrame(dict(sid=["1", "2"], date=pd.to_datetime(["2020-09-09", "2021-08-25"]), y=7.0)))
     assert np.isclose(o.Lf[1], 5) and o.Lf[3] > 6.5 and np.isclose(o.a_y[1], 7)
@@ -2422,7 +2423,8 @@ def test_team_games_count_on_the_day_the_stats_do():
 
 def test_year3_draft_price_fades_by_games_played():
     """(Oliver 2026-12-25) nothing is lost before year 3 starts, all of it is gone after YEAR3_GAMES games; it takes production"""
-    from lotg_support import faab_formula as FM
+    try: from lotg_support import faab_formula as FM
+    except ImportError: return      # sklearn missing outside the FAAB jobs (build.yml, the health email); the FAAB smoke test runs it
     n = FM.YEAR3_GAMES
     d = pd.DataFrame(dict(st=[2, 2, 2, 1, 2, 2], pos=["WR", "WR", "WR", "WR", "WR", "RB"], c_gp=[np.nan, n / 2, n, np.nan, np.nan, np.nan], c_ppg=[np.nan, 14.0, 14.0, np.nan, np.nan, np.nan],
                           n_gp_l0=16.0, n_ppg_l0=[14.0, 14.0, 14.0, 14.0, 5.0, 14.0], n_gp_l1=16.0, n_ppg_l1=8.0))
