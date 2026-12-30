@@ -1373,7 +1373,7 @@ def test_one_weak_month_is_cut_once_for_a_receiver_who_plays_every_down():
     for k in (dict(pos="RB"), dict(age=32.0), dict(e_x_cur_off_pct=.5), dict(injury="Out"), dict(e_x_gp_cur=1.0), dict(e_x_team_games_cur=0.0), dict(start=30.0)): assert np.isclose(f(**k), v[0]), k
     n = 12; gp = np.where(np.arange(n) < 4, 3.0, 4.0); p = np.where(gp == 3, 100.0, 40.0)
     g = lambda **k: F.one_fall(p, _rows(n, **{**b, "e_x_gp_cur": gp, "e_x_lg_pts": 0.0, "e_x_ppg_cur": 6.0, **k}))[4]
-    assert np.isclose(g(), 60) and np.isclose(g(e_x_cur_off_pct=.5), 40)                         # one empty game takes 40% at most
+    assert np.isclose(g(), 60) and np.isclose(g(e_x_cur_off_pct=.3), 40)                         # one empty game takes 40% at most
     gp2 = np.r_[[3.0] * 4, [4.0] * 7, [5.0]]; p2 = np.r_[[100.0] * 4, [40.0] * 7, [15.0]]; two = F.one_fall(p2, _rows(n, **{**b, "e_x_gp_cur": gp2, "e_x_lg_pts": 0.0, "e_x_ppg_cur": 6.0}))
     assert np.isclose(two[10], 60) and two[11] < 20                                              # a second one in a row is no longer one game (Alec Pierce, October 22, 2024)
 
@@ -2663,3 +2663,33 @@ def test_an_old_passers_best_season_and_a_young_backs_deal():
     s = dict(date=pd.date_range("2024-06-15", periods=1), age=25.4, exp=4.0, e_x_ppg_l0=12.5, e_x_ppg_l1=13.6, e_x_l0_games=16.0, e_x_moved_off=1.0, e_x_vet_deal_cap=.031, e_x_vacated=.05, e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_l0_tgt_share=.09, e_x_dc_rank=np.nan, e_x_best_rank_4y=16.0)
     g = lambda **k: float(F.preseason_vets(np.array([530.0]), _rows(1, **{**s, **k}))[0])
     assert g(age=27.5) < g() - 20 and g(e_x_ppg_l1=8.0) < g() - 20
+
+
+# --- the price review, forty-fourth round (2026-12-30) ---
+
+def test_the_one_bad_game_limit_phases_in():
+    """GAME_FALL_LOW (Rashid Shaheed 2023, Devaughn Vele 2024): backs and receivers who play, from $25 to $100, no step at $150; not tight ends, nor a back whose snaps are gone"""
+    n = 6; gp = np.r_[[3.0] * 3, [4.0] * 3]; b = dict(pos="WR", date=pd.date_range("2024-11-30", periods=n), e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_cur_off_pct=.55, e_x_lg_pts=0.0, e_x_ppg_cur=6.0, age=25.0)
+    f = lambda at, **k: float(F.one_fall(np.r_[[at] * 3, [at / 5] * 3], _rows(n, **{**b, **k}))[3]) / at
+    kept = [f(x) for x in (20.0, 40.0, 60.0, 80.0, 100.0, 140.0, 160.0, 300.0)]; assert np.isclose(kept[0], .2) and np.allclose(kept[4:], 1 - F.GAME_FALL) and all(p <= q + 1e-9 for p, q in zip(kept, kept[1:]))
+    assert np.isclose(f(90.0, pos="TE"), .2) and np.isclose(f(90.0, pos="RB", e_x_cur_off_pct=.3), .2) and f(90.0, pos="RB", e_x_cur_off_pct=.7) > .5
+
+
+def test_a_good_game_does_not_lower_a_part_time_receiver():
+    """GAME_GUARD_PART (Khalil Shakir, October 13, 2026): 11.0 points against an average of 7.7"""
+    n = 6; gp = np.r_[[4.0] * 3, [5.0] * 3]; b = dict(pos="WR", date=pd.date_range("2026-10-10", periods=n), e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_ppg_cur=np.where(gp == 4, 7.65, 8.32), e_x_ppg_l0=11.0, e_x_l0_games=16.0, e_x_cur_off_pct=.64, e_x_cur_tgt_share=.19, age=26.7)
+    f = lambda **k: float(F.game_guard(np.where(gp == 4, 70.0, 42.0), _rows(n, **{**b, **k}))[3])
+    assert f() > 65 and f(e_x_cur_off_pct=.4) < 45 and f(e_x_cur_tgt_share=.08) < 45
+
+
+def test_no_climb_on_the_list_before_his_first_game():
+    """MISSED_NEW (Jameson Williams, September 2022): the ceiling is what the tag left him at, not his price before it"""
+    v = np.array([955.0, 955, 819, 870, 920, 982]); q = dict(pos="WR", injury=[""] * 2 + ["PUP"] * 4, e_x_gp_cur=0.0, e_x_team_games_cur=[1.0, 1, 1, 2, 2, 3], e_x_ppg_cur=np.nan)
+    y = F.missed_rise(v, _rows(6, **q)); assert np.allclose(y[:3], v[:3]) and (y[3:] <= 819 * np.exp(F.MISSED_RISE) + 1e-6).all()
+
+
+def test_being_named_the_starter_does_not_lower_a_backup():
+    """BENCH_QB_HOT (Jake Browning, December 8, 2023): 26.7 points in his fourth game, listed first the next day"""
+    b = dict(pos="QB", date=pd.date_range("2023-12-08", periods=1), exp=4.0, age=27.7, e_x_gp_cur=4.0, e_x_team_games_cur=12.0, e_x_ppg_cur=12.3, e_x_dc_rank=1.0, e_x_last_opp_days=3.0, e_x_contract_left=0.0, e_x_lg_pts=26.7)
+    f = lambda **k: float(np.asarray(F.bench_qb(np.array([25.0]), _rows(1, **{**b, **k})))[0])
+    assert np.isclose(f(), 25) and f(e_x_lg_pts=8.0) < 15 and f(e_x_gp_cur=8.0) < 15
