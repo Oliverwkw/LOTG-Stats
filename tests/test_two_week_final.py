@@ -37,6 +37,7 @@ from lotg import (  # noqa: E402
     _is_pending_final_week,
     _is_second_finals_week,
     _matchup_stage,
+    _finish_is_known,
     _once_per_round,
     _whole_win_flags,
 )
@@ -191,6 +192,16 @@ def test_a_combined_number_that_changes_rows_is_the_same_game():
         [("team_week|b|2026|16", "b 2026 week 16"), ("team_week|c|2026|16", "c 2026 week 16")]
 
 
+def test_no_finish_until_the_final_has_a_result():
+    from datetime import datetime, timezone
+    after = datetime(2027, 1, 5, 9, tzinfo=timezone.utc)
+    tw = lambda *w: pd.DataFrame([("a", 2026, 16, "Final", w[0]), ("b", 2026, 16, "Final", w[1])],   # noqa: E731
+                                 columns=["Team", "Year", "Week", "Week Name", "Win?"])
+    assert not _finish_is_known(2026, tw(None, None), after)        # the clock ran out, week 17 is not in
+    assert _finish_is_known(2026, tw(1, 0), after)
+    assert not _finish_is_known(2026, tw(1, 0), datetime(2027, 1, 5, 7, tzinfo=timezone.utc))
+
+
 def test_completed_seasons_keep_their_champions():
     """Every decided one-week final names the champion team_year does."""
     exp = _ROOT / "exports"
@@ -222,6 +233,7 @@ if __name__ == "__main__":
         test_win_flags_stay_whole_when_the_combined_result_arrives,
         test_a_flag_on_both_legs_counts_one_game,
         test_a_combined_number_that_changes_rows_is_the_same_game,
+        test_no_finish_until_the_final_has_a_result,
         test_completed_seasons_keep_their_champions,
     ):
         fn()
