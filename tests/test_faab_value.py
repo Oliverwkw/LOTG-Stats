@@ -1373,6 +1373,15 @@ def test_one_weak_month_is_cut_once_for_a_receiver_who_plays_every_down():
     n = 12; gp = np.where(np.arange(n) < 4, 3.0, 4.0); p = np.where(gp == 3, 100.0, 40.0)
     g = lambda **k: F.one_fall(p, _rows(n, **{**b, "e_x_gp_cur": gp, "e_x_lg_pts": 0.0, "e_x_ppg_cur": 6.0, **k}))[4]
     assert np.isclose(g(), 60) and np.isclose(g(e_x_cur_off_pct=.5), 40)                         # one empty game takes 40% at most
+    gp2 = np.r_[[3.0] * 4, [4.0] * 7, [5.0]]; p2 = np.r_[[100.0] * 4, [40.0] * 7, [15.0]]; two = F.one_fall(p2, _rows(n, **{**b, "e_x_gp_cur": gp2, "e_x_lg_pts": 0.0, "e_x_ppg_cur": 6.0}))
+    assert np.isclose(two[10], 60) and two[11] < 20                                              # a second one in a row is no longer one game (Alec Pierce, October 22, 2024)
+
+
+def test_a_good_game_for_this_season_holds_a_receiver_who_plays_every_down():
+    """GAME_GUARD_WR (Chase Claypool, October 11, 2022): 10 points beat this season's 5.9 a game, though not last season's 11.1, so he does not fall from $74 to $48"""
+    n = 12; k = np.arange(n) < 4; b = dict(pos="WR", age=24.0, e_x_cur_off_pct=.88, e_x_gp_cur=np.where(k, 4.0, 5.0), e_x_team_games_cur=np.where(k, 4.0, 5.0), e_x_ppg_cur=np.where(k, 5.9, 6.72), e_x_ppg_l0=11.1, e_x_l0_games=15.0)
+    v = np.where(k, 74.0, 48.0); f = lambda **q: F.game_guard(v, _rows(n, **{**b, **q}))[4]
+    assert f() > 70 and f(e_x_cur_off_pct=.5) < 55 and f(pos="TE") < 55 and f(e_x_ppg_cur=np.where(k, 5.9, 5.5)) < 55
 
 
 def test_an_old_third_stringer_gets_no_veteran_minimum():

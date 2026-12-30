@@ -1999,3 +1999,7 @@ quarterbacks left out). It wins back c124 (.3423, target .3422: little room), br
 (autumn 2026), Austin Ekeler January 2026 $10 to $1, Allen Lazard August 2025 $29 to $21.
 Left out: any age line lower or steeper, or third place counting in full (metric 26 by one swap, c128); the fade with no look at the chart (26, c27, c32); half the unsigned minimum (c65); $0.50 for an unsigned man who
 did not play last season (26; wins c44 but costs c65 and c124).
+Two side effects of round 41, found by the price review:
+- `GAME_GUARD_WR`: Chase Claypool fell from $74 to $48 after his best game of the fall (10 points, October 11, 2022): with last season in the average it did not count as good. For a receiver who plays every down a game
+  above his average of this season is enough, and he is held from $30 (in full from $60), not $50 and $110. He now keeps $74.
+- `GAME_FALL_WR` counts for the first bad game only, not for a second in a row: Alec Pierce, October 22, 2024, after 0.0 and 3.5 points, $105 to $90 (Oliver: $40 to $75, not a call; $79 before round 41).
