@@ -2392,7 +2392,9 @@ def team_now_l0(rows, roster, cache=None):
     T["team"] = T.team.replace(TEAM_FIX)
     TS = T.groupby(["team", "season"]).agg(win=("win", "mean"), implied=("implied", "mean"))
     t = team_on(rows["gsis"].values, rows["date"].values, roster)
-    dd = pd.to_datetime(pd.Series(rows["date"]).values); s = np.where(dd.month >= 3, dd.year, dd.year - 1)
+    dd = pd.to_datetime(pd.Series(rows["date"]).values)
+    # a season is "last season" from late January, with every other last-season number (KO + 140 days), not from March 1: until then a price read the record of the season before (Darnell Mooney, February 2022: Chicago's 2020)
+    over = pd.to_datetime([str(KO_ALL.get(int(y) - 1, f"{int(y) - 1}-09-08")) for y in dd.year]) + pd.Timedelta(days=140); s = np.where((dd.month >= 3) | (dd >= over), dd.year, dd.year - 1)
     k = TS.reindex(pd.MultiIndex.from_arrays([pd.Series(t).replace(TEAM_FIX).values, s - 1]))
     return k.win.values, k.implied.values
 
