@@ -2996,6 +2996,17 @@ def _whole_win_flags(win: pd.Series) -> pd.Series:
     return pd.Series(vals, index=win.index, dtype="int64" if whole else object)
 
 
+def _finish_is_known(season: int, tw: pd.DataFrame, now: Optional[datetime] = None) -> bool:
+    """True once the season's finish can be read: its last week is over by the
+    clock AND its Final has a result. The clock alone named the leg-1 leader of a
+    two-week final champion when week 17's scores were not there yet."""
+    if not _season_is_complete(season, now):
+        return False
+    col = "Week label" if "Week label" in tw.columns else "Week Name"
+    fin = tw[(pd.to_numeric(tw["Year"], errors="coerce") == int(season)) & (tw[col].astype(str) == "Final")]
+    return not (len(fin) and pd.to_numeric(fin["Win?"], errors="coerce").isna().any())
+
+
 def _once_per_round(tw: pd.DataFrame, col: str) -> pd.Series:
     """A team_week win / loss flag for a season or career COUNT: 0 on the second
     week of a 2026+ two-week round whose first week already carries it. The
@@ -19016,7 +19027,7 @@ def build_all(repo_root: Path) -> None:
             # "vs playoff / vs champion / vs last place / Result" downstream
             # renders N/A for it. Standings/place maps below stay (they are
             # legitimately "current standings").
-            _season_done = _season_is_complete(season)
+            _season_done = _finish_is_known(season, tw)
             place_record_by_year[season] = _place_map(standings)
             standings_pf = sorted(standings, key=lambda x: x[4], reverse=True)
             standings_maxpf = sorted(standings, key=lambda x: x[5], reverse=True)
@@ -19051,7 +19062,7 @@ def build_all(repo_root: Path) -> None:
                 season = int(yr)
                 # PR E fix C: a finish/Result is only real once the season is
                 # over. Skip a live season so its Result renders N/A.
-                if not _season_is_complete(season):
+                if not _finish_is_known(season, tw):
                     continue
                 playoff_start = playoff_start_by_season.get(season)
                 if not playoff_start:
@@ -19086,13 +19097,13 @@ def build_all(repo_root: Path) -> None:
                 # toilet-bowl bracket weeks through each season's final game — Week 16 in the
                 # 16-week 2020 ESPN season, Week 17 in the 17-week 2021-2024 seasons — by
                 # league design, toilet-bowl results counted toward final standings for the
-                # 2020-2024 seasons. 2025+: through 15 games,
-                # the true regular season, once the league stopped using the toilet bracket
+                # 2020-2024 seasons. 2025+: the
+                # regular season only (15 weeks in 2025, 14 from 2026), once the league stopped using the toilet bracket
                 # for standings purposes.) This intentionally can disagree with
                 # last_place_by_season (which is always regular-season-only, a separate
                 # all-time "worst regular-season record" stat) for 2021-2023, where the
                 # toilet-bowl loser is NOT the same team as the regular-season's worst record.
-                cutoff = 17 if season < 2025 else 15
+                cutoff = 17 if season < 2025 else playoff_start - 1
                 try:
                     all_teams = [str(t) for t in tw[tw["Year"] == season]["Team"].dropna().unique().tolist()]
                     playoff_teams = set([t for t, r in fin_map.items() if r in ("Champion", "2nd", "3rd", "4th")])
@@ -19783,7 +19794,7 @@ def build_all(repo_root: Path) -> None:
                 # PR E fix C: a live (incomplete) season has no finish yet —
                 # force N/A rather than letting the fallback below brand every
                 # team "Missed playoffs".
-                if not _season_is_complete(yr):
+                if not _finish_is_known(yr, tw):
                     res = "N/A"
                 elif not res:
                     if champ and team == champ:
