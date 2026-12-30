@@ -217,7 +217,11 @@ jobs:
         run: |
           mkdir -p exports/raw
           set -o pipefail
-          python -m lotg 2>&1 | tee exports/raw/runner.log
+          # TRIAL BRANCH ONLY: run as if the clock read this, so week 17 counts as final
+          gcc -shared -fPIC -o "$RUNNER_TEMP/clk.so" .github/trial/clk.c -ldl
+          off=$(( $(date -ud 2027-01-05T08:05:00Z +%s) - $(date +%s) )); [ "$off" -gt 0 ] || off=0
+          echo "$off" > "$RUNNER_TEMP/clk_off"; echo "trial clock offset: ${off}s"
+          env CLK_OFF="$off" LD_PRELOAD="$RUNNER_TEMP/clk.so" python -m lotg 2>&1 | tee exports/raw/runner.log
 
       - name: Record the build's inputs
         # sha256 of every input file the build had on disk (.cache, the snapshot,
@@ -399,7 +403,7 @@ jobs:
           PYTHONPATH: src:lib
         run: |
           set -o pipefail
-          python scripts/build_digest.py \
+          env CLK_OFF="$(cat "$RUNNER_TEMP/clk_off")" LD_PRELOAD="$RUNNER_TEMP/clk.so" python scripts/build_digest.py \
             --exports exports \
             --snapshot data/digest/ranks_snapshot.json --write-snapshot \
             --out exports/raw/weekly_digest.html 2>&1 | tee exports/raw/digest.log
