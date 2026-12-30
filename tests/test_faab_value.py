@@ -2607,6 +2607,7 @@ def test_minimums_that_follow_a_players_own_price():
     h = lambda **k: float(F.lost_season(np.array([100.0]), _rows(1, **{**wr, **k}))[0])
     assert np.isclose(h(), F.WR_FIRST + F.RB_LED_OWN * 100) and h(e_x_draft_pick=43.0) == 100 and h(e_x_l0_yprr=1.0, e_x_l1_yprr=1.0) == 100 and h(exp=4.0) == 100 and h(date=pd.date_range("2022-11-10", periods=1)) == 100
     paid = dict(exp=4.0, e_x_draft_pick=40.0, age=26.8, e_x_vet_deal_cap=.08, e_x_deal_left=3.0); assert np.isclose(h(**paid), F.WR_DEAL + F.RB_LED_OWN * 100) and h(**{**paid, "e_x_vet_deal_cap": .02}) == 100
+    busy = {**paid, "age": 29.2, "e_x_l0_xfp_pg": 15.1}; assert np.isclose(h(**busy), (F.WR_DEAL + F.RB_LED_OWN * 100) * F.WR_DEAL_BUSY[2]) and h(**{**busy, "e_x_l0_xfp_pg": 12.0}) == 100 and h(**{**busy, "age": 31.0}) == 100      # Chris Godwin Jr., 2025
     lost = dict(exp=3.0, age=25.1, e_x_ppg_l1=14.0, e_x_l0_games=8.0, e_x_l0_yprr=1.0, e_x_l1_yprr=1.0); assert np.isclose(h(**lost), F.WR_LOST + F.RB_LED_OWN * 100) and h(**{**lost, "e_x_l0_games": 15.0}) == 100
 
 
@@ -2668,7 +2669,7 @@ def test_an_old_passers_best_season_and_a_young_backs_deal():
 # --- the price review, forty-fourth round (2026-12-30) ---
 
 def test_the_one_bad_game_limit_phases_in():
-    """GAME_FALL_LOW (Rashid Shaheed 2023, Devaughn Vele 2024): backs and receivers who play, from $25 to $100, no step at $150; not tight ends, nor a back whose snaps are gone"""
+    """GAME_FALL_LOW (Rashid Shaheed 2023, Devaughn Vele 2024): backs and receivers who play, from $25 to $75, no step at $150; not tight ends, nor a back whose snaps are gone"""
     n = 6; gp = np.r_[[3.0] * 3, [4.0] * 3]; b = dict(pos="WR", date=pd.date_range("2024-11-30", periods=n), e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_cur_off_pct=.55, e_x_lg_pts=0.0, e_x_ppg_cur=6.0, age=25.0)
     f = lambda at, **k: float(F.one_fall(np.r_[[at] * 3, [at / 5] * 3], _rows(n, **{**b, **k}))[3]) / at
     kept = [f(x) for x in (20.0, 40.0, 60.0, 80.0, 100.0, 140.0, 160.0, 300.0)]; assert np.isclose(kept[0], .2) and np.allclose(kept[4:], 1 - F.GAME_FALL) and all(p <= q + 1e-9 for p, q in zip(kept, kept[1:]))
@@ -2693,3 +2694,53 @@ def test_being_named_the_starter_does_not_lower_a_backup():
     b = dict(pos="QB", date=pd.date_range("2023-12-08", periods=1), exp=4.0, age=27.7, e_x_gp_cur=4.0, e_x_team_games_cur=12.0, e_x_ppg_cur=12.3, e_x_dc_rank=1.0, e_x_last_opp_days=3.0, e_x_contract_left=0.0, e_x_lg_pts=26.7)
     f = lambda **k: float(np.asarray(F.bench_qb(np.array([25.0]), _rows(1, **{**b, **k})))[0])
     assert np.isclose(f(), 25) and f(e_x_lg_pts=8.0) < 15 and f(e_x_gp_cur=8.0) < 15
+
+
+def test_nfl_playoff_games_raise_a_price():
+    """PLAYOFF_GAMES (Colston Loveland, January 2026): a good NFL playoff game raises a price, a poor one after it takes part back, the last regular week is not one, and it is gone by the next season"""
+    def h(games, y=2026, v=1000.0, start=None, age=24.0, pos="TE"):
+        d = pd.date_range(start or f"{y}-01-02", f"{y}-09-05"); n = np.zeros(len(d)) + 15.0; pts = np.zeros(len(d)); ago = np.zeros(len(d))
+        for day, q in games: k = d > pd.Timestamp(day); n[k] += 1; pts[k] = q; ago[k] = (d[k] - pd.Timestamp(day)).days
+        R = pd.DataFrame(dict(sid="1", date=d, pos=pos, age=age, e_x_lg_pts=pts, e_x_lg_avg=10.0, e_x_lg_n=n, e_x_lg_days=ago)); return pd.Series(F.playoff_games(np.full(len(d), v), R), index=d)
+    a = h([("2026-01-10", 23.7)]); assert a["2026-01-10"] == 1000 and np.isclose(a["2026-01-11"], 1000 * (1 + F.PLAYOFF_GAMES))
+    b = h([("2026-01-10", 23.7), ("2026-01-18", 9.6)]); assert 1000 < b["2026-01-20"] < a["2026-01-20"]
+    assert (h([("2026-01-10", 6.0)]) == 1000).all() and (h([("2026-01-10", 23.7)], v=4000.0) == 4000).all()
+    assert (h([("2026-01-10", 23.7)], age=31.4) == 1000).all() and h([("2026-01-10", 23.7)], age=31.4, pos="QB").max() > 1190      # Mike Evans, January 2025
+    assert (h([("2026-01-04", 30.0)]) == 1000).all() and (h([("2022-01-09", 30.0)], y=2022) == 1000).all() and (h([("2021-01-03", 30.0)], y=2021) == 1000).all()
+    assert h([("2021-01-09", 30.0)], y=2021).max() > 1190 and h([("2022-01-15", 30.0)], y=2022).max() > 1190
+    assert (a.iloc[-5:] == 1000).all() and a.pct_change().iloc[20:].abs().max() < .005      # fades, never steps
+
+
+def test_a_missed_opener_and_camp_lists_do_not_raise_a_price():
+    """MISSED_EVE (Chris Godwin Jr., September 9, 2025: the tag and the rise came the same day) and CAMP_HOLD (Jameson Williams, September 2022: on the list since camp, no climb before the season)"""
+    v = np.array([69.0, 69, 69, 190, 190, 196]); b = dict(pos="WR", injury=[""] * 3 + ["Out"] * 3, date=pd.date_range("2025-09-06", periods=6), e_x_gp_cur=0.0, e_x_team_games_cur=[0.0] * 3 + [1.0] * 3, e_x_ppg_cur=np.nan)
+    assert (F.missed_rise(v, _rows(6, **b)) <= 69 * np.exp(F.MISSED_RISE) + 1e-6).all() and np.allclose(F.missed_rise(v, _rows(6, **{**b, "injury": ""})), v)
+    u = np.array([805.0, 805, 840, 900, 955, 980]); c = dict(pos="WR", injury="", date=pd.date_range("2022-08-29", periods=6), e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_ppg_cur=np.nan, e_x_camp_ir=[0.0] + [1.0] * 5)
+    assert (F.missed_rise(u, _rows(6, **c)) <= 805 * np.exp(F.MISSED_RISE) + 1e-6).all() and np.allclose(F.missed_rise(u, _rows(6, **{**c, "e_x_camp_ir": 0.0})), u) and np.allclose(F.missed_rise(u[::-1], _rows(6, **c)), u[::-1])
+
+
+def test_an_average_game_does_not_lower_a_receiver_who_plays():
+    """GAME_GOOD_NOW (Khalil Shakir, November 10, 2026): 9.8 points against 9.5 a game"""
+    n = 6; gp = np.r_[[7.0] * 3, [8.0] * 3]; b = dict(pos="WR", date=pd.date_range("2026-11-07", periods=n), e_x_gp_cur=gp, e_x_team_games_cur=gp, e_x_ppg_l0=10.4, e_x_l0_games=16.0, e_x_cur_off_pct=.64, e_x_cur_tgt_share=.19, age=26.7)
+    f = lambda p, **k: float(F.game_guard(np.where(gp == 7, 70.0, 42.0), _rows(n, **{**b, "e_x_ppg_cur": np.where(gp == 7, 9.5, (9.5 * 7 + p) / 8), **k}))[3])
+    assert f(9.8) > 65 and f(7.0) < 45 and f(7.0) <= f(8.8) <= f(9.8)
+
+
+def test_a_young_passer_who_keeps_his_job():
+    """QB_KEPT_JOB (Bryce Young, $1,204 in February 2025 to $285 in July with no news)"""
+    d = pd.date_range("2025-02-01", "2025-09-06"); v = np.interp(np.arange(len(d)), [14, 170], [1200.0, 285.0]); b = dict(sid="1", pos="QB", date=d, exp=2.0, e_x_draft_pick=1.0, e_x_l0_games=14.0, e_x_ppg_l0=13.93, e_x_l0_epa_db=-.06, e_x_team_games_cur=0.0, e_x_dc_rank=np.nan)
+    f = lambda **k: pd.Series(F.qb_kept_job(v, _rows(len(d), **{**b, **k})), index=d)
+    y = f(); assert np.isclose(y["2025-07-15"], 1200 * F.QB_KEPT_JOB, rtol=.02) and y.pct_change().abs().max() < .02 and np.isclose(y["2025-02-10"], 1200)
+    for k in (dict(e_x_new_team=1.0), dict(e_x_rookie_qb_pick=5.0), dict(e_x_l0_epa_db=-.14), dict(e_x_draft_pick=100.0), dict(pos="WR"), dict(e_x_team_games_cur=3.0), dict(e_x_dc_rank=2.0)): assert np.allclose(f(**k), v), k
+
+
+def test_last_seasons_record_is_last_seasons_in_february():
+    """team_now_l0 rolls over in late January with the other last-season numbers (Darnell Mooney, February 2022, read Chicago's 2020 record until March 1)"""
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    G = pd.DataFrame(dict(season=[2020, 2020, 2021, 2021], home_team=["CHI"] * 4, away_team=["GB"] * 4, home_score=[20.0, 20, 10, 10], away_score=[10.0, 10, 20, 20], total_line=44.0, spread_line=[2.0, 2, -4, -4]))
+    W = pd.DataFrame(dict(gsis="1", season=2021, week=range(1, 19), team="CHI")); D_ = ["2022-01-10", "2022-02-14", "2022-03-14"]
+    with tempfile.TemporaryDirectory() as t:
+        G.to_parquet(Path(t) / "games.parquet"); w, im = X.team_now_l0(pd.DataFrame(dict(gsis="1", date=pd.to_datetime(D_))), W, cache=t)
+    assert w[0] == 1 and im[0] == 23 and w[1] == 0 and im[1] == 20 and (np.isnan(w[2]) or w[2] == 0)

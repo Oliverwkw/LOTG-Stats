@@ -2047,3 +2047,25 @@ Oliver on Devaughn Vele: limits "should be phased in/out. No sharp cutoffs".
 Left out: `WR_DEAL` to age 30.5 (Chris Godwin Jr., April to September 2025, $425 to $61 with no games) loses c117.
 
 Same 156 of 182 locally, nothing lost, all calls hold. Still open: Bryce Young, $1,183 in February 2025 to $289 in July with no news. That one is the base itself, not a rule: his base goes 1,154, 662, 321.
+
+### The price review, forty-fifth round (2026-12-31): playoff games, and paid receivers
+
+- `PLAYOFF_GAMES`: every scoring input stops with the regular season, so a great NFL playoff game moved nothing. Oliver: "Good playoff performances should move guys after fantasy season ends (ex: Loveland last year)". Points over
+  his season's average in those games, shared over one game more than he played, now add up to 20%: Colston Loveland, January 11, 2026, $1,175 to $1,410 after 23.7 points. It only raises (a poor game takes back what an earlier good one
+  gave), ends for the priciest stars ($1,800 to $3,500) and for men near 30 (Mike Evans, January 2025; passers seven years later), and fades from early March to the end of August. The last regular week is told from the playoffs by the calendar (Labor Day), not by `e_x_lg_left`, which counted
+  January 9, 2022 as a playoff game.
+- `WR_DEAL_BUSY`: the minimum for a receiver his team pays also holds, at 65%, up to age 30.5 when he was thrown to like a leading receiver (13 to 15 expected points a game). Chris Godwin Jr. fell from $425 to $61 between April and
+  September 2025 without a game; he now ends that summer near $102. In full it loses c117 by .004.
+- `CALM_OUT` 1.5% to 1.1% a day: the late-winter and spring limit on moves without news widens more slowly. From March to late April, nights that move a price of $60 and up by 8% or more go from 1,311 to about 1,000 (2021 to 2026).
+  At .75% nothing is lost either, but more prices then move 20% in one night when the limit lets go.
+- `CALM_TICK` also covers last year's rookie passer no longer being a rookie on March 1: that date counted as news for 65 players in 2022.
+- `QB_KEPT_JOB`: a first-round passer in his first three seasons who started, scored 13.9 a game (none at 13) and still has his job keeps part of his mid-February price: he falls evenly to 55% of it by July 1, and it ends over his team's
+  first three games. Bryce Young went from $1,204 in February 2025 to $285 in July with no news, because the base itself slid (1,154 to 321). From 12 points a game it reached Daniel Jones 2021 and Mac Jones 2022 and lost c31.
+- `MISSED_EVE`: the ceiling for a man who has not played is his price the evening before the tag, when lower. The round 44 version (`MISSED_NEW`) read it on the day itself and let Chris Godwin Jr. go from $69 to $190 on
+  September 9, 2025, after an opener he missed.
+- `CAMP_HOLD`: one put on a reserve list in camp does not climb towards a season he will not start (Jameson Williams, August 30 to September 12, 2022, $805 to $980). Not passers or suspended players.
+- `GAME_GOOD_NOW`: a receiver under $150 (none at $300) who plays does not fall after an average game for this season (Khalil Shakir, November 10, 2026, $65 to $40 after 9.8 points against 9.5). At every price it fails KC Concepcion's call.
+Darnell Mooney, winter 2022: the rise from $167 to $473 follows two real games (19.9 and 24.6 points, 22 and 26 expected). The slide from $475 in mid-February to $378 on March 14 is still there (his base says about $220 by then) and still open: Oliver
+called it a lot of offseason movement.
+
+Same 156 of 182 locally, nothing lost, all calls hold.

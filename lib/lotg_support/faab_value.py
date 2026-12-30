@@ -2657,6 +2657,8 @@ def post_rules(V, R, p, mate, lag, X=None):
         out = np.where(hold > 0, np.exp(hold * np.log(np.maximum(new, .01)) + (1 - hold) * np.log(np.maximum(out, .01))), out)
     if CALM_TOTAL: out = calm(out, R)
     if MISSED_RISE is not None: out = missed_rise(out, R)
+    if QB_KEPT_JOB: out = qb_kept_job(out, R)
+    if PLAYOFF_GAMES: out = playoff_games(out, R)
     return out
 
 
@@ -3733,6 +3735,11 @@ def stuck(V, R):
 GAME_GUARD_PART = ((.45, .6), (.12, .17))
 
 
+# GAME_GOOD_NOW  the share of this season's average a game must reach (none, in full) to hold such a receiver's price: an average game is no reason to fall (Khalil Shakir, November 10, 2026, 9.8 points against 9.5 a game, $65 to $40)
+#                For prices under the second $ (none at the first): a cheap price swings furthest on one game. For everyone it holds KC Concepcion above his call (November 2026)
+GAME_GOOD_NOW, GAME_GOOD_NOW_V = (0.85, 1.0), (300.0, 150.0)
+
+
 def game_guard(V, R):
     """hold a price that would move against the game that just counted (see GAME_GUARD)"""
     V = np.asarray(V, dtype=float)
@@ -3757,7 +3764,8 @@ def game_guard(V, R):
         (a_, b_), (c_, e_) = GAME_GUARD_PART; wide = np.maximum(wide, (R.pos.values[o] == "WR") * (R.injury.fillna("").values[o] == "") * ramp(z("e_x_cur_off_pct"), a_, b_) * ramp(z("e_x_cur_tgt_share"), c_, e_))
     if GAME_GUARD_WR:                                                               # for a receiver who plays every down, good for this season is enough
         now = np.where(new & (g_now >= 3), back(tot) / np.maximum(back(gp), 1.0), np.nan); now = np.where(new & (z("e_x_gp_cur") == back(gp)), tot / np.maximum(gp, 1.0), now)
-        good = np.maximum(good, wide * np.nan_to_num(ramp(pts / np.maximum(now, 1.0), *GAME_GOOD)) * ramp(pts, 6.0, 9.0))
+        cheap = ramp(back(np.nan_to_num(V)[o]), *GAME_GOOD_NOW_V); share = np.nan_to_num(pts / np.maximum(now, 1.0))
+        good = np.maximum(good, wide * np.maximum(ramp(share, *GAME_GOOD), cheap * ramp(share, *GAME_GOOD_NOW)) * ramp(pts, 6.0, 9.0))
     inj = R.injury.fillna("").astype(str).values[o]
     was_inj = np.r_[inj[:1], inj[:-1]]; news = inj != was_inj; tag_only = same & np.isin(was_inj, ["Out", "IR", "PUP", "Doubtful"]) & (inj == "") & (z("e_x_team_games_cur") > 0) & (z("e_x_unsigned") == 0) & (when.dt.month.values[o] >= 9)
     lifts, lowers = np.zeros(len(o), bool), np.zeros(len(o), bool)
@@ -3884,7 +3892,7 @@ GAME_FALL_WR = (50.0, 100.0)
 # GAME_FALL_LOW  (forty-fourth round; Oliver 2026-12-30: limits "should be phased in/out. No sharp cutoffs") the price range for backs and receivers, by his share of the snaps (GAME_FALL_PLAY): the limit used to begin at $150
 #            (Rashid Shaheed, September 19, 2023, $69 to $21; Devaughn Vele, December 3, 2024, $92 to $34). A part-time player's bad game is his role going away (Ronald Jones, October 2021), and a cheap tight end is
 #            swapped for the next one after one (Tyler Higbee for Robert Tonyan, October 15, 2020: 26; Dalton Schultz, October 8, 2020: c44)
-GAME_FALL_LOW, GAME_FALL_PLAY = (25.0, 100.0), {"WR": (.35, .5), "RB": (.45, .65)}
+GAME_FALL_LOW, GAME_FALL_PLAY = (25.0, 75.0), {"WR": (.35, .5), "RB": (.45, .65)}
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
 
@@ -3988,10 +3996,10 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 #           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
 #           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
 CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
-CALM_OUT, CALM_OUT_V = 0.015, (10.0, 30.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
+CALM_OUT, CALM_OUT_V = 0.011, (10.0, 30.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
 CALM_TAG = True         # the injury tags end for everyone in the middle of February: a tag that goes away then is no news (Matthew Stafford February 21, 2023, $60 to $89)
 CALM_TICK = True        # a year coming off a contract each March is on the calendar, not news, while years are left (Matthew Stafford March 2023, $91 to $69)
-CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 is lost by .00004
+CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 was lost by .00004 then; 1.1% keeps everything now, .75% too, but with more nights of 20% when it lets go
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
 CALM_JOBLESS_UP = True  # the days a man goes without a team do not widen the limit on his rises: nobody signing him is no reason to pay more (Carson Wentz, March 7 to April 11, 2023, $26 to $45)
@@ -4017,6 +4025,7 @@ def calm(V, R):
         if c in R: x = np.asarray(col(R, c), float)[o]; new_ = np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]      # an empty side is no change
         else: continue
         if CALM_TICK and c == "e_x_contract_left": new_ &= ~(np.r_[False, x[1:] - x[:-1] == -1] & (x >= 1) & np.isin(pd.to_datetime(R.date).dt.month.values[o], (2, 3)))
+        if CALM_TICK and c == "e_x_rookie_qb_pick": new_ &= ~(np.r_[False, (x[1:] == 0) & (x[:-1] > 0)] & np.isin(pd.to_datetime(R.date).dt.month.values[o], (2, 3)))      # last year's rookie passer is a rookie no more (Darnell Mooney, March 1, 2022)
         news |= new_
     seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
     day1 = np.zeros(len(dd), dtype=bool)
@@ -4122,6 +4131,10 @@ def out_entry(V, R):
 MISSED_QB = True
 # MISSED_NEW   for one who has not played this season the ceiling is what the tag left him at: no bad games to look past (Jameson Williams, September 13 to 25, 2022, $819 to $982 on the physically-unable list)
 MISSED_NEW = True
+# MISSED_EVE   ... or his price the evening before, when that is lower: the game he missed must not lift him on the day the tag appears either (Chris Godwin Jr., September 9, 2025, $69 to $190 after a week 1 he sat out)
+MISSED_EVE = True
+# CAMP_HOLD    one put on a reserve list in camp (not a passer or a suspended player) does not climb towards a season he will not start (Jameson Williams, August 30 to September 12, 2022, $805 to $980, then $819 as the tag came)
+CAMP_HOLD = True
 MISSED_RISE, MISSED_BACK, MISSED_V, MISSED_SEEN, MISSED_GOOD = 0.03, 3.0, (15.0, 40.0), 14, (6.0, 11.0)
 
 
@@ -4131,17 +4144,21 @@ def missed_rise(V, R):
     if MISSED_RISE is None or any(c not in R for c in ("sid", "date", "injury", "pos", "e_x_team_games_cur", "e_x_gp_cur")): return V
     who = R.sid.astype(str).values; tag = np.isin(R.injury.fillna("").astype(str).values, ("Out", "Doubtful", "IR", "PUP")) & (R.pos.values != "QB")
     if MISSED_QB and "e_x_dc_rank" in R: tag = tag | ((R.pos.values == "QB") & (np.nan_to_num(np.asarray(col(R, "e_x_dc_rank"), float), nan=1.0) >= 2) & (np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float)) > 0))
-    mine = np.flatnonzero(np.isin(who, np.unique(who[tag])))
+    mine = np.flatnonzero(np.isin(who, np.unique(who[tag | (CAMP_HOLD & (np.nan_to_num(np.asarray(col(R, "e_x_camp_ir"), float)) > 0))])))
     if not len(mine): return V
     dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)[mine]; o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd, on = who[ix], dd[o], tag[ix]; z = lambda c: np.nan_to_num(np.asarray(col(R, c), float))[ix]
     gp, tg = z("e_x_gp_cur"), np.floor(np.nan_to_num(np.asarray(_team_games_or_weeks(R), float)))[ix]; tot = gp * z("e_x_ppg_cur"); other = np.zeros(len(ix), bool)
     for c, n in CALM_NEWS.items():
         if c in R: x = np.asarray(col(R, c), float)[ix]; other |= np.r_[True, np.abs(x[1:] - x[:-1]) > n + 1e-9]
     v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in MISSED_V); at, t0, g0 = None, 0.0, 0.0
-    spell = None                                                                      # what the tag left him at
+    camp = (z("e_x_camp_ir") > 0) & (R.pos.values[ix] != "QB") & (z("e_x_suspended") <= 0) if "e_x_camp_ir" in R else np.zeros(len(ix), bool); low = None; spell = None        # what the tag left him at
     for k in range(1, len(ix)):
+        if CAMP_HOLD and camp[k] and ss[k] == ss[k - 1] and tg[k] < 1:                   # out before the season starts: no climb towards it
+            if low is None: low = ys[k - 1]
+            ys[k] = xs[k] - min(max((max(low, xs[k]) - a) / (b - a), 0.0), 1.0) * max(xs[k] - low - MISSED_RISE, 0.0)
+        else: low = None
         if ss[k] != ss[k - 1] or not on[k] or tg[k] < 1: spell = None
-        elif spell is None: spell = xs[k]
+        elif spell is None: spell = min(xs[k], ys[k - 1]) if MISSED_EVE and dd[k] - dd[k - 1] <= 1 else xs[k]
         if ss[k] != ss[k - 1] or dd[k] - dd[k - 1] > 1 or tg[k] < 1 or tg[k] < tg[k - 1] or other[k]: at = None; continue
         if on[k] and gp[k] > gp[k - 1]: at = None                                     # he played, then was hurt: that game counts
         elif on[k] and at is None and (tg[k] > tg[k - 1] or (not on[k - 1] and (k < 3 or gp[k] == gp[max(k - 3, 0)]))): at, g0, t0 = spell if MISSED_NEW and gp[k] <= 0 and spell is not None else max(ys[j] for j in range(max(k - 40, 0), k) if ss[j] == ss[k] and dd[k] - dd[j] <= MISSED_SEEN), gp[k], tot[k]      # or the tag itself, unless he has just played
@@ -4152,6 +4169,55 @@ def missed_rise(V, R):
         ys[k] = xs[k] - w * max(xs[k] - at - MISSED_RISE, 0.0)
     out = v.copy(); out[ix] = ys
     return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
+
+
+# QB_KEPT_JOB    (forty-fifth round) the share of his mid-February price a young first-round passer keeps through the offseason while he still has his job: Bryce Young, the first pick of 2023, went from $1,204 in February 2025
+#                to $285 in July without a game, a signing or a drafted rival. He falls to it evenly until July 1 (day 182), and it ends over his team's first three games
+# QB_KEPT_*      in full / none: picks, seasons played, games and points a game last season (a starter, not a stopgap), yards-and-points value a dropback (Anthony Richardson Sr., -.14, was about to lose his), pick of a rookie rival
+QB_KEPT_JOB, QB_KEPT_PICK, QB_KEPT_EXP, QB_KEPT_G, QB_KEPT_PPG, QB_KEPT_EPA = 0.55, (32.0, 12.0), (4.0, 3.0), (9.0, 12.0), (13.0, 13.9), (-0.12, -0.08)
+
+
+def qb_kept_job(V, R):
+    """a young first-round passer who keeps his job keeps part of his February price (see QB_KEPT_JOB)"""
+    V = np.asarray(V, dtype=float); need = ("sid", "date", "pos", "exp", "e_x_draft_pick", "e_x_l0_games", "e_x_ppg_l0", "e_x_l0_epa_db", "e_x_team_games_cur")
+    if not QB_KEPT_JOB or any(c not in R for c in need): return V
+    mine = np.flatnonzero(R.pos.values == "QB")
+    if not len(mine): return V
+    when = pd.to_datetime(R.date).iloc[mine]; dd = when.values.astype("datetime64[D]").astype(np.int64); who = R.sid.astype(str).values[mine]; o = np.lexsort((dd, who)); ix = mine[o]; when = when.iloc[o]
+    r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[ix]; doy, y = when.dt.dayofyear.values.astype(float), when.dt.year.values
+    v = V[ix]; feb = pd.Series(np.where((doy >= 25) & (doy <= 46), v, np.nan)).groupby([who[o], y]).ffill().values           # his last price up to February 15
+    here = 1 - np.clip(z("e_x_unsigned") + z("e_x_free_agent") + z("e_x_new_team") + z("e_x_moved_off") + z("e_x_moved_cur"), 0, 1)
+    w = r(z("e_x_draft_pick", 300.0), *QB_KEPT_PICK) * r(z("exp", 9.0), *QB_KEPT_EXP) * r(z("e_x_l0_games"), *QB_KEPT_G) * r(z("e_x_ppg_l0"), *QB_KEPT_PPG) * r(z("e_x_l0_epa_db", -1.0), *QB_KEPT_EPA) * here \
+        * (z("e_x_rookie_qb_pick") <= 0) * r(np.fmax(z("e_x_dc_rank", 1.0), 1.0), 2, 1) * r(z("e_x_team_games_cur"), 3, 0) * (doy > 46) * (doy < 310)
+    least = np.nan_to_num(feb) * (1 - (1 - QB_KEPT_JOB) * r(doy, 46, 182)); out = V.copy(); out[ix] = np.where(np.isnan(v), v, v + w * np.maximum(least - v, 0.0))
+    return out
+
+
+# PLAYOFF_GAMES  (forty-fifth round) the most a man's NFL playoff games add to his price. Every scoring input stops with the regular season, so Colston Loveland's 23.7 points on January 10, 2026 moved nothing (Oliver
+#                2026-12-30: good playoff performances should move players after the fantasy season ends). What counts is his points above his season's average over those games, shared over one game more than he played, so
+#                one big game is not the whole story and a poor one after it takes part back
+# PLAYOFF_OVER   that number (none, in full). PLAYOFF_V  prices over which it fades out: a star's place is known already
+# PLAYOFF_FADE   days after the season's last regular week over which it fades away: new teams, the draft and summer say more by then
+# PLAYOFF_AGE    ages (none, in full): one more good game says little about a man of 30 (Mike Evans, January 14, 2025, about a 2.04 to Oliver two days after 22 points). Passers last longer: PLAYOFF_QB years more
+PLAYOFF_GAMES, PLAYOFF_OVER, PLAYOFF_V, PLAYOFF_FADE = 0.2, (1.5, 6.5), (3500.0, 1800.0), (235.0, 60.0)
+PLAYOFF_AGE, PLAYOFF_QB = (30.5, 27.5), 7.0
+
+
+def playoff_games(V, R):
+    """a good NFL playoff game raises a price (see PLAYOFF_GAMES)"""
+    V = np.asarray(V, dtype=float)
+    if not PLAYOFF_GAMES or any(c not in R for c in ("sid", "date", "pos", "age", "e_x_lg_pts", "e_x_lg_avg", "e_x_lg_n", "e_x_lg_days")): return V
+    dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); who = R.sid.astype(str).values; o = np.lexsort((dd, who)); ss, dd = who[o], dd[o]; z = lambda c: np.asarray(col(R, c), float)[o]
+    r = lambda x, a, b: np.clip((x - a) / (b - a), 0, 1); ago, n = z("e_x_lg_days"), z("e_x_lg_n"); when = pd.to_datetime(pd.Series(R.date.values[o]))
+    first = np.r_[True, ss[1:] != ss[:-1]]; new = np.r_[False, (n[1:] > n[:-1])] & ~first
+    yr = when.dt.year.values - 1; sept = pd.to_datetime(pd.Series(yr).astype(str) + "-09-01")
+    last = (sept + pd.to_timedelta((7 - sept.dt.dayofweek) % 7 + 6 + 7 * np.where(yr >= 2021, 17, 16), unit="D")).values.astype("datetime64[D]").astype(np.int64)     # the season's last regular Sunday: weeks after Labor Day's
+    part = np.where(when.dt.month.values <= 3, r(dd - np.nan_to_num(ago, nan=99.0) - last, 1, 5), 0.0)      # a game after it
+    y = when.dt.year.values; grp = np.cumsum(first | np.r_[False, y[1:] != y[:-1]])
+    got = pd.DataFrame(dict(g=grp, s=np.where(new, part * np.nan_to_num(z("e_x_lg_pts") - z("e_x_lg_avg")), 0.0), n=np.where(new, part, 0.0))).groupby("g")[["s", "n"]].cumsum()
+    day = when.dt.dayofyear.values - 8.0                                             # days since the last regular week
+    w = np.empty(len(o)); w[o] = r(got.s.values / (got.n.values + 1.0), *PLAYOFF_OVER) * r(day, *PLAYOFF_FADE) * r(np.nan_to_num(z("age"), nan=25.0) - PLAYOFF_QB * (R.pos.values[o] == "QB"), *PLAYOFF_AGE)
+    return np.where(np.isnan(V) | (w <= 0), V, V * (1 + PLAYOFF_GAMES * w * r(np.nan_to_num(V), *PLAYOFF_V)))
 
 
 def ir_entry(V, R):
@@ -5366,6 +5432,9 @@ TE_LIMIT, TE_LIMIT_AGE, TE_LIMIT_RANK = 400.0, (27.0, 28.0), (4.0, 6.0)
 
 # WR_DEAL $   offseason minimum for a receiver of 27 and under (none at 28.5) with two years or more left on a deal worth 7.5% of the cap a year (none at 5.5%): the team that pays him plans to throw to him. Courtland Sutton read $16 to $27
 #            in August 2022, nine months after signing for $60 million and with Russell Wilson arriving. Not for the ones third on the chart, or hurt to the point of injured reserve
+# WR_DEAL_BUSY  (forty-fifth round) ages (none, in full), expected points a game last season (none, in full) and the share of WR_DEAL (in full c117 is lost by .004) that let an older one in: a team that paid him this much and threw to him this often will do it again (Chris
+#            Godwin Jr., 15.1 expected points a game, then three years and $66 million; he slid from $425 to $61 between April and September 2025 without a game). Not Allen Robinson 2022 or Kenny Golladay 2021
+WR_DEAL_BUSY = ((30.5, 29.2), (13.0, 15.0), .65)
 WR_DEAL, WR_DEAL_CAP, WR_DEAL_AGE, WR_DEAL_LEFT = 250.0, (.055, .075), (28.5, 27.0), (.5, 2.0)
 
 
@@ -5384,7 +5453,7 @@ def lost_season(V, R):
     if WR_DEAL and "e_x_vet_deal_cap" in R:
         w = (R.pos.values == "WR") * pre * (1 - z("e_x_free_agent")) * (1 - np.clip(z("e_x_unsigned") - z("e_x_suspended"), 0, 1)) * ~np.isin(R.injury.fillna("").values, ["IR", "PUP"])
         w = w * np.fmax(r(z("e_x_vet_deal_cap"), *WR_DEAL_CAP), np.isnan(np.asarray(col(R, "e_x_vet_deal_cap"), float)) * r(z("exp"), 3, 4) * r(z("e_x_deal_left"), 1.5, 2.5) * r(z("e_x_tgt_lead_w"), .5, .9))      # signed during a season: no size in the data
-        at = np.fmax(at, w * r(z("age", 40.0), *WR_DEAL_AGE) * r(z("e_x_deal_left"), *WR_DEAL_LEFT) * r(z("e_x_dc_rank", 1.0), 3, 2) * (WR_DEAL + RB_LED_OWN * np.nan_to_num(V)))
+        at = np.fmax(at, w * np.fmax(r(z("age", 40.0), *WR_DEAL_AGE), r(z("age", 40.0), *WR_DEAL_BUSY[0]) * r(z("e_x_l0_xfp_pg"), *WR_DEAL_BUSY[1]) * WR_DEAL_BUSY[2]) * r(z("e_x_deal_left"), *WR_DEAL_LEFT) * r(z("e_x_dc_rank", 1.0), 3, 2) * (WR_DEAL + RB_LED_OWN * np.nan_to_num(V)))
     out = np.where(np.isnan(V), V, np.fmax(V, at))
     if TE_LIMIT:
         w = (R.pos.values == "TE") * pre * r(z("age"), *TE_LIMIT_AGE) * r(z("e_x_best_rank_4y", 99.0), *TE_LIMIT_RANK)
