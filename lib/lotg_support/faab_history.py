@@ -87,7 +87,8 @@ def rule_rows(R: pd.DataFrame, pa: pd.DataFrame, backup=None) -> pd.DataFrame:
     for c in E.columns:          # the same rounding the committed inputs get, so a row values the same either way
         if E[c].dtype.kind == "f":
             E[c] = E[c].astype("float64").round(5)
-    return V.team_now(E.reset_index(drop=True))     # the load-time column swaps load_inputs applies (TEAM_NOW)
+    # team_now: the load-time column swaps load_inputs applies (TEAM_NOW); copy: one block per dtype, so adding columns does not fragment the frame
+    return V.team_now(E.reset_index(drop=True).copy())
 
 
 def pick_price_table(picks) -> pd.DataFrame:

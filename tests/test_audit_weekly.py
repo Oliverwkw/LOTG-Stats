@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+from datetime import date, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -822,6 +823,31 @@ def test_two_players_with_one_name_pair_by_id():
     changed, added, removed = A.classify_diff(cols, ["Player", "Year"], old, new)
     assert not added and not removed
     assert sorted(d for _k, d, _r in changed) == [[("Points", "0", "1")], [("Points", "20", "21")]]
+
+
+def _cache(tmp_path, ages):
+    """an NFLverse cache directory whose files were fetched these many days ago"""
+    ago = lambda n: (date.today() - timedelta(days=n)).isoformat()
+    for name in ages:
+        (tmp_path / name).write_text("x\n1\n")
+    (tmp_path / "_fetch_log.json").write_text(json.dumps({k: f"{ago(n)}T12:00:00+00:00" for k, n in ages.items()}))
+    return ago
+
+
+def test_cache_age_dates_the_slow_red_zone_tables_separately(tmp_path):
+    ago = _cache(tmp_path, {"nflverse_injuries_2020.csv": 1, "nflverse_red_zone_2024.csv": 28,
+                            "nflverse_red_zone_2025.csv": 27, "nflverse_red_zone_2026.csv": 1})
+    age = A.nflverse_cache_age(tmp_path)
+    assert age.startswith(f"{ago(1)} (1 day ago; completed seasons' red-zone tables") and age.endswith(f"{ago(28)})"), age
+
+
+def test_cache_age_still_shows_a_file_that_stopped_refreshing(tmp_path):
+    ago = _cache(tmp_path, {"nflverse_injuries_2020.csv": 1, "nflverse_red_zone_2025.csv": 36, "nflverse_red_zone_2026.csv": 1})
+    assert A.nflverse_cache_age(tmp_path) == f"{ago(36)} (36 days ago)"          # past its own horizon
+    ago = _cache(tmp_path, {"nflverse_red_zone_2025.csv": 20, "nflverse_red_zone_2026.csv": 9})
+    assert A.nflverse_cache_age(tmp_path).startswith(f"{ago(9)} (9 days ago;")    # the season in progress is on the weekly one
+    ago = _cache(tmp_path, {"nflverse_injuries_2020.csv": 12})
+    assert A.nflverse_cache_age(tmp_path).startswith(f"{ago(12)} (12 days ago")
 
 
 def test_audit_weekly():

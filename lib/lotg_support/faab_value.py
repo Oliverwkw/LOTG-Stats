@@ -2174,7 +2174,7 @@ W_TRADES, W_CUTS = 3.0, 3.0      # trade/cut history counts more than one person
 
 
 def load_inputs(data=DATA):
-    R = pd.read_csv(Path(data) / "inputs.csv", dtype={"sid": str, "injury": str, "wr_mate": str}, keep_default_na=False, na_values=[""])
+    R = pd.read_csv(Path(data) / "inputs.csv", dtype={"sid": str, "injury": str, "wr_mate": str}, keep_default_na=False, na_values=[""]).copy()   # copy: read_csv keeps one block per column, and every column added to that warns "highly fragmented"
     R["injury"] = R.injury.fillna("")
     return team_now(R)
 

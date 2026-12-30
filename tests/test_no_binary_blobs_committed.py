@@ -29,7 +29,8 @@ undeltifiable when it is called `snapshot.dat`.
 The allowlist is kept to files that are genuinely necessary and rarely
 rewritten: when this guard was written all 1507 tracked files were text. Add
 a binary explicitly below only with a comment saying why it is worth
-permanent history (the FAAB frozen base, 2026-11-14, is the one so far).
+permanent history (so far: the FAAB frozen base, 2026-11-14, and the unowned
+players' rule rows, 2026-12-26).
 
 Note this checks TRACKED files only. The build still writes the workbook and
 the zip into `exports/` on every run and still ships them in the LOTG_outputs
@@ -41,6 +42,7 @@ Run: python tests/test_no_binary_blobs_committed.py
 """
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
@@ -71,6 +73,15 @@ _COMPRESSED_MAGIC = {
 # them — about 52 MB of permanent history per refreeze, so keep refreezes rare.
 # manifest.json (text) pins each file's sha256.
 _ALLOWED: set[str] = {f"data/faab_value/frozen/bag{i}.joblib" for i in range(5)}
+
+# The unowned players' rule rows (PR #800, 2026-12-26; lotg_support.faab_unowned):
+# one ~0.4-0.5 MB parquet a season plus the ~30 KB pool, rewritten by the weekly
+# FAAB rebuild. Measured 2026-12-30 over their first nine commits, packed with
+# `git gc --aggressive`: 2.4 MiB as parquet, 3.4 MiB as CSV. Parquet compresses
+# each column on its own and most columns do not change between rebuilds, so git
+# does delta these, and text would cost more. A pattern, not a list: the rebuild
+# starts a new season's file by itself.
+_ALLOWED_PATTERN = re.compile(r"data/faab_value/(?:unowned_pool|unowned_rows/20\d\d)\.parquet")
 
 # A tripwire for a pathologically large file, well clear of the largest
 # legitimate one (exports/snapshot/sleeper_players_nfl.json, ~18 MB) and well
@@ -114,7 +125,7 @@ def test_no_compressed_or_binary_file_is_committed():
 
     offenders = []
     for rel in tracked:
-        if rel in _ALLOWED:
+        if rel in _ALLOWED or _ALLOWED_PATTERN.fullmatch(rel):
             continue
         why = _classify(_ROOT / rel)
         if why:
