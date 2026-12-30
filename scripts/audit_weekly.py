@@ -154,6 +154,7 @@ _MAX_SUMMARY_COLS = 8  # cap the per-sheet "columns that moved" roll-up
 # is how a real regression in that column goes unreported; the audit now compares
 # everything and lets the per-sheet roll-up carry the explanation instead.
 from lotg_support.external import read_fetch_log  # noqa: E402
+from lotg_support.now_values import is_now_column  # noqa: E402
 from lotg_support.snapshot import snapshot_built_from_commit  # noqa: E402
 from lotg_support.usage import HISTORICAL_MAX_AGE_DAYS  # noqa: E402
 from lotg_support.nflverse_drift import (  # noqa: E402
@@ -1596,6 +1597,7 @@ def audit_diffs(cur: Dict[str, pd.DataFrame], base: Dict[str, pd.DataFrame],
     any_change = False
     flagged_any = False
     pool_swept = 0
+    now_cols: Dict[str, int] = {}
     attributed: Dict[str, int] = {}
     attributed_cols: Counter = Counter()
     events = LeagueEvents(cur, base)
@@ -1619,7 +1621,11 @@ def audit_diffs(cur: Dict[str, pd.DataFrame], base: Dict[str, pd.DataFrame],
         # the audit's job is to say so rather than to decide in advance which
         # movements do not count. (The per-sheet "columns that moved" roll-up
         # below is what keeps a broad, explainable move readable.)
-        shared = [col for col in b.columns if col in c.columns]
+        # The one exception is the "now" columns (lotg_support.now_values): today's
+        # KTC / FAAB value on every row, so every row moves on every build by
+        # definition and nothing could be read from it. Named in a note, not hidden.
+        shared = [col for col in b.columns if col in c.columns and not is_now_column(col)]
+        now_cols[name] = sum(1 for col in b.columns if col in c.columns and is_now_column(col))
         if not shared:
             continue
         # EVERY row, current and future seasons included. "Completed seasons are
@@ -1792,6 +1798,9 @@ def audit_diffs(cur: Dict[str, pd.DataFrame], base: Dict[str, pd.DataFrame],
         rep.note(f"{total_attributed} row(s) moved because NFLverse revised the "
                  f"data underneath them — not flagged. {sheets}."
                  + (f" Columns: {cols}." if cols else "") + swept)
+    if any(now_cols.values()):
+        rep.note(f"{sum(now_cols.values())} \"now\" columns not compared (today's KTC / FAAB value on every row, "
+                 "so all of them move on every build): " + ", ".join(f"{k} {v}" for k, v in now_cols.items() if v) + ".")
     if not any_change:
         rep.ok("Not one row of any sheet changed since the committed build.")
     elif not flagged_any:

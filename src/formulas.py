@@ -134,6 +134,9 @@ _ROWS = [
     {"Stat": "KTC value of player added 3 years later", "Sheet": "add_drops", "Columns": ["KTC value of player added 3 years later"],
      "Formula": "The added player's KTC superflex value three years after the transaction date.",
      "Notes": "Blank when that date is still in the future."},
+    {"Stat": "KTC value of player added now", "Sheet": "add_drops", "Columns": ["KTC value of player added now"],
+     "Formula": "The added player's KTC superflex value today.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Blank for an untracked player or a pure drop."},
     {"Stat": "KTC value of player dropped at end of season", "Sheet": "add_drops", "Columns": ["KTC value of player dropped at end of season"],
      "Formula": "The dropped player's KTC superflex value at this season's end — did dropping him turn out to be a mistake? Monday after the championship.",
      "Notes": "Blank for a future/pre-history date or a pure add."},
@@ -146,6 +149,9 @@ _ROWS = [
     {"Stat": "KTC value of player dropped 3 years later", "Sheet": "add_drops", "Columns": ["KTC value of player dropped 3 years later"],
      "Formula": "The dropped player's KTC superflex value three years after the transaction date.",
      "Notes": "Blank when still in the future or a pure add."},
+    {"Stat": "KTC value of player dropped now", "Sheet": "add_drops", "Columns": ["KTC value of player dropped now"],
+     "Formula": "The dropped player's KTC superflex value today.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Blank for an untracked player or a pure add."},
     {"Stat": "Net KTC value at end of season", "Sheet": "add_drops", "Columns": ["Net KTC value at end of season"],
      "Formula": "Dynasty value the team was ahead/behind by season's end. KTC of added − KTC of dropped at season end; missing side = 0.",
      "Notes": "Superflex values."},
@@ -158,6 +164,9 @@ _ROWS = [
     {"Stat": "Net KTC value 3 years later", "Sheet": "add_drops", "Columns": ["Net KTC value 3 years later"],
      "Formula": "KTC of added − KTC of dropped three years after the deal; missing side = 0.",
      "Notes": "Superflex values."},
+    {"Stat": "Net KTC value now", "Sheet": "add_drops", "Columns": ["Net KTC value now"],
+     "Formula": "KTC of added − KTC of dropped today; missing side = 0.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Superflex values."},
     {"Stat": "Player Added", "Sheet": "add_drops", "Columns": ["Player Added"],
      "Formula": "The player this move added to the team (waiver claim, free-agent, or commissioner add). Blank on a pure-drop row.",
      "Notes": "Links to the player's player_all_time row."},
@@ -245,6 +254,9 @@ _ROWS = [
     {"Stat": "KTC value difference 3 years later", "Sheet": "trades", "Columns": ["KTC value difference 3 years later"],
      "Formula": "The depth-adjusted received − sent KTC gap three years after the trade.",
      "Notes": "Superflex, depth-taxed. Blank when still in the future."},
+    {"Stat": "KTC value difference now", "Sheet": "trades", "Columns": ["KTC value difference now"],
+     "Formula": "The depth-adjusted received − sent KTC gap today. A traded pick already used counts as the player drafted with it, at his value today; one still to be made at the pick's own KTC value.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Superflex, depth-taxed. The dated columns keep reading a used pick's last KTC pick quote, so \"now\" and a checkpoint reached this week can differ on a trade with used picks."},
     {"Stat": "Pick value received", "Sheet": "trades",
      "Formula": "How much draft-pick value this team brought in — highlights pick-heavy hauls. Σ KTC of just the picks received at deal time (players excluded).",
      "Notes": "Blank when no picks were received. Before KTC's pick history (2021-04-16) a pick is valued on that date instead; one with no quote even there is estimated from the same pick one to three classes later at the same lead time before its draft, averaged."},
@@ -1828,6 +1840,9 @@ _ROWS = [
     {"Stat": "KTC 5 years after draft day", "Sheet": "non_rookie_picks / rookie_picks", "Columns": ["KTC 5 years after draft day"],
      "Formula": "The drafted player's KTC superflex value five years after draft day.",
      "Notes": "Blank for an unmade pick or a still-future checkpoint."},
+    {"Stat": "KTC now", "Sheet": "non_rookie_picks / rookie_picks", "Columns": ["KTC now"],
+     "Formula": "The drafted player's KTC superflex value today.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Blank for an unmade pick."},
     {"Stat": "Pick-adjusted Difference in Player addition value", "Sheet": "non_rookie_picks / rookie_picks", "Columns": ["Pick-adjusted Difference in Player addition value"],
      "Formula": "Did the pick beat what its draft slot usually returns? Its Player addition value − the average for that slot's comparison set. Positive = beat the slot.",
      "Notes": "rookie_picks: slot baseline = the 3-pick window around it + a 4th outer pick (from 1.05 on); 1.01–1.04 use the pooled mean. non_rookie_picks: the mean of the 8 nearest other picks by overall position, on the same side of the startup / vet seam."},
@@ -1861,6 +1876,9 @@ _ROWS = [
     {"Stat": "Pick-adjusted Difference in KTC 5 years after draft day", "Sheet": "non_rookie_picks / rookie_picks", "Columns": ["Pick-adjusted Difference in KTC 5 years after draft day"],
      "Formula": "His KTC 5 years after draft day − the slot's average at that checkpoint. Positive = above slot expectation five years out.",
      "Notes": "rookie_picks: slot baseline = the 3-pick window around it + a 4th outer pick (from 1.05 on); 1.01–1.04 use the pooled mean. non_rookie_picks: the mean of the 8 nearest other picks by overall position, on the same side of the startup / vet seam."},
+    {"Stat": "Pick-adjusted Difference in KTC now", "Sheet": "non_rookie_picks / rookie_picks", "Columns": ["Pick-adjusted Difference in KTC now"],
+     "Formula": "His KTC now − the slot's average KTC now. Positive = worth more today than what other picks around that slot became.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. The comparison picks are of other ages (an older class has had longer to rise, fade or retire). rookie_picks: slot baseline = the 3-pick window around it + a 4th outer pick (from 1.05 on); 1.01–1.04 use the pooled mean. non_rookie_picks: the mean of the 8 nearest other picks by overall position, on the same side of the startup / vet seam."},
 
     # --- player_additions: every player GAINED, by channel, on one ruler ---
     {"Stat": "Addition type", "Sheet": "player_additions", "Columns": ["Addition type"],
@@ -1923,12 +1941,18 @@ _ROWS = [
                  "KTC 5 years after pickup"],
      "Formula": "KTC superflex value exactly N calendar years after the addition date (N = 1..5).",
      "Notes": "Blank when N years after pickup is still in the future (e.g. the 4-year column for a player added under four years ago) — KTC never pulls a value forward."},
+    {"Stat": "KTC now", "Sheet": "player_additions", "Columns": ["KTC now"],
+     "Formula": "KTC superflex value of the player today, still on the team or not.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Blank for an untracked player."},
     {"Stat": "KTC change by end of season", "Sheet": "player_additions",
      "Columns": ["KTC change by end of season", "KTC change 1 year after pickup",
                  "KTC change 2 years after pickup", "KTC change 3 years after pickup",
                  "KTC change 4 years after pickup", "KTC change 5 years after pickup"],
      "Formula": "How the player's KTC superflex value has moved since pickup: (KTC at the checkpoint) − (KTC at pickup). Positive = gained value since acquired.",
      "Notes": "Blank whenever either endpoint is blank (including a future checkpoint that never pulls forward)."},
+    {"Stat": "KTC change to now", "Sheet": "player_additions", "Columns": ["KTC change to now"],
+     "Formula": "KTC now − KTC at pickup. Positive = worth more today than when acquired, still on the team or not.",
+     "Notes": "As of the latest build (the league site re-prices it on every refresh); never blank for being too recent. Left out of the weekly digest and every O-Score. Blank whenever either endpoint is blank."},
     # --- The per-week PPG grid: starter / rostered points over rostered /
     # healthy weeks where a sheet did not already carry the combination.
     {"Stat": "PPG starter per rostered week", "Sheet": "player_year / player_all_time",
@@ -2074,14 +2098,22 @@ _FAAB_TWIN_NOTE = ("Blank where the KTC column is blank for a future checkpoint,
                    "The FAAB values are trained on the KTC scale, and the pick schedule's base and weekly shape were set "
                    "from KTC-priced drafts and KTC's pick history (stored, so KTC no longer moves them).")
 _by_key = {(r["Stat"], r["Sheet"]): r for r in _ROWS}
+# "now" twins: no checkpoint date, no future blanks (lotg_support.now_values)
+_FAAB_NOW_TEXT = ("The same as '{k}' with every asset at its FAAB value today (the value on the league's FAAB board; a "
+                  "traded pick still to be made at its FAAB pick price, one already used at the drafted player's value; "
+                  "FAAB moved in a trade counts its own dollars) instead of its KTC.")
+_FAAB_NOW_NOTE = ("As of the latest FAAB values when the build ran (the league site re-prices it on every refresh, so also after "
+                  "each weekly FAAB rebuild). Blank for a player the FAAB values never covered. Left out of the weekly digest "
+                  "and every O-Score.")
 for _k in formula_equations.KTC_UNIT_STATS:
     _r = _by_key[_k]
+    _is_now = _k[0].endswith(" now")
     _cols = _r.get("Columns") or [_r["Stat"]]
     _ROWS.append({
         "Stat": formula_equations.faab_twin(_k[0]), "Sheet": _k[1],
         "Columns": [formula_equations.faab_twin(c) for c in _cols],
-        "Formula": _FAAB_TWIN_TEXT.format(k=_k[0]),
-        "Notes": _FAAB_TWIN_NOTE,
+        "Formula": (_FAAB_NOW_TEXT if _is_now else _FAAB_TWIN_TEXT).format(k=_k[0]),
+        "Notes": _FAAB_NOW_NOTE if _is_now else _FAAB_TWIN_NOTE,
     })
 
 

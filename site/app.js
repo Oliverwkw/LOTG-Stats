@@ -1570,7 +1570,21 @@ function tiles(summary, labels, specs, keys, sheet) {
 }
 const niceDate = (d) => { const x = new Date(String(d).slice(0, 10) + "T12:00:00"); return isNaN(x) ? esc(d) : x.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }); };
 
+// "Now" (today's value) goes right after the last checkpoint the trade has reached on either side
+// or timeline, ahead of the ones still to come; so it moves right as a trade ages.
+function withNow(meta, t) {
+  const tls = [["ktc", meta.ktc], ["faab", meta.faab]].filter(([, c]) => c);
+  const num = (c) => t.sides.some((s) => typeof s[c] === "number");
+  if (!meta.now || !tls.some(([k]) => num(meta.now[k]))) return meta;
+  let at = 0;
+  tls.forEach(([, cols]) => cols.forEach(([, c], i) => { if (num(c)) at = Math.max(at, i); }));
+  const out = { ...meta };
+  tls.forEach(([k, cols]) => { out[k] = [...cols.slice(0, at + 1), ["Now", meta.now[k]], ...cols.slice(at + 1)]; });
+  return out;
+}
+
 function tradeCard(t, meta, full) {
+  meta = withNow(meta, t);
   const F = meta.fmt, L = meta.labels;
   const best = t.sides[0];
   const ktcNow = (s) => { for (let i = meta.ktc.length - 1; i >= 0; i--) { const v = s[meta.ktc[i][1]]; if (typeof v === "number") return [meta.ktc[i][0], v]; } return null; };
@@ -2068,7 +2082,7 @@ async function trades(id, query) {
       <span class="seg" style="margin:0" role="group" aria-label="Direction"><button data-dir="hi" aria-pressed="${dir === "hi"}">Highest / newest</button><button data-dir="lo" aria-pressed="${dir === "lo"}">Lowest / oldest</button></span>
       <input class="f" id="fq" type="search" placeholder="Player or pick" value="${esc(q)}" aria-label="Player or pick">
     </div>
-    <details class="note info"><summary>Reading a trade card</summary>Each side shows the KTC value difference (received − sent) at the deal, at season end, 1, 2 and 3 years later, and the same gap in FAAB dollars; the badge is the latest KTC one available, and the side ahead on it gets a green outline. Tap a trade for everything the sheet has on it.${ME ? ` Trades involving ${esc(ME)} have a gold edge.` : ""}</details>
+    <details class="note info"><summary>Reading a trade card</summary>Each side shows the KTC value difference (received − sent) at the deal, at season end, 1, 2 and 3 years later, and the same gap in FAAB dollars. "Now" is today's value (a pick already used counts as the player drafted with it) and sits after the last checkpoint reached. The badge is KTC now (the latest KTC checkpoint if it has none), and the side ahead on it gets a green outline. Tap a trade for everything the sheet has on it.${ME ? ` Trades involving ${esc(ME)} have a gold edge.` : ""}</details>
     <div id="tl"></div>`;
   $("#ft").onchange = (e) => { team = e.target.value; limit = 60; sync(); draw(); };
   $("#fs").onchange = (e) => { season = e.target.value; limit = 60; sync(); draw(); };

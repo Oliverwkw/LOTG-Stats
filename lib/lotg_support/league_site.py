@@ -145,6 +145,7 @@ _CHECKPOINT_SEASON_END = re.compile(r"end of (?:rookie year|season)")
 _CLOCKS = [
     ("*", r"^(Wins added|Wins added per season|Trade impact score|O-Score)$", "always"),
     ("*", r"^Pick-adjusted ", "always"),
+    ("*", r"(KTC|FAAB Value)\b.* now$", "always"),       # lotg_support.now_values
     ("*", r"^% of all time team points", "always"),
     ("*", r"^Points above expectation", "always"),
     ("add_drops", r"^Number of times (picked up|dropped) by this team$", "always"),
@@ -377,18 +378,19 @@ STINT_COLUMNS = [
     "Team", "Addition type", "Date", "Season", "Date dropped/traded", "Tenure (NFL weeks)",
     "Games played on team", "Total weeks as team starter (all stints)", "Avg PPG on team",
     "Points added", "Price paid (FAAB)", "Player addition value", "KTC at pickup",
-    "KTC change 1 year after pickup", "FAAB Value at pickup", "FAAB Value change 1 year after pickup",
+    "KTC change 1 year after pickup", "KTC change to now",
+    "FAAB Value at pickup", "FAAB Value change 1 year after pickup", "FAAB Value change to now",
 ]
 TRADE_SIDE_COLUMNS = [
     "Pick value received", "Trade impact score", "Wins added", "Net points", "Avg net points",
     "Trade addition value", "O-Score", "Asset difference in average age", "Tanking",
     "KTC value difference at deal time", "KTC value difference at end of season",
     "KTC value difference 1 year later", "KTC value difference 2 years later",
-    "KTC value difference 3 years later",
+    "KTC value difference 3 years later", "KTC value difference now",
     "Pick FAAB Value received",
     "FAAB Value difference at deal time", "FAAB Value difference at end of season",
     "FAAB Value difference 1 year later", "FAAB Value difference 2 years later",
-    "FAAB Value difference 3 years later",
+    "FAAB Value difference 3 years later", "FAAB Value difference now",
 ]
 KTC_TIMELINE = [
     ("Deal", "KTC value difference at deal time"),
@@ -399,16 +401,18 @@ KTC_TIMELINE = [
 ]
 # The same timeline in the league's FAAB dollars (the FAAB value system: lotg_support.faab_history).
 FAAB_TIMELINE = [(lab, c.replace("KTC value difference", "FAAB Value difference")) for lab, c in KTC_TIMELINE]
+# Today's value: the site puts it right after the last checkpoint a trade has reached (site/app.js, withNow).
+NOW_COLUMNS = {"ktc": "KTC value difference now", "faab": "FAAB Value difference now"}
 DRAFT_COLUMNS = [
     "Year", "Number", "Player Picked", "Team", "Original Team", "Age when drafted",
     "KTC on draft day", "KTC at end of rookie year", "KTC 1 year after draft day",
     "KTC 2 years after draft day", "KTC 3 years after draft day",
-    "KTC 4 years after draft day", "KTC 5 years after draft day",
+    "KTC 4 years after draft day", "KTC 5 years after draft day", "KTC now",
     "Pick-adjusted Difference in KTC on draft day",
     "Pick-adjusted Difference in KTC 1 year after draft day",
     "FAAB Value on draft day", "FAAB Value at end of rookie year", "FAAB Value 1 year after draft day",
     "FAAB Value 2 years after draft day", "FAAB Value 3 years after draft day",
-    "FAAB Value 4 years after draft day", "FAAB Value 5 years after draft day",
+    "FAAB Value 4 years after draft day", "FAAB Value 5 years after draft day", "FAAB Value now",
     "Pick-adjusted Difference in FAAB Value on draft day",
     "Pick-adjusted Difference in FAAB Value 1 year after draft day",
     "Avg PPG on team", "Points added", "Player addition value",
@@ -1700,7 +1704,7 @@ class Site:
         return {"fmt": {c: column_format(c) for c in cols},
                 "labels": {c: _display(c, "trades") for c in cols},
                 "all_cols": allc, "sortable": numeric,
-                "ktc": KTC_TIMELINE, "faab": FAAB_TIMELINE}
+                "ktc": KTC_TIMELINE, "faab": FAAB_TIMELINE, "now": NOW_COLUMNS}
 
     # -- draft
     def draft(self) -> Dict[str, object]:

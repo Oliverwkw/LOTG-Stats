@@ -568,17 +568,21 @@ def is_counting_stat(column: str) -> bool:
 # Column discovery
 # ---------------------------------------------------------------------------
 def discover_numeric_columns(df: pd.DataFrame, entity_col: str,
-                             extra_skip: Sequence[str] = ()) -> List[str]:
+                             extra_skip: Sequence[str] = (), include_now: bool = False) -> List[str]:
     """Every column that ranks: not a key, and with >= 2 numeric values.
 
     Record strings ("34-20"), result labels ("Champion"), and team-name columns
     fail float parsing and are dropped automatically, so this stays truly
-    over-inclusive without a hand-maintained exclusion list.
+    over-inclusive without a hand-maintained exclusion list. The "now" columns
+    (lotg_support.now_values: today's KTC / FAAB value of an old move) are left
+    out of the digest (Oliver, 2026-12-30): they move with the market every week,
+    not with anything the league did. `include_now` = an inquiry's ranking.
     """
+    from .now_values import is_now_column
     skip = set(_KEY_COLS) | {entity_col} | set(extra_skip)
     cols: List[str] = []
     for c in df.columns:
-        if c in skip:
+        if c in skip or (not include_now and is_now_column(c)):
             continue
         numeric = 0
         for v in df[c]:

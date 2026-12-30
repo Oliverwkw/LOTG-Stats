@@ -23,6 +23,8 @@ regression shows up.
 """
 from __future__ import annotations
 
+from .now_values import is_now_column
+
 _VOLATILE_SUBSTRINGS = (
     "link to",
     "o-score",
@@ -61,6 +63,8 @@ def is_volatile_column(column: str) -> bool:
     between builds (so it must not count as a historical-immutability break, nor
     as an all-time leaderboard move in the digest)."""
     if column in _VOLATILE_EXACT:
+        return True
+    if is_now_column(column):          # today's KTC / FAAB value (lotg_support.now_values)
         return True
     c = str(column).lower()
     return any(s in c for s in _VOLATILE_SUBSTRINGS)
