@@ -2031,3 +2031,19 @@ What moves the targets:
 - c44: Jordan Love's price on July 17, 2023 is worth .003 for every $100 (he returned little): $350 is the most it can be. c117 wants him higher.
 - c103 and c105 were lost for a while through Wan'Dale Robinson, April 30, 2024 ($25 to $44 from `WR_FIRST`, pick 43): the pick now ends at 40.
 - Metric 26 has one swap of room: Mack Hollins for Robbie Chosen, September 28, 2022. `ONE_LEAP` without `ONE_LEAP_V` (leaps to under $400) loses it; so does `GAME_FALL_V` from $60.
+
+### The price review, forty-fourth round (2026-12-30): limits that phase in
+
+Oliver on Devaughn Vele: limits "should be phased in/out. No sharp cutoffs".
+- `GAME_FALL_LOW`, `GAME_FALL_PLAY`: the limit on one bad game (40%) began at $150. For backs and receivers who play it now comes in from $25 to $100: Rashid Shaheed September 19, 2023, $69 to $37 (was $21); Devaughn Vele
+  December 3, 2024, $93 to $54 (was $34). Left out: tight ends (one swap, Tyler Higbee for Robert Tonyan, October 15, 2020, loses 26; Dalton Schultz, October 8, 2020, loses c44) and backs who no longer play (Ronald Jones for
+  Davis Mills, October 13, 2021, loses 26).
+- `GAME_GUARD_PART`: a receiver with half the snaps and a real share of the throws does not fall after a game better than his average (Khalil Shakir, October 13, 2026, $70 to $42 after 11.0 points, now $70).
+- `MISSED_NEW`: a man on the physically-unable list who has not played does not climb back to his price before the tag (Jameson Williams, September 13 to 25, 2022, $819 to $982, now $844 to $854).
+- `spare_qb(again=True)`: the smoothing stages carried Jake Browning's old price over the day he re-signed as the spare (March 11, 2024, $19 to $65; now $7).
+- `BENCH_QB_HOT`: a passer in his first starts who has just scored 25 does not fall because he is listed first (Jake Browning, December 8, 2023, $18 to $11; now $25). For everyone who just played well it loses 24f and c44
+  (Jimmy Garoppolo, November 2021; Joshua Dobbs, October 2023).
+- `CHEAP_YOUNG` is a little smaller: D'Andre Swift, August 18, 2024 had gone to $611 (Oliver: $450 to $600).
+Left out: `WR_DEAL` to age 30.5 (Chris Godwin Jr., April to September 2025, $425 to $61 with no games) loses c117.
+
+Same 156 of 182 locally, nothing lost, all calls hold. Still open: Bryce Young, $1,183 in February 2025 to $289 in July with no news. That one is the base itself, not a rule: his base goes 1,154, 662, 321.
