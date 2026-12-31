@@ -2379,7 +2379,7 @@ def test_game_guard_holds_a_price_that_moves_against_the_game():
     assert np.allclose(_games([10, 25, 10], [500, 400, 400]), [500, 500, 400])       # let go when his next game counts
     assert np.allclose(_games([10, 25], [500, 400], injury=["", "Out"]), [500, 400])         # news: he is hurt
     assert np.allclose(_games([10, 25], [500, 400], e_x_dc_rank=[1.0, 2.0]), [500, 400])     # news: he lost the job
-    assert np.allclose(_games([10, 25], [50, 30]), [50, 30])                         # a bit player is left to the other rules
+    assert np.allclose(_games([10, 25], [50, 30]), [50, 30])                         # a bit player is left to the other rules (a back, receiver or tight end after a big game is not: GAME_LOW_BIG)
 
 
 def test_game_guard_reads_rookies_missing_averages_and_the_days_between_games():
@@ -2818,3 +2818,23 @@ def test_a_cheap_players_ceiling_follows_him_down():
     """MISSED_DAYS (J.D. McKissic, December 28, 2021)"""
     n = 12; v = np.array([40.0] * 3 + [15.0] * 6 + [38.0] * 3); tg = [10.0] * 3 + [11.0] * 6 + [12.0] * 3; b = dict(pos="RB", injury=[""] * 2 + ["IR"] * 10, e_x_gp_cur=9.0, e_x_team_games_cur=tg, e_x_ppg_cur=8.0, e_x_dc_rank=2.0)
     y = F.missed_rise(v, _rows(n, **b)); assert y[-1] < 20 and F.missed_rise(v * 10, _rows(n, **b))[-1] > 350
+
+
+def test_a_big_first_game_holds_the_price():
+    """GAME_LOW_BIG / GAME_ONE (J.K. Dobbins, September 9, 2024): the day after a 22.9-point first game a $50 back does not fall; after a poor one, or for a passer, nothing is held"""
+    d = pd.date_range("2024-09-07", periods=3); v = np.array([50.0, 50.0, 35.0]); f = lambda pos, pts: F.game_guard(v, _rows(3, pos=pos, date=d, injury="", e_x_l0_games=1.0, e_x_ppg_l0=np.nan, e_x_ppg_cur=np.nan, e_x_gp_cur=0.0, e_x_team_games_cur=0.0,
+        e_x_lg_n=[np.nan, np.nan, 0.0], e_x_lg_days=[np.nan, np.nan, 0.0], e_x_lg_pts=[np.nan, np.nan, pts]))[-1]
+    assert np.isclose(f("RB", 22.9), 50) and np.isclose(f("RB", 9.0), 35) and np.isclose(f("QB", 22.9), 35) and 35 < f("RB", 17.0) < 50
+
+
+def test_a_teammates_move_only_pulls_its_own_way():
+    """CALM_WAY / CALM_SHIFT (Rashid Shaheed, March 2025): a teammate who leaves is no reason to fall, and one who comes lowers the price by that day's part alone"""
+    d = pd.date_range("2025-02-20", periods=30); base = np.r_[np.full(10, 100.0), np.full(20, 50.0)]; b = dict(pos="WR", date=d, exp=3.0, injury="", e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_lg_n=np.nan)
+    f = lambda v, vac: F.calm(v, _rows(30, e_x_vacated=vac, **b)); quiet = f(base, 0.0); left = f(base, np.r_[np.zeros(10), np.full(20, .06)]); assert quiet[10] > 80 and np.allclose(left, quiet)
+    came = f(np.r_[base[:20], np.full(10, 45.0)], np.r_[np.zeros(20), np.full(10, -.08)]); assert came[20] > 60 and came[20] < quiet[20]
+
+
+def test_the_crowded_room_comes_in_over_weeks():
+    """WR_CROWD_DAYS (Amari Cooper, May 7, 2024)"""
+    d = pd.to_datetime(["2024-04-30", "2024-05-02", "2024-05-20", "2024-06-20"]); y = F.wr_crowd(np.full(4, 200.0), _rows(4, pos="WR", date=d, exp=8.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_vacated=-.2))
+    assert y[0] == 200 and y[1] > 195 and 150 < y[2] < y[1] and np.isclose(y[3], 150)
