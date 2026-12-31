@@ -2540,6 +2540,48 @@ def test_undrafted_receivers_with_a_low_base_and_young_backs_after_a_lost_year()
     for k in (dict(age=27.0), dict(e_x_draft_pick=120.0), dict(e_x_ypc_2y=4.3), dict(e_x_l0_games=12.0)): assert np.isclose(g(**k), 110 * (1 - F.RB_CHEAP)), k
 
 
+def test_the_offseason_hold_lets_go_over_weeks_not_in_a_night():
+    """CALM_OUT_FADE (Leonard Fournette, July 18 to 25, 2023, $57 to $70 with no team and no news)"""
+    d = pd.date_range("2023-06-06", periods=12, freq="7D"); f = lambda v: F.calm(np.asarray(v, float), _rows(12, date=d, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, exp=6.0, e_x_free_agent=1.0, e_x_free_days=np.arange(12) * 7.0 + 60))
+    w = f(np.r_[60.0, np.full(11, 80.0)]); step = np.diff(np.log(w)); assert w[6] < 65 and np.isclose(w[-1], 80) and step.max() < .12 and step.min() > -1e-9
+    was = F.CALM_OUT_FADE
+    try: F.CALM_OUT_FADE = 0.0; o = f(np.r_[60.0, np.full(11, 80.0)])
+    finally: F.CALM_OUT_FADE = was
+    assert np.diff(np.log(o)).max() > .2
+
+
+def test_after_a_game_a_price_moves_the_way_the_game_went():
+    """GAME_DAY and GOOD_KEEP (James Conner, October 2020; J.D. McKissic, September 2021)"""
+    n = 8; b = dict(date=pd.date_range("2021-10-10", periods=n), pos="RB", injury="", e_x_team_games_cur=4.0, e_x_ppg_l0=12.0, e_x_lg_n=[4.0] * 2 + [5.0] * 6, e_x_lg_avg=12.0); f = lambda v, pts, **k: F.good_keep(np.asarray(v, float), _rows(n, **{**b, "e_x_lg_pts": [12.0] * 2 + [pts] * 6, **k}))
+    up, down = [500.0] * 2 + [800.0] * 6, [500.0] * 2 + [300.0] * 6
+    assert f(up, 11.0)[2] < 520 and np.isclose(f(up, 20.0)[2], 800) and f(down, 20.0)[2] > 480 and np.isclose(f(down, 3.0)[2], 300)      # an ordinary game lifts nothing, a good one cuts nothing
+    fade = [300.0] * 2 + [500.0] + [250.0] * 5; g = f(fade, 25.0); assert (g[3:] > 330).all() and np.isclose(f(fade, 25.0, injury=[""] * 3 + ["Out"] * 5)[4], 250)      # half of the fall after a good game, none with other news
+    assert 500 < f(up, 13.5)[2] < 800                                                                                              # no step
+
+
+def test_bad_news_never_lifts_a_price():
+    """BAD_NEWS (Tyreek Hill, October 2025; Emari Demercado, December 1, 2023)"""
+    n = 60; b = dict(date=pd.date_range("2023-11-01", periods=n), pos="RB", e_x_team_games_cur=9.0, e_x_gp_cur=8.0, e_x_lg_n=8.0, e_x_lg_pts=9.0, e_x_dc_team=1.0, e_x_vacated=0.0); v = np.r_[np.full(10, 100.0), np.full(n - 10, 180.0)]
+    f = lambda inj="", dc=1.0, **k: F.bad_news(v, _rows(n, **{**b, "injury": inj, "e_x_dc_rank": dc, **k})); hurt = f(inj=[""] * 10 + ["IR"] * 50); drop = f(dc=[1.0] * 10 + [2.0] * 50)
+    assert (hurt[10:] < 104).all() and drop[10] < 104 and np.abs(np.diff(np.log(drop[10:]))).max() < .03 and np.isclose(drop[-1], 180)      # held while he is out; after a drop on the chart it fades
+    back = f(inj=[""] * 10 + ["Out"] * 10 + [""] * 40); assert back[19] < 104 and np.isclose(back[20], 180) and np.allclose(f(), v)
+
+
+def test_a_first_game_back_and_a_tight_ends_one_bad_game():
+    """GAME_FALL_BACK (George Kittle, October 21, 2025) and GAME_FALL_TE (Dallas Goedert, October 15, 2024)"""
+    n = 8; b = dict(date=pd.date_range("2025-10-15", periods=n), pos="TE", age=27.0, e_x_dc_rank=1.0, e_x_dc_team=1.0, e_x_unsigned=0.0, e_x_ppg_cur=12.0, e_x_cur_off_pct=.8, e_x_lg_avg=12.0)
+    g = dict(e_x_lg_n=[4.0] * 5 + [5.0] * 3, e_x_lg_days=[3.0, 4, 5, 6, 7, 0, 1, 2], e_x_lg_pts=[12.0] * 5 + [0.5] * 3, e_x_lg_xfp=[8.0] * 5 + [2.0] * 3, e_x_lg_pts2=[12.0] * 5 + [6.25] * 3, e_x_gp_cur=[4.0] * 6 + [5.0] * 2, e_x_team_games_cur=[5.0] * 6 + [6.0] * 2)
+    f = lambda a, z, inj, **k: F.one_fall(np.r_[np.full(6, a), np.full(2, z)], _rows(n, **{**b, **g, "injury": inj, **k}))[-1]; tag = ["IR"] * 6 + [""] * 2
+    assert 550 < f(1000.0, 280.0, tag) < 700 and 80 < f(150.0, 18.0, "") < 110 and np.isclose(f(150.0, 18.0, "", e_x_lg_pts2=[4.0] * 5 + [1.0] * 3), 18.0)      # not after two bad games in a row
+
+
+def test_a_hold_for_missed_games_ends_with_the_season():
+    """MISSED_OVER (Tyreek Hill, January 28, 2021, $2,367 to $808 to $2,926)"""
+    n = 24; v = np.r_[np.full(6, 1000.0), np.full(n - 6, 1300.0)]; inj = [""] * 6 + ["Out"] * 6 + [""] * 12
+    R = _rows(n, date=pd.date_range("2021-01-08", periods=n), pos="WR", injury=inj, e_x_gp_cur=[14.0] * 10 + [15.0] * 10 + [0.0] * 4, e_x_team_games_cur=[14.0] * 7 + [15.0] * 3 + [16.0] * 10 + [np.nan] * 4, e_x_ppg_cur=[20.0] * 20 + [np.nan] * 4)
+    assert F.missed_rise(v, R).min() > 990
+
+
 def test_a_good_not_great_receiver_of_30_in_winter():
     """WR_OLD_WINTER (Courtland Sutton, January to March 2026): in with the last games, out by the draft; not a younger, better or once-great one"""
     b = dict(sid="1", pos="WR", date=pd.Timestamp("2026-02-10"), injury="", age=30.3, exp=8.0, e_x_draft_pick=40.0, e_x_best_rank_4y=15.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_ppg_cur=np.nan, e_x_ppg_l0=12.9,
