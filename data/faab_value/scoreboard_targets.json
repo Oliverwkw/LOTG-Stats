@@ -170,6 +170,7 @@
   {
    "group": "waivers",
    "id": "20",
+   "ktc": "excused",
    "name": "Number of bidders vs value (Spearman, within season-phase)",
    "target": 0.15,
    "dir": "ge",
@@ -224,6 +225,7 @@
   {
    "group": "waivers",
    "id": "24c",
+   "ktc": "excused",
    "name": "Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.025,
    "dir": "le",
@@ -232,6 +234,7 @@
   {
    "group": "waivers",
    "id": "24d",
+   "ktc": "excused",
    "name": "Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.05,
    "dir": "le",
@@ -244,6 +247,7 @@
   {
    "group": "waivers",
    "id": "24e",
+   "ktc": "excused",
    "name": "Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.05,
    "dir": "le",
@@ -252,6 +256,7 @@
   {
    "group": "waivers",
    "id": "24f",
+   "ktc": "excused",
    "name": "Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "target": 0.08,
    "dir": "le",
@@ -263,6 +268,7 @@
   {
    "group": "waivers",
    "id": "24g",
+   "ktc": "excused",
    "name": "Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size",
    "target": 2,
    "dir": "le",

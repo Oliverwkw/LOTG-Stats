@@ -921,8 +921,9 @@ def ktc_column(t: dict, F: dict) -> float:
 def ktc_target(m: dict, target, ktc) -> tuple:
     """(target, from KTC?). Oliver 2026-12-31: every target keeps its number unless KTC's own score on the same data beats it; then
     the target is to beat KTC. A target marked "ktc": "follow" is KTC's number either way (c117: a total of season points, so ours
-    and KTC's both rise every week whatever the prices)."""
-    if ktc is None or ktc != ktc or m["dir"] not in ("ge", "le", "abs_le"):
+    and KTC's both rise every week whatever the prices). One marked "ktc": "excused" keeps its number even where KTC does better
+    (Oliver 2026-12-31: the unowned-player shares, and any target KTC wins only because its list stops short)."""
+    if m.get("ktc") == "excused" or ktc is None or ktc != ktc or m["dir"] not in ("ge", "le", "abs_le"):
         return target, False
     k = abs(ktc) if m["dir"] == "abs_le" else ktc
     better = k > target + 1e-12 if m["dir"] == "ge" else k < target - 1e-12

@@ -11,7 +11,8 @@ the rebuild restores), so a week adds only that week's trades and votes. With no
 metric_refs() is KTC's own score on every metric that is not a column test (Oliver 2026-12-31: a target KTC beats becomes "beat KTC").
 KTC's scale is far flatter than league dollars, so its ORDER is scored: each player gets the FAAB value of his KTC rank among that
 day's board, each pick the FAAB value its KTC price sits at (the fair version of the 2026-12-10 study). A player KTC does not list is
-last. Kept in data/faab_value/scoreboard_ktc_metrics.json, refreshed by the rebuild. It feeds targets only, never a value.
+last. The dollars come from a curve fixed on 2026-12-31 (data/faab_value/scoreboard_ktc_curve.csv.gz: main's price at each rank that
+day, week-of-the-year averages after it), so a change to our prices never moves KTC's score. Kept in data/faab_value/scoreboard_ktc_metrics.json, refreshed by the rebuild. It feeds targets only, never a value.
 """
 from __future__ import annotations
 
@@ -127,8 +128,36 @@ class KtcVals(S.Vals):
         base.__class__ = V
 
 
+CURVE = S.DATA / "scoreboard_ktc_curve.csv.gz"
+_GRID = np.r_[1:251, np.unique(np.round(np.geomspace(255, 800, 40)).astype(int))]
+
+
+def make_curve(H: pd.DataFrame) -> pd.DataFrame:
+    """our price at each rank of the board, day by day. Run once, on main of 2026-12-31: refreshing it would move KTC's scores"""
+    L = {}
+    for d, v in H.groupby("date").value:
+        v = np.log(np.maximum(np.sort(v.values)[::-1], .1)); L[d] = np.interp(_GRID, np.arange(1, len(v) + 1), v)
+    return pd.DataFrame(L, index=_GRID).T.round(3).rename_axis("date").reset_index()
+
+
+class Curve:
+    """the fixed prices by rank: a day's own row up to 2026-12-31, after that the average of the rows for that week of the year"""
+
+    def __init__(self):
+        T = pd.read_csv(CURVE, dtype={"date": str}); self.v = T.drop(columns="date").values; self.i = {d: k for k, d in enumerate(T.date)}
+        self.wk = self._week(T.date)
+
+    @staticmethod
+    def _week(dates): return np.minimum((pd.to_datetime(pd.Series(dates)).dt.dayofyear.values - 1) // 7, 51)
+
+    def __call__(self, n: int, day: str) -> np.ndarray:
+        """the prices for a board of n players on that day, cheapest first"""
+        r = self.v[self.i[day]] if day in self.i else self.v[self.wk == self._week([day])[0]].mean(0)
+        return np.exp(np.interp(np.arange(n, 0, -1), _GRID, r))
+
+
 def ktc_index(root: Path, H: pd.DataFrame):
-    """(KTC quotes, history with each player at the FAAB value of his KTC rank, {day: KTC quote -> FAAB value})"""
+    """(KTC quotes, history with each player at the fixed curve's value of his KTC rank, {day: KTC quote -> FAAB value})"""
     from . import ktc as K, faab_unowned as UN
     U = UN.load_rows(); sids = set(H.sid) | set(U.sid.astype(str))
     players = json.load(open(root / "exports" / "snapshot" / "sleeper_players_nfl.json"))
@@ -136,9 +165,10 @@ def ktc_index(root: Path, H: pd.DataFrame):
     y1 = date.today().year + 4
     labels = [f"{y} {r}.??" for y in range(2020, y1) for r in range(1, 5)] + [f"{y} {r}.{s:02d}" for y in range(2021, y1) for r in range(1, 5) for s in range(1, 9)]
     KI = K.build_index(root, sids, labels, value_col="sf_trade_value", sid_to_meta=meta)
-    k = _ktc_on_history(H, KI); v = H.value.values.astype(float); new = np.empty(len(H)); curves = {}
+    C = Curve()
+    k = _ktc_on_history(H, KI); new = np.empty(len(H)); curves = {}
     for d, i in H.groupby("date").indices.items():
-        f = np.sort(v[i]); new[i] = np.interp(pd.Series(k[i]).rank().values - 1, np.arange(len(f)), f)
+        f = C(len(i), d); new[i] = np.interp(pd.Series(k[i]).rank().values - 1, np.arange(len(f)), f)
         u, a = np.unique(np.sort(k[i]), return_index=True); curves[d] = (u, np.add.reduceat(f, a) / np.diff(np.append(a, len(f))))
     days = np.array(sorted(curves)); never = {}
     for s, d in zip(U.sid.astype(str), pd.to_datetime(U.date).dt.strftime("%Y-%m-%d")):

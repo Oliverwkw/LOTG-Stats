@@ -46,6 +46,14 @@ def test_the_stage_is_capped_and_leaves_the_top_of_the_board():
     assert np.allclose(T.trait_rules(v, _rows(5), []), v)
 
 
+def test_an_old_passer_gets_no_raise():
+    """raises fade out from 39 to 41 for quarterbacks only, cuts stay (Tom Brady, January 2022: a one-year asset at most)"""
+    up = [(5.0, "all", "all", "any", "any", "any", "*")]; R = _rows(5, age=[38.0, 40.0, 41.0, 44.0, 44.0]); R["pos"] = ["QB"] * 4 + ["WR"]
+    v = np.full(5, 80.0); y = T.trait_rules(v, R, up)
+    assert np.isclose(y[0], y[4]) and y[0] > y[1] > v[1] and np.allclose(y[2:4], v[2:4])
+    assert (T.trait_rules(v, R, [(-5.0,) + up[0][1:]]) < v * 0.8).all()
+
+
 def test_a_missing_value_stays_missing():
     y = T.trait_rules(np.array([np.nan, 100.0]), _rows(2)); assert np.isnan(y[0]) and y[1] > 0
 

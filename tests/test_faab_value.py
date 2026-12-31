@@ -407,12 +407,14 @@ def test_post_rules_dock_the_lesser_of_two_big_wrs_and_cap_fast_risers():
     mate, lag = F.links(R)
     assert list(mate) == [1, 0, -1, -1] and list(lag) == [3, -1, -1, -1]
     V = np.array([3600.0, 2200.0, 1000.0, 1000.0])
+    from lotg_support import faab_traits as FT
     ready, F.READY = F.READY, {}      # the readiness stage reads stats these bare rows lack (no draft pick = undrafted)
+    traits, FT.ON = FT.ON, False      # and so does the trait stage (no top finish on record = never startable)
     try:
         out = F.post_rules(V, R, dict(wr_pair=-2.0), mate, lag)
         out2 = F.post_rules(V, R, dict(lag_cap=2.5, lag_floor=100.0), mate, lag)
     finally:
-        F.READY = ready
+        F.READY = ready; FT.ON = traits
     assert np.allclose(out, [3600.0, 2200.0 * np.exp(-2.0 * 0.30), 1000.0, 1000.0])      # the lesser WR, by the other's share
     assert np.allclose(out2, [2500.0, 2200.0, 1000.0, 1000.0])                             # a's row 4 weeks earlier was $1,000
     assert "wr_pair" in F.LOWER_ONLY and F.load_params()["lag_cap"] >= 50          # the cap stays off until Oliver says
@@ -661,6 +663,19 @@ def test_rb_line_reads_the_backs_ahead():
     assert o["e_x_line"][2] == 1 and o["e_x_lead_out"][2] == 1 and np.isnan(o["e_x_line"][3])
     lead = 4 / 7 * 12.0 + 3 / 7 * 14.0
     assert np.allclose(o["e_x_lead_ppg"][[1, 2]], lead) and o["e_x_lead_ppg"][0] < 5 and np.isnan(o["e_x_lead_ppg"][3])
+
+
+def test_a_man_without_a_team_has_no_deal_in_the_history_rows_too():
+    from lotg_support import faab_pipeline as P
+    R = pd.DataFrame(dict(sid=["1", "2", "3"], gsis=["a", "b", "c"], date="2023-09-20", pos="RB", exp=5.0, injury="", e_x_ppg_cur=0.0, e_x_ppg_l0=12.0, e_x_gp_cur=0.0, e_x_free_agent=[1.0, 0.0, 1.0]))
+    was = P.backup_columns
+    try:      # backup_table hands backup_columns who has no team: without it the old deal stayed in every row the build reads
+        P.backup_columns = lambda E, gsis, pa: P.no_deal(E.assign(e_x_contract_left=[1.0, 1.0, np.nan], e_x_deal_left=[2.0, 2.0, -3.0], e_x_dc_team=7.0, e_x_dc_rank=1.0))
+        t = P.backup_table(R, None)["values"]
+    finally:
+        P.backup_columns = was
+    assert t.e_x_contract_left.tolist()[:2] == [-1.0, 1.0] and np.isnan(t.e_x_contract_left[2]) and t.e_x_deal_left.tolist() == [-1.0, 2.0, -3.0]
+    assert "e_x_free_agent" not in t
 
 
 def test_backup_table_passes_the_leads_early_exit_to_rb_line():
@@ -2838,3 +2853,20 @@ def test_the_crowded_room_comes_in_over_weeks():
     """WR_CROWD_DAYS (Amari Cooper, May 7, 2024)"""
     d = pd.to_datetime(["2024-04-30", "2024-05-02", "2024-05-20", "2024-06-20"]); y = F.wr_crowd(np.full(4, 200.0), _rows(4, pos="WR", date=d, exp=8.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_vacated=-.2))
     assert y[0] == 200 and y[1] > 195 and 150 < y[2] < y[1] and np.isclose(y[3], 150)
+
+
+def test_a_proven_backs_unsigned_ceiling_is_higher():
+    """UNSIGNED_BACK (Oliver, December 31, 2026: Leonard Fournette 2023, Joe Mixon 2026): $8 for a back with a top-6 season in four years who has led a backfield; $4 for everyone else, and for him by December"""
+    d = pd.to_datetime(["2023-10-18", "2023-10-18", "2023-10-18", "2023-10-18", "2023-10-18", "2023-12-28"]); k = dict(pos=["RB", "RB", "WR", "RB", "RB", "RB"], date=d, e_x_unsigned=1.0, age=[28.8, 28.8, 28.8, 34.0, 28.8, 28.8],
+        e_x_best_rank_4y=[6.0, 40.0, 6.0, 6.0, 9.0, 6.0], e_x_starter_3y=[2.0, 2.0, 2.0, 2.0, 2.0, 2.0])
+    y = F.unsigned_cap(np.full(6, 200.0), _rows(6, **k)); assert np.allclose(y[[1, 2, 3, 5]], 4) and 5 < y[0] < F.UNSIGNED_BACK and 4 < y[4] < y[0]
+    early = F.unsigned_ceiling(_rows(1, pos="RB", e_x_unsigned=1.0, age=28.8, e_x_best_rank_4y=6.0, e_x_starter_3y=2.0), np.array([14.0])); assert np.isclose(early[0], F.UNSIGNED_BACK)
+
+
+def test_nobodys_next_team_is_known_at_kickoff():
+    """offseason_teams' first_week (Leonard Fournette, September 4, 2023): a man on no week-1 roster joins in the week he first is on one"""
+    from lotg_support import faab_features as X
+    rt = pd.DataFrame([("late", 2022, "TB", "TB"), ("late", 2023, "BUF", "BUF"), ("week1", 2022, "TB", "TB"), ("week1", 2023, "BUF", "BUF")], columns=["gsis", "season", "first_team", "last_team"]).set_index(["gsis", "season"])
+    fw = pd.Series([1, 9, 1, 1], index=rt.index); z = pd.Timestamp(X.KO[2023]).normalize() - pd.Timedelta(days=3); m = X.offseason_teams(rt, first_week=fw)
+    assert m.loc[("late", 2023), "joined"] == z + pd.Timedelta(days=56) and m.loc[("week1", 2023), "joined"] == z and m.loc[("late", 2023), "left"] < z
+    assert X.offseason_teams(rt).loc[("late", 2023), "joined"] == z

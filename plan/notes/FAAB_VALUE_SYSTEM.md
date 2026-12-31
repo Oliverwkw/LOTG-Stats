@@ -639,6 +639,12 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
   KTC's scores there move a little when our dollar curve does. A player KTC does not list counts as last, which makes its shares of
   cheap players over $X (23, 24-24g, 29, 29b) very low. 36 and the calls have no KTC side. On the Dec 29 data KTC beats the old number of 30 metrics
   and 14 columns; main went from 158 to 130 of 182 (24/49, 106/133) with no price changed. KTC feeds targets only.
+- **Targets excused from KTC (Oliver, 2026-12-31).** "Excuse the unowned players ones from KTC and any others that are similarly a
+  function of KTCs limits." 24c-24g (unowned players: KTC lists only a quarter of those rows) and 20 (number of bidders) are marked
+  `"ktc": "excused"` and keep their own numbers. How the others were tested: KTC scored again with every player it does not list given
+  our price instead of last place. Only 20 then drops under its old number (.155 to .138, target .15). The $0-pickup, cut and drop
+  shares (23, 24, 24b, 29, 29b) do not depend on the missing players: KTC still beats their numbers, so they stay on "beat KTC". The
+  4- and 5-year value changes (c45, c46, c125, c126) stay too: on the rows where KTC lists the player at both ends it still does better.
 - **The 134 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.
@@ -2159,7 +2165,36 @@ Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locall
 - `WR_CROWD_DAYS`: the cut for a receiver whose room filled up comes in from May 1 to June 15; it was all there on May 1.
 - By design: Courtland Sutton 2026, $198 in early March to $65 in July, is the yearly cut plus his age.
 - Found, not in this round: `offseason_teams` gives a man on no week-1 roster his later team from three days before kickoff, so the unsigned cut ended that day and his later contract was read early (Leonard Fournette, September 4, 2023,
-  $14 to $35; Joe Mixon, September 7, 2026, $6 to $38; 104 players). Corrected, it loses 26 by two swaps (Leonard Fournette for Isaiah Hodgins, October 18, 2023; Joe Mixon for Bryce Lance, October 5, 2026) and c46 by .0001. Oliver has the rows.
+  $14 to $35; Joe Mixon, September 7, 2026, $6 to $38; 104 players). Corrected, it loses 26 by two swaps (Leonard Fournette for Isaiah Hodgins, October 18, 2023; Joe Mixon for Bryce Lance, October 5, 2026) and c46 by .0001. Built in the fiftieth round.
 - Left out: the share of runs of a new team taking over by the game (`e_x_team_run`): over four games it takes room from most pickup targets, from the second to the fifth it loses 26 and c46, and it put J.K. Dobbins at $723 after one game.
 
 157 of 182 locally, the same as the baseline on the same data, nothing lost, all calls hold.
+
+### The price review, fiftieth round (2026-12-31): players without a team at kickoff
+
+- `offseason_teams(first_week=)`: a man on no week-1 roster joined his next team from three days before kickoff, so his later team, deal and touches were read early and the cut for being unsigned stopped. He now joins in the week he first is on a
+  roster (Leonard Fournette, September 4, 2023, stayed near $10 instead of $14 to $35; Joe Mixon, September 7, 2026, $6 instead of $38; 104 players since 2020). `e_x_free_agent` and `e_x_free_days` run on after kickoff, and a man without a
+  team has no years left on a deal (`e_x_contract_left`, `e_x_deal_left`). `e_x_moved_off` is an input of the frozen base, so a few bases move in September too (Calvin Ridley 2022, Antonio Brown 2020).
+- `UNSIGNED_BACK`: Oliver, on the two pickups the correction got wrong: "Agreed higher ceiling for proven backs". Up to $9 instead of $4 for a back with a top-6 season within four years (none at 12th) who led a backfield within three, to age
+  31 (none at 33). From three weeks after kickoff it shrinks to $4 at twelve: each week without a team makes a job less likely. `low_curve` leaves him alone by the same share, or he would end below his ceiling. Joe Mixon and Leonard Fournette
+  2023 are the main ones; AceMatthew picked Leonard Fournette up and dropped him again the same day (October 18, 2023), so $8 without the shrinking gets the drop wrong.
+
+### Trait rules, second batch (2026-12-31): 85 rules replace the first 21
+
+Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stage, same limits (`MOST`, `TOP`, ramps, winter pause); see "Trait rules" above.
+
+- **Result**: 135 of 182 (29 of 49, 106 of 133), and 140 (34 of 49) once the unowned-player targets were excused from KTC and 45 came in by a hair, with every call, both trade calls and 42b passing. Against round 50 alone it gains 2 (.200 of .204), 9a (.1855 of .1859), 13 (.069 of .070), 34b (.836 of .823), 34c (.739 of .696) and
+  c31 (.055 of .057), and loses nothing.
+- **Reviewed prices**: the first batch moved 14 of Oliver's 168 usable answers further from what Oliver said. All 173 now sit inside the range Oliver gave or no further outside it than before this stage.
+- **No depth-chart or injury-tag traits**: they moved prices by about 12% from one day to the next. `moved` (changed teams) now fades out over the six weeks before kickoff, because its input ends with the first game (Davante Adams,
+  September 8 to 9, 2025, went from $267 to $317).
+- **Two limits the full tests asked for**: a passer gets no raise from 41 on (fading from 39, `QB_LAST`), because these raises are about seasons to come (Tom Brady stood at $104 in January 2022, over Oliver's $100); and `out_hold` runs
+  again after this stage, so a rule that grows through the season cannot lift a man who is out for all of it (Travis Etienne Jr., 2021).
+- **How it was chosen**: about 15,900 candidates with a plain reason, scored on every target, the calls on the evidence boards, the reviewed prices, room in typical weekly moves, and the order of the next seasons' points (both halves
+  of the players may not get worse). Nothing was held out, on Oliver's decision of 2026-12-31 ("whatever maximizes targets across all the data"), and the held-out tests of the first batch say to expect most of the gain to be fit to
+  these trades, votes and bids.
+- **Room is still thin** on 9a, 19, 26, c9, c27, c109, c110, c111, c128: less than one typical weekly move.
+- **Tried and left out**: a price that goes only part of the way to the new one after each game. At 40% held back it meets 45 and 46 but breaks 14 calls and 4, c44.
+- **KTC's side of the scoreboard**: KTC's order was priced on our live dollar curve, so every change to our prices also moved KTC's score (metric 2 went from .2045 to .1991 with this batch). The curve is now stored as it stood on
+  2026-12-31 (`scoreboard_ktc_curve.csv.gz`; later days use the average for that week of the year). At the time of the change no target that KTC sets moved by more than .002 (19 and 26, whose own numbers stand, by .002 and .004).
+
