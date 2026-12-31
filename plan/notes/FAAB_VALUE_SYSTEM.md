@@ -2244,3 +2244,14 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
   (November 10, 2026). He stays at his highest price of the last week while he is out; after a drop on the chart the hold fades over six weeks. Rules that cut a cold starter had stopped counting that day.
 - Left out: the limit on one game's fall for quarterbacks from $80 (loses 19). By design: Zack Moss, March 2024 (Joe Mixon left), and Jamison Crowder, June 2021 (the cut for a rookie quarterback's receivers ends over the summer).
 - Open: Donovan Peoples-Jones, November 13 to 16, 2022, $11 to $91 after one 14.9-point game (`WR_ROLE_FLOOR`); Jakobi Meyers, August 23 to September 2, 2022, $113 to $139 with no game.
+
+### The price review, fifty-third round (2026-12-31): moves without news, and retired players
+
+- `BAD_NEWS_GAME`: bad news within three days after a game came out of that game, so he is held at what he was worth before it. Tyreek Hill, whose season ended with a knee injury on September 29, 2025, went $333 to $514 a day later, and stayed there; now he is back near $350 from October 1.
+- `CALM_SETTLE`: in the first days after news a price was free to move, and the base steps on days when no input about the player changes (Calvin Ridley, October 4 and 11, 2022; Javonte Williams and Chase Brown, both on October 30, 2026). Now at most 8% in those days, from $60 and in full from $140. Moves of 20%
+  without news (players over $40) fall from 356 to 250. From $15 it loses 26 (Robert Tonyan for Tyler Higbee) and Tank Dell's call; at 5% Bo Nix's call fails.
+- `RQB_FROM`: the lift for a rookie passer's top target ran out at the end of August and its slower fade began on September 1, which left a hole of a week (Calvin Ridley, August 25 to September 1, 2025, $223, $52, $216).
+- `GONE_V`: new input `e_x_retired` (`offfield_events.csv`, kind "retired"; added Tom Brady 2023, Rob Gronkowski 2022, Drew Brees 2021, Derek Carr 2025). A retired man falls to $4 over 45 days, whatever the month; the cut for that came only once the season had begun (Tom Brady, $168 on September 12, 2023). Half at once loses c26:
+  two teams picked Tom Brady up on January 29, 2022, the day of his first retirement.
+- Tried and left out: a daily limit on moves from February to July (2%, 2.5% and 3% a day). It loses 9a by .0002, and it holds back real news the inputs do not flag (Jordan Love, April 25, 2023, the day after the Aaron Rodgers trade). Wider ramps for `WR_ROLE_FLOOR` (Donovan Peoples-Jones, November 2022) break Jalen Coker's call.
+- By design: Drake London, August 27 to September 3, 2024, $1,413 to $620: the lift for Michael Penix Jr.'s top target ends as Kirk Cousins starts.

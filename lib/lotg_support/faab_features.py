@@ -1620,11 +1620,12 @@ def league_draft_price(rows, adds):
     return out
 
 
-def jailed(gsis, date_v, off):
+def jailed(gsis, date_v, off, kind="legal"):
     """1 from the day a player is arrested on a charge that ends his career for the foreseeable future and his team lets
-    him go (offfield_events.csv, kind "legal"), until the event's end date if it has one; else 0"""
+    him go (offfield_events.csv, kind "legal"), until the event's end date if it has one; else 0.
+    kind "retired": from the day he announced it, until he came back"""
     out = np.zeros(len(gsis)); g = np.asarray(gsis)
-    for r in off[off.kind == "legal"].itertuples():
+    for r in off[off.kind == kind].itertuples():
         b = np.datetime64(r.end) if pd.notna(r.end) else np.datetime64("2100-01-01")
         out = np.maximum(out, ((g == r.gsis_id) & (date_v >= np.datetime64(r.start)) & (date_v < b)).astype(float))
     return out

@@ -1329,8 +1329,8 @@ def test_a_price_with_no_news_stays_put():
     w = g(); assert np.allclose(w[:6], 300) and np.allclose(w[6:], 300 * np.exp(c))               # ten days of +5% come to 3% in all
     assert np.allclose(g(90000 / v)[6:], 300 / np.exp(c))
     new = [3.0] * 8 + [4.0] * 8
-    w = g(e_x_gp_cur=new); assert np.allclose(w[8:12], v[8:12]) and (np.abs(np.log(w[12:] / w[11])) <= c + 1e-9).all()      # he played: four days to work through, then held again
-    for k in (dict(injury=[""] * 6 + ["Out"] * 10), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 10)): assert np.allclose(g(**k)[:10], v[:10])
+    w = g(e_x_gp_cur=new); assert np.allclose(w[8:10], v[8:10]) and np.allclose(w[10:12], v[8] * np.exp(F.CALM_SETTLE)) and (np.abs(np.log(w[12:] / w[11])) <= c + 1e-9).all()      # he played: the price is new, may settle by CALM_SETTLE for four days, then is held again
+    for k in (dict(injury=[""] * 6 + ["Out"] * 10), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 10)): assert np.allclose(g(**k)[:8], v[:8])
     assert np.allclose(g(e_x_team_games_cur=np.nan), v)                                           # no season to judge
     assert not np.allclose(g(e_x_dc_rank=[np.nan] * 6 + [1.0] * 10), v)                           # a chart that only appears is no news
     assert np.allclose(g(v / 40), v / 40)                                                         # cheap
@@ -2565,6 +2565,7 @@ def test_bad_news_never_lifts_a_price():
     n = 60; b = dict(date=pd.date_range("2023-11-01", periods=n), pos="RB", e_x_team_games_cur=9.0, e_x_gp_cur=8.0, e_x_lg_n=8.0, e_x_lg_pts=9.0, e_x_dc_team=1.0, e_x_vacated=0.0); v = np.r_[np.full(10, 100.0), np.full(n - 10, 180.0)]
     f = lambda inj="", dc=1.0, **k: F.bad_news(v, _rows(n, **{**b, "injury": inj, "e_x_dc_rank": dc, **k})); hurt = f(inj=[""] * 10 + ["IR"] * 50); drop = f(dc=[1.0] * 10 + [2.0] * 50)
     assert (hurt[10:] < 104).all() and drop[10] < 104 and np.abs(np.diff(np.log(drop[10:]))).max() < .03 and np.isclose(drop[-1], 180)      # held while he is out; after a drop on the chart it fades
+    late = F.bad_news(np.r_[np.full(8, 100.0), np.full(2, 150.0), np.full(n - 10, 180.0)], _rows(n, **{**b, "injury": [""] * 10 + ["IR"] * 50, "e_x_dc_rank": 1.0, "e_x_lg_n": [8.0] * 8 + [9.0] * 52})); assert (late[10:] < 104).all()      # what the game he was hurt in had added goes too
     back = f(inj=[""] * 10 + ["Out"] * 10 + [""] * 40); assert back[19] < 104 and np.isclose(back[20], 180) and np.allclose(f(), v)
 
 
@@ -2581,6 +2582,24 @@ def test_a_hold_for_missed_games_ends_with_the_season():
     n = 24; v = np.r_[np.full(6, 1000.0), np.full(n - 6, 1300.0)]; inj = [""] * 6 + ["Out"] * 6 + [""] * 12
     R = _rows(n, date=pd.date_range("2021-01-08", periods=n), pos="WR", injury=inj, e_x_gp_cur=[14.0] * 10 + [15.0] * 10 + [0.0] * 4, e_x_team_games_cur=[14.0] * 7 + [15.0] * 3 + [16.0] * 10 + [np.nan] * 4, e_x_ppg_cur=[20.0] * 20 + [np.nan] * 4)
     assert F.missed_rise(v, R).min() > 990
+
+
+def test_a_retired_man_is_worth_next_to_nothing_all_year():
+    """GONE_V (Tom Brady, retired February 1, 2023, still $168 on September 12)"""
+    n = 80; d = pd.date_range("2023-01-20", periods=n); f = lambda x: F.gone(np.full(n, 90.0), _rows(n, date=d, pos="QB", e_x_retired=x)); on = (np.arange(n) >= 12).astype(float); w = f(on)
+    assert np.allclose(w[:13], 90) and np.isclose(w[-1], F.GONE_V) and np.abs(np.diff(np.log(w))).max() < .08 and np.allclose(f(0.0), 90)      # it goes day by day: some come back
+    assert np.isclose(f(np.where(np.arange(n) >= 60, 0.0, on))[-1], 90)                                                                          # and once he does, it is over
+
+
+def test_a_price_settles_by_little_in_the_days_after_news():
+    """CALM_SETTLE (Calvin Ridley, October 4 to 11, 2022, $1,000 to $1,365)"""
+    n = 12; g = [3.0] * 4 + [4.0] * 8; f = lambda v: F.calm(np.asarray(v, float), _rows(n, date=pd.date_range("2022-10-01", periods=n), e_x_gp_cur=g, e_x_team_games_cur=g)); v = lambda x, y: [x] * 5 + [y] * 7
+    big, small = f(v(1000.0, 1400.0)), f(v(30.0, 42.0)); assert np.isclose(big[4], 1000) and big[5:8].max() < 1090 and big[-1] < 1130 and small[5] > 41      # from $60, in full from $140
+
+
+def test_the_rookie_passers_top_target_keeps_his_lift_through_august():
+    """RQB_FROM (Calvin Ridley, August 25 to September 1, 2025, $223, $52, $216)"""
+    d = ["2025-08-20", "2025-08-27", "2025-08-30", "2025-09-02"]; w = F.rqb_season(_rows(4, date=pd.to_datetime(d), e_x_rookie_qb_pick=1.0, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0)); assert np.allclose(w, 1.0), w
 
 
 def test_a_good_not_great_receiver_of_30_in_winter():
