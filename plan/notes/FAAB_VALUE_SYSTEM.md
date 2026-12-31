@@ -2109,9 +2109,12 @@ tight end his team pays), each in one part of the year, optionally at one positi
   kickoff: in years with an early kickoff that was a step of 2% to 5% on March 1.
 - **No spring-only raises**: an earlier set lifted men with a top-24 season behind them by 25% from March to June. That works against the yearly `summer` cut, which is Oliver's to decide, so it was left out.
 - **How the rules were chosen**: 31,500 candidates with a plain reason were scored on the targets, the calls and the answered price cards, and on a check the targets do not contain: how well prices on 19 dates order every player's
-  points over the next two seasons. Half of the players were kept out of that part of the search. The check must not get worse for either half, over all players or under $40. For this set it gets better in all four (rank
-  correlation +.007 and +.027 for the half used, +.002 and +.009 for the half kept out).
+  points over the next two seasons. The players were split into two halves, and neither may get worse, over all players or under $40. Both halves were limits during the tuning, so this is not a held-out test: it says the set does no
+  harm on that measure, not that the gains would repeat for other players. (The first version of this note called one half "kept out". That was wrong.) Changes for this set: rank correlation +.007 and +.027, +.002 and +.009.
 - **Rejected on the way**: 41 rules that met 13, 19 and 38 with nothing lost but ordered the next seasons worse on 18 of 19 dates; a set that put Justin Jefferson at $6,710 in May 2023; a set that lost 24d, 24f, 26 and c117 on the full
   scoreboard, because the fast scorer rounded the cheapest prices and did not reprice players nobody owned; and one that moved 10 players by up to 18% in the first week of March.
 
 Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locally (46 of 49, 112 of 133), nothing lost, all calls and both trade calls hold. c117 has .008 of room and 26 one swap.
+- **Held-out tests (2026-12-31)**: the whole search was repeated from nothing with half of the evidence hidden. Of the gain made on the tuned half, this much reached the hidden half: 13 about 3% (4 splits of the trades), 19 about 21%
+  (6 splits, a player's bids all on one side; better in 4, flat in 1, worse in 1). The order of next seasons' points for hidden players moved by about zero. So 13 is met mostly by fitting the trades it was tuned on, and 19 is partly real.
+  Any later batch should be read the same way before it merges. Tables: `faab/readiness_loop/held_out_2026-12-31/README.md` in the project files.
