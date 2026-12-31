@@ -2198,3 +2198,20 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 - **KTC's side of the scoreboard**: KTC's order was priced on our live dollar curve, so every change to our prices also moved KTC's score (metric 2 went from .2045 to .1991 with this batch). The curve is now stored as it stood on
   2026-12-31 (`scoreboard_ktc_curve.csv.gz`; later days use the average for that week of the year). At the time of the change no target that KTC sets moved by more than .002 (19 and 26, whose own numbers stand, by .002 and .004).
 
+
+### The price review, fifty-first round (2026-12-31): too much for a few big games, and a lost season
+
+- `UDFA_LOW`: Oliver on Rashid Shaheed: "The October prices are too high" ($160 on October 1, 2024, $263 on October 13, on a base of $33 to $59). A third-year undrafted receiver gets the limit an older one has (`WR_UDFA` less `UDFA_LATE`) while his
+  own base is low: all of it at $70, none at $120. October 13 is now about $174; November 3, which he called right at $128, stays about the same. It also lowers Jakobi Meyers in 2021 ($287 to $215 on average; Oliver: never more than two 3rds).
+  Jalen Coker's October 2026 call is safe: his base was over $120.
+- `CHEAP_UPSIDE`: J.K. Dobbins, August 4, 2024, $46 to about $72 (Oliver: a mid third, "still seen as an upside player then"). The cut for backs who move on a small deal is 35% smaller for a young, efficient early pick who lost the season before to injury.
+- `WR_OLD_WINTER`: Oliver on Courtland Sutton: "He wasn't worth a second in the offseason I'd say 2 thirds". A receiver of 30 (none at 29.7) at 13.2 points or less (none at 14.5) without a season better than 14th at his position in four years (none
+  at 10th) has a limit of $125 (a quarter of what is above it stays) from his team's last games to the draft: $210 to $148 from January to March 2026.
+- `QB3_KEEP`, `QB3_EXIT`: Oliver on Jerry Jeudy, December 1, 2020 ($834 after one target with a practice-squad receiver at quarterback): "Consider a rule that lowers skill position players' value loss from third and lower string QBs". New input
+  `e_x_qb3` (`faab_features.third_qb`): the share of his team's passes in his last game thrown by men who were not among its first two passers at kickoff of the season, so before any injury. It is gone by the team's fourth game led by such
+  passers (then it is the real situation), and fades for a man with four to eight such games in the last three years, and for a pick in the first 100. A back, receiver or tight end gets half of the loss back, never more than 10%, fading over his next four games, and few
+  chances in such a game no longer read as an injury. It starts at $25 and is full at $60 (without that it loses 26 by two swaps of $6 to $11 players). A good game counts in full. Jerry Jeudy: $899.
+- Left: Jakobi Meyers, July 4, 2022, $112 (Oliver: $100 at most, not a call). Mike Evans for Amari Cooper, a 2025 2.06 and 4.04 on November 30, 2023: Mike Evans's side loses $200, which Oliver finds defensible. Closed.
+- By design: Darrel Williams, November 30 to December 13, 2021, $82 to $101 though nobody added him: `HANDCUFF` (Oliver on Alexander Mattison, November 2021: $16 was too low) holds a healthy backup with two big games this season near $75. Without it he is at about $25 on
+  December 8. A limit on stand-ins once the starter is back was tried and does nothing, because `HANDCUFF` comes after it.
+- Found: the contract data can say a deal has ended while the man still plays on it (Mike Evans 2023) or has years left (Christian McCaffrey 2026), so "ended" cannot be read as "last year".

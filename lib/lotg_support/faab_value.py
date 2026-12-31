@@ -1624,6 +1624,7 @@ def apply_rules(R, p, X=None, explain=False):
     if EXIT_SNAP:
         sr_ = col(R, "e_x_last_snap_ratio")
         T_["exit_early"] = T_["exit_early"] * np.where(np.isnan(sr_), 1.0, np.clip((EXIT_SNAP[0] - np.nan_to_num(sr_)) / (EXIT_SNAP[0] - EXIT_SNAP[1]), 0, 1))
+    if QB3_EXIT: T_["exit_early"] = T_["exit_early"] * (1 - QB3_EXIT * np.isin(pos, ["RB", "WR", "TE"]) * np.nan_to_num(col(R, "e_x_qb3")) * np.clip((raw - QB3_V[0]) / (QB3_V[1] - QB3_V[0]), 0, 1))
     exit_full = T_["exit_early"].copy()        # ret_bad below reads the whole cut: he left hurt, however little it costs him
     if EXIT_YOUNG < 1:
         ag_ = np.nan_to_num(col(R, "age"), nan=30.0); yg_ = np.where(pos == "RB", *(np.clip((b_ - ag_) / (b_ - a_), 0, 1) for a_, b_ in (EXIT_YOUNG_AGE["RB"], EXIT_YOUNG_AGE["WR"])))
@@ -2632,6 +2633,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if ONE_GAME:
         out = one_game(out, R)
     if GAME_FALL: out = one_fall(out, R)
+    if QB3_KEEP: out = third_qb_keep(out, R)
     out = away(hot_wr(faded_wr(work_backs(out, R), R), R), R)
     if DEBUT: out = debut(out, R)
     if IDLE_STEP:
@@ -3400,6 +3402,13 @@ RB_LET_GO_PRE = 0.47
 # NO15_NEVER  share off WR_NO15 at the end of a receiver's fourth season (none after three) when he was never better than 34th at his position in four years (none at 26th): four full years without one
 #             useful season say more than one good winter (Curtis Samuel, February 2021)
 UDFA_LATE, NO15_NEVER = 0.3, 0.3
+# (fifty-first round, 2026-12-31; Oliver on Rashid Shaheed: "The October prices are too high") UDFA_LOW: the same for a third-year undrafted receiver whose own base price is still low
+#             (in full at $70, not at all at $120): a few big games lifted a $59 player to $263 in two weeks, and nobody pays that for a man no team drafted until the good games last
+UDFA_LOW = (120.0, 70.0)
+# WR_OLD_WINTER (fifty-first round; Oliver on Courtland Sutton: "He wasn't worth a second in the offseason I'd say 2 thirds") limit of $125 (a quarter of what is above it stays) from the end of a season to the
+#             draft for a receiver of 30 (none at 29.7) who averaged 13.2 points or less (none at 14.5) and has no season better than 14th at his position in four years (none at 10th): nobody
+#             pays a second for a good-not-great receiver who can only get older. Comes in with his team's last three games and goes out from March 26 to April 21, when the yearly cut has taken over
+WR_OLD_WINTER, OLD_WINTER_AGE, OLD_WINTER_PPG, OLD_WINTER_RANK, OLD_WINTER_OUT = 125.0, (29.7, 30.2), (14.5, 13.2), (10.0, 14.0), (85.0, 111.0)
 NOTES = dict(WR_SLOW=420.0, ROOK_QUIET=17.0, WR_UDFA=200.0, RB_REPLACED=150.0, RB_BENCHED=0.45, RB_SPIKY=125.0, RB_RENT=95.0, WR_HOT=110.0, QB_DEALT=135.0, ROOK_WAIT=156.0, RB_LOST_YEAR=190.0, RB_SOPH2=950.0, RB_IDLE=8.5, RB_THIRD=17.0, QB_STEP=62.0, RB_LET_GO=1150.0, WR_NO15=470.0, QB_LAST=280.0, QB_LAPPED=60.0, QB_RISE=900.0, TE_RISE=765.0, WR_OLD=1.0, WR_OLDROOK=115.0, RB_OLD_OUT=1000.0, TE_LAST=450.0, RB_LEAD2=450.0,
              WR_SOPH2=940.0, RB_RETURN=350.0)
 WR_NO15_KEEP, WR_NO15_MOVED = 0.05, 0.46
@@ -3483,7 +3492,11 @@ def review_notes(V, R, notes=None):
         best = z("e_x_best_rank_4y", 260); few = r(gp, 7, 5) * (tg >= 1) * r(z("e_x_cur_top_game_share") * np.maximum(gp, 1), 1.2, 1.45)
         out = cap(out, (pos == "WR") * (exp_ >= 1) * few * r(pick, 200, 240) * r(best, 40, 55) * r(np.fmax(l0, l1), 11, 9.5) * r(z("e_x_l0_off_pct"), .65, .5), k["WR_HOT"] * (.55 + .45 * r(z("e_x_max_2y"), 15, 24)), 0.05)
     if k["WR_UDFA"]:
-        out = cap(out, (pos == "WR") * r(exp_, 1, 3) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"] * (1 - UDFA_LATE * r(exp_, 2, 3)), .25)
+        low = r(np.nan_to_num(base, nan=1e9), *UDFA_LOW) if UDFA_LOW else 0.0
+        out = cap(out, (pos == "WR") * np.fmax(r(exp_, 1, 3), r(exp_, 1, 2) * low) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"] * (1 - UDFA_LATE * np.fmax(r(exp_, 2, 3), low)), .25)
+    if WR_OLD_WINTER:
+        end = np.where(doy <= OLD_WINTER_OUT[1], np.where(tg > 0, r(tg, 14, 17), 1.0) * (1 - r(doy, *OLD_WINTER_OUT)), (doy > 330) * r(tg, 14, 17))
+        out = cap(out, (pos == "WR") * r(age, *OLD_WINTER_AGE) * r(np.where(tg > 0, cur, l0), *OLD_WINTER_PPG) * r(z("e_x_best_rank_4y", 0), *OLD_WINTER_RANK) * end, WR_OLD_WINTER, .25)
     if k["WR_SLOW"]:
         yr = exp_ + over; first = np.where(yr == 1, l0, np.where(yr == 2, l1, np.nan)); played = np.where(yr == 1, r(z("e_x_l0_games"), 10, 13), 1.0)
         since = np.fmax(cur * np.clip(gp / np.where(yr == 1, 5, 9), 0, 1), np.where(yr == 2, l0, 0))
@@ -3959,6 +3972,39 @@ def one_fall(V, R):
         if off: ys[k] = max(xs[k], min(xs[k] + off * min(max(1 - (dl[k] - since) / GAME_FALL_DAYS, 0.0), 1.0), top))      # what is held never lifts him above where the game left him
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
+
+
+# QB3_KEEP   (fifty-first round; Oliver: "Consider a rule that lowers skill position players' value loss from third and lower string QBs") share of what a back, receiver or tight end loses after a game his
+#            team played with a third-string or lower passer (e_x_qb3, 0-1; see faab_features.third_qb) that he gets back: the game says more about who threw than about him (Jerry Jeudy, November 29,
+#            2020, one target with a practice-squad receiver at quarterback). From $25, in full from $60 (QB3_V): a cheap player falls because his chances are gone. Only a loss is softened, a good game counts in full. It fades over his next four games, and after his last game over days 21 to 77
+# QB3_EXIT   share of the cut for leaving a game early (exit_early) it takes away: few chances with such a passer do not mean he was hurt
+# QB3_SOME   none of it for a fifth of the passes or less, in full from half: a few late throws did not decide his game
+# QB3_MOST   what is given back at any time is at most this much (log): a price that halves has more against it than one bad passer (Eli Stowers, November 2026, whom three voters had lower)
+QB3_SOME, QB3_MOST = (0.2, 0.5), 0.1
+QB3_KEEP, QB3_EXIT, QB3_GAMES, QB3_DAYS, QB3_V = 0.5, 1.0, 4, (21, 77), (25.0, 60.0)
+
+
+def third_qb_keep(V, R):
+    """part of the fall after a game with a third-string passer is given back (see QB3_KEEP)"""
+    V = np.asarray(V, dtype=float)
+    if not QB3_KEEP or any(c not in R for c in ("e_x_qb3", "sid", "date", "pos", "e_x_gp_cur")): return V
+    q3 = np.nan_to_num(np.asarray(col(R, "e_x_qb3"), float)) * np.isin(R.pos.astype(str).values, ("RB", "WR", "TE"))
+    q3 = q3 * np.clip((q3 - QB3_SOME[0]) / (QB3_SOME[1] - QB3_SOME[0]), 0, 1)
+    if not (q3 > 0).any(): return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]; hit = set(sid[q3 > 0])
+    gp = np.nan_to_num(np.asarray(col(R, "e_x_gp_cur"), float))[o].tolist(); q = q3[o].tolist(); x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; add = np.zeros(len(o)); xs = x.tolist(); who, held = None, []
+    for k in np.flatnonzero(np.isin(ss, list(hit))).tolist():
+        if ss[k] != who or dd[k] - dd[k - 1] > 14: who, held = ss[k], []; continue
+        if gp[k] - gp[k - 1] >= 1:                                     # a new game: what was given back before fades by a game
+            held = [[h[0] * h[1] / (h[1] + 1), h[1] - 1, dd[k], None, 0.0] for h in held if h[1] > 0 and dd[k] - h[2] <= 35]          # not over a summer
+            if q[k] > 0: held.append([0.0, QB3_GAMES - 1, dd[k], xs[k - 1], q[k] * min(max((np.exp(xs[k - 1]) - QB3_V[0]) / (QB3_V[1] - QB3_V[0]), 0.0), 1.0)])
+        y = 0.0
+        for h in held:
+            if h[3] is not None and dd[k] - h[2] <= 2: h[0] = max(QB3_KEEP * h[4] * (h[3] - xs[k]), 0.0)          # the game reaches all his numbers over three days
+            y += h[0] * min(max((QB3_DAYS[1] - (dd[k] - h[2])) / (QB3_DAYS[1] - QB3_DAYS[0]), 0.0), 1.0)
+        add[k] = QB3_MOST * np.tanh(y / QB3_MOST) if QB3_MOST else y      # bends to the limit, no edge
+    if not add.any(): return V
+    y = np.zeros(len(V)); y[o] = add; return np.where(np.isnan(V) | (y == 0), V, V * np.exp(y))
 
 
 # DEBUT      (thirty-first round; Oliver: a rise after a bad game "is a flag") the summer cuts end with a player's first game, however he played, so 60 poor first games since 2020 raised a
@@ -5386,6 +5432,9 @@ RB_CHEAP_ONCE = 1.0
 # CHEAP_YOUNG: not a back of 25.5 and under (all of it at 26.2) who scored 12 a game or more in each of his last two seasons (none at 10.5) and signed for 3.4% of the cap (none at 2%): that is a
 #   starter's deal for a back at his best age, not a cheap flyer (D'Andre Swift, three years and $24 million, June 2024)
 CHEAP_YOUNG, CHEAP_YOUNG_PPG = (26.2, 25.5), (10.5, 12.0)
+# CHEAP_UPSIDE (fifty-first round, 2026-12-31; Oliver on J.K. Dobbins, August 2024, $46: "still seen as an upside player then", a mid third) share of that cut a back keeps off when he is still young (all at 25.7,
+#              none at 26.5), went in the first two rounds (none from pick 100), ran for 5.2 yards a carry (none at 4.6) and lost last season to injury (3 games or fewer; none at 8): the small deal is about his health, not his play
+CHEAP_UPSIDE = 0.35
 QB_SOPH, WR_YOUNG2, RB_LOST, RB_CHEAP = 900.0, 700.0, 400.0, 0.6
 CHEAP_CAP, CHEAP_CAP_HI = (.025, .015), (.045, .025)
 #   RB_MOVED_CAP  cap ($ at age 27, at 29): a back of 27.1 or older (none at 26.3) who joins a team on 2.8% of the cap or less (none at 4%) and scored under 13.3 a game
@@ -5436,6 +5485,8 @@ def preseason_vets(V, R):
         paid = RB_CHEAP_ONCE * np.maximum(r(age_, 27, 28), r(col(R, "e_x_vacated"), .12, .22)) * r(np.nan_to_num(p0), 10, 12) * r(col(R, "e_x_l0_games"), 8, 12) * r(out, 300, 150)
         young = r(age_, *CHEAP_YOUNG) * r(np.fmin(np.nan_to_num(p0), np.nan_to_num(p1)), *CHEAP_YOUNG_PPG) * r(cap_, .02, .034) * r(col(R, "e_x_l0_games"), 8, 12)
         w_ = np.maximum(r(cap_, *CHEAP_CAP) * r(out, 40, 100) * (1 - paid), r(cap_, *CHEAP_CAP_HI) * r(out, 250, 600)) * (1 - young)
+        if CHEAP_UPSIDE and "e_x_ypc_2y" in R:
+            w_ = w_ * (1 - CHEAP_UPSIDE * r(age_, 26.5, 25.7) * r(pk, 100, 64) * r(np.nan_to_num(col(R, "e_x_ypc_2y")), 4.6, 5.2) * r(np.nan_to_num(col(R, "e_x_l0_games")), 8, 3))
         out = out * (1 - RB_CHEAP * w_ * r(doy, *PRE_IN) * (1 - r(np.nan_to_num(col(R, "e_x_gp_cur")), 0, 4)) * (pos == "RB") * gone * (np.nan_to_num(col(R, "exp")) >= 3) * (1 - hired_role(R)))     # not one paid to fill an open role
     if QB_ONCE:
         out = np.fmax(out, ok * (pos == "QB") * r(age_, 27, 25.8) * r(p1, *ONCE_PPG) * r(p0, 10, 12) * r(best, 14, 10) * r(col(R, "e_x_l0_games"), 6, 10) * ~gone * (np.nan_to_num(col(R, "e_x_dc_rank"), nan=1) <= 1) * QB_ONCE)
