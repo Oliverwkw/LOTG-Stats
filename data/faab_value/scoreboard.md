@@ -76,5 +76,5 @@ FAAB readiness: 39/49 metric targets met, 107/133 column targets met; all calls 
 [columns] 107/133 met; misses: c30 0.470 (target >=0.541); c45 0.053 (target >=0.073, KTC); c46 -0.189 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.929 (target >=0.946); c62 0.874 (target >=0.900); c74 0.662 (target >=0.728); c75 0.647 (target >=0.740); c79 0.762 (target >=0.826); c80 0.755 (target >=0.827); c83 0.770 (target >=0.825); c84 0.747 (target >=0.790); c87 0.812 (target >=0.863); c88 0.676 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.525 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.033 (target >=0.087, KTC); c126 -0.237 (target >=-0.212, KTC)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(42s)
+(28s)
 ```
