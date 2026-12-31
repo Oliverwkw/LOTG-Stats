@@ -106,6 +106,8 @@ def test_jailed_counts_only_legal_events_from_their_date():
     off = pd.DataFrame(dict(gsis_id=["a", "b"], kind=["legal", "retired"], start=pd.to_datetime(["2021-11-02"] * 2), end=pd.to_datetime([None, None])))
     d = pd.to_datetime(["2021-11-01", "2021-11-02", "2023-01-01", "2021-11-02"]).values
     assert X.jailed(["a", "a", "a", "b"], d, off).tolist() == [0, 1, 1, 0]
+    real = pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"]); f = lambda g, day: X.jailed([g], np.array([np.datetime64(day)]), real, "retired")[0]
+    assert [f("00-0019596", x) for x in ("2022-02-10", "2022-10-01", "2023-01-31", "2023-02-01")] == [1, 0, 0, 1] and f("00-0036357", "2022-01-01") == 0      # Tom Brady twice, Henry Ruggs never
 
 
 def test_rostered_players_have_a_team():

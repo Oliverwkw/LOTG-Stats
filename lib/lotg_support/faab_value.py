@@ -760,6 +760,7 @@ RQB_WR, RQB_PICK, RQB_SH, RQB_BAND = 2.0, 12, 0.2, (-2.0, -1.0, 300.0, 600.0)   
 # keeps the boost into the season, fading over RQB_FADE team games as the target's own season takes over. A later pick often
 # sits first (Tua Tagovailoa 2020, Michael Penix Jr. 2024): none of it from pick RQB_STARTS[1] on (Oliver: too high for Michael
 # Pittman Jr. 2023, behind the #4 pick).
+RQB_FROM = 8      # (fifty-third round) the fade takes over from August, while the offseason's share runs out; from September it left a hole of a week (Calvin Ridley, August 25 to September 1, 2025, $223, $52, $216)
 RQB_FADE, RQB_STARTS = 4.0, (2, 4)
 # (#57 Herbert, #19 "cuff premium"): a young RB behind one lead back (that back holds CUFF_PREM_COMP+ of the other RBs'
 # share) with a role of his own this season (CUFF_PREM_SH+ of the team's expected points): one injury from the job
@@ -2670,6 +2671,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if PLAYOFF_GAMES: out = playoff_games(out, R)
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
     if CONCUSSIONS: out = concussed(out, R)
+    if GONE_V: out = gone(out, R)
     from . import faab_confirm, faab_traits
     if faab_confirm.ON: out = faab_confirm.confirm_rise(out, R)       # one good week from a cheap player waits for a second
     if faab_traits.ON:
@@ -4095,6 +4097,13 @@ CALM_TICK = True        # a year coming off a contract each March is on the cale
 CALM_TICK_LEFT = -1.0   # (forty-ninth round) down to this many years: a contract that runs out on March 1 has been known for a year (Darrel Williams, March 1, 2022, $21 to $58); being without a team counts by itself (CALM_JOBLESS)
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 was lost by .00004 then; 1.1% keeps everything now, .75% too, but with more nights of 20% when it lets go
 CALM_OUT_FADE = 28.0   # (fifty-second round) and then it lets go over this many days, not in one night: Leonard Fournette, July 18 to 25, 2023, $57 to $70 with no team and no news
+# CALM_AWAY    a man with a team who is away from it for the season (banned) has no games to be judged by, so his price keeps within the season's no-news limit too (Calvin Ridley, October 4 and 11, 2022,
+#              $1,000 to $1,365 and $1,021 to $1,434)
+# CALM_JOBLESS_DAYS  the kickoff-week hold of a man without a team runs out over this many days, not at once: nobody signs him, week by week (Antonio Brown, September 16, 2020, $442 to $12 overnight)
+CALM_AWAY, CALM_JOBLESS_DAYS = True, 35.0
+CALM_SETTLE_V = (60.0, 140.0)
+CALM_SETTLE_ON = True   # ... except further the way the news took him: a big rise or fall is spread over some days by other rules (Romeo Doubs, October 3 to 6, 2023, $404 to $683, was stopped at $440)
+CALM_SETTLE = 0.08     # (fifty-third round) and in the days right after news, while the inputs still come in, by at most this
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
 CALM_JOBLESS_UP = True  # the days a man goes without a team do not widen the limit on his rises: nobody signing him is no reason to pay more (Carson Wentz, March 7 to April 11, 2023, $26 to $45)
@@ -4128,6 +4137,15 @@ BAD_NEWS = 42.0
 BAD_NEWS_V = (15.0, 45.0)
 
 
+BAD_NEWS_GAME = 3       # (fifty-third round) bad news within this many days after a game came out of that game: he is held at what he was worth before it (Tyreek Hill, September 29, 2025, knee: $333, then $514 a day later)
+
+
+def bad_ref(k, ys, dd, who, played):
+    """the price bad news on row k holds him at: his highest of the last week, before a game that ended in it"""
+    js = [j for j in range(max(k - 7, 0), k) if who[j] == who[k]]; g = [j for j in js + [k] if played[j] and dd[k] - dd[j] < BAD_NEWS_GAME]
+    return max(ys[j] for j in (([i for i in js if i < g[0]] if g else []) or js))
+
+
 def bad_news(V, R):
     """an injury tag or a drop on the depth chart never lifts a price (see BAD_NEWS)"""
     V = np.asarray(V, dtype=float)
@@ -4138,10 +4156,11 @@ def bad_news(V, R):
     off = ~same | (back(hurt) & ~hurt & (tg >= 1)) | ((dc < back(dc)) & (dc > 0)) | (z("e_x_lg_n") > back(z("e_x_lg_n"))) & (z("e_x_lg_pts") > 0)
     for c in ("e_x_dc_team", "e_x_vacated", "e_x_contract_left", "e_x_unsigned", "e_x_suspended"):
         if c in R: off |= np.abs(z(c, -9.0) - back(z(c, -9.0))) > CALM_NEWS.get(c, 0.0) + 1e-9
+    who = sid[o].tolist(); played = (same & (z("e_x_lg_n") > back(z("e_x_lg_n")))).tolist()
     v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5))[o]; ys = v.tolist(); a, b = (float(np.log(q)) for q in BAD_NEWS_V); at, day = None, 0
     for k in range(len(ys)):
         if off[k]: at = None
-        elif bad[k]: at, day = max(ys[j] for j in range(max(k - 7, 0), k) if sid[o[j]] == sid[o[k]]) if at is None else at, dd[k]
+        elif bad[k]: at, day = bad_ref(k, ys, dd, who, played) if at is None else at, dd[k]
         if at is None: continue
         if hurt[k]: day = dd[k]                              # held while he is out, then it fades
         w = min(max((max(at, ys[k]) - a) / (b - a), 0.0), 1.0) * max(1 - (dd[k] - day) / BAD_NEWS, 0.0)
@@ -4149,6 +4168,25 @@ def bad_news(V, R):
         elif ys[k] > at + CALM_TOTAL: ys[k] -= w * (ys[k] - at - CALM_TOTAL)
     y = np.empty(len(V)); y[o] = ys; vo = np.empty(len(V)); vo[o] = v
     return np.where(np.isnan(V) | (np.abs(y - vo) < 1e-12), V, np.exp(y))
+
+
+# GONE_V       (fifty-third round) $ at most for a man who has retired or left the game (data/faab_value/offfield_events.csv), all year: the cut for that came only in season, on the day the first week's numbers did
+#              (Tom Brady, retired February 1, 2023, still $168 on September 12). Over GONE_DAYS (log), because some come back (two teams picked Tom Brady up on January 29, 2022, the day of his first retirement, which lasted six weeks)
+GONE_V, GONE_DAYS = 4.0, 45.0
+
+
+def gone(V, R):
+    """a man who has retired is worth next to nothing, whatever the month (see GONE_V)"""
+    V = np.asarray(V, dtype=float)
+    if not GONE_V or "e_x_retired" not in R or "sid" not in R or "date" not in R: return V
+    on = np.nan_to_num(np.asarray(col(R, "e_x_retired"), float)) > 0
+    if not on.any(): return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd, f = sid[o], d[o], on[o]; since = np.full(len(o), -1.0); day = None
+    for k in np.flatnonzero(f).tolist():
+        if k == 0 or not f[k - 1] or ss[k - 1] != ss[k]: day = dd[k]
+        since[k] = dd[k] - day
+    t = np.empty(len(V)); t[o] = np.where(since >= 0, np.minimum(since / GONE_DAYS, 1.0), 0.0); x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5)); lo = np.minimum(x, np.log(GONE_V))
+    return np.where(np.isnan(V) | (t <= 0) | (V <= GONE_V), V, np.exp(x + t * (lo - x)))
 
 
 # GOOD_KEEP    (fifty-second round) a price does not fall in the days after a good game until there is other news: at most CALM_TOTAL, for this share of the fall. The game counts the night it is played and his season's
@@ -4216,8 +4254,11 @@ def _calm(V, R, vacated_news=None):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END + CALM_OUT_FADE); go = np.where(late, np.clip((doy - CALM_OUT_END) / max(CALM_OUT_FADE, 1.0), 0.0, 1.0), 0.0).tolist(); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
-    lim = np.where(on | day1, CALM_TOTAL, CALM_KICK).tolist()
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6)
+    since = np.where(i >= 0, dd - ko[np.maximum(i, 0)], 999); none_ = np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float))[o] > 0 if "e_x_free_agent" in R else np.zeros(len(dd), bool)
+    away = bool(CALM_AWAY) & (tg < 1) & ~none_ & (since >= 6) & (since < 120); wait = np.zeros(len(dd), bool) if not CALM_JOBLESS_DAYS else (tg < 1) & none_ & (since >= 0) & (since < CALM_JOBLESS_DAYS)
+    fade = np.where(wait, since / max(CALM_JOBLESS_DAYS, 1.0), 0.0).tolist(); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END + CALM_OUT_FADE); go = np.where(late, np.clip((doy - CALM_OUT_END) / max(CALM_OUT_FADE, 1.0), 0.0, 1.0), 0.0).tolist(); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & (~free | (bool(CALM_SETTLE) & on & (dd > dd[seen]))) & (on | first | late | away | wait); goes, at, out_ = 0.0, 0.0, 0      # first: kickoff night to his own team's first game
+    lim = np.where(free & on & bool(CALM_SETTLE), CALM_SETTLE, np.where(on | day1 | away, CALM_TOTAL, CALM_KICK)).tolist(); fr = (free & on).tolist(); s0, s1 = (float(np.log(q)) for q in CALM_SETTLE_V)
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
         jobless = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.clip(np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)) / CALM_JOBLESS, 0, 1))[o]
@@ -4226,13 +4267,18 @@ def _calm(V, R, vacated_news=None):
     idle = idle.tolist()
     dx = np.r_[0.0, x[1:] - x[:-1]]; shift = np.where(away_, np.where(way_ > 0, np.maximum(dx, 0), np.minimum(dx, 0)), 0.0).tolist()
     for k in np.flatnonzero(held).tolist():
-        if not held[k - 1]: at = ys[k - 1]                                                       # where the news left him
+        if news[k - 1] and run[k - 1] and k > 1: goes = float(np.sign(round((ys[k - 1] - ys[k - 2]) / 0.02 / 2)))      # which way the news took him (none under 2%)
+        elif not run[k] or news[k - 1]: goes = 0.0
+        if not held[k - 1] or news[k - 1] or (fr[k - 1] and not fr[k]): at = ys[k - 1]                                                       # where the news left him
         at += shift[k]
         if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
-        lo, hi = (c, e) if late[k] else (a, b)
+        lo, hi = (c, e) if late[k] else (s0, s1) if fr[k] else (a, b)
         up = m if not late[k] else CALM_TOTAL + CALM_OUT * max(dd[k] - out_ - idle[k], 0.0)
-        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)) * (1 - go[k]); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
+        dn = m
+        if fr[k] and CALM_SETTLE_ON: up, dn = 99.0 if goes > 0 else up, 99.0 if goes < 0 else dn      # a move other rules spread over some days goes on
+        if xs[k] > at + up or xs[k] < at - dn: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)) * (1 - go[k]) * (1 - fade[k]); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - dn), at + up)
+        if fr[k] and CALM_SETTLE_ON and goes * (ys[k] - at) > 0: at = ys[k]
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -5387,7 +5433,7 @@ def crowd_season(R):
 def rqb_season(R):
     """how much of the rookie-QB target boost applies on the day: all of it in the offseason, then the top-pick fade (see RQB_FADE)"""
     rq, tg = np.nan_to_num(col(R, "e_x_rookie_qb_pick"), nan=99), np.nan_to_num(col(R, "e_x_team_games_cur"))
-    fall = pd.to_datetime(R.date).dt.month.values >= 9 if "date" in R else np.zeros(len(R), bool)
+    fall = pd.to_datetime(R.date).dt.month.values >= RQB_FROM if "date" in R else np.zeros(len(R), bool)
     fade = fall * np.interp(rq, RQB_STARTS, [1, 0]) * (1 - np.clip(tg / RQB_FADE, 0, 1))
     return np.fmax(season_off(R), fade)
 

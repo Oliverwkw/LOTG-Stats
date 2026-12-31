@@ -407,7 +407,8 @@ def backup_columns(E, gsis, pa, workers=None):
     E = E.assign(e_x_lead_down=J["ldown"][0], e_x_lead_rest=J["ldown"][1], e_x_vac_open=J["vopen"], e_x_room_best=J["room"][0], e_x_room_age=J["room"][1], e_x_room_no1=J["room"][2], e_x_other_option=J["opts"])
     E = E.assign(e_x_ended_ir=J["eir"][0], e_x_pup_open=J["eir"][1], e_x_camp_ir=J["cir"], e_x_post_ir=J["pir"], e_x_qb3=J["qb3"], e_x_signed_week=J["swk"], e_x_new_team_days=J["ntd"], e_x_conc=np.round(J["conc"][0], 4), e_x_conc_games=J["conc"][1])
     E = E.assign(e_x_ppg_alt_qb=J["qb_change"][0], e_x_n_alt_qb=J["qb_change"][1], e_x_ppg_main_qb=J["qb_change"][2])
-    E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])))
+    off_ = pd.read_csv(X.DATA / "offfield_events.csv", parse_dates=["start", "end"])
+    E = E.assign(e_x_jailed=X.jailed(rows.gsis.values, rows.date.values, off_), e_x_retired=X.jailed(rows.gsis.values, rows.date.values, off_, "retired"))
     E = E.assign(e_x_case=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "open_cases.csv", parse_dates=["start", "end"])))
     E = E.assign(e_x_named_start=open_case(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "named_starters.csv", parse_dates=["start", "end"])))     # same reading: 1 from start to the day before end
     E = E.assign(e_x_cancer=came_back(rows.gsis.values, rows.date.values, pd.read_csv(X.DATA / "cancer_comebacks.csv", parse_dates=["start"])))
