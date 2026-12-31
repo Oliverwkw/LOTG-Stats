@@ -2329,6 +2329,41 @@ def other_options(rows, cache=None, min_games=6):
     return out
 
 
+def concussions(rows, gl, cache=None, extra=None):
+    """per row: (separate concussions known by the date, each counting in full for two years and gone after three; games he
+    has played since the last one). A concussion is a run of weekly injury reports that name one, a new one after more than
+    three weeks without; it counts from the Wednesday of its first report. A man who goes straight to injured reserve is on
+    no report: data/faab_value/concussions.csv has those, with sources. rows: gsis, date. 0 and NaN without one."""
+    import glob
+    cache = Path(cache or D.CACHE); N = len(rows); n, since = np.zeros(N), np.full(N, np.nan); ev = {}
+    for f in sorted(glob.glob(str(cache / "injuries_20*.parquet"))):
+        i = pd.read_parquet(f)
+        if not {"gsis_id", "season", "week"} <= set(i): continue
+        cols = [c for c in ("report_primary_injury", "report_secondary_injury", "practice_primary_injury", "practice_secondary_injury") if c in i]
+        i = i[np.logical_or.reduce([i[c].fillna("").astype(str).str.contains("oncuss").values for c in cols])].dropna(subset=["gsis_id", "week"]) if cols else i.iloc[:0]
+        for g, y, w in i[["gsis_id", "season", "week"]].drop_duplicates().itertuples(index=False):
+            if int(y) in kp.KO: ev.setdefault(str(g), []).append(kp._wkdate(int(y), int(w)) - pd.Timedelta(days=6))      # Wednesday
+    if extra is not None:
+        for g, t in extra[["gsis_id", "date"]].itertuples(index=False): ev.setdefault(str(g), []).append(pd.Timestamp(t))
+    if not ev: return n, since
+    first = {}
+    for g, t in ev.items():
+        last = None
+        for x in sorted(t):
+            if last is None or (x - last).days > 21: first.setdefault(g, []).append(x)
+            last = x
+    who, d = rows.gsis.astype(str).values, pd.to_datetime(rows.date).values.astype("datetime64[D]").astype(np.int64)
+    for g, t in first.items():
+        ix = np.flatnonzero(who == g)
+        if not len(ix): continue
+        t = np.array(t, dtype="datetime64[D]").astype(np.int64); ago = d[ix][:, None] - t[None, :]
+        n[ix] = (np.clip((1095 - ago) / 365.0, 0, 1) * (ago >= 0)).sum(1)
+        q = np.sort(gl[(gl.gsis == g) & (gl.off_pct.fillna(0) > 0)].known.values.astype("datetime64[D]").astype(np.int64)) if gl is not None else np.array([], dtype=np.int64)
+        k = np.searchsorted(t, d[ix], side="right")
+        for j in range(1, len(t) + 1): m = ix[k == j]; since[m] = np.searchsorted(q, d[m], side="right") - np.searchsorted(q, t[j - 1] + 2, side="right")      # the game he was hurt in is read up to two days later
+    return n, since
+
+
 def suspended_last(rows, susp):
     """per row: the share of last season's 17-18 weeks he was suspended (data/suspensions.csv; the season starts
     March 1), 0 if none. A suspension is not an injury: the availability dock reads those games as missed.

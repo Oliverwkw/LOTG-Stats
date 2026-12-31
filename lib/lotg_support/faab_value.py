@@ -2660,6 +2660,7 @@ def post_rules(V, R, p, mate, lag, X=None):
     if QB_KEPT_JOB: out = qb_kept_job(out, R)
     if PLAYOFF_GAMES: out = playoff_games(out, R)
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
+    if CONCUSSIONS: out = concussed(out, R)
     from . import faab_traits
     if faab_traits.ON: out = faab_traits.trait_rules(out, R)          # broad football traits, small moves
     return out
@@ -4014,7 +4015,7 @@ IR_ENTRY, IR_ENTRY_V, IR_ENTRY_WELL = 90.0, (60.0, 160.0), 0.9
 #           however many days pass, for a price over the first $ of CALM_V (in full from the second). News is a game of his or his team's, his injury tag, his place on a depth chart,
 #           his team, his contract, a suspension, a rookie drafted at his position, or a teammate who left, arrived or was hurt. The news has CALM_FREE days to work through the other
 #           stages; then the price is held. A depth chart that merely appears at kickoff is not news. It reads the player's previous prices, so it needs rows ten days apart or less
-CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (30.0, 90.0), 4
+CALM_TOTAL, CALM_V, CALM_FREE = 0.03, (15.0, 45.0), 4
 CALM_OUT, CALM_OUT_V = 0.011, (10.0, 30.0)      # after the season's numbers roll over in late January the limit widens by this much a day, so a price that was held does not catch up in one night. Not for rookies (c54), nor for a price under the first $ (c32)
 CALM_TAG = True         # the injury tags end for everyone in the middle of February: a tag that goes away then is no news (Matthew Stafford February 21, 2023, $60 to $89)
 CALM_TICK = True        # a year coming off a contract each March is on the calendar, not news, while years are left (Matthew Stafford March 2023, $91 to $69)
@@ -4022,6 +4023,8 @@ CALM_OUT_END = 200      # ... until this day of the year. It used to stop on Mar
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
 CALM_JOBLESS_UP = True  # the days a man goes without a team do not widen the limit on his rises: nobody signing him is no reason to pay more (Carson Wentz, March 7 to April 11, 2023, $26 to $45)
+CALM_ROOK = (500.0, 1000.0)      # (forty-eighth round) the late-winter limit holds a rookie too from the second $ (none of it at the first): Jerry Jeudy, January 29, 2021, $1,054 to $795 with no news. Not a cheaper one: his price is put right when the
+                         # season's numbers roll over (Tee Higgins and Brock Purdy, two of Oliver's calls; c54). None = no rookie
 CALM_START = "2020-09-09"      # the first priced day (the 2020 startup draft, the night before kickoff) is no news: half of the summer cut lifted overnight and 77 of the 174 players
                         # over $20 rose more than 20% (Gus Edwards $41 to $60, Oliver: "clearly wrong"). On kickoff day in 2021 to 2023 it is two at most.
                         # Until his first game (or other news) a price stays within CALM_TOTAL of that day's, at any price
@@ -4045,6 +4048,7 @@ def calm(V, R):
         else: continue
         if CALM_TICK and c == "e_x_contract_left": new_ &= ~(np.r_[False, x[1:] - x[:-1] == -1] & (x >= 1) & np.isin(pd.to_datetime(R.date).dt.month.values[o], (2, 3)))
         if CALM_TICK and c == "e_x_rookie_qb_pick": new_ &= ~(np.r_[False, (x[1:] == 0) & (x[:-1] > 0)] & np.isin(pd.to_datetime(R.date).dt.month.values[o], (2, 3)))      # last year's rookie passer is a rookie no more (Darnell Mooney, March 1, 2022)
+        if CALM_TICK and c == "e_x_draft_comp": new_ &= ~(np.r_[False, x[1:] < x[:-1]] & np.isin(pd.to_datetime(R.date).dt.month.values[o], (1, 2, 3)) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1))      # for a rookie, nor is last spring's draft pick at his position a new one any more (Jerry Jeudy, January 28, 2021)
         news |= new_
     seen = np.maximum.accumulate(np.where(news, np.arange(len(dd)), 0)); free = dd - dd[seen] < CALM_FREE
     day1 = np.zeros(len(dd), dtype=bool)
@@ -4052,7 +4056,7 @@ def calm(V, R):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END) & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] > 1); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
     lim = np.where(on | day1, CALM_TOTAL, CALM_KICK).tolist()
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
@@ -4066,7 +4070,7 @@ def calm(V, R):
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (a, b)
         up = m if not late[k] else CALM_TOTAL + CALM_OUT * max(dd[k] - out_ - idle[k], 0.0)
-        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
+        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -4150,11 +4154,15 @@ def out_entry(V, R):
 MISSED_QB = True
 # MISSED_NEW   for one who has not played this season the ceiling is what the tag left him at: no bad games to look past (Jameson Williams, September 13 to 25, 2022, $819 to $982 on the physically-unable list)
 MISSED_NEW = True
+MISSED_DAYS = 3.0       # (forty-eighth round) while he is out the ceiling follows his price down: what he was worth up to two weeks before is no reason to climb back there (KJ Hamler, October 20, 2020, $17 to $39 on being ruled out; J.D.
+                        # McKissic, December 28, 2021, $15 to $34 on injured reserve). 0 = the highest price of MISSED_SEEN days
+MISSED_DAYS_V = (60.0, 110.0)      # by that highest price: in full up to the first $, none from the second. A dearer player's dip in the week he is hurt is mostly the inputs coming in one by one, and he does come back (DJ Moore, October 2026; 13)
+MISSED_CHART = True      # (forty-eighth round) dropping on the depth chart while he is hurt is no reason to rise (Zack Moss, January 5, 2024, first to third, $62 to $76)
 # MISSED_EVE   ... or his price the evening before, when that is lower: the game he missed must not lift him on the day the tag appears either (Chris Godwin Jr., September 9, 2025, $69 to $190 after a week 1 he sat out)
 MISSED_EVE = True
 # CAMP_HOLD    one put on a reserve list in camp (not a passer or a suspended player) does not climb towards a season he will not start (Jameson Williams, August 30 to September 12, 2022, $805 to $980, then $819 as the tag came)
 CAMP_HOLD = True
-MISSED_RISE, MISSED_BACK, MISSED_V, MISSED_SEEN, MISSED_GOOD = 0.03, 3.0, (15.0, 40.0), 14, (6.0, 11.0)
+MISSED_RISE, MISSED_BACK, MISSED_V, MISSED_SEEN, MISSED_GOOD = 0.03, 3.0, (8.0, 20.0), 14, (6.0, 11.0)
 
 
 def missed_rise(V, R):
@@ -4168,8 +4176,8 @@ def missed_rise(V, R):
     dd = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64)[mine]; o = np.lexsort((dd, who[mine])); ix = mine[o]; ss, dd, on = who[ix], dd[o], tag[ix]; z = lambda c: np.nan_to_num(np.asarray(col(R, c), float))[ix]
     gp, tg = z("e_x_gp_cur"), np.floor(np.nan_to_num(np.asarray(_team_games_or_weeks(R), float)))[ix]; tot = gp * z("e_x_ppg_cur"); other = np.zeros(len(ix), bool)
     for c, n in CALM_NEWS.items():
-        if c in R: x = np.asarray(col(R, c), float)[ix]; other |= np.r_[True, (np.abs(x[1:] - x[:-1]) > n + 1e-9) & ~((c == "e_x_camp_ir") & (x[1:] < x[:-1]) & on[1:])]      # the weekly tag taking over from the camp list is no news
-    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in MISSED_V); at, t0, g0 = None, 0.0, 0.0
+        if c in R: x = np.asarray(col(R, c), float)[ix]; other |= np.r_[True, (np.abs(x[1:] - x[:-1]) > n + 1e-9) & ~((c == "e_x_camp_ir") & (x[1:] < x[:-1]) & on[1:]) & ~(MISSED_CHART & (c == "e_x_dc_rank") & (x[1:] > x[:-1]) & on[1:])]      # the weekly tag taking over from the camp list is no news
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); a, b = (float(np.log(q)) for q in MISSED_V); at, t0, g0 = None, 0.0, 0.0; m0, m1 = (float(np.log(q)) for q in MISSED_DAYS_V)
     camp = (z("e_x_camp_ir") > 0) & (R.pos.values[ix] != "QB") & (z("e_x_suspended") <= 0) if "e_x_camp_ir" in R else np.zeros(len(ix), bool); low = None; spell = None        # what the tag left him at
     for k in range(1, len(ix)):
         if CAMP_HOLD and camp[k] and ss[k] == ss[k - 1] and tg[k] < 1:                   # out before the season starts: no climb towards it
@@ -4182,6 +4190,9 @@ def missed_rise(V, R):
         if on[k] and gp[k] > gp[k - 1]: at = None                                     # he played, then was hurt: that game counts
         elif on[k] and at is None and (tg[k] > tg[k - 1] or (not on[k - 1] and (k < 3 or gp[k] == gp[max(k - 3, 0)]))): at, g0, t0 = spell if MISSED_NEW and gp[k] <= 0 and spell is not None else max(ys[j] for j in range(max(k - 40, 0), k) if ss[j] == ss[k] and dd[k] - dd[j] <= MISSED_SEEN), gp[k], tot[k]      # or the tag itself, unless he has just played
         if at is None: continue
+        if MISSED_DAYS and on[k]:
+            now = max((ys[j] for j in range(max(k - 5, 0), k) if ss[j] == ss[k] and dd[k] - dd[j] <= MISSED_DAYS), default=at)
+            at -= max(at - now, 0.0) * min(max((m1 - at) / (m1 - m0), 0.0), 1.0)
         good = min(max(((tot[k] - t0) / max(gp[k] - g0, 1.0) - MISSED_GOOD[0]) / (MISSED_GOOD[1] - MISSED_GOOD[0]), 0.0), 1.0)      # points a game since he came back
         w = min(max((max(at, xs[k]) - a) / (b - a), 0.0), 1.0) * max(1.0 - (gp[k] - g0) / (MISSED_BACK + (1.0 - MISSED_BACK) * good), 0.0)
         if w <= 0: at = None; continue
@@ -4226,7 +4237,7 @@ PLAYOFF_AGE, PLAYOFF_QB = (30.5, 27.5), 7.0
 #                after 10.2 points against 20.9, and Colston Loveland from $1,410 to $1,801 after 9.6 against 10.5 (January 19, 2026). What came with the game then comes in by PLAYOFF_DAY, or with other news
 #                (forty-seventh round) After a better one it may rise by PLAYOFF_GAMES at once, not more (Matthew Stafford, January 26, 2026, $286 to $428 after 28.6 points): PLAYOFF_LIFT
 PLAYOFF_POOR, PLAYOFF_LIFT = (0.95, 1.1), True
-PLAYOFF_DAY, PLAYOFF_WAIT = 0.004, 90.0      # what came with the game then comes in by this much a day, all of it between half of so many days and all of them
+PLAYOFF_DAY, PLAYOFF_WAIT = 0.002, 130.0      # what came with the game then comes in by this much a day, all of it between half of so many days and all of them
 PLAYOFF_ALL = (300.0, 800.0)                 # $ before the game: from the second on any later rise without news is held the same way (Colston Loveland, January 25 to March 3, 2026, $1,410 to $2,539), none at the first: a
                                              # cheap player's price can still be put right when the season's numbers roll over (Brock Purdy, February 2023, $22 to $371)
 
@@ -4274,6 +4285,21 @@ def playoff_games(V, R):
     day = when.dt.dayofyear.values - 8.0                                             # days since the last regular week
     w = np.empty(len(o)); w[o] = r(got.s.values / (got.n.values + 1.0), *PLAYOFF_OVER) * r(day, *PLAYOFF_FADE) * r(np.nan_to_num(z("age"), nan=25.0) - PLAYOFF_QB * (R.pos.values[o] == "QB"), *PLAYOFF_AGE)
     return np.where(np.isnan(V) | (w <= 0), V, V * (1 + PLAYOFF_GAMES * w * r(np.nan_to_num(V), *PLAYOFF_V)))
+
+
+# CONCUSSIONS  (forty-eighth round; Oliver on Chris Olave, October 16, 2024: "Multiple concussions is a big concern for a player") the share taken off for the second separate concussion in three years, and
+#              for the third and later ones together. A first one costs nothing here (his injury tag does that). One counts in full for two years, then fades over a year (e_x_conc)
+# CONC_GAMES   games played since the last one: in full up to the first number, none from the second. Healthy games are the only thing that settles it, so nothing comes back over a summer
+CONCUSSIONS, CONC_GAMES = (0.05, 0.15), (2.0, 12.0)
+
+
+def concussed(V, R):
+    """repeat concussions lower a price until he has played healthy games (see CONCUSSIONS)"""
+    V = np.asarray(V, dtype=float)
+    if not CONCUSSIONS or "e_x_conc" not in R: return V
+    n = np.nan_to_num(np.asarray(col(R, "e_x_conc"), float)); g = np.nan_to_num(np.asarray(col(R, "e_x_conc_games"), float), nan=99.0)
+    cut = CONCUSSIONS[0] * np.clip(n - 1, 0, 1) + (CONCUSSIONS[1] - CONCUSSIONS[0]) * np.clip(n - 2, 0, 1)
+    return V * (1 - cut * np.clip((CONC_GAMES[1] - g) / (CONC_GAMES[1] - CONC_GAMES[0]), 0, 1))
 
 
 def ir_entry(V, R):

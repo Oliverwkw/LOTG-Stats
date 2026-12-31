@@ -270,7 +270,8 @@ ROW_CALLS = (("2022-09-27", "Justin Jefferson", 3500, 99999, "Jefferson >= $3,50
 # row in the inputs, which hold one every FLOOR_EVERY days of it (faab_pipeline.row_call_rows).
 FLOOR_EVERY = 14
 FLOOR_CALLS = (("2020-09-09", "2024-10-16", "Terry McLaurin", 350, "Terry McLaurin never under $350 from the 2020 startup draft to his trade on 2024-10-16 (Oliver 2026-12-24)"),
-               ("2023-02-13", "2026-12-29", "Brock Purdy", 275, "Brock Purdy never under $275 since the playoffs of his rookie year (Oliver 2026-12-30)"))
+               ("2023-02-13", "2026-12-29", "Brock Purdy", 275, "Brock Purdy never under $275 since the playoffs of his rookie year (Oliver 2026-12-30)"),
+               ("2025-09-06", "2025-09-06", "Chris Godwin Jr.", 100, "Chris Godwin Jr. at least $100 on 2025-09-06 (Oliver 2026-12-31)"))
 
 
 # Oliver's review (2026-12-23) of the 50 widest add-for-drop swaps since 2021: (date, the player worth more, the other). "Soft
