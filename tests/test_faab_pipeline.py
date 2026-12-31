@@ -101,6 +101,14 @@ def test_unsigned_only_off_the_week1_roster_offseason_for_everyone():
     assert list(un2) == [1, 0], un2
 
 
+def test_a_release_counts_from_the_day_of_the_news():
+    """RELEASES (Dalvin Cook, June 8, 2023; the archive has him as a free agent on June 16)"""
+    from lotg_support import faab_features as X
+    ix = pd.MultiIndex.from_tuples([("00-0033893", 2022), ("00-0033893", 2023)], names=["gsis", "season"]); rt = pd.DataFrame(dict(first_team=["MIN", "NYJ"], last_team=["MIN", "NYJ"]), index=ix)
+    r = X.offseason_teams(rt, X.team_dates()[0]).loc[("00-0033893", 2023)]
+    assert r.left == pd.Timestamp("2023-06-08") and r.joined == pd.Timestamp("2023-08-17"), r
+
+
 def test_jailed_counts_only_legal_events_from_their_date():
     from lotg_support import faab_features as X
     off = pd.DataFrame(dict(gsis_id=["a", "b"], kind=["legal", "retired"], start=pd.to_datetime(["2021-11-02"] * 2), end=pd.to_datetime([None, None])))

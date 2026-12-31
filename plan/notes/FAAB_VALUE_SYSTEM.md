@@ -2280,3 +2280,13 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 Result: 115 rules, 146 of 182 on the full scoreboard (40 of 49 metrics, 106 of 133 columns), up from 143. New: 24b, 44
 and c43, all with very little room (24b is met exactly, .85525 against .85521, .10855 against .1084). Nothing lost, every
 call passes.
+
+### The price review, fifty-fifth round (2026-12-31): hurt in the playoffs is not benched
+
+- `BENCH_FULL`: a passer off the top of his team's chart with no injury tag counted as benched (`QB_BENCH`). Teams file no tag for a player hurt in the playoffs, so Bo Nix, who broke his ankle on January 17, 2026 and was listed third two days later, fell from $1,532 to $852. From January to March the cut now does not count for one who started
+  every game of the season (full below 94% of them: Russell Wilson, sat down for the last games of 2023, still takes it). It moves nobody else since 2020. How long a playoff injury keeps him out is `NOT_BACK`'s part.
+
+### The price review, fifty-sixth round (2026-12-31): the day of a release
+
+- `RELEASES` (`data/faab_value/releases.csv`): the day a man left his team came from an archive that is weekly at best and misses weeks, so his backup's price waited for it (Alexander Mattison, June 13 to 20, 2023, $6 to $227; Dalvin Cook's release was reported on June 8 and the archive has it on June 16). Players with a real role now have the day of the news, each with a public
+  source: Dalvin Cook, DeAndre Hopkins (May 26, 2023; June 2 in the archive), Leonard Fournette (August 31, 2020) and Cam Newton (August 31, 2021). The first two are the only releases among men worth $50 or more whom the archive drops between late March and mid September since 2020 (the other six had contracts that ran out); the last two were let go days before a kickoff. Add a row only for a release with a source.
