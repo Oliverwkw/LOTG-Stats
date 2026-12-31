@@ -2277,7 +2277,7 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 - **24b by one rule**: with the search done, Tutu Atwell (November 11, 2023, $50.60) was the only pickup too many over $50. Every rule in the pools that lowers him was tried alone at the strength needed: a third-year player without a
   startable season who barely played the year before meets 24b with nothing lost. It moves about 25 players by 2 to 7%.
 
-Result: 115 rules, 146 of 182 on the full scoreboard (40 of 49 metrics, 106 of 133 columns), up from 143. New: 24b, 44
+Result: 115 rules, 146 of 182 on the full scoreboard (39 of 49 metrics, 107 of 133 columns), up from 143. New: 24b, 44
 and c43, all with very little room (24b is met exactly, .85525 against .85521, .10855 against .1084). Nothing lost, every
 call passes.
 
@@ -2291,3 +2291,28 @@ call passes.
 - `RELEASES` (`data/faab_value/releases.csv`): the day a man left his team came from an archive that is weekly at best and misses weeks, so his backup's price waited for it (Alexander Mattison, June 13 to 20, 2023, $6 to $227; Dalvin Cook's release was reported on June 8 and the archive has it on June 16). Players with a real role now have the day of the news, each with a public
   source: Dalvin Cook, DeAndre Hopkins (May 26, 2023; June 2 in the archive), Leonard Fournette (August 31, 2020) and Cam Newton (August 31, 2021). The first two are the only releases among men worth $50 or more whom the archive drops between late March and mid September since 2020 (the other six had contracts that ran out); the last two were let go days before a kickoff. Add a row only for a release with a source.
 - `FREE_BUILD` 30 to 45 days: the cut for being without a team was set on the archive's late date for Dalvin Cook. With the true one he fell to $200 on July 11, 2023 (Oliver: $225 to $350); at 45 days he is $262. Only Dalvin Cook, DeAndre Hopkins (2023) and Cam Newton (2021) move, no target changes.
+
+### Undrafted receivers from their fourth season, and the fifth batch of trait rules (2026-12-31)
+
+- **`UDFA_LATE` .3 to .47**: 23 (pickups over $100) hung on Jakobi Meyers, picked up twice in September 2022 at $115 and $122. Oliver on his price of July 4, 2022: "$100 max"; at any time: never more than two 3rds. The limit on undrafted
+  receivers without a season of 15.5 points a game now takes 47% off from the fourth season. October 18, 2023: $217 to about $176 (Oliver: about $110 to $190). At .5 he is $107 on February 27, 2024, under two 3rds, so .47. The third-year part for
+  a low base keeps its .3 (`UDFA_LOW_CUT`): Rashid Shaheed is right at $128 on November 3, 2024.
+- **No trait rule could do this**: he was $142 to $148 before the trait stage, which takes 30% off at most.
+- **23 and ties**: KTC has one pickup over $100 (1 of 312), stored rounded down, so the same one counts as a miss for us. Donovan Peoples-Jones (November 18, 2022, $103) also goes under $100, which beats KTC outright.
+- **29** (cuts over $100): two of the six were there because earlier trait rules lifted them (Chuba Hubbard, September 10, 2022, $92 to $117; John Metchie III, September 5, 2023, $99 to $108). LESSON: after a batch, check which rows of the unmet
+  counting targets the trait stage itself put over the line.
+- **24** (pickups over $25): 28 against KTC's 20. Eleven of the 28 were between $25 and $36, and the search had never been given credit for progress on it. Each of the nearest was then lowered by the one rule that costs no other target
+  (`near6.py` in the fast scorer folder): Corey Davis, Deon Jackson, Taysom Hill twice, Robert Tonyan, Jelani Woods, Kendrick Bourne. LESSON: for a counting target, list the rows just over the line first; it is quicker than a blind search.
+- **The COVID-19 list is not injured reserve (`no_covid`)**: `ended_ir` read every player with roster status RES in the last regular-season week as ending the year on injured reserve, and `not_back` then took 26% off all spring and summer. In
+  2020 and 2021 that status also covers the COVID list (code R59). 22 player-seasons, such as Alvin Kamara, Keenan Allen, Cooper Kupp, Hunter Henry (2021), Joe Mixon and Dallas Goedert (2022). Mixon played in the Super Bowl that season.
+- **`SECOND_ROOK`**: `draft_comp` cut a veteran by up to 78% when his team took a rookie at his position in the first two rounds, and pick 57 counted as much as pick 5. For a receiver on the field for 82% of the snaps (none at 70%) with 20% of the
+  targets (none at 15%), 70% of that cut is spared when no first-rounder came: teams play three receivers, and the rookie starts as the third. Cooper Kupp $450 to $199 and Robert Woods $599 to $158 on May 4, 2021 (Tutu Atwell). Also
+  Tyler Lockett, DJ Moore, Michael Pittman Jr., Chase Claypool, Jerry Jeudy. It helps 9a, 44, c43, c45, c46, c83 and c84 and loses nothing.
+- Both were found from the rows behind c84 where KTC ranks a player far better than we do (`cmis.py`), then by listing every fall of 35% in a week between March and August with a steady base (`hunt.py`). The falls after a change of team
+  stay: Oliver called Tony Pollard's price in September 2024 defensible.
+- **Tried and left out: startup prices as rookie prices.** Young players' bases in 2020 start from the 2020 startup draft, one board with every veteran, not from a rookie draft, so first-round receivers had a median base of $186 in September 2020
+  against $366 to $864 in later years (Justin Jefferson and CeeDee Lamb went for $238, Tee Higgins for $49). Two versions took the price their NFL draft slot predicts instead. For everyone (branch rebuild): 4, 32, c73 and c76 lost, 144 of 182.
+  Only where it is higher (scored on the rebuilt bases): the same four lost. Neither helped the startup columns it was meant for (c74 .662 to .661 and .657): it also raised Henry Ruggs, Jalen Reagor and Cam Akers. The league's own order in the startup says more.
+
+Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
+(.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.

@@ -1189,7 +1189,7 @@ def test_twelfth_round_plain_veterans():
     q = dict(sid="1", injury="", date=pd.Timestamp("2024-02-27"), e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_ppg_cur=0.0, e_x_moved_off=0.0, e_x_l0_games=16.0)
     f = lambda v, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
     wr = dict(pos="WR", age=27.3, exp=5.0, V_raw=150.0, e_x_ppg_l0=13.7, e_x_ppg_l1=13.0, e_x_draft_pick=260.0, e_x_best_rank_4y=28.0)
-    assert F.WR_PLAIN < f(390.0, **wr) < 200                                                            # Jakobi Meyers, February 27, 2024
+    assert 110 < f(390.0, **wr) < 190           # Jakobi Meyers, February 27, 2024: two 3rds at most, $110 to $190 (Oliver); UDFA_LATE goes a little under WR_PLAIN since 2026-12-31
     for k in (dict(e_x_draft_pick=12.0), dict(exp=3.0), dict(e_x_vet_deal_cap=.1), dict(e_x_ppg_l0=16.0), dict(e_x_best_rank_4y=8.0), dict(V_raw=400.0)):
         assert f(390.0, **{**wr, "e_x_draft_pick": 150.0, **k}) > 200, k
     rb = dict(pos="RB", age=25.1, exp=3.0, V_raw=144.0, e_x_ppg_l0=13.6, e_x_ppg_l1=8.7, e_x_draft_pick=70.0, e_x_best_rank_4y=27.0)
@@ -1759,6 +1759,7 @@ def test_drafted_receiver_cut_halves_for_a_lone_number_one():
     i = np.where((R0.pos == "WR") & (R0.e_x_draft_comp == 1) & (R0.exp >= 3) & (R0.age > 28) & R0.V_raw.between(250, 550) & (R0.e_x_l0_tgt_share > .21))[0]
     assert len(i), "no veteran #1 with a drafted receiver in the inputs"
     R = pd.concat([R0.iloc[[i[0]]]] * 2, ignore_index=True); R["e_x_other_option"] = [.08, .20]
+    R["e_x_draft_comp_r1"] = 1.0        # a first-round rookie: SECOND_ROOK already softens the cut for a later one
     v = F.apply_rules(R, p)
     assert v[0] > v[1] * 1.2
 
@@ -2137,6 +2138,26 @@ def test_post_ir_reads_the_playoff_rosters(tmp_path=None):
     pd.DataFrame(r).to_parquet(d / "roster_weekly_2025.parquet")
     q = pd.DataFrame([(g, t) for g in "ABC" for t in ("2026-01-18", "2026-01-19", "2026-08-01", "2026-09-10", "2025-08-01")], columns=["gsis", "date"])
     assert X.post_ir(q, d).reshape(3, 5).tolist() == [[0, 1, 1, 0, 0], [0] * 5, [0] * 5] and X.post_ir(q, d / "none").sum() == 0
+
+
+def test_the_covid_list_is_not_injured_reserve():
+    """status RES with code R59 (2020 and 2021): Alvin Kamara, Keenan Allen and Cooper Kupp in the last week of 2020 were not hurt"""
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    d = Path(tempfile.mkdtemp()); c = dict(season=2020, week=17, team="NO", game_type="REG")
+    pd.DataFrame([dict(c, gsis_id=g, status=s, status_description_abbr=k) for g, s, k in (("A", "RES", "R59"), ("B", "RES", "R01"), ("C", "ACT", "A01"))]
+                 + [dict(c, gsis_id=g, week=18, game_type="WC", status="RES", status_description_abbr=k) for g, k in (("C", "R59"),)]).to_parquet(d / "roster_weekly_2020.parquet")
+    q = pd.DataFrame(dict(gsis=list("ABC"), date="2021-05-04"))
+    assert X.ended_ir(q, d)[0].tolist() == [0, 1, 0] and X.post_ir(q, d).tolist() == [0, 0, 0]
+
+
+def test_a_second_round_rookie_joins_the_starters():
+    """SECOND_ROOK (Cooper Kupp and Robert Woods, May 4, 2021, after the Rams took Tutu Atwell at pick 57)"""
+    b = dict(pos="WR", e_x_l0_off_pct=.88, e_x_l0_tgt_share=.23, e_x_draft_comp=1.0, e_x_draft_comp_r1=0.0)
+    f = lambda **k: float(F.second_rook(pd.DataFrame([dict(b, **k)]))[0])
+    assert f() == 1 and f(e_x_draft_comp_r1=1.0) == 0 and f(pos="RB") == 0 and f(e_x_l0_off_pct=.6) == 0 and f(e_x_l0_tgt_share=.1) == 0
+    assert 0 < f(e_x_l0_off_pct=.76) < 1 and 0 < f(e_x_l0_tgt_share=.17) < 1 and f(e_x_l0_off_pct=np.nan) == 0
 
 
 def test_one_rule_can_only_cut_so_much():
