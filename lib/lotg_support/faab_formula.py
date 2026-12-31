@@ -348,6 +348,11 @@ class Formula:
         # this year's rookies before the league's rookie draft: the price their NFL draft capital predicts
         dd_ = self.DRAFT_DAY.get(date.year)
         pre = (d.dyear.fillna(0).astype(int).values == date.year) & d.dprice.isna().values & (dd_ is None or date < dd_)
+        # (2026-12-31) the class of 2020 never had a rookie draft: its price came from the startup, one board with every veteran, where
+        # the 100th pick is worth little. Justin Jefferson, CeeDee Lamb and Tee Higgins started at a base of $58 to $275, first-round
+        # receivers of every later class near $400 to $850. They take the price their NFL draft capital predicts, like any rookie the
+        # league has not drafted yet (expected_dprice), so the same rookie is worth the same in every year
+        pre = pre | (d.dyear.fillna(0).astype(int).values == STARTUP_SEASON) & d.dprice.notna().values & d.index.isin(self._startup_priced(date))
         d["dp_est"] = pre
         if pre.any(): d.loc[pre, "dprice"] = self.expected_dprice(date, d.dovr.values[pre])
         inj, bp, start = self.injuries_at(sd, d); d["injury"] = inj.reindex(d.index).fillna("")
@@ -383,6 +388,11 @@ class Formula:
         if k not in memo:
             memo[k] = self.DR[self.DR.d <= date].drop_duplicates("sid", keep="last").set_index("sid")["Price paid (FAAB)"]
         return memo[k]
+
+    def _startup_priced(self, date):
+        """the players whose last league draft by `date` was the startup"""
+        q = self.DR[self.DR.d <= date].drop_duplicates("sid", keep="last")
+        return set(q.sid[q.Season.astype(int) == STARTUP_SEASON])
 
     def _slot_dict(self):
         if "_slotd" not in self.__dict__: self._slotd = self.SLOT_OF.to_dict()
