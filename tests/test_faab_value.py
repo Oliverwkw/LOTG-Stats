@@ -1251,8 +1251,8 @@ def test_one_bad_game_takes_only_so_much_off_a_healthy_player():
 
 def test_a_poor_first_game_does_not_raise_a_price():
     """DEBUT (James Cook III, September 2022)"""
-    n = 30; gp = np.where(np.arange(n) < 4, 0.0, 1.0); v = np.where(gp == 0, 320.0, 750.0); f = lambda V=v, **k: F.debut(np.asarray(V, float), _rows(n, **{**dict(e_x_gp_cur=gp, e_x_ppg_cur=1.0), **k})); a = f()
-    assert np.allclose(a[:7], 320) and (np.diff(a) >= -1e-9).all() and np.isclose(a[-1], 750)
+    n = 45; gp = np.where(np.arange(n) < 4, 0.0, 1.0); v = np.where(gp == 0, 320.0, 750.0); f = lambda V=v, **k: F.debut(np.asarray(V, float), _rows(n, **{**dict(e_x_gp_cur=gp, e_x_ppg_cur=1.0), **k})); a = f()
+    assert np.allclose(a[:int(F.DEBUT_WAIT)], 320) and (np.diff(a) >= -1e-9).all() and np.isclose(a[-1], 750)
     assert np.allclose(f(e_x_ppg_cur=12.0), v) and np.allclose(f(v[::-1]), v[::-1]) and np.allclose(f(v / 20), v / 20)
     g2 = np.where(np.arange(n) < 11, gp, 2.0); b = f(e_x_gp_cur=g2, e_x_ppg_cur=np.where(g2 == 2, 9.0, 1.0)); assert np.allclose(b[11:], 750)        # a better second game
 
@@ -2703,10 +2703,18 @@ def test_a_poor_playoff_game_raises_nothing():
     def h(pts, V, team=0.0):
         R = pd.DataFrame(dict(sid="1", date=d, e_x_lg_pts=np.where(after, pts, 22.0), e_x_lg_avg=20.0, e_x_lg_n=np.where(after, 18.0, 17.0), e_x_lg_days=np.where(after, (d - pd.Timestamp("2026-01-18")).days, (d - pd.Timestamp("2026-01-11")).days), e_x_new_team=np.where(d >= "2026-02-01", team, 0.0)))
         return pd.Series(F.poor_playoffs(V, R), index=d)
-    up = np.where(after, 430.0, 260.0); a = h(10.0, up); assert a["2026-01-18"] == 260 and a["2026-01-19"] < 260 * np.exp(F.CALM_TOTAL + F.CALM_OUT) + 1e-6 and (a.diff().dropna() >= -1e-9).all()
-    assert np.allclose(h(25.0, up), up) and h(10.0, up, 1.0)["2026-02-02"] == 430 and np.allclose(h(10.0, np.where(after, 200.0, 260.0)), np.where(after, 200.0, 260.0))
+    up = np.where(after, 430.0, 260.0); a = h(10.0, up); assert a["2026-01-18"] == 260 and a["2026-01-19"] < 260 * np.exp(F.CALM_TOTAL + F.PLAYOFF_DAY) + 5 and (a.diff().dropna() >= -1e-9).all()
+    g = h(25.0, up); assert 260 * 1.15 < g["2026-01-19"] < 260 * (1 + F.PLAYOFF_GAMES) * 1.05 and g["2026-02-20"] > g["2026-01-19"] and np.allclose(h(25.0, up * 0 + np.where(after, 300.0, 260.0)), np.where(after, 300.0, 260.0)) and h(10.0, up, 1.0)["2026-02-02"] == 430 and np.allclose(h(10.0, np.where(after, 200.0, 260.0)), np.where(after, 200.0, 260.0))
     assert a["2026-01-19"] < h(20.5, up)["2026-01-19"] < 430          # between the two shares: part of it
     late = np.where(d >= "2026-02-04", 371.0, 26.0); assert np.allclose(h(10.0, late), late)          # Brock Purdy, February 2023: a rise two weeks after the game is not the game's
+    dear = late * 50; b = h(10.0, dear); assert 1300 <= b["2026-02-20"] < 1300 * np.exp(F.CALM_TOTAL + 32 * F.PLAYOFF_DAY) + 1          # Colston Loveland, February 2026: at a high price it waits too
+
+
+def test_the_limit_on_one_big_game_outlasts_the_daily_prices():
+    """ONE_GAME_LAST: prices go from daily to weekly in late February, which ended the limit in one night (Colston Loveland, February 24, 2026, $2,015 to $2,500)"""
+    d = pd.to_datetime(list(pd.date_range("2025-12-28", "2026-02-15")) + list(pd.date_range("2026-02-17", "2026-04-28", freq="7D"))); big = d >= "2026-01-05"
+    R = _rows(len(d), pos="TE", date=d, e_x_gp_cur=np.where(big, 16.0, 15.0), e_x_team_games_cur=np.where(big, 17.0, 16.0), e_x_ppg_cur=10.0)
+    y = F.one_game(np.where(big, 2000.0, 1000.0), R); assert y[-1] == 2000 and y[8] < 1500 and np.exp(np.diff(np.log(y[8:])).max()) < 1.08
 
 
 def test_nfl_playoff_games_raise_a_price():
