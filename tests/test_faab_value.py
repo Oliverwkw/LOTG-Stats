@@ -1189,7 +1189,7 @@ def test_twelfth_round_plain_veterans():
     q = dict(sid="1", injury="", date=pd.Timestamp("2024-02-27"), e_x_gp_cur=0.0, e_x_team_games_cur=0.0, e_x_ppg_cur=0.0, e_x_moved_off=0.0, e_x_l0_games=16.0)
     f = lambda v, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(q, **k)]))[0])
     wr = dict(pos="WR", age=27.3, exp=5.0, V_raw=150.0, e_x_ppg_l0=13.7, e_x_ppg_l1=13.0, e_x_draft_pick=260.0, e_x_best_rank_4y=28.0)
-    assert F.WR_PLAIN < f(390.0, **wr) < 200                                                            # Jakobi Meyers, February 27, 2024
+    assert 110 < f(390.0, **wr) < 190           # Jakobi Meyers, February 27, 2024: two 3rds at most, $110 to $190 (Oliver); UDFA_LATE goes a little under WR_PLAIN since 2026-12-31
     for k in (dict(e_x_draft_pick=12.0), dict(exp=3.0), dict(e_x_vet_deal_cap=.1), dict(e_x_ppg_l0=16.0), dict(e_x_best_rank_4y=8.0), dict(V_raw=400.0)):
         assert f(390.0, **{**wr, "e_x_draft_pick": 150.0, **k}) > 200, k
     rb = dict(pos="RB", age=25.1, exp=3.0, V_raw=144.0, e_x_ppg_l0=13.6, e_x_ppg_l1=8.7, e_x_draft_pick=70.0, e_x_best_rank_4y=27.0)
@@ -1759,6 +1759,7 @@ def test_drafted_receiver_cut_halves_for_a_lone_number_one():
     i = np.where((R0.pos == "WR") & (R0.e_x_draft_comp == 1) & (R0.exp >= 3) & (R0.age > 28) & R0.V_raw.between(250, 550) & (R0.e_x_l0_tgt_share > .21))[0]
     assert len(i), "no veteran #1 with a drafted receiver in the inputs"
     R = pd.concat([R0.iloc[[i[0]]]] * 2, ignore_index=True); R["e_x_other_option"] = [.08, .20]
+    R["e_x_draft_comp_r1"] = 1.0        # a first-round rookie: SECOND_ROOK already softens the cut for a later one
     v = F.apply_rules(R, p)
     assert v[0] > v[1] * 1.2
 
