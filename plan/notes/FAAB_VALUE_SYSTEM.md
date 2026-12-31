@@ -2227,3 +2227,20 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 - By design: Darrel Williams, November 30 to December 13, 2021, $82 to $101 though nobody added him: `HANDCUFF` (Oliver on Alexander Mattison, November 2021: $16 was too low) holds a healthy backup with two big games this season near $75. Without it he is at about $25 on
   December 8. A limit on stand-ins once the starter is back was tried and does nothing, because `HANDCUFF` comes after it.
 - Found: the contract data can say a deal has ended while the man still plays on it (Mike Evans 2023) or has years left (Christian McCaffrey 2026), so "ended" cannot be read as "last year".
+
+### The price review, fifty-second round (2026-12-31): prices that moved the wrong way, or without news
+
+- `CALM_OUT_FADE`: the limit on moves without news after the season ended for everyone on July 19, so a price it had held jumped that week (Leonard Fournette, July 18 to 25, 2023, $57 to $70, unsigned; Cooper Kupp, July 2024, $117 to $64).
+  It now lets go over 28 days: $57, $59, $61, $62. 39 players move, all between July 20 and mid-August. No target is lost.
+- The July weeks in which 50 to 90 players rise together (2024, 2025, 2026) are our own rookie draft being held (`e_x_league_draft_done`), which ends part of the summer cut: by design.
+- `MISSED_OVER`: on the night the season's numbers roll over (late January) a man's games fall from 15 to 0, and the hold for missed games counted its cut many times over: Tyreek Hill, January 28, 2021, $2,367, $808, $2,926. 38 such one-day dips are gone.
+- `GAME_DAY`: a game is news, so every limit let go that day and a held price went where it had been held back from, then returned (James Conner, October 11 to 13, 2020, 15.3 points on an average of 16.2: $1,503, $2,418, $1,825). Now a price rises only after more points
+  than his average and falls only after fewer, in full from 3 points off. It starts at $60 and is full at $140: from $15 it loses c19 by .0006.
+- `GOOD_KEEP`: after a good game (`GOOD_PTS`, and above his average) half of any fall before the next news is given back (J.D. McKissic, September 17 to 22, 2021, $44 to $10, now $47 to $19). In full it takes room from c44.
+- `GAME_FALL_BACK`: a tag that ends because he played is no news that lifts the limit on what one game takes: George Kittle, October 21, 2025, $990 to $282 for a first game back without a catch, now about $660.
+- `GAME_FALL_TE`: that limit for tight ends who play, from $140 (none at $90), if the game before was not a bad one too: Dallas Goedert, October 15, 2024, $140 to $18 after leaving early, now $87. Without that last part 26 loses one pair (Robert Tonyan for Tyler Higbee,
+  October 15, 2020).
+- `BAD_NEWS`: an injury tag or a drop on the depth chart never lifts a price. Tyreek Hill climbed from $354 to $622 after the knee injury that ended his 2025 season, Emari Demercado from $4 to $181 on becoming the second back (December 1, 2023), Kyler Murray from $10 to $107 on being ruled out
+  (November 10, 2026). He stays at his highest price of the last week while he is out; after a drop on the chart the hold fades over six weeks. Rules that cut a cold starter had stopped counting that day.
+- Left out: the limit on one game's fall for quarterbacks from $80 (loses 19). By design: Zack Moss, March 2024 (Joe Mixon left), and Jamison Crowder, June 2021 (the cut for a rookie quarterback's receivers ends over the summer).
+- Open: Donovan Peoples-Jones, November 13 to 16, 2022, $11 to $91 after one 14.9-point game (`WR_ROLE_FLOOR`); Jakobi Meyers, August 23 to September 2, 2022, $113 to $139 with no game.

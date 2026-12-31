@@ -2663,7 +2663,9 @@ def post_rules(V, R, p, mate, lag, X=None):
         hold = hold * np.clip((np.fmax(out, new) - ROLL_END_V[0]) / (ROLL_END_V[1] - ROLL_END_V[0]), 0, 1)
         out = np.where(hold > 0, np.exp(hold * np.log(np.maximum(new, .01)) + (1 - hold) * np.log(np.maximum(out, .01))), out)
     if CALM_TOTAL: out = calm(out, R)
+    if GOOD_KEEP or GAME_DAY: out = good_keep(out, R)
     if MISSED_RISE is not None: out = missed_rise(out, R)
+    if BAD_NEWS: out = bad_news(out, R)
     if QB_KEPT_JOB: out = qb_kept_job(out, R)
     if PLAYOFF_GAMES: out = playoff_games(out, R)
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
@@ -3930,11 +3932,13 @@ GAME_FALL_WR = (50.0, 100.0)
 #            (Rashid Shaheed, September 19, 2023, $69 to $21; Devaughn Vele, December 3, 2024, $92 to $34). A part-time player's bad game is his role going away (Ronald Jones, October 2021), and a cheap tight end is
 #            swapped for the next one after one (Tyler Higbee for Robert Tonyan, October 15, 2020: 26; Dalton Schultz, October 8, 2020: c44)
 GAME_FALL_LOW, GAME_FALL_PLAY = (25.0, 75.0), {"WR": (.35, .5), "RB": (.45, .65)}
+GAME_FALL_TE = ((.45, .65), (90.0, 140.0), (.4, .8))      # (fifty-second round) and for a tight end who plays that share of the snaps, from the second $ (none of it at the first), if his game before was no bad one too (share of his average): Dallas Goedert, October 15, 2024, $140 to $18 after leaving a game early
 GAME_FALL, GAME_FALL_V, GAME_FALL_DAYS, GAME_FALL_QB = 0.4, (150.0, 300.0), 14.0, (30.0, 33.0)
 
 
 # GAME_FALL_SEEN  (forty-sixth round) a game counts from the day it is first read, not from the day it joins his season line: what an earlier good game had held fell off in between, outside the limit (Khalil Shakir,
 #                 November 15 to 17, 2026, $71 to $27 to $21 after 7.5 points against 9.5 a game)
+GAME_FALL_BACK = True      # (fifty-second round) a tag that ends because he played is not news that lifts the limit: George Kittle, October 21, 2025, $990 to $282 for a first game back without a catch
 GAME_FALL_SEEN = True
 
 
@@ -3954,12 +3958,14 @@ def one_fall(V, R):
             elif seen[k]: nw[k] = True; pend, who_ = (-99 if new[k] else dd[k]), ss[k]
         new = nw; late |= same & back(late)
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = (inj != back(inj)) | (inj != "")
+    if GAME_FALL_BACK and "e_x_lg_xfp" in R: news &= ~(same & (back(inj) != "") & (z("e_x_lg_days", 9.0) <= 3) & ((z("e_x_lg_xfp") > 0) | (z("e_x_lg_pts") != 0)))
     for c, n in (("e_x_dc_team", -1.0), ("e_x_dc_rank", 9.0), ("e_x_unsigned", 0.0)):
         if c in R: x = z(c, n); news |= x != back(x)
     full = (gp >= 2) * (1 - (R.pos.astype(str).values[o] == "QB") * np.maximum(z("e_x_dc_rank", 1.0) > 1, np.clip((z("age", 25.0) - GAME_FALL_QB[0]) / (GAME_FALL_QB[1] - GAME_FALL_QB[0]), 0, 1))); full = full.tolist()
     late_, nil_ = late.tolist(), nil.tolist(); x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in GAME_FALL_V); dl = dd.tolist(); f_ = float(np.log(1 - GAME_FALL))
     qb = (R.pos.astype(str).values[o] == "QB").tolist(); qv = tuple(float(np.log(q)) for q in GAME_FALL_QB_V); wide = (every_down(R)[o] if GAME_FALL_WR and "injury" in R else np.zeros(len(V))).tolist(); wv = tuple(float(np.log(q)) for q in (GAME_FALL_WR or GAME_FALL_V)); off = ref = raw = left = top = 0.0; day = since = -99; good = (z("e_x_lg_pts") >= z("e_x_ppg_cur") * GAME_FALL_GOOD).tolist(); gd = False
     ps, sn = R.pos.astype(str).values[o], z("e_x_cur_off_pct"); plays = sum((ps == q) * np.clip((sn - a_) / (b_ - a_), 0, 1) for q, (a_, b_) in GAME_FALL_PLAY.items()).tolist(); lw = tuple(float(np.log(q)) for q in (GAME_FALL_LOW or (1.0, 2.0)))
+    te_ = ((ps == "TE") * np.clip((sn - GAME_FALL_TE[0][0]) / (GAME_FALL_TE[0][1] - GAME_FALL_TE[0][0]), 0, 1) * np.clip(((2 * z("e_x_lg_pts2") - z("e_x_lg_pts")) / np.maximum(z("e_x_lg_avg"), 1.0) - GAME_FALL_TE[2][0]) / (GAME_FALL_TE[2][1] - GAME_FALL_TE[2][0]), 0, 1)).tolist() if GAME_FALL_TE else None; tw = tuple(float(np.log(q)) for q in GAME_FALL_TE[1]) if GAME_FALL_TE else None
     for k, (s_, n_, w_) in enumerate(zip(same.tolist(), new.tolist(), news.tolist())):
         if not s_ or w_: off, day = 0.0, -99; continue
         if n_ and not (nil_[k] and off > 0 and dl[k] - since < GAME_FALL_DAYS):
@@ -3967,6 +3973,7 @@ def one_fall(V, R):
         if dl[k] - day <= 2 or (late_[k] and day > 0):                                                   # what this game took off, read over three days: his line catches up late
             u = wide[k] * (left <= 0); lo_, hi_ = qv if qb[k] else (a + u * (wv[0] - a), b + u * (wv[1] - b)); w = full[k] * min(max((ref - lo_) / (hi_ - lo_), 0.0), 1.0)
             if GAME_FALL_LOW and not qb[k] and left <= 0: w = max(w, full[k] * plays[k] * min(max((ref - lw[0]) / (lw[1] - lw[0]), 0.0), 1.0))
+            if te_ and left <= 0 and te_[k] > 0: w = max(w, full[k] * te_[k] * min(max((ref - tw[0]) / (tw[1] - tw[0]), 0.0), 1.0))
             if gd and left > 0: w = max(w, min(max((ref - lo_) / 0.4 + 1, 0.0), 1.0))          # after a good game the rest of an earlier fall waits for the next one
             off = max(w * (ref + (min(max(xs[k] - raw, f_), 0.0) if gd else f_) - xs[k]), 0.0)
             if off: top = xs[k] + off
@@ -4087,6 +4094,7 @@ CALM_TAG = True         # the injury tags end for everyone in the middle of Febr
 CALM_TICK = True        # a year coming off a contract each March is on the calendar, not news, while years are left (Matthew Stafford March 2023, $91 to $69)
 CALM_TICK_LEFT = -1.0   # (forty-ninth round) down to this many years: a contract that runs out on March 1 has been known for a year (Darrel Williams, March 1, 2022, $21 to $58); being without a team counts by itself (CALM_JOBLESS)
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 was lost by .00004 then; 1.1% keeps everything now, .75% too, but with more nights of 20% when it lets go
+CALM_OUT_FADE = 28.0   # (fifty-second round) and then it lets go over this many days, not in one night: Leonard Fournette, July 18 to 25, 2023, $57 to $70 with no team and no news
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
 CALM_JOBLESS_UP = True  # the days a man goes without a team do not widen the limit on his rises: nobody signing him is no reason to pay more (Carson Wentz, March 7 to April 11, 2023, $26 to $45)
@@ -4111,6 +4119,74 @@ def calm(V, R):
     if not way.any(): return _calm(V, R)
     held = np.log(np.maximum(np.nan_to_num(_calm(V, R, np.zeros(len(V), bool)), nan=1.0), .5))[o]; raw = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5))[o]      # where he would stand without that news
     ok = np.empty(len(V), bool); ok[o] = (way != 0) & ((raw - held) * way >= 0); return _calm(V, R, ok)
+
+
+# BAD_NEWS     (fifty-second round) an injury tag, or a drop on the depth chart, never lifts a price: rules that cut a cold starter or a man who sat stop counting that day, and he climbed (Zack Moss, January 5,
+#              2024, first to third, $64 to $77; KJ Hamler, January 5, 2021, to injured reserve, $57 to $72). He stays at most CALM_TOTAL over the price of the day before; the hold is gone after this many days,
+#              or at his next game, the end of the tag, a climb on the chart, a new team, or touches opening up. BAD_NEWS_V: $ it starts at and is full from
+BAD_NEWS = 42.0
+BAD_NEWS_V = (15.0, 45.0)
+
+
+def bad_news(V, R):
+    """an injury tag or a drop on the depth chart never lifts a price (see BAD_NEWS)"""
+    V = np.asarray(V, dtype=float)
+    if not BAD_NEWS or any(c not in R for c in ("sid", "date", "injury", "e_x_dc_rank", "e_x_gp_cur", "e_x_team_games_cur", "e_x_lg_n")): return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
+    dd = d[o]; same = np.r_[False, sid[o][1:] == sid[o][:-1]] & (np.r_[99, np.diff(dd)] <= 4); hurt = np.isin(R.injury.fillna("").astype(str).values[o], ("Out", "Doubtful", "IR", "PUP")); dc, gp, tg = z("e_x_dc_rank", -1.0), z("e_x_gp_cur"), z("e_x_team_games_cur")
+    low = (dc > back(dc)) & (back(dc) > 0); bad = same & (tg >= 1) & (tg <= 18) & ((hurt & ~back(hurt)) | low)
+    off = ~same | (back(hurt) & ~hurt & (tg >= 1)) | ((dc < back(dc)) & (dc > 0)) | (z("e_x_lg_n") > back(z("e_x_lg_n"))) & (z("e_x_lg_pts") > 0)
+    for c in ("e_x_dc_team", "e_x_vacated", "e_x_contract_left", "e_x_unsigned", "e_x_suspended"):
+        if c in R: off |= np.abs(z(c, -9.0) - back(z(c, -9.0))) > CALM_NEWS.get(c, 0.0) + 1e-9
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5))[o]; ys = v.tolist(); a, b = (float(np.log(q)) for q in BAD_NEWS_V); at, day = None, 0
+    for k in range(len(ys)):
+        if off[k]: at = None
+        elif bad[k]: at, day = max(ys[j] for j in range(max(k - 7, 0), k) if sid[o[j]] == sid[o[k]]) if at is None else at, dd[k]
+        if at is None: continue
+        if hurt[k]: day = dd[k]                              # held while he is out, then it fades
+        w = min(max((max(at, ys[k]) - a) / (b - a), 0.0), 1.0) * max(1 - (dd[k] - day) / BAD_NEWS, 0.0)
+        if w <= 0: at = None
+        elif ys[k] > at + CALM_TOTAL: ys[k] -= w * (ys[k] - at - CALM_TOTAL)
+    y = np.empty(len(V)); y[o] = ys; vo = np.empty(len(V)); vo[o] = v
+    return np.where(np.isnan(V) | (np.abs(y - vo) < 1e-12), V, np.exp(y))
+
+
+# GOOD_KEEP    (fifty-second round) a price does not fall in the days after a good game until there is other news: at most CALM_TOTAL, for this share of the fall. The game counts the night it is played and his season's
+#              numbers follow a day or two later, and the two did not agree (J.D. McKissic, September 17 to 22, 2021, 20.3 points: $44, $31, $12, $10; Kirk Cousins, December 7 to 8, 2020, $562 to $363)
+# GOOD_PTS     points in that game from which it counts in full (none at the first), if they are also above his average: by position, quarterbacks score more
+GOOD_KEEP = 0.5
+GOOD_PTS = {"QB": (15.0, 20.0), "RB": (10.0, 15.0), "WR": (10.0, 15.0), "TE": (8.0, 13.0)}
+GOOD_OVER = 3.0        # and points above his average (this season's, else last season's) for all of it
+GOOD_V = (15.0, 45.0)
+# GAME_DAY     and on the day of the game itself the price moves the way the game went: up only after more points than his average, down only after fewer (all of it GOOD_OVER points off). Every limit lets go that
+#              day because there is news, so a held price went where it had been held back from and returned when the season's numbers came (James Conner, October 11 to 13, 2020, 15.3 points on an average of 16.2: $1,503, $2,418, $1,825)
+GAME_DAY = 1.0
+GAME_DAY_V = (60.0, 140.0)
+
+
+def good_keep(V, R):
+    """a price does not fall in the days after a good game without other news (see GOOD_KEEP)"""
+    V = np.asarray(V, dtype=float)
+    if not (GOOD_KEEP or GAME_DAY) or any(c not in R for c in ("sid", "date", "pos", "injury", "e_x_lg_n", "e_x_lg_pts", "e_x_lg_avg", "e_x_ppg_l0", "e_x_team_games_cur")): return V
+    d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); z = lambda c: np.asarray(col(R, c), float)[o]
+    same = np.r_[False, sid[o][1:] == sid[o][:-1]] & (np.r_[99, np.diff(d[o])] <= 2); n = np.nan_to_num(z("e_x_lg_n")); played = same & np.r_[False, n[1:] > n[:-1]]; pts, av = np.nan_to_num(z("e_x_lg_pts")), z("e_x_lg_avg"); av = np.where(np.isnan(av), np.nan_to_num(z("e_x_ppg_l0")), av)
+    lo, hi = (np.array([GOOD_PTS.get(p, (15.0, 20.0))[i] for p in R.pos.values[o]]) for i in (0, 1)); good = np.clip((pts - lo) / (hi - lo), 0, 1) * np.clip((pts - av) / GOOD_OVER, 0, 1)
+    inj = R.injury.fillna("").astype(str).values[o]; news = ~same | np.r_[True, inj[1:] != inj[:-1]] | (np.nan_to_num(z("e_x_team_games_cur")) < 1)
+    for c, q in CALM_NEWS.items():
+        if c in R: x = z(c); news |= np.r_[True, np.abs(x[1:] - x[:-1]) > q + 1e-9]
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5))[o]; ys = v.tolist(); a, b = (float(np.log(q)) for q in GOOD_V); at, g = None, 0.0
+    gp = np.nan_to_num(z("e_x_gp_cur")) if "e_x_gp_cur" in R else np.zeros(len(n)); early = ~np.r_[True, gp[1:] != gp[:-1]]      # his season's numbers are not in yet: after a Monday game both come at once, and then nothing is missing
+    over = np.clip((pts - av) / GOOD_OVER, -1, 1).tolist(); a_, b_ = (float(np.log(q)) for q in GAME_DAY_V)
+    for k in range(len(ys)):
+        if played[k]:
+            if GAME_DAY and early[k] and not news[k]:
+                was, x = ys[k - 1], ys[k]; w = GAME_DAY * min(max((max(was, x) - a_) / (b_ - a_), 0.0), 1.0); free = max(over[k], 0.0) if x > was else max(-over[k], 0.0)
+                ys[k] -= w * (1 - free) * float(np.sign(x - was)) * max(abs(x - was) - CALM_TOTAL, 0.0)
+            at, g = ys[k], float(good[k]) * GOOD_KEEP
+        elif news[k]: at = None
+        elif at is not None and g > 0 and ys[k] < at - CALM_TOTAL: ys[k] += g * min(max((at - a) / (b - a), 0.0), 1.0) * (at - CALM_TOTAL - ys[k])
+    y = np.empty(len(V)); y[o] = ys; vo = np.empty(len(V)); vo[o] = v
+    return np.where(np.isnan(V) | (np.abs(y - vo) < 1e-12), V, np.exp(y))
 
 
 def _calm(V, R, vacated_news=None):
@@ -4140,7 +4216,7 @@ def _calm(V, R, vacated_news=None):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END + CALM_OUT_FADE); go = np.where(late, np.clip((doy - CALM_OUT_END) / max(CALM_OUT_FADE, 1.0), 0.0, 1.0), 0.0).tolist(); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & ~free & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
     lim = np.where(on | day1, CALM_TOTAL, CALM_KICK).tolist()
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
@@ -4156,7 +4232,7 @@ def _calm(V, R, vacated_news=None):
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (a, b)
         up = m if not late[k] else CALM_TOTAL + CALM_OUT * max(dd[k] - out_ - idle[k], 0.0)
-        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
+        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)) * (1 - go[k]); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -4248,6 +4324,7 @@ MISSED_CHART = True      # (forty-eighth round) dropping on the depth chart whil
 MISSED_EVE = True
 # CAMP_HOLD    one put on a reserve list in camp (not a passer or a suspended player) does not climb towards a season he will not start (Jameson Williams, August 30 to September 12, 2022, $805 to $980, then $819 as the tag came)
 CAMP_HOLD = True
+MISSED_OVER = True       # (fifty-second round) and ends the night the season's numbers roll over: his games fell from 15 to 0 there, which counted the held rise many times over (Tyreek Hill, January 28, 2021, $2,367 to $808 to $2,926)
 MISSED_RISE, MISSED_BACK, MISSED_V, MISSED_SEEN, MISSED_GOOD = 0.03, 3.0, (8.0, 20.0), 14, (6.0, 11.0)
 
 
@@ -4272,7 +4349,7 @@ def missed_rise(V, R):
         else: low = None
         if ss[k] != ss[k - 1] or not on[k] or tg[k] < 1: spell = None
         elif spell is None: spell = min(xs[k], ys[k - 1]) if MISSED_EVE and dd[k] - dd[k - 1] <= 1 else xs[k]
-        if ss[k] != ss[k - 1] or dd[k] - dd[k - 1] > 1 or tg[k] < 1 or tg[k] < tg[k - 1] or other[k]: at = None; continue
+        if ss[k] != ss[k - 1] or dd[k] - dd[k - 1] > 1 or tg[k] < 1 or tg[k] < tg[k - 1] or (MISSED_OVER and gp[k] < gp[k - 1]) or other[k]: at = None; continue      # the season's numbers rolled over: none of this counts any more
         if on[k] and gp[k] > gp[k - 1]: at = None                                     # he played, then was hurt: that game counts
         elif on[k] and at is None and (tg[k] > tg[k - 1] or (not on[k - 1] and (k < 3 or gp[k] == gp[max(k - 3, 0)]))): at, g0, t0 = spell if MISSED_NEW and gp[k] <= 0 and spell is not None else max(ys[j] for j in range(max(k - 40, 0), k) if ss[j] == ss[k] and dd[k] - dd[j] <= MISSED_SEEN), gp[k], tot[k]      # or the tag itself, unless he has just played
         if at is None: continue
