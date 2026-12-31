@@ -2065,6 +2065,12 @@ def on_team(rows, roster, team="NYG"):
     return np.array([np.nan if (x is None or pd.isna(x)) else float(TEAM_FIX.get(x, x) == team) for x in t])
 
 
+def no_covid(r):
+    """a roster frame without the COVID-19 reserve list (status RES, code R59; 2020 and 2021): those men were not hurt. Alvin Kamara, Keenan Allen and Cooper Kupp were on it in the last week of
+    2020, Joe Mixon in the last week of 2021 before he played in the Super Bowl, and all read as ending the year on injured reserve"""
+    return r[r.status_description_abbr != "R59"] if "status_description_abbr" in r else r
+
+
 def post_ir(rows, cache=None):
     """per row: 1 if his team put him on reserve during the playoffs, from the game he was hurt in until the next season's
     kickoff (not when he was already on reserve at the last regular-season game: ended_ir has him). Zach Charbonnet tore
@@ -2078,9 +2084,9 @@ def post_ir(rows, cache=None):
         r = r.dropna(subset=["gsis_id"]); reg = r[r.game_type == "REG"]; post = r[r.game_type != "REG"]
         if reg.empty or post.empty: continue
         y = int(r.season.iloc[0]); last = reg[reg.week == reg.groupby("team").week.transform("max")]
-        had = set(last[last.status.isin(["RES", "PUP"])].gsis_id.astype(str))
+        had = set(no_covid(last)[no_covid(last).status.isin(["RES", "PUP"])].gsis_id.astype(str))
         ko = pd.Timestamp(str(KO_ALL.get(y, f"{y}-09-08")))
-        for g, w in post[post.status.isin(["RES", "PUP"])].sort_values("week")[["gsis_id", "week"]].itertuples(index=False):
+        for g, w in no_covid(post)[no_covid(post).status.isin(["RES", "PUP"])].sort_values("week")[["gsis_id", "week"]].itertuples(index=False):
             # he is on reserve for the first game he misses, so he was hurt a round earlier: the Monday after that one (2026-12-31; it
             # used to be the Monday after the missed game: George Kittle, hurt in the wild card round of 2026, read as healthy a week longer)
             if str(g) not in had: S.setdefault((str(g), y), ko + pd.Timedelta(days=7 * (int(w) - 2) + 4))
@@ -2112,7 +2118,7 @@ def ended_ir(rows, cache=None):
     R = pd.concat(R, ignore_index=True).dropna(subset=["gsis_id"])
     R["gsis_id"] = R.gsis_id.astype(str); R["season"] = R.season.astype(int); R["week"] = R.week.astype(int)
     lw = R.groupby(["team", "season"]).week.transform("max")
-    end = R[(R.week == lw) & R.status.isin(["RES", "PUP"])]
+    end = no_covid(R[(R.week == lw) & R.status.isin(["RES", "PUP"])])
     E_ = set(zip(end.gsis_id, end.season))
     pup = R[(R.week == 1) & (R.status_description_abbr == "R04")] if "status_description_abbr" in R else R.iloc[:0]
     P_ = set(zip(pup.gsis_id, pup.season))
@@ -2132,7 +2138,7 @@ def camp_ir(rows, cache=None):
     import glob
     N = len(rows); on = set()
     for f in sorted(glob.glob(str(Path(cache or D.CACHE) / "roster_weekly_*.parquet"))):
-        r = pd.read_parquet(f); r = r[(r.week == 1) & r.status.isin(["RES", "PUP"]) & r.gsis_id.notna()]
+        r = pd.read_parquet(f); r = no_covid(r[(r.week == 1) & r.status.isin(["RES", "PUP"]) & r.gsis_id.notna()])
         if "status_description_abbr" in r: r = r[(r.season.astype(int) <= 2020) | r.status_description_abbr.isin(["R01", "R04", "R05", "R40", "R48"])]
         on |= set(zip(r.gsis_id.astype(str), r.season.astype(int)))
     d = pd.to_datetime(rows.date); y = d.dt.year.values

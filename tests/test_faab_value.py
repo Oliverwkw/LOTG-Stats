@@ -2132,6 +2132,26 @@ def test_post_ir_reads_the_playoff_rosters(tmp_path=None):
     assert X.post_ir(q, d).reshape(3, 5).tolist() == [[0, 1, 1, 0, 0], [0] * 5, [0] * 5] and X.post_ir(q, d / "none").sum() == 0
 
 
+def test_the_covid_list_is_not_injured_reserve():
+    """status RES with code R59 (2020 and 2021): Alvin Kamara, Keenan Allen and Cooper Kupp in the last week of 2020 were not hurt"""
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    d = Path(tempfile.mkdtemp()); c = dict(season=2020, week=17, team="NO", game_type="REG")
+    pd.DataFrame([dict(c, gsis_id=g, status=s, status_description_abbr=k) for g, s, k in (("A", "RES", "R59"), ("B", "RES", "R01"), ("C", "ACT", "A01"))]
+                 + [dict(c, gsis_id=g, week=18, game_type="WC", status="RES", status_description_abbr=k) for g, k in (("C", "R59"),)]).to_parquet(d / "roster_weekly_2020.parquet")
+    q = pd.DataFrame(dict(gsis=list("ABC"), date="2021-05-04"))
+    assert X.ended_ir(q, d)[0].tolist() == [0, 1, 0] and X.post_ir(q, d).tolist() == [0, 0, 0]
+
+
+def test_a_second_round_rookie_joins_the_starters():
+    """SECOND_ROOK (Cooper Kupp and Robert Woods, May 4, 2021, after the Rams took Tutu Atwell at pick 57)"""
+    b = dict(pos="WR", e_x_l0_off_pct=.88, e_x_l0_tgt_share=.23, e_x_draft_comp=1.0, e_x_draft_comp_r1=0.0)
+    f = lambda **k: float(F.second_rook(pd.DataFrame([dict(b, **k)]))[0])
+    assert f() == 1 and f(e_x_draft_comp_r1=1.0) == 0 and f(pos="RB") == 0 and f(e_x_l0_off_pct=.6) == 0 and f(e_x_l0_tgt_share=.1) == 0
+    assert 0 < f(e_x_l0_off_pct=.76) < 1 and 0 < f(e_x_l0_tgt_share=.17) < 1 and f(e_x_l0_off_pct=np.nan) == 0
+
+
 def test_one_rule_can_only_cut_so_much():
     """(Oliver 2026-12-24, "95% cut from the YPC rule is concerning") RULE_MAX_CUT on every committed row"""
     R = F.load_inputs(); p = F.load_params(); T = [x for x in F.apply_rules(R, p, explain=True) if isinstance(x, dict)][0]

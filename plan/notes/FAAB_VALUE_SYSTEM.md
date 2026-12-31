@@ -2277,6 +2277,29 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 - **24b by one rule**: with the search done, Tutu Atwell (November 11, 2023, $50.60) was the only pickup too many over $50. Every rule in the pools that lowers him was tried alone at the strength needed: a third-year player without a
   startable season who barely played the year before meets 24b with nothing lost. It moves about 25 players by 2 to 7%.
 
-Result: 115 rules, 146 of 182 on the full scoreboard (40 of 49 metrics, 106 of 133 columns), up from 143. New: 24b, 44
+Result: 115 rules, 146 of 182 on the full scoreboard (39 of 49 metrics, 107 of 133 columns), up from 143. New: 24b, 44
 and c43, all with very little room (24b is met exactly, .85525 against .85521, .10855 against .1084). Nothing lost, every
 call passes.
+
+### Undrafted receivers from their fourth season, and the fifth batch of trait rules (2026-12-31)
+
+- **`UDFA_LATE` .3 to .47**: 23 (pickups over $100) hung on Jakobi Meyers, picked up twice in September 2022 at $115 and $122. Oliver on his price of July 4, 2022: "$100 max"; at any time: never more than two 3rds. The limit on undrafted
+  receivers without a season of 15.5 points a game now takes 47% off from the fourth season. October 18, 2023: $217 to about $176 (Oliver: about $110 to $190). At .5 he is $107 on February 27, 2024, under two 3rds, so .47. The third-year part for
+  a low base keeps its .3 (`UDFA_LOW_CUT`): Rashid Shaheed is right at $128 on November 3, 2024.
+- **No trait rule could do this**: he was $142 to $148 before the trait stage, which takes 30% off at most.
+- **23 and ties**: KTC has one pickup over $100 (1 of 312), stored rounded down, so the same one counts as a miss for us. Donovan Peoples-Jones (November 18, 2022, $103) also goes under $100, which beats KTC outright.
+- **29** (cuts over $100): two of the six were there because earlier trait rules lifted them (Chuba Hubbard, September 10, 2022, $92 to $117; John Metchie III, September 5, 2023, $99 to $108). LESSON: after a batch, check which rows of the unmet
+  counting targets the trait stage itself put over the line.
+- **24** (pickups over $25): 28 against KTC's 20. Eleven of the 28 were between $25 and $36, and the search had never been given credit for progress on it. Each of the nearest was then lowered by the one rule that costs no other target
+  (`near6.py` in the fast scorer folder): Corey Davis, Deon Jackson, Taysom Hill twice, Robert Tonyan, Jelani Woods, Kendrick Bourne. LESSON: for a counting target, list the rows just over the line first; it is quicker than a blind search.
+- **The COVID-19 list is not injured reserve (`no_covid`)**: `ended_ir` read every player with roster status RES in the last regular-season week as ending the year on injured reserve, and `not_back` then took 26% off all spring and summer. In
+  2020 and 2021 that status also covers the COVID list (code R59). 22 player-seasons, such as Alvin Kamara, Keenan Allen, Cooper Kupp, Hunter Henry (2021), Joe Mixon and Dallas Goedert (2022). Mixon played in the Super Bowl that season.
+- **`SECOND_ROOK`**: `draft_comp` cut a veteran by up to 78% when his team took a rookie at his position in the first two rounds, and pick 57 counted as much as pick 5. For a receiver on the field for 82% of the snaps (none at 70%) with 20% of the
+  targets (none at 15%), 70% of that cut is spared when no first-rounder came: teams play three receivers, and the rookie starts as the third. Cooper Kupp $450 to $199 and Robert Woods $599 to $158 on May 4, 2021 (Tutu Atwell). Also
+  Tyler Lockett, DJ Moore, Michael Pittman Jr., Chase Claypool, Jerry Jeudy. It helps 9a, 44, c43, c45, c46, c83 and c84 and loses nothing.
+- Both were found from the rows behind c84 where KTC ranks a player far better than we do (`cmis.py`), then by listing every fall of 35% in a week between March and August with a steady base (`hunt.py`). The falls after a change of team
+  stay: Oliver called Tony Pollard's price in September 2024 defensible.
+
+Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
+(.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.
+

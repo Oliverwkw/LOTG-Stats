@@ -1505,6 +1505,8 @@ def apply_rules(R, p, X=None, explain=False):
         m_ = np.minimum(np.minimum(T_["draft_comp"], T_["r1_wr"]), wb_)
         nb_ = yw_ > 0                     # only inside comp_young's reach (position and base band)
         T_["draft_comp"] = np.where(nb_, m_ - wb_, T_["draft_comp"]); T_["r1_wr"] = np.where(nb_, 0.0, T_["r1_wr"])
+    if SECOND_ROOK:            # a second-round receiver joins two full-time starters, he does not replace them
+        T_["draft_comp"] = T_["draft_comp"] * (1 - SECOND_ROOK * second_rook(R))
     lone_ = 1 - LONE_WR1 * lone_wr1(R)
     T_["draft_comp"] = T_["draft_comp"] * lone_; T_["r1_wr"] = T_["r1_wr"] * lone_
     T_["wr_adv"] = p.get("wr_adv", 0.0) * X["wr_adv"] * np.interp(raw, WR_ADV_BAND, [0, 1, 1, 0])
@@ -3408,9 +3410,12 @@ RB_LET_GO_PRE = 0.47
 # UDFA_LATE   share off WR_UDFA from an undrafted receiver's fourth season (none in his third): by then the league knows what he is (Jakobi Meyers, December 2022 and October 2023)
 # NO15_NEVER  share off WR_NO15 at the end of a receiver's fourth season (none after three) when he was never better than 34th at his position in four years (none at 26th): four full years without one
 #             useful season say more than one good winter (Curtis Samuel, February 2021)
-UDFA_LATE, NO15_NEVER = 0.3, 0.3
+#             .3 until 2026-12-31: Oliver on Jakobi Meyers, July 4, 2022: "$100 max"; at any time: two 3rds at most. A club that never spent a pick on him, and three seasons without one
+#             the league would call a starter's, are enough to stop waiting for more
+UDFA_LATE, NO15_NEVER = 0.47, 0.3
 # (fifty-first round, 2026-12-31; Oliver on Rashid Shaheed: "The October prices are too high") UDFA_LOW: the same for a third-year undrafted receiver whose own base price is still low
 #             (in full at $70, not at all at $120): a few big games lifted a $59 player to $263 in two weeks, and nobody pays that for a man no team drafted until the good games last
+UDFA_LOW_CUT = 0.3   # share off WR_UDFA in that third year (less than UDFA_LATE: one more season can still change the view; Rashid Shaheed, right at $128 on November 3, 2024)
 UDFA_LOW = (120.0, 70.0)
 # WR_OLD_WINTER (fifty-first round; Oliver on Courtland Sutton: "He wasn't worth a second in the offseason I'd say 2 thirds") limit of $125 (a quarter of what is above it stays) from the end of a season to the
 #             draft for a receiver of 30 (none at 29.7) who averaged 13.2 points or less (none at 14.5) and has no season better than 14th at his position in four years (none at 10th): nobody
@@ -3500,7 +3505,7 @@ def review_notes(V, R, notes=None):
         out = cap(out, (pos == "WR") * (exp_ >= 1) * few * r(pick, 200, 240) * r(best, 40, 55) * r(np.fmax(l0, l1), 11, 9.5) * r(z("e_x_l0_off_pct"), .65, .5), k["WR_HOT"] * (.55 + .45 * r(z("e_x_max_2y"), 15, 24)), 0.05)
     if k["WR_UDFA"]:
         low = r(np.nan_to_num(base, nan=1e9), *UDFA_LOW) if UDFA_LOW else 0.0
-        out = cap(out, (pos == "WR") * np.fmax(r(exp_, 1, 3), r(exp_, 1, 2) * low) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"] * (1 - UDFA_LATE * np.fmax(r(exp_, 2, 3), low)), .25)
+        out = cap(out, (pos == "WR") * np.fmax(r(exp_, 1, 3), r(exp_, 1, 2) * low) * r(pick, 200, 240) * r(np.fmax(l0, l1), 15.5, 14) * r(z("e_x_best_rank_4y", 260), 12, 20), k["WR_UDFA"] * (1 - np.fmax(UDFA_LATE * r(exp_, 2, 3), UDFA_LOW_CUT * low)), .25)
     if WR_OLD_WINTER:
         end = np.where(doy <= OLD_WINTER_OUT[1], np.where(tg > 0, r(tg, 14, 17), 1.0) * (1 - r(doy, *OLD_WINTER_OUT)), (doy > 330) * r(tg, 14, 17))
         out = cap(out, (pos == "WR") * r(age, *OLD_WINTER_AGE) * r(np.where(tg > 0, cur, l0), *OLD_WINTER_PPG) * r(z("e_x_best_rank_4y", 0), *OLD_WINTER_RANK) * end, WR_OLD_WINTER, .25)
@@ -5391,6 +5396,19 @@ LEAD_WR, LEAD_WR_FORM, LEAD_WR_LATE = 360.0, (.7, .8), .33
 # option (e_x_other_option) had LONE_ROOM[0] of the team's expected points last season, none from [1], and only for a true #1
 # (17% -> 20.5% of the targets last season).
 LONE_WR1, LONE_ROOM = .5, (.10, .13)
+
+
+# (2026-12-31) SECOND_ROOK: draft_comp cut a full-time starter as hard for a second-round rookie as for a first-round one. Teams play three receivers on most snaps, so a rookie from the second
+# round starts out as the third; the two men who were on the field for nearly every snap and drew their share of the targets keep their work (Cooper Kupp and Robert Woods, May 4, 2021: down 56%
+# and 74% overnight when the Rams took Tutu Atwell at pick 57). Share of that dock spared, by last season's snaps (SECOND_SNAPS) and targets (SECOND_TGT); none when a first-rounder came.
+SECOND_ROOK, SECOND_SNAPS, SECOND_TGT = 0.7, (.70, .82), (.15, .20)
+
+
+def second_rook(R):
+    """0-1: a full-time receiver whose team took one at his position in the second round, not the first (see SECOND_ROOK)"""
+    if "pos" not in R: return np.zeros(len(R))
+    z = lambda c: np.nan_to_num(np.asarray(col(R, c), float)); r = lambda x, q: np.clip((x - q[0]) / (q[1] - q[0]), 0, 1)
+    return (R.pos.values == "WR") * r(z("e_x_l0_off_pct"), SECOND_SNAPS) * r(z("e_x_l0_tgt_share"), SECOND_TGT) * np.clip(1 - z("e_x_draft_comp_r1"), 0, 1)
 
 
 def lone_wr1(R):
