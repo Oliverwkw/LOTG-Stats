@@ -5111,7 +5111,8 @@ def te_slid(R):
 UNSIGNED_OFF = ((105, 115, 152), (0.0, .25, .5))
 # FREE_BUILD (Oliver 2026-12-26, Dalvin Cook "$225-350" on July 11, 2023: the cut "should depend on how long he has been free, not the date alone"): and it builds over this many days
 # without a team. A player let go in June has had no time to sign: Dalvin Cook fell from $787 to $255 within days of his release, DeAndre Hopkins from $274 to $80.
-FREE_BUILD = 30.0
+# (fifty-sixth round, 2026-12-31) 30 -> 45: his release now counts from June 8 (faab_features.RELEASES), eight days earlier, and at 30 he read $200 on July 11
+FREE_BUILD = 45.0
 
 
 def unsigned_now(R):

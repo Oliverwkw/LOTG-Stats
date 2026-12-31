@@ -2290,6 +2290,7 @@ call passes.
 
 - `RELEASES` (`data/faab_value/releases.csv`): the day a man left his team came from an archive that is weekly at best and misses weeks, so his backup's price waited for it (Alexander Mattison, June 13 to 20, 2023, $6 to $227; Dalvin Cook's release was reported on June 8 and the archive has it on June 16). Players with a real role now have the day of the news, each with a public
   source: Dalvin Cook, DeAndre Hopkins (May 26, 2023; June 2 in the archive), Leonard Fournette (August 31, 2020) and Cam Newton (August 31, 2021). The first two are the only releases among men worth $50 or more whom the archive drops between late March and mid September since 2020 (the other six had contracts that ran out); the last two were let go days before a kickoff. Add a row only for a release with a source.
+- `FREE_BUILD` 30 to 45 days: the cut for being without a team was set on the archive's late date for Dalvin Cook. With the true one he fell to $200 on July 11, 2023 (Oliver: $225 to $350); at 45 days he is $262. Only Dalvin Cook, DeAndre Hopkins (2023) and Cam Newton (2021) move, no target changes.
 
 ### Undrafted receivers from their fourth season, and the fifth batch of trait rules (2026-12-31)
 
@@ -2315,4 +2316,3 @@ call passes.
 
 Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
 (.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.
-
