@@ -2118,3 +2118,21 @@ Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locall
 - **Held-out tests (2026-12-31)**: the whole search was repeated from nothing with half of the evidence hidden. Of the gain made on the tuned half, this much reached the hidden half: 13 about 3% (4 splits of the trades), 19 about 21%
   (6 splits, a player's bids all on one side; better in 4, flat in 1, worse in 1). The order of next seasons' points for hidden players moved by about zero. So 13 is met mostly by fitting the trades it was tuned on, and 19 is partly real.
   Any later batch should be read the same way before it merges. Tables: `faab/readiness_loop/held_out_2026-12-31/README.md` in the project files.
+
+### The price review, forty-eighth round (2026-12-31): a slower winter
+
+- `PLAYOFF_DAY` .4% to .2% a day and `PLAYOFF_WAIT` 90 to 130 days: Colston Loveland, 2026, still climbed from $1,410 on January 18 to $1,795 in March with no games; now $1,628 at most on March 17, most of it from his two playoff games.
+- Oliver on the yearly cut before the NFL draft (`summer`), 2026-12-31: "Keep it". The slide it causes from February to April is meant.
+- New call: Chris Godwin Jr. at least $100 on September 6, 2025 (`FLOOR_CALLS`), read on the published daily history.
+- `CONCUSSIONS`, `CONC_GAMES` (new inputs `e_x_conc`, `e_x_conc_games`): Oliver on Chris Olave, October 16, 2024: "Multiple concussions is a big concern for a player". The second separate concussion within three years takes 5% off, a
+  third 15%, in full until he has played two games since and none from twelve. $722 to $615 for him that day. 57 players have two or more since 2020, nine have three. The weekly injury report misses a man who goes straight to injured
+  reserve: those are in `data/faab_value/concussions.csv` with sources (Chris Olave and Tua Tagovailoa 2024).
+- `CALM_ROOK`: the late-winter limit now holds a rookie from $500 (in full from $1,000), and last spring's draft pick at his position is not news when it expires in January. Jerry Jeudy, January 28 to 29, 2021, $1,040 to $947 (was $1,054
+  to $795).
+- `CALM_V` $30-90 to $15-45 and `MISSED_V` $15-40 to $8-20: the limits on moves without news start at lower prices.
+- `MISSED_DAYS`: while a cheap player is out, the ceiling on his price follows it down (KJ Hamler, October 20, 2020, $17 to $21 on being ruled out, was $39; J.D. McKissic, December 28, 2021, $15 to $16, was $34). At every price it
+  loses 13 and drops DJ Moore, October 2026, from $252 to $26.
+- `MISSED_CHART`: dropping on the depth chart while hurt is no news that lets a price rise.
+- Left out: treating every expired draft pick as no news loses c32 by .0003.
+
+157 of 182 locally on top of the trait rules, the same as the baseline on the same data, nothing lost, all calls hold.

@@ -1318,7 +1318,7 @@ def test_a_price_with_no_news_stays_put():
     for k in (dict(injury=[""] * 6 + ["Out"] * 10), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 10)): assert np.allclose(g(**k)[:10], v[:10])
     assert np.allclose(g(e_x_team_games_cur=np.nan), v)                                           # no season to judge
     assert not np.allclose(g(e_x_dc_rank=[np.nan] * 6 + [1.0] * 10), v)                           # a chart that only appears is no news
-    assert np.allclose(g(v / 20), v / 20)                                                         # cheap
+    assert np.allclose(g(v / 40), v / 40)                                                         # cheap
     k = _rows(12, date=pd.date_range("2024-08-30", periods=12), e_x_team_games_cur=[np.nan] * 11 + [1.0], e_x_gp_cur=[0.0] * 11 + [1.0])
     w = F.calm(np.r_[np.full(6, 200.0), np.full(6, 330.0)], k); assert np.allclose(w[6:11], 200 * np.exp(F.CALM_KICK)) and np.isclose(w[-1], 330)      # kickoff was September 5
 
@@ -2785,3 +2785,36 @@ def test_one_bad_game_counts_from_the_day_it_is_read():
     assert F.one_fall(np.r_[np.full(6, 500.0), v], two)[6:].max() <= 20 + 1e-6                                      # after other news nothing is held, least of all the last man's price
     g = {**b, "date": pd.date_range("2026-11-13", periods=8), "e_x_gp_cur": [8.0] * 2 + [9.0] * 6, "e_x_team_games_cur": 9.0, "e_x_lg_n": [8.0] + [9.0] * 4 + [10.0] * 3, "e_x_lg_days": [6.0, 0, 1, 2, 3, 0, 1, 2], "e_x_lg_pts": [9.0] + [3.0] * 4 + [0.0] * 3, "e_x_lg_xfp": [9.0] + [5.0] * 4 + [0.0] * 3}
     w = F.one_fall(np.array([400.0] + [100.0] * 7), _rows(8, **g)); assert np.allclose(w[1:], 240)                  # a game he sat out starts no second fall (Aaron Jones Sr., November 24, 2023)
+
+
+def test_repeat_concussions_lower_a_price():
+    """CONCUSSIONS (Chris Olave, October 16, 2024): none for the first, more with each, gone after healthy games"""
+    f = lambda n, g=0.0: float(F.concussed(np.array([1000.0]), pd.DataFrame(dict(e_x_conc=[n], e_x_conc_games=[g])))[0])
+    assert f(0.0, np.nan) == f(1.0) == 1000 and np.isclose(f(2.0), 1000 * (1 - F.CONCUSSIONS[0])) and np.isclose(f(3.0), 1000 * (1 - F.CONCUSSIONS[1])) == np.isclose(f(5.0), f(3.0))
+    x = [f(3.0, g) for g in range(0, 16)]; assert (np.diff(x) >= 0).all() and x[-1] == 1000 and max(np.diff(x)) < 20 and f(3.0) < f(2.5) < f(2.0)
+    assert F.concussed(np.array([1000.0]), pd.DataFrame(dict(sid=["1"])))[0] == 1000
+
+
+def test_concussions_are_counted_once_each(tmp_path=None):
+    """weekly reports in a row are one concussion, a later one is new; the file adds those who went straight to injured reserve; games since the last one"""
+    import tempfile
+    from pathlib import Path
+    from lotg_support import faab_features as X
+    d = Path(tempfile.mkdtemp()); pd.DataFrame([dict(gsis_id="A", season=2024, week=w, report_primary_injury=i) for w, i in ((3, "Concussion"), (4, "Concussion"), (5, "Knee"), (12, "concussion"))]).to_parquet(d / "injuries_2024.parquet")
+    gl = pd.DataFrame(dict(gsis="A", known=pd.to_datetime(["2024-10-15", "2024-10-22", "2024-12-10"]), off_pct=.8)); q = pd.DataFrame(dict(gsis=["A"] * 6 + ["B"], date=["2024-09-10", "2024-09-20", "2024-10-23", "2024-11-25", "2026-12-15", "2028-01-10", "2024-11-25"]))
+    n, g = X.concussions(q, gl, cache=d); assert n[:4].tolist() == [0, 1, 1, 2] and 0 < n[4] < 2 and n[5] == n[6] == 0 and np.isnan(g[0]) and g[1:4].tolist() == [0, 2, 0] and np.isnan(g[6])
+    n, g = X.concussions(q, gl, cache=d, extra=pd.DataFrame(dict(gsis_id=["B"], date=[pd.Timestamp("2024-11-04")]))); assert n[6] == 1 and g[6] == 0
+    L = pd.read_csv(F.DATA / "concussions.csv", parse_dates=["date"]); assert L.source.str.startswith("https://").all() and L.gsis_id.str.match(r"00-\d{7}$").all()
+
+
+def test_a_rookies_price_holds_in_january():
+    """CALM_ROOK (Jerry Jeudy, January 29, 2021): a dear rookie's price does not fall overnight when last spring's pick at his position expires; a cheap one is priced again"""
+    d = pd.date_range("2021-01-15", "2021-02-10"); off = d >= "2021-01-28"
+    R = _rows(len(d), pos="WR", date=d, exp=0.0, injury="", e_x_gp_cur=np.where(off, 0.0, 16.0), e_x_team_games_cur=np.where(off, np.nan, 16.0), e_x_draft_comp=np.where(off, 0.0, 1.0), e_x_lg_n=15.0)
+    f = lambda v: F.calm(np.where(off, .75, 1.0) * v, R); a = f(1100.0); assert a[off][0] > 1100 * .9 and np.isclose(f(400.0)[-1], 300)
+
+
+def test_a_cheap_players_ceiling_follows_him_down():
+    """MISSED_DAYS (J.D. McKissic, December 28, 2021)"""
+    n = 12; v = np.array([40.0] * 3 + [15.0] * 6 + [38.0] * 3); tg = [10.0] * 3 + [11.0] * 6 + [12.0] * 3; b = dict(pos="RB", injury=[""] * 2 + ["IR"] * 10, e_x_gp_cur=9.0, e_x_team_games_cur=tg, e_x_ppg_cur=8.0, e_x_dc_rank=2.0)
+    y = F.missed_rise(v, _rows(n, **b)); assert y[-1] < 20 and F.missed_rise(v * 10, _rows(n, **b))[-1] > 350
