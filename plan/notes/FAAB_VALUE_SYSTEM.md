@@ -2085,3 +2085,15 @@ Darnell Mooney, February 11 to March 14, 2022 ($505 to $385): this is the `summe
 March and April (about 13% to 17% and 26% in April), so it was left.
 
 156 of 182 locally, nothing lost, all calls hold.
+
+### The price review, forty-seventh round (2026-12-31): winter climbs without a game
+
+Found by the review's check of round 46.
+- `PLAYOFF_LIFT`: after a good NFL playoff game a price may rise by `PLAYOFF_GAMES` (20%) at once, not more. What came with the game beyond that comes in by .4% a day (`PLAYOFF_DAY`), freed between day 45 and day 90. Matthew Stafford,
+  January 25 to 26, 2026, $286 to $350 after 28.6 points (was $428).
+- `PLAYOFF_ALL`: from $300 (in full from $800) any later rise without news in those weeks waits too. Colston Loveland, 2026: $1,410 on January 25 to $1,795 at most on March 9 (was $2,539 on March 3), $1,319 on April 28 as before.
+- `one_game`: its limit ended when prices go from daily to weekly in late February (gaps over 4 days), a jump of 24% for him on February 24. Gaps up to 10 days now count as the same run.
+- `DEBUT_WAIT`: what a poor first game held comes in with the next game, not a bit every night. Jameson Williams, December 13 to 19, 2022, stays at $928 (was $1,003 the day before a second game without points).
+- Left out: the late-winter limit for rookies, upwards only. It holds Brock Purdy ($22 to $371 in February 2023) and Tee Higgins (February 7, 2021), two of Oliver's calls: rookies are priced again when the season's numbers roll over.
+
+156 of 182 locally, nothing lost, all calls hold.

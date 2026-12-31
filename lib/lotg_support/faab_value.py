@@ -3844,7 +3844,7 @@ def one_game(V, R):
     if "sid" not in R or "date" not in R or "e_x_gp_cur" not in R: return V
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
     z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; back = lambda x: np.r_[x[:1], x[:-1]]
-    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)
+    same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 10)]; gp = z("e_x_gp_cur"); new = same & (gp - back(gp) == 1)          # prices go weekly in late February
     if "e_x_lg_n" in R:
         mo = pd.to_datetime(R.date).dt.month.values[o]; new = new | (same & (z("e_x_lg_n") - back(z("e_x_lg_n")) == 1) & (z("e_x_lg_days", 9.0) <= 2) & ((mo >= 9) | (mo == 1)) & (gp > 0))
     inj = R.injury.fillna("").astype(str).values[o] if "injury" in R else np.full(len(V), ""); news = inj != back(inj)
@@ -3944,6 +3944,8 @@ def one_fall(V, R):
 #            2024). After a first game of DEBUT[0] points or fewer (none of it at [1]) he keeps the price he had. The rise comes in over DEBUT_DAYS days, or at once with a better game
 # DEBUT_V    the higher of the two prices: none of it at the first $, in full from the second
 DEBUT, DEBUT_V, DEBUT_DAYS = (3.0, 6.0), (60.0, 120.0), 21.0
+# DEBUT_WAIT (forty-seventh round) what is held comes in with a game, not a bit every night (Jameson Williams, December 13 to 19, 2022, $928 to $1,003 between games); without a next game from this day on
+DEBUT_WAIT = 14.0
 
 
 def debut(V, R):
@@ -3953,13 +3955,14 @@ def debut(V, R):
     d = pd.to_datetime(R.date).values.astype("datetime64[D]").astype(np.int64); sid = R.sid.astype(str).values; o = np.lexsort((d, sid)); ss, dd = sid[o], d[o]
     z = lambda c, n=0.0: np.nan_to_num(np.asarray(col(R, c), float), nan=n)[o]; gp, pts = z("e_x_gp_cur"), z("e_x_ppg_cur", 99.0)
     same = np.r_[False, (ss[1:] == ss[:-1]) & (np.diff(dd) <= 4)]; new = same & (gp == 1) & (np.r_[1.0, gp[:-1]] == 0); poor = np.clip((DEBUT[1] - pts) / (DEBUT[1] - DEBUT[0]), 0, 1).tolist()
-    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in DEBUT_V); dl, g = dd.tolist(), gp.tolist(); off = ref = 0.0; day = -99
+    x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in DEBUT_V); dl, g = dd.tolist(), gp.tolist(); off = ref = 0.0; day = last = -99
     for k, (s_, n_) in enumerate(zip(same.tolist(), new.tolist())):
         if not s_: off, day = 0.0, -99; continue
-        if n_: ref, day = ys[k - 1], dl[k]
+        if n_: ref, day, last = ys[k - 1], dl[k], dl[k]
         if g[k] != 1 and (g[k] > 3 or poor[k] <= 0): off, day = 0.0, -99; continue             # his play takes over
         if dl[k] - day <= 2: off = max(xs[k] - ref, 0.0) * poor[k] * min(max((max(xs[k], ref) - a) / (b - a), 0.0), 1.0)
-        if off: ys[k] = max(xs[k] - off * min(max(1 - (dl[k] - day - 2) / DEBUT_DAYS, 0.0), 1.0), min(xs[k], ref))
+        if g[k] > g[k - 1]: last = dl[k]
+        if off: ys[k] = max(xs[k] - off * min(max(1 - ((max(last, dl[k] - DEBUT_WAIT) if DEBUT_WAIT else dl[k]) - day - 2) / DEBUT_DAYS, 0.0), 1.0), min(xs[k], ref))
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
@@ -4218,8 +4221,12 @@ PLAYOFF_AGE, PLAYOFF_QB = (30.5, 27.5), 7.0
 
 
 # PLAYOFF_POOR   (forty-sixth round) shares of his average (in full, none): a playoff game under it lets nothing rise. A game used to open the limits on moves without news in both directions, so Matthew Stafford went from $260 to $428
-#                after 10.2 points against 20.9, and Colston Loveland from $1,410 to $1,801 after 9.6 against 10.5 (January 19, 2026). What came with the game then comes in by CALM_TOTAL and CALM_OUT a day, or with other news
-PLAYOFF_POOR = (0.95, 1.1)
+#                after 10.2 points against 20.9, and Colston Loveland from $1,410 to $1,801 after 9.6 against 10.5 (January 19, 2026). What came with the game then comes in by PLAYOFF_DAY, or with other news
+#                (forty-seventh round) After a better one it may rise by PLAYOFF_GAMES at once, not more (Matthew Stafford, January 26, 2026, $286 to $428 after 28.6 points): PLAYOFF_LIFT
+PLAYOFF_POOR, PLAYOFF_LIFT = (0.95, 1.1), True
+PLAYOFF_DAY, PLAYOFF_WAIT = 0.004, 90.0      # what came with the game then comes in by this much a day, all of it between half of so many days and all of them
+PLAYOFF_ALL = (300.0, 800.0)                 # $ before the game: from the second on any later rise without news is held the same way (Colston Loveland, January 25 to March 3, 2026, $1,410 to $2,539), none at the first: a
+                                             # cheap player's price can still be put right when the season's numbers roll over (Brock Purdy, February 2023, $22 to $371)
 
 
 def last_sunday(year):
@@ -4239,13 +4246,14 @@ def poor_playoffs(V, R):
     poor = np.clip((PLAYOFF_POOR[1] - z("e_x_lg_pts") / np.maximum(z("e_x_lg_avg"), 1.0)) / (PLAYOFF_POOR[1] - PLAYOFF_POOR[0]), 0, 1); news = ~same
     for c in ("e_x_new_team", "e_x_moved_off", "e_x_unsigned", "e_x_vacated"):
         if c in R: x = z(c); news |= np.abs(x - np.r_[x[:1], x[:-1]]) > CALM_NEWS.get(c, 0.0) + 1e-9
-    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); at, w, day, off = None, 0.0, 0, 0.0
+    v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5)); xs = v[ix].tolist(); ys = list(xs); at, w, day, off, more = None, 0.0, 0, 0.0, 0.0; a, b = (float(np.log(q)) for q in PLAYOFF_ALL)
     for k in range(len(ix)):
         if news[k]: at = None
-        if new[k]: at, w, day, off = (ys[k - 1], poor[k], dd[k], 0.0) if poor[k] > 0 else (None, 0.0, 0, 0.0)
+        if new[k]: at, w, day, off = (ys[k - 1], 1.0 if PLAYOFF_LIFT else poor[k], dd[k], 0.0) if PLAYOFF_LIFT or poor[k] > 0 else (None, 0.0, 0, 0.0); more = (1 - poor[k]) * float(np.log1p(PLAYOFF_GAMES)) if PLAYOFF_LIFT else 0.0
         if at is None: continue
-        if dd[k] - day <= 2: off = max(xs[k] - at - CALM_TOTAL, 0.0)                  # only what came with the game: a later rise has its own cause (Brock Purdy, February 4, 2023)
-        ys[k] = max(xs[k] - w * max(off - CALM_OUT * (dd[k] - day), 0.0), min(xs[k], at))
+        if dd[k] - day <= 2: off = max(xs[k] - at - CALM_TOTAL - more, 0.0)                  # only what came with the game: a later rise has its own cause (Brock Purdy, February 4, 2023)
+        rest = max(off - PLAYOFF_DAY * (dd[k] - day), min(max((at - a) / (b - a), 0.0), 1.0) * (xs[k] - at - CALM_TOTAL - more - PLAYOFF_DAY * (dd[k] - day)), 0.0)
+        ys[k] = max(xs[k] - w * rest * min(max(2 * (1 - (dd[k] - day) / PLAYOFF_WAIT), 0.0), 1.0), min(xs[k], at))
     out = v.copy(); out[ix] = ys
     return np.where(np.isnan(V) | (np.abs(out - v) < 1e-12), V, np.exp(out))
 
