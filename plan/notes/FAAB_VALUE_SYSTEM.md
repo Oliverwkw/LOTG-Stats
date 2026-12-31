@@ -2274,5 +2274,9 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
   search now holds them at $1,000, $1,950 and $430 at most.
 - **Tried and left out**: a linear solver from two starting points (no better, and it loses 4).
 - **Out of reach with Oliver's prices kept**: 23 (pickups over $100) counts Jakobi Meyers twice, at $118 and $126 in September 2022. Oliver has him at two 3rds, and the late August rise is our own rookie draft being held.
-Result: 114 rules, 145 of 182 on the full scoreboard (39 of 49 metrics, 106 of 133 columns), up from 143. New: 44 and
-c43, both with very little room (.85525 against .85521, and .10851 against .1084). Nothing lost, every call passes.
+- **24b by one rule**: with the search done, Tutu Atwell (November 11, 2023, $50.60) was the only pickup too many over $50. Every rule in the pools that lowers him was tried alone at the strength needed: a third-year player without a
+  startable season who barely played the year before meets 24b with nothing lost. It moves about 25 players by 2 to 7%.
+
+Result: 115 rules, 146 of 182 on the full scoreboard (40 of 49 metrics, 106 of 133 columns), up from 143. New: 24b, 44
+and c43, all with very little room (24b is met exactly, .85525 against .85521, .10855 against .1084). Nothing lost, every
+call passes.

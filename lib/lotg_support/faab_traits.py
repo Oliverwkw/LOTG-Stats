@@ -29,6 +29,8 @@ RULES: list[tuple[tuple, str]] = [
      "he changed teams this year: a mid-priced player has to win his role again, and many do not"),
     ((-0.35, "QB", "all", "any", "comp", "any", "10-40"),
      "a cheap quarterback whose team just drafted one: he is there until the new man is ready"),
+    ((-0.34, "all", "season", "yr3", "snaplo", "notop", "<150"),
+     "in his third season without one startable year, and he barely played last season: his team has stopped waiting for him"),
     ((-0.338, "all", "all", "yr3", "notop", "snaplo", "<150"),
      "two seasons without a startable one, hardly on the field in the second, and cheap: his team has seen enough to look elsewhere"),
     ((-0.318, "all", "off", "any", "moved", "OLD", "150-500"),
