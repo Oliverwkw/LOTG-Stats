@@ -348,11 +348,12 @@ class Formula:
         # this year's rookies before the league's rookie draft: the price their NFL draft capital predicts
         dd_ = self.DRAFT_DAY.get(date.year)
         pre = (d.dyear.fillna(0).astype(int).values == date.year) & d.dprice.isna().values & (dd_ is None or date < dd_)
-        # (2026-12-31) the class of 2020 never had a rookie draft: its price came from the startup, one board with every veteran, where
-        # the 100th pick is worth little. Justin Jefferson, CeeDee Lamb and Tee Higgins started at a base of $58 to $275, first-round
-        # receivers of every later class near $400 to $850. They take the price their NFL draft capital predicts, like any rookie the
-        # league has not drafted yet (expected_dprice), so the same rookie is worth the same in every year
-        pre = pre | (d.dyear.fillna(0).astype(int).values == STARTUP_SEASON) & d.dprice.notna().values & d.index.isin(self._startup_priced(date))
+        # (2026-12-31) the startup was one board with every veteran, where the 100th pick is worth little, so its prices are not rookie
+        # prices. The class of 2020 had no other: Justin Jefferson, CeeDee Lamb and Tee Higgins started at a base of $58 to $275,
+        # first-round receivers of every later class near $400 to $850. T.J. Hockenson (8th pick, 2019) had the same trouble in his second
+        # year. Anyone last drafted in the startup takes the price his NFL draft capital predicts, like a rookie the league has not
+        # drafted yet, so the same player is worth the same in every year (the price only matters in a player's first three seasons)
+        pre = pre | d.dprice.notna().values & d.index.isin(self._startup_priced(date))
         d["dp_est"] = pre
         if pre.any(): d.loc[pre, "dprice"] = self.expected_dprice(date, d.dovr.values[pre])
         inj, bp, start = self.injuries_at(sd, d); d["injury"] = inj.reindex(d.index).fillna("")

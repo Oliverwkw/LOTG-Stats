@@ -2311,7 +2311,7 @@ call passes.
   stay: Oliver called Tony Pollard's price in September 2024 defensible.
 - **The class of 2020 (`_startup_priced`, `faab_formula.py`)**: a rookie's base starts from his league rookie draft price. The class of 2020 only had the startup, one board with every veteran, and those prices were used as if they were rookie
   prices: Justin Jefferson and CeeDee Lamb $238, Tee Higgins $49, Joe Burrow $120, against $471 for DeVonta Smith and $1,355 for Trevor Lawrence a year later. First-round receivers had a median base of $186 in September 2020 and $366 to $864 in
-  every later year. They now take the price their NFL draft slot predicts (`expected_dprice`, as a floor), which every other class already uses before its rookie draft. Oliver had called Higgins too low in October 2020 and February 2021.
+  every later year. Anyone last drafted in the startup now takes the price his NFL draft slot predicts (`expected_dprice`, as a floor), which every class already uses before its rookie draft. It matters in a player's first three seasons, so the classes of 2018 and 2019 change too (T.J. Hockenson, the 8th pick of 2019, was $13 in September 2020). Oliver had called Higgins too low in October 2020 and February 2021.
 
 Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
 (.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.
