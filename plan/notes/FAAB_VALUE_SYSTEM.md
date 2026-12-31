@@ -2146,3 +2146,20 @@ Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locall
 - Left out: treating every expired draft pick as no news loses c32 by .0003.
 
 157 of 182 locally on top of the trait rules, the same as the baseline on the same data, nothing lost, all calls hold.
+
+### The price review, forty-ninth round (2026-12-31): moves on held cards that no news explains
+
+- `LEAD_W`: the lift for a cheap receiver who leads his team in targets needed the lead in every one of his last 17 weeks, so one game behind a teammate ended it. It now fades from 90% of them to 60%. Jakobi Meyers, September 10 to 13,
+  2022, $122 to $93 after 10.2 points (was $65).
+- `CALM_TICK_LEFT`: a contract that runs out on March 1 is on the calendar, not news. Darrel Williams, March 1, 2022, $21 to $22 (was $58).
+- `CALM_WAY`, `CALM_SHIFT`: a teammate's move is news in its own direction only (touches that open up for a rise, touches that close for a fall), and after the season it moves the price by what it is worth that day, without letting go of
+  all that had been held back. Rashid Shaheed 2025, $109 on February 18 to $36 on April 1 (was $15).
+- `GAME_LOW_BIG`, `GAME_ONE`: after 14 to 20 points or more a back's, receiver's or tight end's price is held from $20-45 on (was $50-110), also after his first game of the season and with no average to compare it with. J.K. Dobbins,
+  September 9, 2024, stays at $50 the day after 22.9 points (was $42), then $311.
+- `WR_CROWD_DAYS`: the cut for a receiver whose room filled up comes in from May 1 to June 15; it was all there on May 1.
+- By design: Courtland Sutton 2026, $198 in early March to $65 in July, is the yearly cut plus his age.
+- Found, not in this round: `offseason_teams` gives a man on no week-1 roster his later team from three days before kickoff, so the unsigned cut ended that day and his later contract was read early (Leonard Fournette, September 4, 2023,
+  $14 to $35; Joe Mixon, September 7, 2026, $6 to $38; 104 players). Corrected, it loses 26 by two swaps (Leonard Fournette for Isaiah Hodgins, October 18, 2023; Joe Mixon for Bryce Lance, October 5, 2026) and c46 by .0001. Oliver has the rows.
+- Left out: the share of runs of a new team taking over by the game (`e_x_team_run`): over four games it takes room from most pickup targets, from the second to the fifth it loses 26 and c46, and it put J.K. Dobbins at $723 after one game.
+
+157 of 182 locally, the same as the baseline on the same data, nothing lost, all calls hold.
