@@ -7,8 +7,8 @@ year, optionally at one position, one stage of a career and one price range. Eve
  - Every trait, price range and part of the year is a ramp, never a cutoff.
  - Last season's numbers and years of experience roll over in late January, contracts and four-year finishes in early March, and depth charts are blank from February to
    early August in most years. So a rule on any of those is at zero in those weeks and fades in over 60 days from March 1, and no price steps overnight.
- - The rules were chosen on the readiness targets AND on how well prices order every player's points over the next two seasons, with half of the players kept out of
-   the search and used only to check it (plan/notes/FAAB_VALUE_SYSTEM.md, "Trait rules").
+ - The rules were chosen on the readiness targets, and only among sets that do not make prices order every player's points over the next two seasons any worse. That
+   limit applied to all players, so it is not a held-out test (plan/notes/FAAB_VALUE_SYSTEM.md, "Trait rules").
 """
 from __future__ import annotations
 
