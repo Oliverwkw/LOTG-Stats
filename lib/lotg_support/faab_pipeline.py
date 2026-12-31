@@ -298,11 +298,11 @@ def backup_table(R, pa):
     rows. None when it cannot be built (each caller then computes its own, as before)."""
     try:
         Rd = R.drop_duplicates(["sid", "date"]).reset_index(drop=True)
-        E0 = Rd[["sid", "date", "pos", "exp"]].copy()
+        E0 = Rd[["sid", "date", "pos", "exp", *(["e_x_free_agent"] if "e_x_free_agent" in Rd else [])]].copy()      # who has no team that day: no_deal reads it
         out = backup_columns(E0, Rd.gsis.values, pa)
         out = out.assign(**rb_line(pd.concat([Rd[["pos", "date", "injury", "e_x_ppg_cur", "e_x_ppg_l0", "e_x_gp_cur"]].reset_index(drop=True),
                                               out.reindex(columns=["e_x_dc_team", "e_x_dc_rank", *LEFT_EARLY]).reset_index(drop=True)], axis=1)))
-        cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp")]
+        cols = [c for c in out.columns if c not in ("sid", "date", "pos", "exp", "e_x_free_agent")]
         key = pd.MultiIndex.from_arrays([Rd.sid.astype(str).values, pd.Series(Rd.gsis).astype(str).values,
                                          pd.to_datetime(Rd.date).values.astype("datetime64[ns]"), Rd.pos.astype(str).values])
         return dict(values=out[cols].reset_index(drop=True), key=key, n=len(Rd))
@@ -417,10 +417,16 @@ def backup_columns(E, gsis, pa, workers=None):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
         E = E.assign(e_x_vet_deal_cap=J["contracts"][0], e_x_contract_left=J["contracts"][1], e_x_deal_left=J["contracts"][2])
-        if "e_x_free_agent" in E:      # a man without a team has no deal, whatever was left on the one he was let go from
-            none = np.nan_to_num(np.asarray(E.e_x_free_agent, float)) > 0
-            for k in ("e_x_contract_left", "e_x_deal_left"): v = np.asarray(E[k], float); E[k] = np.where(none & (v >= 0), -1.0, v)
+        E = no_deal(E)
     return E
+
+
+def no_deal(E):
+    """a man without a team has no deal, whatever was left on the one he was let go from: -1 seasons left"""
+    if "e_x_free_agent" not in E: return E
+    none = np.nan_to_num(np.asarray(E.e_x_free_agent, float)) > 0
+    old = {k: np.asarray(E[k], float) for k in ("e_x_contract_left", "e_x_deal_left") if k in E}
+    return E.assign(**{k: np.where(none & (v >= 0), -1.0, v) for k, v in old.items()})
 
 
 def open_case(gsis, date_v, cases):

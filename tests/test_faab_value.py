@@ -663,6 +663,19 @@ def test_rb_line_reads_the_backs_ahead():
     assert np.allclose(o["e_x_lead_ppg"][[1, 2]], lead) and o["e_x_lead_ppg"][0] < 5 and np.isnan(o["e_x_lead_ppg"][3])
 
 
+def test_a_man_without_a_team_has_no_deal_in_the_history_rows_too():
+    from lotg_support import faab_pipeline as P
+    R = pd.DataFrame(dict(sid=["1", "2", "3"], gsis=["a", "b", "c"], date="2023-09-20", pos="RB", exp=5.0, injury="", e_x_ppg_cur=0.0, e_x_ppg_l0=12.0, e_x_gp_cur=0.0, e_x_free_agent=[1.0, 0.0, 1.0]))
+    was = P.backup_columns
+    try:      # backup_table hands backup_columns who has no team: without it the old deal stayed in every row the build reads
+        P.backup_columns = lambda E, gsis, pa: P.no_deal(E.assign(e_x_contract_left=[1.0, 1.0, np.nan], e_x_deal_left=[2.0, 2.0, -3.0], e_x_dc_team=7.0, e_x_dc_rank=1.0))
+        t = P.backup_table(R, None)["values"]
+    finally:
+        P.backup_columns = was
+    assert t.e_x_contract_left.tolist()[:2] == [-1.0, 1.0] and np.isnan(t.e_x_contract_left[2]) and t.e_x_deal_left.tolist() == [-1.0, 2.0, -3.0]
+    assert "e_x_free_agent" not in t
+
+
 def test_backup_table_passes_the_leads_early_exit_to_rb_line():
     from lotg_support import faab_pipeline as P
     R = pd.DataFrame(dict(sid=["1", "2"], gsis=["a", "b"], date="2021-10-13", pos="RB", exp=[1.0, 3.0], injury="", e_x_ppg_cur=[12.0, 6.7], e_x_ppg_l0=[12.0, 5.0], e_x_gp_cur=5.0))
