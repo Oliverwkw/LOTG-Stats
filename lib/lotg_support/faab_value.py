@@ -4159,7 +4159,7 @@ GOOD_PTS = {"QB": (15.0, 20.0), "RB": (10.0, 15.0), "WR": (10.0, 15.0), "TE": (8
 GOOD_OVER = 3.0        # and points above his average (this season's, else last season's) for all of it
 GOOD_V = (15.0, 45.0)
 # GAME_DAY     and on the day of the game itself the price moves the way the game went: up only after more points than his average, down only after fewer (all of it GOOD_OVER points off). Every limit lets go that
-#              day because there is news, so a held price went where it had been held back from and returned a day later (James Conner, October 11 to 13, 2020, 15.3 points on an average of 16.2: $1,503, $2,418, $1,825)
+#              day because there is news, so a held price went where it had been held back from and returned when the season's numbers came (James Conner, October 11 to 13, 2020, 15.3 points on an average of 16.2: $1,503, $2,418, $1,825)
 GAME_DAY = 1.0
 GAME_DAY_V = (60.0, 140.0)
 
@@ -4175,10 +4175,11 @@ def good_keep(V, R):
     for c, q in CALM_NEWS.items():
         if c in R: x = z(c); news |= np.r_[True, np.abs(x[1:] - x[:-1]) > q + 1e-9]
     v = np.log(np.maximum(np.nan_to_num(V, nan=1.0), .5))[o]; ys = v.tolist(); a, b = (float(np.log(q)) for q in GOOD_V); at, g = None, 0.0
+    gp = np.nan_to_num(z("e_x_gp_cur")) if "e_x_gp_cur" in R else np.zeros(len(n)); early = ~np.r_[True, gp[1:] != gp[:-1]]      # his season's numbers are not in yet: after a Monday game both come at once, and then nothing is missing
     over = np.clip((pts - av) / GOOD_OVER, -1, 1).tolist(); a_, b_ = (float(np.log(q)) for q in GAME_DAY_V)
     for k in range(len(ys)):
         if played[k]:
-            if GAME_DAY and not news[k]:
+            if GAME_DAY and early[k] and not news[k]:
                 was, x = ys[k - 1], ys[k]; w = GAME_DAY * min(max((max(was, x) - a_) / (b_ - a_), 0.0), 1.0); free = max(over[k], 0.0) if x > was else max(-over[k], 0.0)
                 ys[k] -= w * (1 - free) * float(np.sign(x - was)) * max(abs(x - was) - CALM_TOTAL, 0.0)
             at, g = ys[k], float(good[k]) * GOOD_KEEP

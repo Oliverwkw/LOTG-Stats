@@ -2556,6 +2556,7 @@ def test_after_a_game_a_price_moves_the_way_the_game_went():
     up, down = [500.0] * 2 + [800.0] * 6, [500.0] * 2 + [300.0] * 6
     assert f(up, 11.0)[2] < 520 and np.isclose(f(up, 20.0)[2], 800) and f(down, 20.0)[2] > 480 and np.isclose(f(down, 3.0)[2], 300)      # an ordinary game lifts nothing, a good one cuts nothing
     fade = [300.0] * 2 + [500.0] + [250.0] * 5; g = f(fade, 25.0); assert (g[3:] > 330).all() and np.isclose(f(fade, 25.0, injury=[""] * 3 + ["Out"] * 5)[4], 250)      # half of the fall after a good game, none with other news
+    assert np.isclose(f(up, 11.0, e_x_gp_cur=[4.0] * 2 + [5.0] * 6)[2], 800)                                                       # Monday night: the season's numbers come with the game
     assert 500 < f(up, 13.5)[2] < 800                                                                                              # no step
 
 
