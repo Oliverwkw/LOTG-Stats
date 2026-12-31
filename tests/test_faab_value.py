@@ -1329,9 +1329,9 @@ def test_a_price_with_no_news_stays_put():
     w = g(); assert np.allclose(w[:6], 300) and np.allclose(w[6:], 300 * np.exp(c))               # ten days of +5% come to 3% in all
     assert np.allclose(g(90000 / v)[6:], 300 / np.exp(c))
     new = [3.0] * 8 + [4.0] * 8
-    w = g(e_x_gp_cur=new); assert np.allclose(w[8:10], v[8:10]) and np.allclose(w[10:12], v[8] * np.exp(F.CALM_SETTLE)) and (np.abs(np.log(w[12:] / w[11])) <= c + 1e-9).all()      # he played: the price is new, may settle by CALM_SETTLE for four days, then is held again
+    w = g(e_x_gp_cur=new); assert np.allclose(w[8:12], v[8:12]) and (np.abs(np.log(w[12:] / w[11])) <= c + 1e-9).all()      # he played: four days to work through, then held again
     for k in (dict(injury=[""] * 6 + ["Out"] * 10), dict(e_x_dc_rank=[2.0] * 6 + [1.0] * 10)): assert np.allclose(g(**k)[:8], v[:8])
-    assert np.allclose(g(e_x_team_games_cur=np.nan), v)                                           # no season to judge
+    w = g(e_x_team_games_cur=np.nan); assert np.allclose(w[6:], 300 * np.exp(c))                    # a man who is away from his team all season is held too
     assert not np.allclose(g(e_x_dc_rank=[np.nan] * 6 + [1.0] * 10), v)                           # a chart that only appears is no news
     assert np.allclose(g(v / 40), v / 40)                                                         # cheap
     k = _rows(12, date=pd.date_range("2024-08-30", periods=12), e_x_team_games_cur=[np.nan] * 11 + [1.0], e_x_gp_cur=[0.0] * 11 + [1.0])
@@ -2592,9 +2592,17 @@ def test_a_retired_man_is_worth_next_to_nothing_all_year():
 
 
 def test_a_price_settles_by_little_in_the_days_after_news():
-    """CALM_SETTLE (Calvin Ridley, October 4 to 11, 2022, $1,000 to $1,365)"""
+    """CALM_SETTLE (Javonte Williams and Chase Brown, October 30, 2026)"""
     n = 12; g = [3.0] * 4 + [4.0] * 8; f = lambda v: F.calm(np.asarray(v, float), _rows(n, date=pd.date_range("2022-10-01", periods=n), e_x_gp_cur=g, e_x_team_games_cur=g)); v = lambda x, y: [x] * 5 + [y] * 7
     big, small = f(v(1000.0, 1400.0)), f(v(30.0, 42.0)); assert np.isclose(big[4], 1000) and big[5:8].max() < 1090 and big[-1] < 1130 and small[5] > 41      # from $60, in full from $140
+    up = f([400.0] * 4 + [440.0, 480.0, 560.0, 400.0] + [400.0] * 4); assert np.allclose(up[:7], [400] * 4 + [440, 480, 560]) and up[7] > 510      # further the way the news took him it goes on (Romeo Doubs, October 2023); back again it does not
+
+
+def test_a_banned_man_and_a_man_without_a_team_do_not_jump_in_season():
+    """CALM_AWAY (Calvin Ridley, October 4, 2022, $1,000 to $1,365) and CALM_JOBLESS_DAYS (Antonio Brown, September 16, 2020, $442 to $12 overnight)"""
+    n = 60; d = pd.date_range("2022-08-30", periods=n); f = lambda v, fa: F.calm(np.asarray(v, float), _rows(n, date=d, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_free_agent=fa))
+    v = np.r_[np.full(35, 1000.0), np.full(25, 1365.0)]; c = np.exp(F.CALM_TOTAL); assert f(v, 0.0).max() <= 1000 * c * c + 1e-6      # banned, still under contract
+    v = np.r_[np.full(9, 450.0), np.full(51, 12.0)]; w = f(v, 1.0); assert np.abs(np.diff(np.log(w))).max() < .45 and w[15] > 200 and np.isclose(w[-1], 12)      # nobody signs him
 
 
 def test_the_rookie_passers_top_target_keeps_his_lift_through_august():

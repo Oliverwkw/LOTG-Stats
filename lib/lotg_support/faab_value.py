@@ -4097,7 +4097,12 @@ CALM_TICK = True        # a year coming off a contract each March is on the cale
 CALM_TICK_LEFT = -1.0   # (forty-ninth round) down to this many years: a contract that runs out on March 1 has been known for a year (Darrel Williams, March 1, 2022, $21 to $58); being without a team counts by itself (CALM_JOBLESS)
 CALM_OUT_END = 200      # ... until this day of the year. It used to stop on March 20 and a price still held fell at once (Rachaad White 2024, $796 to $535 in a week). At 1% or 1.2% a day c100 was lost by .00004 then; 1.1% keeps everything now, .75% too, but with more nights of 20% when it lets go
 CALM_OUT_FADE = 28.0   # (fifty-second round) and then it lets go over this many days, not in one night: Leonard Fournette, July 18 to 25, 2023, $57 to $70 with no team and no news
+# CALM_AWAY    a man with a team who is away from it for the season (banned) has no games to be judged by, so his price keeps within the season's no-news limit too (Calvin Ridley, October 4 and 11, 2022,
+#              $1,000 to $1,365 and $1,021 to $1,434)
+# CALM_JOBLESS_DAYS  the kickoff-week hold of a man without a team runs out over this many days, not at once: nobody signs him, week by week (Antonio Brown, September 16, 2020, $442 to $12 overnight)
+CALM_AWAY, CALM_JOBLESS_DAYS = True, 35.0
 CALM_SETTLE_V = (60.0, 140.0)
+CALM_SETTLE_ON = True   # ... except further the way the news took him: a big rise or fall is spread over some days by other rules (Romeo Doubs, October 3 to 6, 2023, $404 to $683, was stopped at $440)
 CALM_SETTLE = 0.08     # (fifty-third round) and in the days right after news, while the inputs still come in, by at most this
 CALM_JOBLESS = 14.0     # after the season a man without a team keeps no held price: the limit on his falls is let go over this many days without one. Being cut, and staying unsigned, is
                         # news every week (Joe Mixon April 2026, $39 where Oliver called $10 to $25; Dalvin Cook July 2023, $468 where he said $225 to $350). 0 = off
@@ -4249,8 +4254,11 @@ def _calm(V, R, vacated_news=None):
     x = np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))[o]; xs, ys = x.tolist(), x.tolist(); a, b = (float(np.log(q)) for q in CALM_V)
     tg = np.nan_to_num(np.asarray(col(R, "e_x_team_games_cur"), float))[o]; on = (tg >= 1) & (tg <= 18)
     ko = np.array([pd.Timestamp(v).to_datetime64().astype("datetime64[D]").astype(np.int64) for v in sorted(_kickoffs().values())]); i = np.searchsorted(ko, dd, side="right") - 1
-    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END + CALM_OUT_FADE); go = np.where(late, np.clip((doy - CALM_OUT_END) / max(CALM_OUT_FADE, 1.0), 0.0, 1.0), 0.0).tolist(); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & (~free | (bool(CALM_SETTLE) & on & (dd > dd[seen]))) & (on | first | late); at, out_ = 0.0, 0      # first: kickoff night to his own team's first game
-    lim = np.where(free & on & bool(CALM_SETTLE), CALM_SETTLE, np.where(on | day1, CALM_TOTAL, CALM_KICK)).tolist(); fr = (free & on).tolist(); s0, s1 = (float(np.log(q)) for q in CALM_SETTLE_V)
+    first = (tg < 1) & (i >= 0) & (dd - ko[np.maximum(i, 0)] < 6)
+    since = np.where(i >= 0, dd - ko[np.maximum(i, 0)], 999); none_ = np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float))[o] > 0 if "e_x_free_agent" in R else np.zeros(len(dd), bool)
+    away = bool(CALM_AWAY) & (tg < 1) & ~none_ & (since >= 6) & (since < 120); wait = np.zeros(len(dd), bool) if not CALM_JOBLESS_DAYS else (tg < 1) & none_ & (since >= 0) & (since < CALM_JOBLESS_DAYS)
+    fade = np.where(wait, since / max(CALM_JOBLESS_DAYS, 1.0), 0.0).tolist(); doy = pd.to_datetime(R.date).dt.dayofyear.values[o]; late = bool(CALM_OUT) & (tg < 1) & (doy >= 10) & (doy <= CALM_OUT_END + CALM_OUT_FADE); go = np.where(late, np.clip((doy - CALM_OUT_END) / max(CALM_OUT_FADE, 1.0), 0.0, 1.0), 0.0).tolist(); rook = late & (np.nan_to_num(np.asarray(col(R, "exp"), float))[o] <= 1); late &= ~rook | bool(CALM_ROOK); rook = rook.tolist(); r0, r1 = (float(np.log(q)) for q in (CALM_ROOK or (1.0, 2.0))); c, e = (float(np.log(q)) for q in CALM_OUT_V); held = run & (~free | (bool(CALM_SETTLE) & on & (dd > dd[seen]))) & (on | first | late | away | wait); goes, at, out_ = 0.0, 0.0, 0      # first: kickoff night to his own team's first game
+    lim = np.where(free & on & bool(CALM_SETTLE), CALM_SETTLE, np.where(on | day1 | away, CALM_TOTAL, CALM_KICK)).tolist(); fr = (free & on).tolist(); s0, s1 = (float(np.log(q)) for q in CALM_SETTLE_V)
     jobless = np.zeros(len(dd))
     if CALM_JOBLESS and "e_x_free_agent" in R and "e_x_free_days" in R:
         jobless = (np.nan_to_num(np.asarray(col(R, "e_x_free_agent"), float)) * np.clip(np.nan_to_num(np.asarray(col(R, "e_x_free_days"), float)) / CALM_JOBLESS, 0, 1))[o]
@@ -4259,13 +4267,18 @@ def _calm(V, R, vacated_news=None):
     idle = idle.tolist()
     dx = np.r_[0.0, x[1:] - x[:-1]]; shift = np.where(away_, np.where(way_ > 0, np.maximum(dx, 0), np.minimum(dx, 0)), 0.0).tolist()
     for k in np.flatnonzero(held).tolist():
+        if news[k - 1] and run[k - 1] and k > 1: goes = float(np.sign(round((ys[k - 1] - ys[k - 2]) / 0.02 / 2)))      # which way the news took him (none under 2%)
+        elif not run[k] or news[k - 1]: goes = 0.0
         if not held[k - 1] or news[k - 1] or (fr[k - 1] and not fr[k]): at = ys[k - 1]                                                       # where the news left him
         at += shift[k]
         if late[k] and not (held[k - 1] and late[k - 1]): out_ = dd[k - 1]                       # the season's last day
         m = lim[k] if not late[k] else CALM_TOTAL + CALM_OUT * (dd[k] - out_)
         lo, hi = (c, e) if late[k] else (s0, s1) if fr[k] else (a, b)
         up = m if not late[k] else CALM_TOTAL + CALM_OUT * max(dd[k] - out_ - idle[k], 0.0)
-        if xs[k] > at + up or xs[k] < at - m: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)) * (1 - go[k]); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - m), at + up)
+        dn = m
+        if fr[k] and CALM_SETTLE_ON: up, dn = 99.0 if goes > 0 else up, 99.0 if goes < 0 else dn      # a move other rules spread over some days goes on
+        if xs[k] > at + up or xs[k] < at - dn: w = (1.0 if day1[k] else min(max((max(at, xs[k]) - lo) / (hi - lo), 0.0), 1.0)) * (min(max((at - r0) / (r1 - r0), 0.0), 1.0) if rook[k] else 1.0) * (1 - jobless[k] * (xs[k] < at)) * (1 - go[k]) * (1 - fade[k]); ys[k] = (1 - w) * xs[k] + w * min(max(xs[k], at - dn), at + up)
+        if fr[k] and CALM_SETTLE_ON and goes * (ys[k] - at) > 0: at = ys[k]
     y = np.empty(len(V)); y[o] = ys
     return np.where(np.isnan(V) | (np.abs(y - np.log(np.maximum(np.nan_to_num(V, nan=1.0), 0.5))) < 1e-12), V, np.exp(y))
 
