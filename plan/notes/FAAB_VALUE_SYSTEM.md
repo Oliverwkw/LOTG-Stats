@@ -2198,6 +2198,18 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 - **KTC's side of the scoreboard**: KTC's order was priced on our live dollar curve, so every change to our prices also moved KTC's score (metric 2 went from .2045 to .1991 with this batch). The curve is now stored as it stood on
   2026-12-31 (`scoreboard_ktc_curve.csv.gz`; later days use the average for that week of the year). At the time of the change no target that KTC sets moved by more than .002 (19 and 26, whose own numbers stand, by .002 and .004).
 
+### A cheap player's rise waits for a second good week, and the third batch of trait rules (2026-12-31)
+
+- **`faab_confirm.py`, just before the trait stage.** Over half of the jumps of 10 or more places in 100 within a week (46) belonged to players under $10, mostly after one game. In season a rise of a player under about $20 now goes part of the
+  way at once (`WAIT`: 40% to 45% for backs, receivers and quarterbacks, 25% for tight ends), and the next news brings the rest if it still holds. A fall counts at once. A better place on the depth chart or an injury tag is news of its
+  own and does not wait. Waits of under 5% are let go: kept, they flipped a dozen waiver swaps (26) by a few cents.
+- **Tried and left out**: waiting on falls too (unowned players stay too dear: 24d, 24f, and Henry Ruggs' call), waiting at every price (8 to 14 calls), and storing cents instead of dimes (46 gains more than half of its gap, but the
+  worthless rookies no longer tie at $0 and c128 is lost).
+- **79 trait rules replace the 85**, searched on top of that stage. **Result on round 51's rows**: 143 of 182 (37 of 49, 106 of 133). New: 24d (.047 of .050), 34a (.775 of .770) and 46 (.0124 of .0127). 45 is safe now (.9962 of
+  .9959). Nothing lost, all calls pass.
+- **Reviewed prices** are now held to the better of two prices: the one before the trait stage and the one on main before PR 862. The second batch had only looked at the first, and let Dalvin Cook (July 11, 2023, $259 to $216) and
+  Jaylen Warren (September 18, 2025, $104 to $97) slip out of Oliver's ranges. Both are back. Jamison Crowder (January 20, 2021) stays at $136, over Oliver's $130.
+- **No room**: 26 is met exactly. 9a, 17, 19, c9, c27, c100, c109, c110, c111, c128 have less than one typical weekly move.
 
 ### The price review, fifty-first round (2026-12-31): too much for a few big games, and a lost season
 
