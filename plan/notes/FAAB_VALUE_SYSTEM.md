@@ -2172,3 +2172,21 @@ Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locall
 - `UNSIGNED_BACK`: Oliver, on the two pickups the correction got wrong: "Agreed higher ceiling for proven backs". Up to $9 instead of $4 for a back with a top-6 season within four years (none at 12th) who led a backfield within three, to age
   31 (none at 33). From three weeks after kickoff it shrinks to $4 at twelve: each week without a team makes a job less likely. `low_curve` leaves him alone by the same share, or he would end below his ceiling. Joe Mixon and Leonard Fournette
   2023 are the main ones; AceMatthew picked Leonard Fournette up and dropped him again the same day (October 18, 2023), so $8 without the shrinking gets the drop wrong.
+
+### Trait rules, second batch (2026-12-31): 85 rules replace the first 21
+
+Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stage, same limits (`MOST`, `TOP`, ramps, winter pause); see "Trait rules" above.
+
+- **Result**: 135 of 182 (29 of 49, 106 of 133) with every call, both trade calls and 42b passing. Against round 50 alone it gains 2 (.200 of .204), 9a (.1855 of .1859), 13 (.069 of .070), 34b (.836 of .823), 34c (.739 of .696) and
+  c31 (.055 of .057), and loses nothing.
+- **Reviewed prices**: the first batch moved 14 of Oliver's 168 usable answers further from what Oliver said. All 173 now sit inside the range Oliver gave or no further outside it than before this stage.
+- **No depth-chart or injury-tag traits**: they moved prices by about 12% from one day to the next. `moved` (changed teams) now fades out over the six weeks before kickoff, because its input ends with the first game (Davante Adams,
+  September 8 to 9, 2025, went from $267 to $317).
+- **How it was chosen**: about 15,900 candidates with a plain reason, scored on every target, the calls on the evidence boards, the reviewed prices, room in typical weekly moves, and the order of the next seasons' points (both halves
+  of the players may not get worse). Nothing was held out, on Oliver's decision of 2026-12-31 ("whatever maximizes targets across all the data"), and the held-out tests of the first batch say to expect most of the gain to be fit to
+  these trades, votes and bids.
+- **Room is still thin** on 9a, 19, 26, c9, c27, c109, c110, c111, c128: less than one typical weekly move.
+- **Tried and left out**: a price that goes only part of the way to the new one after each game. At 40% held back it meets 45 and 46 but breaks 14 calls and 4, c44.
+- **KTC's side of the scoreboard**: KTC's order was priced on our live dollar curve, so every change to our prices also moved KTC's score (metric 2 went from .2045 to .1991 with this batch). The curve is now stored as it stood on
+  2026-12-31 (`scoreboard_ktc_curve.csv.gz`; later days use the average for that week of the year). At the time of the change no target moved by more than .002.
+
