@@ -2332,6 +2332,69 @@ def other_options(rows, cache=None, min_games=6):
     return out
 
 
+def third_qb(rows, cache=None, charts=None, games=None, picks=None):
+    """per row: how much of his team's passing in the last game he played this season was done by a third-string or lower quarterback (0-1), once that game is known (the day after it).
+
+    Third string or lower = neither of the first two passers on his team's chart when the season kicked off, so before any injury (a man who is no passer, like Kendall Hinton on November 29, 2020, is not on it).
+    It counts less once that is the team's real situation (in full for its first two games led by such passers that season, whichever they were, half for the third, none from the fourth), when he has been a starter in the
+    league (none of it from eight such games in three years, all of it up to four), or when his team drafted him to start (none for a pick up to 64, all from 100; Kenny Pickett 2022). rows: gsis, date. charts: (season, team, gsis) of the first two; games: ep_weekly rows with `known`; picks: gsis -> draft pick."""
+    import glob
+    cache = Path(cache or D.CACHE); out = np.zeros(len(rows))
+    if games is None:
+        fs = sorted(glob.glob(str(cache / "ep_weekly_*.parquet"))); gp = cache / "games.parquet"
+        if not fs or not gp.exists(): return out
+        games = pd.concat([pd.read_parquet(f, columns=["season", "game_id", "player_id", "posteam", "pass_attempt"]) for f in fs]).merge(pd.read_parquet(gp, columns=["game_id", "gameday"]), on="game_id", how="left")
+        games["known"] = pd.to_datetime(games.gameday) + pd.Timedelta(days=1)
+    if charts is None: charts = first_passers(sorted(pd.to_numeric(games.season).astype(int).unique()))
+    if picks is None:
+        f = cache / "draft_picks.parquet"; q = pd.read_parquet(f, columns=["season", "pick", "gsis_id"]).dropna() if f.exists() else pd.DataFrame(columns=["season", "pick", "gsis_id"])
+        q = q[q.season >= 2017]; picks = dict(zip(q.gsis_id.astype(str), q.pick.astype(float)))
+    if not len(charts): return out
+    G = games.dropna(subset=["player_id", "known", "posteam"]).copy(); G["season"] = G.season.astype(int); G["team"] = G.posteam.replace(TEAM_FIX); G["pass_attempt"] = G.pass_attempt.fillna(0.0)
+    top2 = set(zip(charts.season.astype(int), charts.team, charts.gsis.astype(str))); have = {(s, t) for s, t, _ in top2}
+    P = G[G.pass_attempt > 0].sort_values(["known", "game_id", "team", "pass_attempt"], kind="mergesort"); lead = P.drop_duplicates(["game_id", "team"], keep="last").copy()
+    led = {}
+    for q, k in zip(lead.player_id, lead.known.values): led.setdefault(q, []).append(k)
+    who = lead.set_index(["game_id", "team"]).player_id.to_dict()
+    lead["low"] = [((y, t) in have) and (y, t, str(q)) not in top2 for y, t, q in zip(lead.season, lead.team, lead.player_id)]
+    nth = lead.assign(n=lead.groupby(["season", "team"]).low.cumsum()).set_index(["game_id", "team"]).n.to_dict(); own = lead.assign(n=lead.groupby(["season", "team", "player_id"]).cumcount() + 1).set_index(["game_id", "team"]).n.to_dict()
+    share = {}
+    for (gid, t, y, k), v in P.groupby(["game_id", "team", "season", "known"]):
+        if (y, t) not in have: continue
+        tot = v.pass_attempt.sum(); x = 0.0
+        for q, a in zip(v.player_id, v.pass_attempt):
+            if (y, t, str(q)) in top2: continue
+            n = max(nth[(gid, t)], 1); mine = own[(gid, t)] if who[(gid, t)] == q else 1; old = sum(1 for d in led.get(q, ()) if np.datetime64(k) - np.timedelta64(1100, "D") <= d < np.datetime64(k)) - (mine - 1)
+            x += a / tot * np.clip((4 - n) / 2, 0, 1) * np.clip((8 - old) / 4, 0, 1) * np.clip((picks.get(str(q), 260.0) - 64) / 36, 0, 1)
+        if x > 0: share[(gid, t)] = x
+    G = G[G.player_id.astype(str).isin(set(rows.gsis.astype(str)))].sort_values(["player_id", "known"], kind="mergesort")
+    G["x"] = [share.get(k, 0.0) for k in zip(G.game_id, G.team)]
+    by = {str(k): (v.known.values.astype("datetime64[ns]"), v.season.values, v.x.values) for k, v in G.groupby("player_id")}
+    d = pd.to_datetime(rows.date).values.astype("datetime64[ns]"); di = pd.DatetimeIndex(d); s = np.where(di.month >= 3, di.year, di.year - 1)
+    for g, ix in pd.Series(np.arange(len(rows))).groupby(rows.gsis.astype(str).values).groups.items():
+        t = by.get(g)
+        if t is None or not t[2].any(): continue
+        ix = np.asarray(ix); k = np.searchsorted(t[0], d[ix], side="right") - 1; ok = (k >= 0) & (t[1][np.maximum(k, 0)] == s[ix]); out[ix[ok]] = t[2][k[ok]]
+    return np.round(out, 5)
+
+
+def first_passers(seasons):
+    """(season, team, gsis) of the first two quarterbacks on each team's chart when the season kicked off"""
+    L = []
+    for y in seasons:
+        d = kp._read(f"dc_{y}.csv")
+        if d is None: continue
+        if "depth_team" in d.columns:
+            d = d[(d.formation == "Offense") & (d.position == "QB") & (d.game_type == "REG")]; d = d[d.week == d.groupby("club_code").week.transform("min")]
+            d = pd.DataFrame(dict(team=d.club_code, gsis=d.gsis_id, rank=pd.to_numeric(d.depth_team, errors="coerce")))
+        else:
+            d = d[d.pos_abb == "QB"].assign(day=lambda x: pd.to_datetime(x.dt.str[:10])); d = d[d.day <= pd.Timestamp(KO.get(int(y), pd.Timestamp(f"{int(y)}-09-08")))]
+            d = d[d.day == d.groupby("team").day.transform("max")]; d = pd.DataFrame(dict(team=d.team, gsis=d.gsis_id, rank=pd.to_numeric(d.pos_rank, errors="coerce")))
+        L.append(d[d["rank"] <= 2].dropna().drop_duplicates(["team", "gsis"]).assign(season=int(y)))
+    if not L: return pd.DataFrame(columns=["season", "team", "gsis"])
+    C = pd.concat(L); C["team"] = C.team.replace(TEAM_FIX); return C[["season", "team", "gsis"]]
+
+
 def concussions(rows, gl, cache=None, extra=None):
     """per row: (separate concussions known by the date, each counting in full for two years and gone after three; games he
     has played since the last one). A concussion is a run of weekly injury reports that name one, a new one after more than

@@ -2525,6 +2525,55 @@ def test_four_years_without_a_useful_season():
     assert f(**late, e_x_best_rank_4y=36.0) < .85 * f(**late, e_x_best_rank_4y=24.0) and np.isclose(f(**dict(late, exp=2.0), e_x_best_rank_4y=36.0), f(**dict(late, exp=2.0), e_x_best_rank_4y=24.0))
 
 
+def test_undrafted_receivers_with_a_low_base_and_young_backs_after_a_lost_year():
+    """UDFA_LOW (Rashid Shaheed, October 2024; not Jalen Coker, October 2026) and CHEAP_UPSIDE (J.K. Dobbins, August 2024)"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2024-10-13"), injury="", age=26.1, exp=2.0, e_x_draft_pick=np.nan, e_x_best_rank_4y=42.0, e_x_gp_cur=5.0, e_x_team_games_cur=5.0, e_x_ppg_cur=14.7, e_x_ppg_l0=10.5,
+             e_x_ppg_l1=10.0, e_x_l0_games=15.0, e_x_l0_tgt_share=.14, e_x_cur_tgt_share=.25, e_x_moved_off=0.0, e_x_vet_deal_cap=.02)
+    f = lambda v=300.0, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(b, **k)]))[0])
+    assert f(V_raw=59.0) < .8 * f(V_raw=160.0) and f(V_raw=59.0) < f(V_raw=95.0) < f(V_raw=120.0) and np.isclose(f(V_raw=120.0), f(V_raw=160.0))
+    assert np.isclose(f(V_raw=59.0, e_x_draft_pick=60.0), f(V_raw=160.0, e_x_draft_pick=60.0)) and np.isclose(f(120.0, V_raw=59.0), 120)
+    assert np.isclose(f(V_raw=59.0, exp=1.0), f(V_raw=160.0, exp=1.0)) and np.isclose(f(V_raw=59.0, exp=3.0), f(V_raw=160.0, exp=3.0))
+    q = dict(pos="RB", date="2024-08-04", injury="", exp=4.0, age=25.6, e_x_dc_rank=np.nan, e_x_team_games_cur=np.nan, e_x_gp_cur=0.0, e_x_l0_games=1.0, e_x_l0_tgt_share=.05, e_x_l0_off_pct=.47, e_x_moved_off=1.0, e_x_vet_deal_cap=.006,
+             e_x_ppg_l0=np.nan, e_x_ppg_l1=10.2, e_x_best_rank_4y=24.0, e_x_draft_pick=55.0, e_x_ypc_2y=5.4)
+    g = lambda **k: float(F.preseason_vets(np.array([110.0]), pd.DataFrame([dict(q, **k)]))[0])
+    assert np.isclose(g(), 110 * (1 - F.RB_CHEAP * (1 - F.CHEAP_UPSIDE)))
+    for k in (dict(age=27.0), dict(e_x_draft_pick=120.0), dict(e_x_ypc_2y=4.3), dict(e_x_l0_games=12.0)): assert np.isclose(g(**k), 110 * (1 - F.RB_CHEAP)), k
+
+
+def test_a_good_not_great_receiver_of_30_in_winter():
+    """WR_OLD_WINTER (Courtland Sutton, January to March 2026): in with the last games, out by the draft; not a younger, better or once-great one"""
+    b = dict(sid="1", pos="WR", date=pd.Timestamp("2026-02-10"), injury="", age=30.3, exp=8.0, e_x_draft_pick=40.0, e_x_best_rank_4y=15.0, e_x_gp_cur=0.0, e_x_team_games_cur=np.nan, e_x_ppg_cur=np.nan, e_x_ppg_l0=12.9,
+             e_x_ppg_l1=15.0, e_x_l0_games=17.0, e_x_l0_tgt_share=.22, e_x_cur_tgt_share=np.nan, e_x_moved_off=0.0, e_x_vet_deal_cap=.08, V_raw=220.0)
+    f = lambda v=210.0, **k: float(F.review_notes(np.array([v]), pd.DataFrame([dict(b, **k)]))[0]); off = f(e_x_best_rank_4y=9.0)
+    assert f() < .72 * off and np.isclose(f(110.0), f(110.0, e_x_best_rank_4y=9.0))
+    for k in (dict(age=29.0), dict(e_x_ppg_l0=15.0)): assert f(**k) > .9 * off, k
+    assert f() < f(date=pd.Timestamp("2026-04-10")) < f(date=pd.Timestamp("2026-04-22"))
+    s = dict(date=pd.Timestamp("2025-12-20"), e_x_ppg_cur=12.9, e_x_gp_cur=14.0)
+    assert f(**s, e_x_team_games_cur=14.0) > f(**s, e_x_team_games_cur=15.0) > f(**s, e_x_team_games_cur=17.0)
+
+
+def test_a_game_with_a_third_string_passer():
+    """faab_features.third_qb and QB3_KEEP / QB3_EXIT (Jerry Jeudy, December 1, 2020): part of the loss after such a game is given back, for four games; a rise, a passer and an ordinary game are left alone"""
+    from lotg_support import faab_features as X
+    wk = pd.date_range("2020-09-14", periods=8, freq="7D"); L = []
+    for i, k in enumerate(wk):          # the starter for two weeks, then a man who is on no chart
+        g = dict(season=2020, game_id=f"g{i}", posteam="DEN", known=k)
+        L += [dict(g, player_id="wr", pass_attempt=0.0), dict(g, player_id="q1" if i < 2 else "q9", pass_attempt=30.0), dict(g, player_id="q2", pass_attempt=10.0 if i == 2 else 0.0)]
+    ch = pd.DataFrame(dict(season=2020, team="DEN", gsis=["q1", "q2"])); rows = pd.DataFrame(dict(gsis="wr", date=wk))
+    q = lambda **k: X.third_qb(rows, charts=ch, games=pd.DataFrame(L), **k).tolist()
+    assert np.allclose(q(picks={}), [0, 0, .75, 1, .5, 0, 0, 0], atol=1e-4) and max(q(picks={"q9": 20.0})) == 0
+    assert X.third_qb(pd.DataFrame(dict(gsis="wr", date=pd.to_datetime(["2020-09-27", "2021-04-01"]))), charts=ch, games=pd.DataFrame(L), picks={}).tolist() == [0.0, 0.0]
+    d = pd.date_range("2020-11-24", periods=43); gp = 10.0 + (np.arange(43) >= 7) + (np.arange(43) >= 14) + (np.arange(43) >= 21) + (np.arange(43) >= 28) + (np.arange(43) >= 35)
+    b = dict(sid="1", pos="WR", date=d, e_x_gp_cur=gp, e_x_qb3=(gp == 11) * 1.0); v = np.where(gp == 10, 900.0, 700.0); f = lambda v=v, **k: F.third_qb_keep(v, pd.DataFrame({**b, **k}))
+    y = f(); g = F.QB3_KEEP * np.log(900 / 700); assert np.isclose(y[7], 700 * np.exp(F.QB3_MOST * np.tanh(g / F.QB3_MOST))) and np.allclose(y[:7], 900) and y[7] == y[13] > y[14] > y[21] > y[28] >= y[35] and np.isclose(y[35], 700)
+    assert f(np.where(gp == 10, 900.0, 300.0)).max() == 900 and f(np.where(gp == 10, 900.0, 300.0))[7] < 300 * np.exp(F.QB3_MOST) + 1e-6
+    assert np.allclose(f(v / 45), v / 45)
+    assert np.allclose(f(e_x_qb3=(gp == 11) * .2), v)
+    d2 = pd.date_range("2020-12-29", periods=270); g2 = np.where(np.arange(270) < 5, 15.0, np.where(np.arange(270) < 30, 16.0, 0.0)) + (np.arange(270) >= 260); w = f(np.where(np.arange(270) < 5, 900.0, 700.0), date=d2, e_x_gp_cur=g2, e_x_qb3=(g2 == 16) * 1.0)
+    assert w[6] > 750 and w[40] > 705 and np.allclose(w[90:], 700)          # over the winter it goes out by the day, and the next season's first game does not bring it back
+    assert np.allclose(f(pos="QB"), v) and np.allclose(f(e_x_qb3=0.0), v) and np.allclose(f(np.where(gp == 10, 700.0, 900.0)), np.where(gp == 10, 700.0, 900.0))
+
+
 def test_a_game_left_hurt():
     """left_game: LEFT_FALL (Amon-Ra St. Brown, October 2022), LEFT_RB and LEFT_STAR (Austin Ekeler, October 2020)"""
     d = pd.date_range("2022-10-23", periods=6); hurt = [9.0, .1, .1, .1, .1, .1]

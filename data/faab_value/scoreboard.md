@@ -15,7 +15,7 @@ FAAB readiness: 34/49 metric targets met, 106/133 column targets met; all calls 
   ok    13 Depth bias: side with more pieces (+ = rated too high): 0.069  target |x|<=0.07003 (KTC's score)
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.119  target |x|<=0.125
   ok    15 Youth bias: side with a 0-1 year player: 0.010  target |x|<=0.05
-  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.234  target >=0.19
+  ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.233  target >=0.19
   ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.209  target >=0.17
 
 [waivers]
@@ -37,7 +37,7 @@ FAAB readiness: 34/49 metric targets met, 106/133 column targets met; all calls 
   ok    26 Add-for-drop swaps: added worth more than dropped: 0.601  target >=0.6
 
 [cuts]
-  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.726  target >=0.7804 (KTC's score)
+  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.725  target >=0.7804 (KTC's score)
   --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.136  target <=0.1
   --    29 Cuts valued over $100 the day before (2022+, FAAB seasons): 0.010  target <=0.001297 (KTC's score)
   --   29b Drops valued over $200 on the drop day (count, 2020+, every drop): 23.000  target <=18 (KTC's score)
@@ -50,16 +50,16 @@ FAAB readiness: 34/49 metric targets met, 106/133 column targets met; all calls 
 [votes]
    ?    34 Votes A/B: share agreeing (each voter 1 unit per board, single-voter boards x0.5): 0.840  target >=0.88
   --   34a Vote items with one vote (A/B pairs + price checks): share FAAB agrees: 0.763  target >=0.7702 (KTC's score)
-  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.835  target >=0.8268 (KTC's score)
+  ok   34b Vote items with two votes in agreement: share FAAB agrees: 0.831  target >=0.8268 (KTC's score)
   ok   34c Vote items won 2-1 / 3-2: share FAAB agrees with the winner: 0.739  target >=0.6957 (KTC's score)
    ?   35a Votes A/B: share agreeing, unweighted: 0.830  target >=0.88
    ?   35b Votes A/B: share agreeing, each team weighs the same: 0.856  target >=0.88
   --    36 Votes where FAAB and KTC disagree: share FAAB is right (weighted as 34): 0.470  target >=0.75  [pooled/unweighted 0.367]
    ?    37 Votes with 2+ teams: share agreeing with the majority: 0.910  target >=0.95
-  --    38 Votes 'even': mean |log ratio| of the pair: 0.246  target <=0.2
+  --    38 Votes 'even': mean |log ratio| of the pair: 0.244  target <=0.2
    ?    39 Verdict 'lower than shown': share now lower (weighted): 0.906  target >=0.8
    ?    40 Verdict 'higher than shown': share now higher (weighted): 0.749  target >=0.8
-   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.517  target >=0.6
+   ?    41 Verdict 'about right': share within 15% of shown (weighted): 0.515  target >=0.6
 
 [calls]
   ok 42_all Every league call passes (MUST): yes  
@@ -73,8 +73,8 @@ FAAB readiness: 34/49 metric targets met, 106/133 column targets met; all calls 
   ok    45 Week-to-week rank stability (Spearman): 0.996  target >=0.9959 (KTC's score)
   --    46 Share of player-weeks moving 10+ rank-percentile points: 0.014  target <=0.01268 (KTC's score)
 
-[columns] 106/133 met; misses: c30 0.471 (target >=0.541); c43 0.106 (target >=0.108); c45 0.050 (target >=0.073, KTC); c46 -0.186 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.927 (target >=0.946); c62 0.873 (target >=0.900); c74 0.665 (target >=0.728); c75 0.652 (target >=0.740); c79 0.764 (target >=0.826); c80 0.755 (target >=0.827); c83 0.782 (target >=0.825); c84 0.759 (target >=0.790); c87 0.837 (target >=0.863); c88 0.688 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.662 (target >=0.726); c113 0.809 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.036 (target >=0.087, KTC); c126 -0.235 (target >=-0.212, KTC)
+[columns] 106/133 met; misses: c30 0.471 (target >=0.541); c43 0.106 (target >=0.108); c45 0.050 (target >=0.073, KTC); c46 -0.186 (target >=-0.163, KTC); c53 0.827 (target >=0.852); c61 0.927 (target >=0.946); c62 0.873 (target >=0.900); c74 0.665 (target >=0.728); c75 0.652 (target >=0.740); c79 0.762 (target >=0.826); c80 0.755 (target >=0.827); c83 0.782 (target >=0.825); c84 0.759 (target >=0.790); c87 0.837 (target >=0.863); c88 0.688 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.662 (target >=0.726); c113 0.809 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.036 (target >=0.087, KTC); c126 -0.235 (target >=-0.212, KTC)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(23s)
+(22s)
 ```
