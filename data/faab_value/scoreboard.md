@@ -11,8 +11,8 @@ FAAB readiness: 46/49 metric targets met, 112/133 column targets met; all calls 
   ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.488  target <=0.58
   ok    9a Summer (May-Jul) trades: normalized error: 0.203  target <=0.225
   ok    9b August trades: normalized error: 0.194  target <=0.225
-  ok    10 Players-for-picks trades: normalized error: 0.200  target <=0.225
-  ok    13 Depth bias: side with more pieces (+ = rated too high): 0.075  target |x|<=0.075
+  ok    10 Players-for-picks trades: normalized error: 0.199  target <=0.225
+  ok    13 Depth bias: side with more pieces (+ = rated too high): 0.073  target |x|<=0.075
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.120  target |x|<=0.125
   ok    15 Youth bias: side with a 0-1 year player: -0.018  target |x|<=0.05
   ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.239  target >=0.19
@@ -33,12 +33,12 @@ FAAB readiness: 46/49 metric targets met, 112/133 column targets met; all calls 
   ok   24e Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.022  target <=0.05  [pooled/unweighted 0.015]
   ok   24f Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.068  target <=0.08  [pooled/unweighted 0.051]
   ok   24g Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size: 2.000  target <=2
-  ok    25 Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed: 0.815  target <=1.125  [pooled/unweighted 0.973]
+  ok    25 Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed: 0.816  target <=1.125  [pooled/unweighted 0.973]
   ok    26 Add-for-drop swaps: added worth more than dropped: 0.600  target >=0.6
 
 [cuts]
   ok    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.710  target >=0.65
-  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.138  target <=0.1
+  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.139  target <=0.1
   ok    29 Cuts valued over $100 the day before (2022+, FAAB seasons): 0.008  target <=0.025
   ok   29b Drops valued over $200 on the drop day (count, 2020+, every drop): 22.000  target <=22
 
@@ -73,8 +73,8 @@ FAAB readiness: 46/49 metric targets met, 112/133 column targets met; all calls 
   ok    45 Week-to-week rank stability (Spearman): 0.996  target >=0.98
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.015  target <=0.0175
 
-[columns] 112/133 met; misses: c30 0.471 (target >=0.541); c43 0.093 (target >=0.108); c53 0.826 (target >=0.852); c61 0.920 (target >=0.946); c62 0.856 (target >=0.900); c74 0.664 (target >=0.728); c75 0.651 (target >=0.740); c79 0.764 (target >=0.826); c80 0.755 (target >=0.827); c83 0.776 (target >=0.825); c84 0.751 (target >=0.790); c87 0.833 (target >=0.863); c88 0.682 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.318); c105 0.325 (target >=0.329); c107 0.524 (target >=0.547); c108 0.661 (target >=0.726); c113 0.809 (target >=0.884); c114 0.670 (target >=0.719); c116 0.581 (target >=0.641)
+[columns] 112/133 met; misses: c30 0.471 (target >=0.541); c43 0.093 (target >=0.108); c53 0.826 (target >=0.852); c61 0.920 (target >=0.946); c62 0.856 (target >=0.900); c74 0.664 (target >=0.728); c75 0.651 (target >=0.740); c79 0.764 (target >=0.826); c80 0.755 (target >=0.827); c83 0.776 (target >=0.825); c84 0.751 (target >=0.790); c87 0.833 (target >=0.863); c88 0.682 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.318); c105 0.325 (target >=0.329); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.809 (target >=0.884); c114 0.670 (target >=0.719); c116 0.581 (target >=0.641)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(44s)
+(33s)
 ```
