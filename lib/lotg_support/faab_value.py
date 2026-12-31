@@ -2386,6 +2386,8 @@ def low_curve(V, R):
     c = lambda n, f=np.nan: np.where(np.isnan(np.asarray(col(R, n), dtype=float)), f, np.asarray(col(R, n), dtype=float)); r = lambda x, a, b: np.nan_to_num(np.clip((x - a) / (b - a), 0, 1))
     back = ~qb * r(c("e_x_l0_games", 17), 5, 3) * r(c("exp", 0), .5, 1) * r(c("e_x_gp_since_inj"), 1, 3) * r(c("e_x_ppg_since_inj"), 7, 9) * EDGE_BACK
     w = 1 - np.maximum(back, qb * r(c("e_x_draft_pick", 260), 15, 8) * r(c("exp", 9), 4, 3) * EDGE_QB)
+    if UNSIGNED_BACK and "date" in R:      # the scale would take a proven back without a team below his ceiling again
+        days = since_kickoff(R); w = w * (1 - unsigned_back(R, days) * np.clip(c("e_x_unsigned", 0), 0, 1) * np.clip(days / UNSIGNED_DAYS, 0, 1))
     if EDGE_ROLE > 0:
         inseason = c("e_x_team_games_cur", 0) >= 1
         role = qb * r(c("e_x_dc_rank", 9), 2, 1) * r(np.fmax(c("e_x_lg_xfp"), c("e_x_lg_pts")), 3, 8) * r(c("e_x_lg_days"), 16, 10) * r(c("age", 25), 35, 32) * inseason
@@ -3466,7 +3468,7 @@ def review_notes(V, R, notes=None):
         out = cap(out, (pos == "RB") * moved * (z("e_x_vet_deal_cap") > 0) * r(z("e_x_vet_deal_cap"), .045, .035) * (exp_ >= 3) * (1 - np.clip(gp / 3.0, 0, 1) * (1 - r(np.where(gp >= 1, cur, 0), 20, 18))),      # one big game does not lift it (Joe Mixon September 10, 2024)
                   k["RB_LET_GO"] * (1 - RB_LET_GO_PRE * (1 - np.clip(gp / 5.0, 0, 1) * r(np.where(gp >= 1, cur, 0), 9, 13))), 0.05)
     if UNSIGNED_OFF and "e_x_free_agent" in R:
-        out = np.fmax(np.minimum(out, UNSIGNED_CAP), out * (1 - UNSIGNED_OFF[1][-1] * unsigned_now(R) * (np.nan_to_num(col(R, "e_x_free_agent")) > 0)))     # not under the cap a man without a team gets in season
+        out = np.fmax(np.minimum(out, unsigned_ceiling(R, since_kickoff(R))), out * (1 - UNSIGNED_OFF[1][-1] * unsigned_now(R) * (np.nan_to_num(col(R, "e_x_free_agent")) > 0)))     # not under the cap a man without a team gets in season
     if k["RB_SPIKY"]:
         w = (pos == "RB") * r(exp_, 1, 2) * r(z("e_x_draft_pick", 260), 80, 104) * r(z("e_x_l0_off_pct", 1), .45, .38) * r(z("e_x_l0_ppr_cv"), .5, .6) * r(z("e_x_l0_games"), 6, 10) * r(l0, 15, 13.5) * stay
         w = w * r(np.nan_to_num(vacated_now(R)[0]), .12, .05) * ((doy > 31) & (doy < 330)) * np.where(tg > 0, r(tg, 3, 1) * r(z("e_x_cur_off_pct"), .6, .48), 1.0) * r(gp, 3, 1)
@@ -4498,6 +4500,12 @@ def winter_smooth(V, R):
 # season runs to kickoff + ROLL_AFTER days). A retired / out-of-league player (e_x_career_over) is capped the same way:
 # Derek Carr (retired, 2025) sat near $50 on the vet floors. 0 = off.
 UNSIGNED_CAP = 4.0
+# UNSIGNED_BACK  (fiftieth round, Oliver 2026-12-31: "Agreed higher ceiling for proven backs") $ ceiling for a proven back instead: teams that lose their starter call these men first, and he plays at once
+#               (Leonard Fournette, October 18, 2023; Joe Mixon, October 5, 2026). On a log scale between the two for a part of it
+# UNSIGNED_BACK_RANK  his best finish at the position in four years: all of it from a top-6 season, none at 12th. He must have led a backfield within three years
+# UNSIGNED_BACK_AGE   all of it to the second age, none at the first
+# UNSIGNED_BACK_LATE  days after kickoff from which it goes out again, and by which it is gone: every week that passes without a team makes a real job less likely (Leonard Fournette was picked up and dropped the same day, October 18, 2023)
+UNSIGNED_BACK, UNSIGNED_BACK_RANK, UNSIGNED_BACK_AGE, UNSIGNED_BACK_LATE = 9.0, (12.0, 6.0), (33.0, 31.0), (21.0, 84.0)
 UNSIGNED_DAYS = 28
 # (readiness loop, cuts thread, 2026-12-13) the cap on a retired player (e_x_career_over: out of the league after his last
 # roster season, from Feb 1) holds in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1: Tom Brady (retired
@@ -4510,22 +4518,38 @@ RETIRED_ALL_YEAR = 0
 RETIRED_DAYS = 28
 
 
-def unsigned_cap(V, R):
+def since_kickoff(R):
+    """days since the kickoff of the season a day belongs to (from March on the next one's: negative)"""
     from .faab_features import KO
+    d = pd.to_datetime(R.date); y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
+    return (d.values - pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values) / np.timedelta64(1, "D")
+
+
+def unsigned_back(R, days):
+    """0-1: a proven back, for the ceiling while he is on no team (see UNSIGNED_BACK)"""
+    if not UNSIGNED_BACK or "pos" not in R: return np.zeros(len(R))
+    r = lambda c, ab, n: np.clip((np.nan_to_num(np.asarray(col(R, c), float), nan=n) - ab[0]) / (ab[1] - ab[0]), 0, 1)
+    w = (R.pos.values == "RB") * r("e_x_best_rank_4y", UNSIGNED_BACK_RANK, 99.0) * r("e_x_starter_3y", (0.0, 1.0), 0.0) * r("age", UNSIGNED_BACK_AGE, 40.0) * (1 - np.clip(np.nan_to_num(col(R, "e_x_career_over")), 0, 1))
+    return w * np.clip((UNSIGNED_BACK_LATE[1] - days) / (UNSIGNED_BACK_LATE[1] - UNSIGNED_BACK_LATE[0]), 0, 1)
+
+
+def unsigned_ceiling(R, days):
+    """$ an unsigned player is worth at most in season (UNSIGNED_CAP), more for a proven back (UNSIGNED_BACK)"""
+    return UNSIGNED_CAP * (max(UNSIGNED_BACK, UNSIGNED_CAP) / UNSIGNED_CAP) ** unsigned_back(R, days)
+
+
+def unsigned_cap(V, R):
     V = np.asarray(V, dtype=float)
     u = np.fmax(np.nan_to_num(col(R, "e_x_unsigned")), np.nan_to_num(col(R, "e_x_career_over")))   # retired: out of the league
     if not (u > 0).any(): return V
-    d = pd.to_datetime(R.date)
-    y = np.where(d.dt.month.values >= 3, d.dt.year.values, d.dt.year.values - 1)
-    ko = pd.to_datetime(pd.Series(y).map(lambda v: KO.get(int(v), pd.Timestamp(f"{int(v)}-09-08")))).values
-    days = (d.values - ko) / np.timedelta64(1, "D")
+    d = pd.to_datetime(R.date); days = since_kickoff(R)
     w = np.clip(days / UNSIGNED_DAYS, 0, 1) * (days <= ROLL_AFTER) * np.clip(u, 0, 1)
     if RETIRED_ALL_YEAR:   # a retired / out-of-league player in the offseason too, ramping in over UNSIGNED_DAYS from Feb 1
         fy = np.where(d.dt.month.values >= 2, d.dt.year.values, d.dt.year.values - 1)
         feb = pd.to_datetime(pd.Series(fy).map(lambda v: f"{int(v)}-02-01")).values
         wr = np.clip(((d.values - feb) / np.timedelta64(1, "D")) / RETIRED_DAYS, 0, 1) * np.clip(np.nan_to_num(col(R, "e_x_career_over")), 0, 1)
         w = np.maximum(w, wr)
-    cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(UNSIGNED_CAP))
+    cap = np.exp((1 - w) * np.log(np.maximum(V, 0.5)) + w * np.log(unsigned_ceiling(R, days)))
     return np.where(np.isnan(V) | (w <= 0), V, np.minimum(V, cap))
 
 

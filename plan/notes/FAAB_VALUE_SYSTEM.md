@@ -2159,7 +2159,16 @@ Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locall
 - `WR_CROWD_DAYS`: the cut for a receiver whose room filled up comes in from May 1 to June 15; it was all there on May 1.
 - By design: Courtland Sutton 2026, $198 in early March to $65 in July, is the yearly cut plus his age.
 - Found, not in this round: `offseason_teams` gives a man on no week-1 roster his later team from three days before kickoff, so the unsigned cut ended that day and his later contract was read early (Leonard Fournette, September 4, 2023,
-  $14 to $35; Joe Mixon, September 7, 2026, $6 to $38; 104 players). Corrected, it loses 26 by two swaps (Leonard Fournette for Isaiah Hodgins, October 18, 2023; Joe Mixon for Bryce Lance, October 5, 2026) and c46 by .0001. Oliver has the rows.
+  $14 to $35; Joe Mixon, September 7, 2026, $6 to $38; 104 players). Corrected, it loses 26 by two swaps (Leonard Fournette for Isaiah Hodgins, October 18, 2023; Joe Mixon for Bryce Lance, October 5, 2026) and c46 by .0001. Built in the fiftieth round.
 - Left out: the share of runs of a new team taking over by the game (`e_x_team_run`): over four games it takes room from most pickup targets, from the second to the fifth it loses 26 and c46, and it put J.K. Dobbins at $723 after one game.
 
 157 of 182 locally, the same as the baseline on the same data, nothing lost, all calls hold.
+
+### The price review, fiftieth round (2026-12-31): players without a team at kickoff
+
+- `offseason_teams(first_week=)`: a man on no week-1 roster joined his next team from three days before kickoff, so his later team, deal and touches were read early and the cut for being unsigned stopped. He now joins in the week he first is on a
+  roster (Leonard Fournette, September 4, 2023, stayed near $10 instead of $14 to $35; Joe Mixon, September 7, 2026, $6 instead of $38; 104 players since 2020). `e_x_free_agent` and `e_x_free_days` run on after kickoff, and a man without a
+  team has no years left on a deal (`e_x_contract_left`, `e_x_deal_left`). `e_x_moved_off` is an input of the frozen base, so a few bases move in September too (Calvin Ridley 2022, Antonio Brown 2020).
+- `UNSIGNED_BACK`: Oliver, on the two pickups the correction got wrong: "Agreed higher ceiling for proven backs". Up to $9 instead of $4 for a back with a top-6 season within four years (none at 12th) who led a backfield within three, to age
+  31 (none at 33). From three weeks after kickoff it shrinks to $4 at twelve: each week without a team makes a job less likely. `low_curve` leaves him alone by the same share, or he would end below his ceiling. Joe Mixon and Leonard Fournette
+  2023 are the main ones; AceMatthew picked Leonard Fournette up and dropped him again the same day (October 18, 2023), so $8 without the shrinking gets the drop wrong.

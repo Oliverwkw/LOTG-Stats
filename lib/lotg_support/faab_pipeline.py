@@ -417,6 +417,9 @@ def backup_columns(E, gsis, pa, workers=None):
         print(f"contracts unavailable ({type(J['contracts']).__name__}): e_x_vet_deal_cap left empty")
     else:
         E = E.assign(e_x_vet_deal_cap=J["contracts"][0], e_x_contract_left=J["contracts"][1], e_x_deal_left=J["contracts"][2])
+        if "e_x_free_agent" in E:      # a man without a team has no deal, whatever was left on the one he was let go from
+            none = np.nan_to_num(np.asarray(E.e_x_free_agent, float)) > 0
+            for k in ("e_x_contract_left", "e_x_deal_left"): v = np.asarray(E[k], float); E[k] = np.where(none & (v >= 0), -1.0, v)
     return E
 
 
