@@ -8,7 +8,7 @@
     python scripts/faab_scoreboard.py --base-params data/faab_value/params.json ...   # show the base's value beside each
     python scripts/faab_scoreboard.py --columns-detail        # every column test, not only the misses
     python scripts/faab_scoreboard.py --json out.json --md out.md
-    python scripts/faab_scoreboard.py ktc-refs                # refresh data/faab_value/scoreboard_ktc.csv (needs the KTC cache)
+    python scripts/faab_scoreboard.py ktc-refs                # refresh KTC's side: scoreboard_ktc.csv and scoreboard_ktc_metrics.json (needs the KTC cache)
 
 Targets and directions: data/faab_value/scoreboard_targets.json. Notes: plan/notes/FAAB_VALUE_SYSTEM.md ("Readiness
 scoreboard").
@@ -49,7 +49,7 @@ def main(argv=None):
     t0 = time.time(); log = lambda m: print(m, file=sys.stderr, flush=True)
     if a.cmd == "ktc-refs":
         from lotg_support import faab_scoreboard_ktc as SK
-        n = SK.refresh(log=log); print(f"KTC refs: {n} rows ({time.time() - t0:.0f}s)"); return
+        n = SK.refresh(log=log); SK.metric_refs(log=log); print(f"KTC refs: {n} rows ({time.time() - t0:.0f}s)"); return
     ctx = S.Context.load(); log(f"context {time.time() - t0:.1f}s")
     E = S.load_rule_rows(a.rule_rows) if a.rule_rows else None
     p = F.load_params(a.params)

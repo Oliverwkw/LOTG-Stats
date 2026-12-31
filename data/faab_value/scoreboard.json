@@ -1,8 +1,8 @@
 {
  "summary": {
-  "core_met": 46,
+  "core_met": 24,
   "core_n": 49,
-  "cols_met": 112,
+  "cols_met": 106,
   "cols_n": 133,
   "all_calls": true,
   "ready": false
@@ -12,33 +12,39 @@
    "id": "1",
    "group": "trades",
    "name": "Trades: mean |log ratio| / random pairings (normalized error)",
-   "value": 0.2150097126,
+   "value": 0.214659391,
    "target": 0.225,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.240257,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "2",
    "group": "trades",
    "name": "Trades: median |log ratio| / random median",
-   "value": 0.2092598226,
-   "target": 0.225,
+   "value": 0.2085426069,
+   "target": 0.206478,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.206478,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "3",
    "group": "trades",
    "name": "Trades: Spearman of the two sides",
-   "value": 0.9337875862,
+   "value": 0.9338210853,
    "target": 0.929,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.912418,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -50,6 +56,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.142308,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -61,116 +69,138 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.603846,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "6",
    "group": "trades",
    "name": "Picks-only trades (held out of the fit): normalized error",
-   "value": 0.177152969,
-   "target": 0.185,
+   "value": 0.177199336,
+   "target": 0.183361,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.183361,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "7",
    "group": "trades",
    "name": "Multi-team trades (held out): mean |log ratio| per team",
-   "value": 0.4880059287,
-   "target": 0.58,
+   "value": 0.4878000663,
+   "target": 0.513733,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.513733,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "9a",
    "group": "trades",
    "name": "Summer (May-Jul) trades: normalized error",
-   "value": 0.2029355742,
-   "target": 0.225,
+   "value": 0.2033550385,
+   "target": 0.186453,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.186453,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "9b",
    "group": "trades",
    "name": "August trades: normalized error",
-   "value": 0.193946466,
-   "target": 0.225,
+   "value": 0.1939963871,
+   "target": 0.203211,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.203211,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "10",
    "group": "trades",
    "name": "Players-for-picks trades: normalized error",
-   "value": 0.1994505682,
-   "target": 0.225,
+   "value": 0.1997801586,
+   "target": 0.221109,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.221109,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "13",
    "group": "trades",
    "name": "Depth bias: side with more pieces (+ = rated too high)",
-   "value": 0.0730731866,
-   "target": 0.075,
+   "value": 0.0746898592,
+   "target": 0.070123,
    "dir": "abs_le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.070123,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "14",
    "group": "trades",
    "name": "Star bias: side with KTC's best asset (+ = rated too high)",
-   "value": 0.1198938381,
+   "value": 0.1204282846,
    "target": 0.125,
    "dir": "abs_le",
    "met": true,
    "ref": null,
+   "ktc": 0.319918,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "15",
    "group": "trades",
    "name": "Youth bias: side with a 0-1 year player",
-   "value": -0.0184567077,
+   "value": -0.0179174197,
    "target": 0.05,
    "dir": "abs_le",
    "met": true,
    "ref": null,
+   "ktc": 0.107358,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "16a",
    "group": "trades",
    "name": "Hindsight: value diff 1 year later vs Net points (Spearman)",
-   "value": 0.2391204137,
+   "value": 0.2385416985,
    "target": 0.19,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.084863,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "16b",
    "group": "trades",
    "name": "Hindsight: value diff 2 years later vs Net points (Spearman)",
-   "value": 0.1977735432,
+   "value": 0.197850296,
    "target": 0.17,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.040246,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -182,6 +212,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.218708,
+   "beat_ktc": false,
    "extra": 0.2920563916
   },
   {
@@ -193,6 +225,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.23345,
+   "beat_ktc": false,
    "extra": 0.2640420331
   },
   {
@@ -204,6 +238,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.305351,
+   "beat_ktc": false,
    "extra": 0.381385596
   },
   {
@@ -211,10 +247,12 @@
    "group": "waivers",
    "name": "Number of bidders vs value (Spearman, within season-phase)",
    "value": 0.2105623793,
-   "target": 0.15,
+   "target": 0.156717,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.156717,
+   "beat_ktc": true,
    "extra": 0.2212421252
   },
   {
@@ -226,7 +264,9 @@
    "dir": "ge",
    "met": true,
    "ref": null,
-   "extra": 0.2784912674
+   "ktc": 0.221374,
+   "beat_ktc": false,
+   "extra": 0.2784764605
   },
   {
    "id": "22",
@@ -237,17 +277,21 @@
    "dir": "ge",
    "met": true,
    "ref": null,
-   "extra": 0.4946864828
+   "ktc": 0.588371,
+   "beat_ktc": false,
+   "extra": 0.4948194438
   },
   {
    "id": "23",
    "group": "waivers",
    "name": "$0 pickups valued over $100 (2022+, FAAB seasons)",
    "value": 0.0096153846,
-   "target": 0.025,
+   "target": 0.003205,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.003205,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -255,10 +299,12 @@
    "group": "waivers",
    "name": "$0 pickups valued over $25 (2022+, FAAB seasons)",
    "value": 0.0897435897,
-   "target": 0.25,
+   "target": 0.064103,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.064103,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -266,10 +312,12 @@
    "group": "waivers",
    "name": "$0 pickups valued over $50 (2022+, FAAB seasons)",
    "value": 0.0352564103,
-   "target": 0.05,
+   "target": 0.022436,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.022436,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -277,10 +325,12 @@
    "group": "waivers",
    "name": "Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0195251484,
-   "target": 0.025,
+   "target": 0.00453,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.00453,
+   "beat_ktc": true,
    "extra": 0.010483563
   },
   {
@@ -288,10 +338,12 @@
    "group": "waivers",
    "name": "Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0480041895,
-   "target": 0.05,
+   "target": 0.02123,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.02123,
+   "beat_ktc": true,
    "extra": 0.0432186621
   },
   {
@@ -299,10 +351,12 @@
    "group": "waivers",
    "name": "Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0224056604,
-   "target": 0.05,
+   "target": 0.007075,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.007075,
+   "beat_ktc": true,
    "extra": 0.0145631068
   },
   {
@@ -310,10 +364,12 @@
    "group": "waivers",
    "name": "Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0678397286,
-   "target": 0.08,
+   "target": 0.05088,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.05088,
+   "beat_ktc": true,
    "extra": 0.0510986203
   },
   {
@@ -321,22 +377,26 @@
    "group": "waivers",
    "name": "Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size",
    "value": 2.0,
-   "target": 2.0,
+   "target": 0.0,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "25",
    "group": "waivers",
    "name": "Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed",
-   "value": 0.8155225372,
-   "target": 1.125,
+   "value": 0.8154607553,
+   "target": 0.745439,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
-   "extra": 0.9726867918
+   "ktc": 0.745439,
+   "beat_ktc": true,
+   "extra": 0.9726250099
   },
   {
    "id": "26",
@@ -347,6 +407,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.466667,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -354,21 +416,25 @@
    "group": "cuts",
    "name": "Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half",
    "value": 0.7101710171,
-   "target": 0.65,
+   "target": 0.780378,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.780378,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "28",
    "group": "cuts",
    "name": "Cuts: mean percentile within the roster (NFL-injured mates count half)",
-   "value": 0.1385307965,
+   "value": 0.1384926874,
    "target": 0.1,
    "dir": "le",
    "met": false,
    "ref": null,
+   "ktc": 0.11987,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -376,10 +442,12 @@
    "group": "cuts",
    "name": "Cuts valued over $100 the day before (2022+, FAAB seasons)",
    "value": 0.0077821012,
-   "target": 0.025,
+   "target": 0.001297,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.001297,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -387,10 +455,12 @@
    "group": "cuts",
    "name": "Drops valued over $200 on the drop day (count, 2020+, every drop)",
    "value": 22.0,
-   "target": 22.0,
+   "target": 18.0,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 18.0,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -398,10 +468,12 @@
    "group": "drafts",
    "name": "Rookie drafts: Spearman of league order with value the day before (mean of years)",
    "value": 0.9625865311,
-   "target": 0.9,
+   "target": 0.934402,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.934402,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -409,10 +481,12 @@
    "group": "drafts",
    "name": "2020 startup draft: Spearman of order with draft-day value",
    "value": 0.842803273,
-   "target": 0.8,
+   "target": 0.83815,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.83815,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -420,10 +494,12 @@
    "group": "drafts",
    "name": "2021 vet draft: Spearman of order with value the day before",
    "value": 0.6576246334,
-   "target": 0.6,
+   "target": 0.618402,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.618402,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -435,6 +511,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -442,10 +520,12 @@
    "group": "votes",
    "name": "Vote items with one vote (A/B pairs + price checks): share FAAB agrees",
    "value": 0.7123947052,
-   "target": 0.6,
+   "target": 0.770156,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.770156,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -453,10 +533,12 @@
    "group": "votes",
    "name": "Vote items with two votes in agreement: share FAAB agrees",
    "value": 0.7878787879,
-   "target": 0.75,
+   "target": 0.82684,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.82684,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -464,10 +546,12 @@
    "group": "votes",
    "name": "Vote items won 2-1 / 3-2: share FAAB agrees with the winner",
    "value": 0.652173913,
-   "target": 0.65,
+   "target": 0.695652,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.695652,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -479,6 +563,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -490,6 +576,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -501,6 +589,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": 0.246835443
   },
   {
@@ -512,17 +602,21 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "38",
    "group": "votes",
    "name": "Votes 'even': mean |log ratio| of the pair",
-   "value": 0.2625447157,
+   "value": 0.2625440083,
    "target": 0.2,
    "dir": "le",
    "met": false,
    "ref": null,
+   "ktc": 0.443475,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -534,6 +628,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -545,6 +641,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -556,6 +654,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -567,6 +667,8 @@
    "dir": "eq_all",
    "met": true,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -578,149 +680,177 @@
    "dir": "eq_all",
    "met": true,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "43",
    "group": "chat",
    "name": "League chat prices vs value (Spearman)",
-   "value": 0.8333818572,
-   "target": 0.83,
+   "value": 0.8334286853,
+   "target": 0.867908,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.867908,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "44",
    "group": "chat",
    "name": "League chat valuations only (Spearman)",
-   "value": 0.8447677099,
-   "target": 0.79,
+   "value": 0.8452106323,
+   "target": 0.85436,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.85436,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "45",
    "group": "stability",
    "name": "Week-to-week rank stability (Spearman)",
-   "value": 0.9956447931,
-   "target": 0.98,
+   "value": 0.9956475163,
+   "target": 0.995872,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.995872,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "46",
    "group": "stability",
    "name": "Share of player-weeks moving 10+ rank-percentile points",
-   "value": 0.0147322573,
-   "target": 0.0175,
+   "value": 0.0146762817,
+   "target": 0.012656,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.012656,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c1",
    "group": "columns",
    "name": "trades: FAAB Value difference at deal time | Spearman with Net points the trade produced (KTC-free hindsight)",
-   "value": 0.1245542362,
+   "value": 0.1226364925,
    "target": 0.0493,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0206444336,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c2",
    "group": "columns",
    "name": "trades: FAAB Value difference at deal time | Spearman with Avg net points adjusted by position",
-   "value": 0.1352644764,
+   "value": 0.1331994711,
    "target": 0.0632,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0084285927,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c3",
    "group": "columns",
    "name": "trades: FAAB Value difference at end of season | Spearman with Net points the trade produced (KTC-free hindsight)",
-   "value": 0.2601143645,
+   "value": 0.2601560972,
    "target": 0.2518,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0928405608,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c4",
    "group": "columns",
    "name": "trades: FAAB Value difference at end of season | Spearman with Avg net points adjusted by position",
-   "value": 0.2179797568,
+   "value": 0.2180136895,
    "target": 0.2141,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.061076846,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c5",
    "group": "columns",
    "name": "trades: FAAB Value difference 1 year later | Spearman with Net points the trade produced (KTC-free hindsight)",
-   "value": 0.2356837809,
+   "value": 0.2351716282,
    "target": 0.1878,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0699178892,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c6",
    "group": "columns",
    "name": "trades: FAAB Value difference 1 year later | Spearman with Avg net points adjusted by position",
-   "value": 0.1352578651,
+   "value": 0.1346690673,
    "target": 0.0868,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0219258655,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c7",
    "group": "columns",
    "name": "trades: FAAB Value difference 2 years later | Spearman with Net points the trade produced (KTC-free hindsight)",
-   "value": 0.2031446936,
+   "value": 0.2033529175,
    "target": 0.1742,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0301079382,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c8",
    "group": "columns",
    "name": "trades: FAAB Value difference 2 years later | Spearman with Avg net points adjusted by position",
-   "value": 0.1460331916,
+   "value": 0.146147707,
    "target": 0.1067,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0387719835,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c9",
    "group": "columns",
    "name": "trades: Pick FAAB Value received | Spearman with Net points (hindsight)",
-   "value": -0.0041082764,
+   "value": -0.0040503524,
    "target": -0.0097,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0248299347,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -732,6 +862,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0396775173,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -743,6 +875,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1840626246,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -750,10 +884,12 @@
    "group": "columns",
    "name": "add_drops: FAAB Value of player added at deal time | Spearman with the winning bid, bids > $0",
    "value": 0.2642509162,
-   "target": 0.2353,
+   "target": 0.2408879038,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2408879038,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -765,6 +901,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1638518191,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -776,6 +914,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1441557779,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -787,6 +927,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4703030303,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -798,149 +940,177 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.9268656716,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c17",
    "group": "columns",
    "name": "add_drops: FAAB Value of player added at end of season | Spearman with Avg points added adjusted by position (production on the team)",
-   "value": 0.3186208131,
+   "value": 0.3186988728,
    "target": 0.291,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2771998782,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c18",
    "group": "columns",
    "name": "add_drops: FAAB Value of player dropped at end of season | Spearman with Dropped avg points (what the cut player went on to score)",
-   "value": 0.6087007865,
+   "value": 0.6086865109,
    "target": 0.5347,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5332666243,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c19",
    "group": "columns",
    "name": "add_drops: Net FAAB Value at end of season | Spearman with Avg net points adjusted by position",
-   "value": 0.2989159345,
+   "value": 0.2991864471,
    "target": 0.2907,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2644578543,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c20",
    "group": "columns",
    "name": "add_drops: FAAB Value of player added 1 year later | Spearman with Avg points added adjusted by position (production on the team)",
-   "value": 0.284355492,
+   "value": 0.284361814,
    "target": 0.2519,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2187470494,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c21",
    "group": "columns",
    "name": "add_drops: FAAB Value of player dropped 1 year later | Spearman with Dropped avg points (what the cut player went on to score)",
-   "value": 0.6346427208,
+   "value": 0.6352655237,
    "target": 0.5756,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.568557449,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c22",
    "group": "columns",
    "name": "add_drops: Net FAAB Value 1 year later | Spearman with Avg net points adjusted by position",
-   "value": 0.2899081289,
+   "value": 0.2899053511,
    "target": 0.2601,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2578822594,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c23",
    "group": "columns",
    "name": "add_drops: FAAB Value of player added 2 years later | Spearman with Avg points added adjusted by position (production on the team)",
-   "value": 0.2338280077,
+   "value": 0.2338484425,
    "target": 0.1472,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1357015432,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c24",
    "group": "columns",
    "name": "add_drops: FAAB Value of player dropped 2 years later | Spearman with Dropped avg points (what the cut player went on to score)",
-   "value": 0.5784132629,
+   "value": 0.5783619644,
    "target": 0.4945,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4633935087,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c25",
    "group": "columns",
    "name": "add_drops: Net FAAB Value 2 years later | Spearman with Avg net points adjusted by position",
-   "value": 0.2371891712,
+   "value": 0.2371865251,
    "target": 0.2196,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1924674899,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c26",
    "group": "columns",
    "name": "add_drops: Net FAAB Value at deal time | Spearman with Avg net points adjusted by position (did the swap pay off)",
-   "value": 0.2257357448,
+   "value": 0.2256929366,
    "target": 0.221,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2098316895,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c27",
    "group": "columns",
    "name": "add_drops: FAAB Value of player dropped at deal time | Spearman with Dropped avg points",
-   "value": 0.3366343972,
+   "value": 0.3365806437,
    "target": 0.3346,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.32766516,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c28",
    "group": "columns",
    "name": "add_drops: FAAB Value of player added at deal time | Spearman with Avg points added adjusted by position",
-   "value": 0.182664608,
+   "value": 0.1826711774,
    "target": 0.1649,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.154891504,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c29",
    "group": "columns",
    "name": "player_additions: FAAB Value at pickup | Spearman with the waiver bid (Price paid, waiver channel = the bid)",
-   "value": 0.2244947225,
+   "value": 0.2244469779,
    "target": 0.1998,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1869576099,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -952,6 +1122,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3362960373,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -963,171 +1135,203 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.9110032362,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c32",
    "group": "columns",
    "name": "player_additions: FAAB Value at end of season | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.5825671175,
+   "value": 0.5825710976,
    "target": 0.5805,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5155854621,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c33",
    "group": "columns",
    "name": "player_additions: FAAB Value 1 year after pickup | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.5409859774,
+   "value": 0.5407785378,
    "target": 0.5299,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4728996214,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c34",
    "group": "columns",
    "name": "player_additions: FAAB Value 2 years after pickup | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.4865106567,
+   "value": 0.4865100021,
    "target": 0.4324,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4092726638,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c35",
    "group": "columns",
    "name": "player_additions: FAAB Value 3 years after pickup | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.4333890106,
+   "value": 0.4329343697,
    "target": 0.3785,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3558199891,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c36",
    "group": "columns",
    "name": "player_additions: FAAB Value 4 years after pickup | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.4219839201,
+   "value": 0.4220154725,
    "target": 0.3531,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3366702278,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c37",
    "group": "columns",
    "name": "player_additions: FAAB Value change by end of season | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.3160091339,
+   "value": 0.316291473,
    "target": 0.2994,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2739690095,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c38",
    "group": "columns",
    "name": "player_additions: FAAB Value change by end of season | Spearman with Avg PPG on team adjusted by position",
-   "value": 0.319691926,
+   "value": 0.3205149324,
    "target": 0.2936,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.172623871,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c39",
    "group": "columns",
    "name": "player_additions: FAAB Value change 1 year after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.2523538891,
+   "value": 0.2523758,
    "target": 0.2484,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.235763913,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c40",
    "group": "columns",
    "name": "player_additions: FAAB Value change 1 year after pickup | Spearman with Avg PPG on team adjusted by position",
-   "value": 0.1211814265,
-   "target": 0.0988,
+   "value": 0.1211499667,
+   "target": 0.1004354075,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1004354075,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c41",
    "group": "columns",
    "name": "player_additions: FAAB Value change 2 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.1704912737,
+   "value": 0.1708420725,
    "target": 0.1528,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1478005838,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c42",
    "group": "columns",
    "name": "player_additions: FAAB Value change 2 years after pickup | Spearman with Avg PPG on team adjusted by position",
-   "value": -0.0087430808,
+   "value": -0.0083601753,
    "target": -0.0172,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.020871295,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c43",
    "group": "columns",
    "name": "player_additions: FAAB Value change 3 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.0930819495,
+   "value": 0.093237176,
    "target": 0.1084,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.0947602327,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c44",
    "group": "columns",
    "name": "player_additions: FAAB Value change 3 years after pickup | Spearman with Avg PPG on team adjusted by position",
-   "value": -0.0646033633,
+   "value": -0.0644019311,
    "target": -0.0705,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0779905896,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c45",
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.034873524,
-   "target": 0.0,
+   "value": 0.0348434414,
+   "target": 0.0733568038,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0733568038,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c46",
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Avg PPG on team adjusted by position",
-   "value": -0.209903891,
-   "target": -0.21,
+   "value": -0.209901042,
+   "target": -0.1627086663,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": -0.1627086663,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1139,6 +1343,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": 0.9141362022,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1150,6 +1356,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5493936776,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1161,6 +1369,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5623200647,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1172,6 +1382,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.3082835141,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1183,6 +1395,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0628501117,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1194,6 +1408,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1044118463,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1205,6 +1421,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8068234227,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1216,6 +1434,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8087747002,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1227,6 +1447,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4767802532,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1238,6 +1460,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5598622145,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1249,6 +1473,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7899260784,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1260,6 +1486,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7993117936,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1271,6 +1499,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4639626771,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1282,17 +1512,21 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5154294054,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c61",
    "group": "columns",
    "name": "rookie_picks: FAAB Value 2 years after draft day | Spearman with Avg career PPG adjusted by position",
-   "value": 0.9198848325,
+   "value": 0.9197394735,
    "target": 0.9463,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8622373537,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1304,72 +1538,86 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.792552216,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c63",
    "group": "columns",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value 2 years after draft day | Spearman with Pick-adjusted Difference in Player addition value",
-   "value": 0.6407904302,
+   "value": 0.6412200119,
    "target": 0.535946071,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.535946071,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c64",
    "group": "columns",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value 2 years after draft day | Spearman with Pick-adjusted Difference in Avg career PPG adjusted by position",
-   "value": 0.8191296375,
+   "value": 0.8191352279,
    "target": 0.6193228113,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6193228113,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c65",
    "group": "columns",
    "name": "rookie_picks: FAAB Value 3 years after draft day | Spearman with Avg career PPG adjusted by position",
-   "value": 0.9486646476,
+   "value": 0.9473011315,
    "target": 0.9456,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.9013014852,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c66",
    "group": "columns",
    "name": "rookie_picks: FAAB Value 3 years after draft day | Spearman with Player addition value",
-   "value": 0.8221210155,
+   "value": 0.8212101252,
    "target": 0.8151,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7768261012,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c67",
    "group": "columns",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value 3 years after draft day | Spearman with Pick-adjusted Difference in Player addition value",
-   "value": 0.6523833844,
+   "value": 0.6546816479,
    "target": 0.3605990832,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3605990832,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c68",
    "group": "columns",
    "name": "rookie_picks: Pick-adjusted Difference in FAAB Value 3 years after draft day | Spearman with Pick-adjusted Difference in Avg career PPG adjusted by position",
-   "value": 0.8982019683,
+   "value": 0.8995720264,
    "target": 0.5567085826,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5567085826,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1381,6 +1629,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8901310879,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1392,6 +1642,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6810015886,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1403,6 +1655,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2736140085,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1414,6 +1668,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6286734872,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1425,6 +1681,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4342656824,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1436,6 +1694,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6614316874,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1447,6 +1707,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6573925899,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1458,6 +1720,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.4223593052,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1469,6 +1733,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2073716264,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1480,6 +1746,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4010109625,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1491,6 +1759,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7238323653,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1502,6 +1772,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6853275488,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1513,6 +1785,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3757316552,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1524,6 +1798,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5143375338,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1535,6 +1811,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7240081668,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1546,6 +1824,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6875534523,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1557,6 +1837,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3609364509,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1568,6 +1850,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4471358107,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1579,6 +1863,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7450423004,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1590,6 +1876,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.591222751,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1601,6 +1889,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3024485919,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1612,6 +1902,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4297900007,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1623,6 +1915,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.707174497,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1634,6 +1928,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.51638424,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1645,6 +1941,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2893679981,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1656,6 +1954,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4293893902,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1667,6 +1967,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7130832508,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1678,50 +1980,60 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4961427574,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c97",
    "group": "columns",
    "name": "non_rookie_picks: Pick-adjusted Difference in FAAB Value 4 years after draft day | Spearman with Pick-adjusted Difference in Player addition value",
-   "value": 0.4456723971,
+   "value": 0.4464172934,
    "target": 0.2707285807,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2707285807,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c98",
    "group": "columns",
    "name": "non_rookie_picks: Pick-adjusted Difference in FAAB Value 4 years after draft day | Spearman with Pick-adjusted Difference in Avg career PPG adjusted by position",
-   "value": 0.6867048571,
+   "value": 0.6874050958,
    "target": 0.4911909359,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4911909359,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c99",
    "group": "columns",
    "name": "trades (derived): O-Score (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
-   "value": 0.7327826895,
-   "target": 0.7174,
+   "value": 0.7328101887,
+   "target": 0.7187213954,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7187213954,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c100",
    "group": "columns",
    "name": "trades (derived): O-Score (FAAB values) | Spearman with Avg net points",
-   "value": 0.7190925369,
+   "value": 0.719087979,
    "target": 0.7155,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.71503836,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1733,6 +2045,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5932552881,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1740,10 +2054,12 @@
    "group": "columns",
    "name": "trades (derived): Trade impact score (FAAB values) | Spearman with Avg net points",
    "value": 0.6064146789,
-   "target": 0.6,
+   "target": 0.60197474,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.60197474,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1751,10 +2067,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "value": 0.3115456269,
-   "target": 0.3179,
+   "target": 0.3227900167,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3227900167,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1762,10 +2080,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points",
    "value": 0.3165685657,
-   "target": 0.2981,
+   "target": 0.3227084735,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.3227084735,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1773,10 +2093,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "value": 0.3250839162,
-   "target": 0.3285,
+   "target": 0.3356952156,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3356952156,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1784,32 +2106,38 @@
    "group": "columns",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points",
    "value": 0.3323099661,
-   "target": 0.3093,
+   "target": 0.3355003305,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.3355003305,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c107",
    "group": "columns",
    "name": "add_drops (derived): O-Score (FAAB values) | Spearman with Avg net points adjusted by position",
-   "value": 0.5239474322,
+   "value": 0.5239526197,
    "target": 0.5468,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5326777967,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c108",
    "group": "columns",
    "name": "add_drops (derived): O-Score (FAAB values) | Spearman with Player addition value",
-   "value": 0.6604665827,
+   "value": 0.6605295748,
    "target": 0.7262,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.63590311,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1821,6 +2149,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2503275076,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1832,6 +2162,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2489340625,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1843,6 +2175,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2541493861,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1850,43 +2184,51 @@
    "group": "columns",
    "name": "add_drops (derived): Wins added per season (FAAB values) | Spearman with Player addition value",
    "value": 0.2578218757,
-   "target": 0.2528,
+   "target": 0.2543319515,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2543319515,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c113",
    "group": "columns",
    "name": "picks (derived): O-Score (FAAB values) | Spearman with Pick-adjusted Difference in Player addition value",
-   "value": 0.8094187733,
+   "value": 0.8094130096,
    "target": 0.8844,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8028418087,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c114",
    "group": "columns",
    "name": "picks (derived): O-Score (FAAB values) | Spearman with Avg points added adjusted by position",
-   "value": 0.6704468218,
+   "value": 0.6704803445,
    "target": 0.7188,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6837887586,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c115",
    "group": "columns",
    "name": "player_additions (derived): Price paid (FAAB) (FAAB values) | trade channel: Spearman of price with Avg PPG on team adjusted by position",
-   "value": 0.5549374845,
+   "value": 0.5544556889,
    "target": 0.5258,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5212714684,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1898,116 +2240,138 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5720718054,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c117",
    "group": "columns",
    "name": "player_additions (derived): Points above expectation (total) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
-   "value": 128.802425917,
-   "target": 128.82,
+   "value": 128.814579194,
+   "target": 131.576405628,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 131.576405628,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c118",
    "group": "columns",
    "name": "player_additions (derived): Points above expectation (rate) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
-   "value": 3.9025759721,
-   "target": 3.9557,
+   "value": 3.9029817097,
+   "target": 3.9546709681,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 3.9546709681,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c119",
    "group": "columns",
    "name": "trades: FAAB Value difference 3 years later | Spearman with Net points the trade produced (KTC-free hindsight)",
-   "value": 0.1061719187,
+   "value": 0.1065423955,
    "target": 0.0746,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0056457954,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c120",
    "group": "columns",
    "name": "trades: FAAB Value difference 3 years later | Spearman with Avg net points adjusted by position",
-   "value": 0.0669095031,
+   "value": 0.0670366192,
    "target": 0.0356,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.05445167,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c121",
    "group": "columns",
    "name": "add_drops: FAAB Value of player added 3 years later | Spearman with Avg points added adjusted by position (production on the team)",
-   "value": 0.181756982,
+   "value": 0.1818143356,
    "target": 0.1341,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1247161354,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c122",
    "group": "columns",
    "name": "add_drops: FAAB Value of player dropped 3 years later | Spearman with Dropped avg points (what the cut player went on to score)",
-   "value": 0.5544151952,
+   "value": 0.5544037578,
    "target": 0.4586,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4383249847,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c123",
    "group": "columns",
    "name": "add_drops: Net FAAB Value 3 years later | Spearman with Avg net points adjusted by position",
-   "value": 0.1938566848,
+   "value": 0.1939171236,
    "target": 0.1815,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1709478966,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c124",
    "group": "columns",
    "name": "player_additions: FAAB Value 5 years after pickup | Spearman with Avg points added per rostered week adjusted by position",
-   "value": 0.3467774976,
+   "value": 0.346746909,
    "target": 0.3422,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3227397533,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c125",
    "group": "columns",
    "name": "player_additions: FAAB Value change 5 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
-   "value": 0.0268230226,
-   "target": 0.0,
+   "value": 0.026537409,
+   "target": 0.0867918316,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0867918316,
+   "beat_ktc": true,
    "extra": null
   },
   {
    "id": "c126",
    "group": "columns",
    "name": "player_additions: FAAB Value change 5 years after pickup | Spearman with Avg PPG on team adjusted by position",
-   "value": -0.2410074322,
-   "target": -0.26,
+   "value": -0.2412950277,
+   "target": -0.2117443486,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": -0.2117443486,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -2019,6 +2383,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.869216079,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2030,6 +2396,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8192691198,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2041,6 +2409,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4012590704,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2052,50 +2422,60 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.588397033,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c131",
    "group": "columns",
    "name": "non_rookie_picks: FAAB Value 5 years after draft day | Spearman with Avg career PPG adjusted by position",
-   "value": 0.7727499555,
+   "value": 0.7727663698,
    "target": 0.7421,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7043839888,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c132",
    "group": "columns",
    "name": "non_rookie_picks: FAAB Value 5 years after draft day | Spearman with Player addition value",
-   "value": 0.5404912601,
+   "value": 0.5403040969,
    "target": 0.5058,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4817388946,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c133",
    "group": "columns",
    "name": "non_rookie_picks: Pick-adjusted Difference in FAAB Value 5 years after draft day | Spearman with Pick-adjusted Difference in Player addition value",
-   "value": 0.3938909353,
+   "value": 0.3919296016,
    "target": 0.3221313227,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3221313227,
+   "beat_ktc": false,
    "extra": null
   },
   {
    "id": "c134",
    "group": "columns",
    "name": "non_rookie_picks: Pick-adjusted Difference in FAAB Value 5 years after draft day | Spearman with Pick-adjusted Difference in Avg career PPG adjusted by position",
-   "value": 0.6736820763,
+   "value": 0.6722372882,
    "target": 0.5313090132,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5313090132,
+   "beat_ktc": false,
    "extra": null
   }
  ],
@@ -2106,9 +2486,9 @@
   "18_pooled": 0.2640420330889651,
   "19_pooled": 0.3813855960054798,
   "20_pooled": 0.22124212516799488,
-  "21_pooled": 0.2784912674150102,
-  "25_pooled": 0.9726867918371831,
-  "22_pooled": 0.4946864827864695,
+  "21_pooled": 0.2784764605350528,
+  "25_pooled": 0.9726250098576187,
+  "22_pooled": 0.49481944382888404,
   "23_all": 0.057971014492753624,
   "24_all": 0.23993558776167473,
   "24b_all": 0.1610305958132045,
