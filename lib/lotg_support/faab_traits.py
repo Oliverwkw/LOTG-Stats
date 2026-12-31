@@ -18,6 +18,7 @@ import pandas as pd
 ON = True
 MOST = 0.25                 # all rules together move a price by no more than this (log scale: +28%, -22%), approached smoothly
 TOP = (1800.0, 3500.0)      # a raise fades out between these prices: Oliver holds the top of the board at about $4,300
+QB_LAST = (39.0, 41.0)      # a passer's raise fades out between these ages: every raise here is about seasons to come, and he may have none (Tom Brady, 2022)
 
 #  (strength, position, part of the year, stage of career, trait, second trait, price range), reason
 #  a strength of 0.10 is a raise of 10.5% at full weight, -0.10 a cut of 9.5%
@@ -50,7 +51,7 @@ RULES: list[tuple[tuple, str]] = [
      "a veteran receiver with many big games and one poor season: he is still thrown to, and the league still starts him"),
     ((0.209, "TE", "off", "any", "long", "any", "150-500"),
      "a good tight end signed for years has no one to beat for the job in the summer"),
-    ((-0.2, "all", "all", "any", "moved", "any", "150-500"),
+    ((-0.224, "all", "all", "any", "moved", "any", "150-500"),
      "he changed teams this year: a mid-priced player has to win his role again, and many do not"),
     ((-0.189, "all", "all", "any", "notop", "end", "<150"),
      "never near a startable season, cheap and in the last year of his deal: his time to break out is nearly gone"),
@@ -74,7 +75,7 @@ RULES: list[tuple[tuple, str]] = [
      "a poor second season and never near a startable one: by year three teams stop trying him"),
     ((0.144, "RB", "late", "any", "long", "any", "*"),
      "late in the season a back signed for years keeps next season's job, and most other backs have to win one"),
-    ((0.143, "WR", "all", "7+", "r1", "any", "150-500"),
+    ((0.122, "WR", "all", "7+", "r1", "any", "150-500"),
      "a first-round receiver still at this price in his seventh season or later has shown he belongs, and receivers last"),
     ((0.139, "WR", "off", "7+", "long", "any", "*"),
      "a veteran receiver his team has signed for years: that deal is hard to leave, so his starting job is safe for the summer"),
@@ -98,7 +99,7 @@ RULES: list[tuple[tuple, str]] = [
      "a startable season behind him and good scoring last year: he has done it before, so he is not priced as a guess"),
     ((0.115, "all", "pre", "rook", "long", "late", "*"),
      "a late-round rookie signed for four years is stashed, not cut: his team drafted him to wait"),
-    ((0.106, "WR", "all", "yr3", "top24", "any", "*"),
+    ((0.119, "WR", "all", "yr3", "top24", "any", "*"),
      "a third-year receiver who already has a top-24 season: his best years are the next ones"),
     ((0.106, "all", "all", "any", "xfp0", "l0hi", "<150"),
      "he scored well last season on a big share of his team's work: the work is the part that repeats"),
@@ -146,7 +147,7 @@ RULES: list[tuple[tuple, str]] = [
      "two top-12 seasons and in a contract year in his prime: he has the most to play for and the job to do it"),
     ((-0.065, "all", "season", "any", "lucky0", "late", "*"),
      "a late pick who scored more than his chances were worth last season: his team does not owe him the ball"),
-    ((0.065, "WR", "off", "yr3", "top24", "any", "*"),
+    ((0.073, "WR", "off", "yr3", "top24", "any", "*"),
      "a third-year receiver with a top-24 season goes into the summer as a sure starter"),
     ((-0.065, "all", "season", "4-6", "l0lo", "end", "<30"),
      "past his rookie deal, poor last season and not signed beyond this one: no team is waiting for him"),
@@ -309,4 +310,6 @@ def trait_rules(V, R, rules=None):
     for k in rules: f = f + k[0] * T.weight(tuple(k[1:]))
     f = MOST * np.tanh(f / MOST)
     f = np.where(f > 0, f * (1 - _r(T.lv, *np.log(TOP))), f)
+    last = _r(np.nan_to_num(pd.to_numeric(R["age"], errors="coerce").to_numpy(float), nan=0.0), *QB_LAST) * (R["pos"] == "QB").to_numpy() if "age" in R else 0.0
+    f = np.where(f > 0, f * (1 - last), f)
     return np.asarray(V, dtype=float) * np.exp(f)

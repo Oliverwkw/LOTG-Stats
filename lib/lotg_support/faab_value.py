@@ -2667,7 +2667,9 @@ def post_rules(V, R, p, mate, lag, X=None):
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
     if CONCUSSIONS: out = concussed(out, R)
     from . import faab_traits
-    if faab_traits.ON: out = faab_traits.trait_rules(out, R)          # broad football traits, small moves
+    if faab_traits.ON:
+        out = faab_traits.trait_rules(out, R)          # broad football traits, small moves
+        if OUT_CEILING: out = out_hold(out, R)         # a trait that grows through the season must not lift a man who is out for all of it
     return out
 
 
