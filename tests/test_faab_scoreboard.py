@@ -48,6 +48,24 @@ def test_met_directions():
     assert S.met(float("nan"), 1, "ge") is None
 
 
+def test_ktc_target():
+    """Oliver 2026-12-31: a target holds unless KTC's own score beats it, then it is to beat KTC; c117 follows KTC either way"""
+    ge, le, ab = dict(dir="ge"), dict(dir="le"), dict(dir="abs_le")
+    assert S.ktc_target(ge, 0.25, 0.24) == (0.25, False) and S.ktc_target(ge, 0.25, 0.27) == (0.27, True)
+    assert S.ktc_target(le, 0.10, 0.12) == (0.10, False) and S.ktc_target(le, 0.10, 0.08) == (0.08, True)
+    assert S.ktc_target(ab, 0.07, -0.05) == (0.05, True) and S.ktc_target(ab, 0.07, -0.09) == (0.07, False)
+    assert S.ktc_target(ge, 0.25, float("nan")) == (0.25, False) and S.ktc_target(ge, 0.25, None) == (0.25, False)
+    assert S.ktc_target(dict(dir="le", ktc="follow"), 10, 12) == (12, True)
+    # beat = strictly better, except that a count of zero cannot be beaten
+    assert not S.met(0.27, 0.27, "ge", beat=True) and S.met(0.28, 0.27, "ge", beat=True)
+    assert not S.met(5, 5, "le", beat=True) and S.met(0, 0, "le", beat=True)
+    assert not S.met(-0.05, 0.05, "abs_le", beat=True) and S.met(-0.04, 0.05, "abs_le", beat=True)
+    # only the season-points total follows KTC
+    assert [c["id"] for c in S.load_targets()["columns"] if c.get("ktc") == "follow"] == ["c117"]
+    ids = {m["id"] for m in S.load_targets()["metrics"]}
+    assert set(S.load_ktc_metrics()) <= ids and "36" not in S.load_ktc_metrics()
+
+
 def test_rule_rows_value_like_the_inputs():
     if not _HAVE:
         print("  SKIP - no committed data"); return

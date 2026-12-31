@@ -629,6 +629,16 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
 - **Targets and directions.** They are in `data/faab_value/scoreboard_targets.json`. `ge` means higher is better,
   `le` means lower is better, `abs_le` means within that distance of 0, and `eq_all` marks a must. Each row also
   carries the study's FAAB value and this scoreboard's 12-10 baseline.
+- **Targets KTC beats (Oliver, 2026-12-31).** "All targets stay at current unless KTC beats, then target becomes beat ktc."
+  The number in the targets file holds unless KTC's own score on the same data is better; then the target is to beat KTC, and the
+  scoreboard marks it "KTC's score" (`ktc_target`). c117 (a total of season points, which rises every week for both) is marked
+  `"ktc": "follow"`: its target is KTC's number either way. This replaces the looser numbers set on Dec 14 for c45 and c46 and on
+  Dec 27 for 24c-24f wherever KTC does better. Columns score KTC live on the same rows. The other metrics read
+  `scoreboard_ktc_metrics.json`, refreshed by `ktc-refs` in every rebuild: each player gets the FAAB value of his KTC rank among that
+  day's board and each pick the FAAB value its KTC price sits at, because KTC's own scale is far flatter than league dollars. So
+  KTC's scores there move a little when our dollar curve does. A player KTC does not list counts as last, which makes its shares of
+  cheap players over $X (23, 24-24g, 29, 29b) very low. 36 and the calls have no KTC side. On the Dec 29 data KTC beats the old number of 30 metrics
+  and 14 columns; main went from 158 to 130 of 182 (24/49, 106/133) with no price changed. KTC feeds targets only.
 - **The 134 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.

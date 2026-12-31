@@ -1,8 +1,8 @@
 {
  "summary": {
-  "core_met": 46,
+  "core_met": 24,
   "core_n": 49,
-  "cols_met": 112,
+  "cols_met": 106,
   "cols_n": 133,
   "all_calls": true,
   "ready": false
@@ -17,6 +17,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.240257,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -24,10 +26,12 @@
    "group": "trades",
    "name": "Trades: median |log ratio| / random median",
    "value": 0.2085426069,
-   "target": 0.225,
+   "target": 0.206478,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.206478,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -39,6 +43,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.912418,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -50,6 +56,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.142308,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -61,6 +69,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.603846,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -68,10 +78,12 @@
    "group": "trades",
    "name": "Picks-only trades (held out of the fit): normalized error",
    "value": 0.177199336,
-   "target": 0.185,
+   "target": 0.183361,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.183361,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -79,10 +91,12 @@
    "group": "trades",
    "name": "Multi-team trades (held out): mean |log ratio| per team",
    "value": 0.4878000663,
-   "target": 0.58,
+   "target": 0.513733,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.513733,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -90,10 +104,12 @@
    "group": "trades",
    "name": "Summer (May-Jul) trades: normalized error",
    "value": 0.2033550385,
-   "target": 0.225,
+   "target": 0.186453,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.186453,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -101,10 +117,12 @@
    "group": "trades",
    "name": "August trades: normalized error",
    "value": 0.1939963871,
-   "target": 0.225,
+   "target": 0.203211,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.203211,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -112,10 +130,12 @@
    "group": "trades",
    "name": "Players-for-picks trades: normalized error",
    "value": 0.1997801586,
-   "target": 0.225,
+   "target": 0.221109,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.221109,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -123,10 +143,12 @@
    "group": "trades",
    "name": "Depth bias: side with more pieces (+ = rated too high)",
    "value": 0.0746898592,
-   "target": 0.075,
+   "target": 0.070123,
    "dir": "abs_le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.070123,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -138,6 +160,8 @@
    "dir": "abs_le",
    "met": true,
    "ref": null,
+   "ktc": 0.319918,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -149,6 +173,8 @@
    "dir": "abs_le",
    "met": true,
    "ref": null,
+   "ktc": 0.107358,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -160,6 +186,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.084863,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -171,6 +199,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.040246,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -182,6 +212,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.218708,
+   "beat_ktc": false,
    "extra": 0.2920563916
   },
   {
@@ -193,6 +225,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.23345,
+   "beat_ktc": false,
    "extra": 0.2640420331
   },
   {
@@ -204,6 +238,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.305351,
+   "beat_ktc": false,
    "extra": 0.381385596
   },
   {
@@ -211,10 +247,12 @@
    "group": "waivers",
    "name": "Number of bidders vs value (Spearman, within season-phase)",
    "value": 0.2105623793,
-   "target": 0.15,
+   "target": 0.156717,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.156717,
+   "beat_ktc": true,
    "extra": 0.2212421252
   },
   {
@@ -226,6 +264,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.221374,
+   "beat_ktc": false,
    "extra": 0.2784764605
   },
   {
@@ -237,6 +277,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.588371,
+   "beat_ktc": false,
    "extra": 0.4948194438
   },
   {
@@ -244,10 +286,12 @@
    "group": "waivers",
    "name": "$0 pickups valued over $100 (2022+, FAAB seasons)",
    "value": 0.0096153846,
-   "target": 0.025,
+   "target": 0.003205,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.003205,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -255,10 +299,12 @@
    "group": "waivers",
    "name": "$0 pickups valued over $25 (2022+, FAAB seasons)",
    "value": 0.0897435897,
-   "target": 0.25,
+   "target": 0.064103,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.064103,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -266,10 +312,12 @@
    "group": "waivers",
    "name": "$0 pickups valued over $50 (2022+, FAAB seasons)",
    "value": 0.0352564103,
-   "target": 0.05,
+   "target": 0.022436,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.022436,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -277,10 +325,12 @@
    "group": "waivers",
    "name": "Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0195251484,
-   "target": 0.025,
+   "target": 0.00453,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.00453,
+   "beat_ktc": true,
    "extra": 0.010483563
   },
   {
@@ -288,10 +338,12 @@
    "group": "waivers",
    "name": "Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0480041895,
-   "target": 0.05,
+   "target": 0.02123,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.02123,
+   "beat_ktc": true,
    "extra": 0.0432186621
   },
   {
@@ -299,10 +351,12 @@
    "group": "waivers",
    "name": "Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0224056604,
-   "target": 0.05,
+   "target": 0.007075,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.007075,
+   "beat_ktc": true,
    "extra": 0.0145631068
   },
   {
@@ -310,10 +364,12 @@
    "group": "waivers",
    "name": "Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17)",
    "value": 0.0678397286,
-   "target": 0.08,
+   "target": 0.05088,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.05088,
+   "beat_ktc": true,
    "extra": 0.0510986203
   },
   {
@@ -321,10 +377,12 @@
    "group": "waivers",
    "name": "Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size",
    "value": 2.0,
-   "target": 2.0,
+   "target": 0.0,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -332,10 +390,12 @@
    "group": "waivers",
    "name": "Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed",
    "value": 0.8154607553,
-   "target": 1.125,
+   "target": 0.745439,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.745439,
+   "beat_ktc": true,
    "extra": 0.9726250099
   },
   {
@@ -347,6 +407,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.466667,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -354,10 +416,12 @@
    "group": "cuts",
    "name": "Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half",
    "value": 0.7101710171,
-   "target": 0.65,
+   "target": 0.780378,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.780378,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -369,6 +433,8 @@
    "dir": "le",
    "met": false,
    "ref": null,
+   "ktc": 0.11987,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -376,10 +442,12 @@
    "group": "cuts",
    "name": "Cuts valued over $100 the day before (2022+, FAAB seasons)",
    "value": 0.0077821012,
-   "target": 0.025,
+   "target": 0.001297,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.001297,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -387,10 +455,12 @@
    "group": "cuts",
    "name": "Drops valued over $200 on the drop day (count, 2020+, every drop)",
    "value": 22.0,
-   "target": 22.0,
+   "target": 18.0,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 18.0,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -398,10 +468,12 @@
    "group": "drafts",
    "name": "Rookie drafts: Spearman of league order with value the day before (mean of years)",
    "value": 0.9625865311,
-   "target": 0.9,
+   "target": 0.934402,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.934402,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -409,10 +481,12 @@
    "group": "drafts",
    "name": "2020 startup draft: Spearman of order with draft-day value",
    "value": 0.842803273,
-   "target": 0.8,
+   "target": 0.83815,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.83815,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -420,10 +494,12 @@
    "group": "drafts",
    "name": "2021 vet draft: Spearman of order with value the day before",
    "value": 0.6576246334,
-   "target": 0.6,
+   "target": 0.618402,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.618402,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -435,6 +511,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -442,10 +520,12 @@
    "group": "votes",
    "name": "Vote items with one vote (A/B pairs + price checks): share FAAB agrees",
    "value": 0.7123947052,
-   "target": 0.6,
+   "target": 0.770156,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.770156,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -453,10 +533,12 @@
    "group": "votes",
    "name": "Vote items with two votes in agreement: share FAAB agrees",
    "value": 0.7878787879,
-   "target": 0.75,
+   "target": 0.82684,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.82684,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -464,10 +546,12 @@
    "group": "votes",
    "name": "Vote items won 2-1 / 3-2: share FAAB agrees with the winner",
    "value": 0.652173913,
-   "target": 0.65,
+   "target": 0.695652,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.695652,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -479,6 +563,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -490,6 +576,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -501,6 +589,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": 0.246835443
   },
   {
@@ -512,6 +602,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -523,6 +615,8 @@
    "dir": "le",
    "met": false,
    "ref": null,
+   "ktc": 0.443475,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -534,6 +628,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -545,6 +641,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -556,6 +654,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -567,6 +667,8 @@
    "dir": "eq_all",
    "met": true,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -578,6 +680,8 @@
    "dir": "eq_all",
    "met": true,
    "ref": null,
+   "ktc": null,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -585,10 +689,12 @@
    "group": "chat",
    "name": "League chat prices vs value (Spearman)",
    "value": 0.8334286853,
-   "target": 0.83,
+   "target": 0.867908,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.867908,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -596,10 +702,12 @@
    "group": "chat",
    "name": "League chat valuations only (Spearman)",
    "value": 0.8452106323,
-   "target": 0.79,
+   "target": 0.85436,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.85436,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -607,10 +715,12 @@
    "group": "stability",
    "name": "Week-to-week rank stability (Spearman)",
    "value": 0.9956475163,
-   "target": 0.98,
+   "target": 0.995872,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.995872,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -618,10 +728,12 @@
    "group": "stability",
    "name": "Share of player-weeks moving 10+ rank-percentile points",
    "value": 0.0146762817,
-   "target": 0.0175,
+   "target": 0.012656,
    "dir": "le",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.012656,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -633,6 +745,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0206444336,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -644,6 +758,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0084285927,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -655,6 +771,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0928405608,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -666,6 +784,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.061076846,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -677,6 +797,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0699178892,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -688,6 +810,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0219258655,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -699,6 +823,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0301079382,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -710,6 +836,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0387719835,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -721,6 +849,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0248299347,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -732,6 +862,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0396775173,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -743,6 +875,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1840626246,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -750,10 +884,12 @@
    "group": "columns",
    "name": "add_drops: FAAB Value of player added at deal time | Spearman with the winning bid, bids > $0",
    "value": 0.2642509162,
-   "target": 0.2353,
+   "target": 0.2408879038,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2408879038,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -765,6 +901,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1638518191,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -776,6 +914,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1441557779,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -787,6 +927,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4703030303,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -798,6 +940,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.9268656716,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -809,6 +953,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2771998782,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -820,6 +966,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5332666243,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -831,6 +979,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2644578543,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -842,6 +992,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2187470494,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -853,6 +1005,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.568557449,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -864,6 +1018,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2578822594,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -875,6 +1031,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1357015432,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -886,6 +1044,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4633935087,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -897,6 +1057,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1924674899,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -908,6 +1070,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2098316895,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -919,6 +1083,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.32766516,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -930,6 +1096,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.154891504,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -941,6 +1109,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1869576099,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -952,6 +1122,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3362960373,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -963,6 +1135,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.9110032362,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -974,6 +1148,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5155854621,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -985,6 +1161,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4728996214,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -996,6 +1174,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4092726638,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1007,6 +1187,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3558199891,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1018,6 +1200,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3366702278,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1029,6 +1213,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2739690095,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1040,6 +1226,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.172623871,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1051,6 +1239,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.235763913,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1058,10 +1248,12 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 1 year after pickup | Spearman with Avg PPG on team adjusted by position",
    "value": 0.1211499667,
-   "target": 0.0988,
+   "target": 0.1004354075,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1004354075,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1073,6 +1265,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1478005838,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1084,6 +1278,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.020871295,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1095,6 +1291,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.0947602327,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1106,6 +1304,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.0779905896,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1113,10 +1313,12 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
    "value": 0.0348434414,
-   "target": 0.0,
+   "target": 0.0733568038,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0733568038,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1124,10 +1326,12 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 4 years after pickup | Spearman with Avg PPG on team adjusted by position",
    "value": -0.209901042,
-   "target": -0.21,
+   "target": -0.1627086663,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": -0.1627086663,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1139,6 +1343,8 @@
    "dir": "ge",
    "met": null,
    "ref": null,
+   "ktc": 0.9141362022,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1150,6 +1356,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5493936776,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1161,6 +1369,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5623200647,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1172,6 +1382,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.3082835141,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1183,6 +1395,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0628501117,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1194,6 +1408,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1044118463,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1205,6 +1421,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8068234227,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1216,6 +1434,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8087747002,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1227,6 +1447,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4767802532,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1238,6 +1460,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5598622145,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1249,6 +1473,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7899260784,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1260,6 +1486,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7993117936,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1271,6 +1499,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4639626771,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1282,6 +1512,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5154294054,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1293,6 +1525,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8622373537,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1304,6 +1538,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.792552216,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1315,6 +1551,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.535946071,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1326,6 +1564,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6193228113,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1337,6 +1577,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.9013014852,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1348,6 +1590,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7768261012,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1359,6 +1603,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3605990832,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1370,6 +1616,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5567085826,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1381,6 +1629,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8901310879,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1392,6 +1642,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6810015886,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1403,6 +1655,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2736140085,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1414,6 +1668,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.6286734872,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1425,6 +1681,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4342656824,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1436,6 +1694,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6614316874,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1447,6 +1707,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6573925899,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1458,6 +1720,8 @@
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 0.4223593052,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1469,6 +1733,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2073716264,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1480,6 +1746,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4010109625,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1491,6 +1759,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7238323653,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1502,6 +1772,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6853275488,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1513,6 +1785,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3757316552,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1524,6 +1798,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5143375338,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1535,6 +1811,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7240081668,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1546,6 +1824,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6875534523,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1557,6 +1837,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3609364509,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1568,6 +1850,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4471358107,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1579,6 +1863,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.7450423004,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1590,6 +1876,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.591222751,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1601,6 +1889,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3024485919,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1612,6 +1902,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4297900007,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1623,6 +1915,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.707174497,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1634,6 +1928,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.51638424,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1645,6 +1941,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2893679981,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1656,6 +1954,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4293893902,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1667,6 +1967,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7130832508,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1678,6 +1980,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4961427574,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1689,6 +1993,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2707285807,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1700,6 +2006,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4911909359,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1707,10 +2015,12 @@
    "group": "columns",
    "name": "trades (derived): O-Score (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "value": 0.7328101887,
-   "target": 0.7174,
+   "target": 0.7187213954,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7187213954,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1722,6 +2032,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.71503836,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1733,6 +2045,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5932552881,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1740,10 +2054,12 @@
    "group": "columns",
    "name": "trades (derived): Trade impact score (FAAB values) | Spearman with Avg net points",
    "value": 0.6064146789,
-   "target": 0.6,
+   "target": 0.60197474,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.60197474,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1751,10 +2067,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "value": 0.3115456269,
-   "target": 0.3179,
+   "target": 0.3227900167,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3227900167,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1762,10 +2080,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added (FAAB values) | Spearman with Avg net points",
    "value": 0.3165685657,
-   "target": 0.2981,
+   "target": 0.3227084735,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.3227084735,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1773,10 +2093,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points adjusted by position (KTC-free outcome)",
    "value": 0.3250839162,
-   "target": 0.3285,
+   "target": 0.3356952156,
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.3356952156,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1784,10 +2106,12 @@
    "group": "columns",
    "name": "trades (derived): Wins added per season (FAAB values) | Spearman with Avg net points",
    "value": 0.3323099661,
-   "target": 0.3093,
+   "target": 0.3355003305,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.3355003305,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1799,6 +2123,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5326777967,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1810,6 +2136,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.63590311,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1821,6 +2149,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2503275076,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1832,6 +2162,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2489340625,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1843,6 +2175,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2541493861,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1850,10 +2184,12 @@
    "group": "columns",
    "name": "add_drops (derived): Wins added per season (FAAB values) | Spearman with Player addition value",
    "value": 0.2578218757,
-   "target": 0.2528,
+   "target": 0.2543319515,
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.2543319515,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1865,6 +2201,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.8028418087,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1876,6 +2214,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.6837887586,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1887,6 +2227,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5212714684,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1898,6 +2240,8 @@
    "dir": "ge",
    "met": false,
    "ref": null,
+   "ktc": 0.5720718054,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1905,10 +2249,12 @@
    "group": "columns",
    "name": "player_additions (derived): Points above expectation (total) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "value": 128.814579194,
-   "target": 128.82,
+   "target": 131.576405628,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 131.576405628,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1916,10 +2262,12 @@
    "group": "columns",
    "name": "player_additions (derived): Points above expectation (rate) (FAAB values) | Residual spread SD on priced channels (trade/rookie/startup) (lower = price explains production better)",
    "value": 3.9029817097,
-   "target": 3.9557,
+   "target": 3.9546709681,
    "dir": "le",
    "met": true,
    "ref": null,
+   "ktc": 3.9546709681,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -1931,6 +2279,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.0056457954,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1942,6 +2292,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": -0.05445167,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1953,6 +2305,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1247161354,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1964,6 +2318,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4383249847,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1975,6 +2331,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.1709478966,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1986,6 +2344,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3227397533,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -1993,10 +2353,12 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 5 years after pickup | Spearman with Points above expectation (rate) (did he beat his price)",
    "value": 0.026537409,
-   "target": 0.0,
+   "target": 0.0867918316,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": 0.0867918316,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -2004,10 +2366,12 @@
    "group": "columns",
    "name": "player_additions: FAAB Value change 5 years after pickup | Spearman with Avg PPG on team adjusted by position",
    "value": -0.2412950277,
-   "target": -0.26,
+   "target": -0.2117443486,
    "dir": "ge",
-   "met": true,
+   "met": false,
    "ref": null,
+   "ktc": -0.2117443486,
+   "beat_ktc": true,
    "extra": null
   },
   {
@@ -2019,6 +2383,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.869216079,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2030,6 +2396,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.8192691198,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2041,6 +2409,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4012590704,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2052,6 +2422,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.588397033,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2063,6 +2435,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.7043839888,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2074,6 +2448,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.4817388946,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2085,6 +2461,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.3221313227,
+   "beat_ktc": false,
    "extra": null
   },
   {
@@ -2096,6 +2474,8 @@
    "dir": "ge",
    "met": true,
    "ref": null,
+   "ktc": 0.5313090132,
+   "beat_ktc": false,
    "extra": null
   }
  ],

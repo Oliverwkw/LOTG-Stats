@@ -40,6 +40,7 @@ EXPORTS = ROOT / "exports"
 DATA = ROOT / "data" / "faab_value"
 TARGETS = DATA / "scoreboard_targets.json"
 KTC_REFS = DATA / "scoreboard_ktc.csv"
+KTC_METRICS = DATA / "scoreboard_ktc_metrics.json"
 CACHE = ROOT / ".cache" / "faab" / "scoreboard"
 PAD = 25.0                       # the fit's pad on a trade side (faab_value.trade_err)
 NPERM = 60                       # random pairings behind the normalized trade error
@@ -525,7 +526,7 @@ def waiver_metrics(ctx: Context, V: Vals) -> dict:
     return out
 
 
-def unowned_metrics(fidx: FH.FaabIndex, params: dict, targets: Optional[dict] = None) -> dict:
+def unowned_metrics(fidx: FH.FaabIndex, params: dict, targets: Optional[dict] = None, never: Optional[dict] = None) -> dict:
     """24c-24g (Oliver 2026-12-26): few unowned players may be worth real money. The pool is every QB / RB / WR / TE on an
     NFL active roster or reserve list (no practice squads) that no league team held, on the Tuesday after each of NFL weeks
     1-17 from 2022. The value reported is the worst season's share over $25 / $10, for everyone and for quarterbacks;
@@ -538,8 +539,9 @@ def unowned_metrics(fidx: FH.FaabIndex, params: dict, targets: Optional[dict] = 
     (faab_unowned)."""
     from . import faab_unowned as UN
     P = pd.read_parquet(DATA / UN.POOL)
-    X = FH.values_of(UN.load_rows(), params)
-    never = dict(zip(zip(X.sid, X.date), X.value))
+    if never is None:
+        X = FH.values_of(UN.load_rows(), params)
+        never = dict(zip(zip(X.sid, X.date), X.value))
     v = []
     for s, d in zip(P.sid, P.date):
         x = fidx.player(s, _day(d)) if s else None
@@ -911,6 +913,27 @@ def column_test_pair(t: dict, F: dict) -> tuple:
     return v if isinstance(v, tuple) else (v, t["target"])
 
 
+def ktc_column(t: dict, F: dict) -> float:
+    """KTC's own score on a column test, on the same rows as ours"""
+    return column_test(dict(t, faab_col=t["ktc_col"], ktc_col=t["faab_col"]), F) if t.get("ktc_col") else float("nan")
+
+
+def ktc_target(m: dict, target, ktc) -> tuple:
+    """(target, from KTC?). Oliver 2026-12-31: every target keeps its number unless KTC's own score on the same data beats it; then
+    the target is to beat KTC. A target marked "ktc": "follow" is KTC's number either way (c117: a total of season points, so ours
+    and KTC's both rise every week whatever the prices)."""
+    if ktc is None or ktc != ktc or m["dir"] not in ("ge", "le", "abs_le"):
+        return target, False
+    k = abs(ktc) if m["dir"] == "abs_le" else ktc
+    better = k > target + 1e-12 if m["dir"] == "ge" else k < target - 1e-12
+    return (k, True) if better or m.get("ktc") == "follow" else (target, False)
+
+
+def load_ktc_metrics() -> dict:
+    """KTC's score on each metric that is not a column test (faab_scoreboard_ktc.metric_refs, refreshed by the rebuild)"""
+    return json.load(open(KTC_METRICS))["metrics"] if KTC_METRICS.exists() else {}
+
+
 def column_metrics(ctx: Context, V: Vals, tests: List[dict], side_dir: Optional[Path] = None) -> Dict[str, float]:
     der = derived_frames(ctx, V.f, side_dir) if side_dir and Path(side_dir).exists() else None
     F = column_frames(ctx, V, derived=der)
@@ -920,6 +943,8 @@ def column_metrics(ctx: Context, V: Vals, tests: List[dict], side_dir: Optional[
         out[t["id"]] = v
         if t.get("scale") == "log_vs_ktc":
             out[t["id"] + "_ktc_log"] = tg
+        else:
+            out[t["id"] + "_ktc"] = ktc_column(t, F)
     return out
 
 
@@ -953,9 +978,13 @@ def load_targets(path: Path = TARGETS) -> dict:
     return json.load(open(path))
 
 
-def met(value, target, direction) -> Optional[bool]:
+def met(value, target, direction, beat: bool = False) -> Optional[bool]:
+    """beat: the target is KTC's number, so equal is not enough (except at zero, which nothing can beat)"""
     if value is None or value != value:
         return None
+    if beat:
+        v = abs(value) if direction == "abs_le" else value
+        return v > target + 1e-12 if direction == "ge" else v < target - 1e-12 or v == target == 0
     if direction == "ge":
         return value >= target - 1e-12
     if direction == "le":
@@ -990,15 +1019,17 @@ def scoreboard(ctx: Context, fidx: FH.FaabIndex, params: dict, targets: Optional
         if log:
             log(f"  columns: {time.time() - t0:.1f}s")
     got["42_all"] = got["42"] == got["42_total"]
-    rows = []
+    rows, ref = [], load_ktc_metrics()
     for m in targets["metrics"] + (targets.get("columns", []) if columns else []):
         v = got.get(m["id"])
         tg = got.get(m["id"] + "_ktc_log", m["target"]) if m.get("scale") == "log_vs_ktc" else m["target"]
+        k = tg if m.get("scale") == "log_vs_ktc" else got.get(m["id"] + "_ktc", ref.get(m["id"]))
+        tg, beat = (tg, False) if m.get("scale") == "log_vs_ktc" else ktc_target(m, tg, k)
         rows.append(dict(id=m["id"], group=m.get("group", "columns"), name=m["name"], value=v, target=tg,
-                         dir=m["dir"], met=None if m.get("skip") else met(v, tg, m["dir"]), ref=m.get("ref"),
+                         dir=m["dir"], met=None if m.get("skip") else met(v, tg, m["dir"], beat), ref=m.get("ref"), ktc=k, beat_ktc=beat,
                          extra=got.get(m["id"] + "_pooled", got.get(m["id"] + "_unweighted"))))
     S = pd.DataFrame(rows)
-    S.attrs["details"] = {k: v for k, v in got.items() if not re.fullmatch(r"\d+[ab]?|c\d+", k)}
+    S.attrs["details"] = {k: v for k, v in got.items() if not re.fullmatch(r"\d+[ab]?|c\d+(_ktc)?", k)}
     return S
 
 
@@ -1030,12 +1061,12 @@ def report(S: pd.DataFrame, base: Optional[pd.DataFrame] = None, columns_detail:
         if g == "columns" and not columns_detail:
             miss = G[G.met == False]                    # noqa: E712
             lines.append(f"\n[columns] {int((G.met == True).sum())}/{int(G.met.notna().sum())} met; misses: " +   # noqa: E712
-                         ("; ".join(f"{r.id} {fmt_value(r.value)} (target {sym[r.dir]}{r.target:.3f})" for r in miss.itertuples()) or "none"))
+                         ("; ".join(f"{r.id} {fmt_value(r.value)} (target {sym[r.dir]}{r.target:.3f}{', KTC' if r.beat_ktc else ''})" for r in miss.itertuples()) or "none"))
             continue
         lines.append(f"\n[{g}]")
         for r in G.itertuples():
             mark = {True: "ok ", False: "-- ", None: " ? "}[r.met]
-            t = "" if r.dir == "eq_all" else f"target {sym[r.dir]}{r.target:g}"
+            t = "" if r.dir == "eq_all" else f"target {sym[r.dir]}{r.target:.4g}" + (" (KTC's score)" if r.beat_ktc else "")
             b = f"  (was {fmt_value(bv.get(r.id))})" if r.id in bv else ""
             ex = f"  [pooled/unweighted {fmt_value(r.extra)}]" if r.extra is not None and r.extra == r.extra else ""
             lines.append(f"  {mark}{r.id:>5} {r.name}: {fmt_value(r.value)}  {t}{b}{ex}")
