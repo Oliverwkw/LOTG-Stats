@@ -2668,7 +2668,8 @@ def post_rules(V, R, p, mate, lag, X=None):
     if PLAYOFF_GAMES: out = playoff_games(out, R)
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
     if CONCUSSIONS: out = concussed(out, R)
-    from . import faab_traits
+    from . import faab_confirm, faab_traits
+    if faab_confirm.ON: out = faab_confirm.confirm_rise(out, R)       # one good week from a cheap player waits for a second
     if faab_traits.ON:
         out = faab_traits.trait_rules(out, R)          # broad football traits, small moves
         if OUT_CEILING: out = out_hold(out, R)         # a trait that grows through the season must not lift a man who is out for all of it
