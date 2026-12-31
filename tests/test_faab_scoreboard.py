@@ -66,6 +66,18 @@ def test_ktc_target():
     assert set(S.load_ktc_metrics()) <= ids and "36" not in S.load_ktc_metrics()
 
 
+def test_ktc_is_scored_on_fixed_dollars():
+    """KTC's order is priced on a stored curve, so a change to our own prices cannot move a "beat KTC" target"""
+    import inspect
+    from lotg_support import faab_scoreboard_ktc as SK
+    if not SK.CURVE.exists():
+        print("  SKIP - no curve"); return
+    C = SK.Curve()
+    for d in ("2021-09-07", "2025-11-04", "2027-11-02"):      # the last one is after the stored days: the average of that week of the year
+        v = C(600, d); assert len(v) == 600 and (np.diff(v) >= 0).all() and 2000 < v[-1] < 6000 and v[0] < 5, d
+    assert "H.value" not in inspect.getsource(SK.ktc_index), "KTC's prices must not read ours"
+
+
 def test_rule_rows_value_like_the_inputs():
     if not _HAVE:
         print("  SKIP - no committed data"); return
