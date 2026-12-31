@@ -639,6 +639,12 @@ python scripts/faab_scoreboard.py --rule-rows rule_rows.parquet --params cand.js
   KTC's scores there move a little when our dollar curve does. A player KTC does not list counts as last, which makes its shares of
   cheap players over $X (23, 24-24g, 29, 29b) very low. 36 and the calls have no KTC side. On the Dec 29 data KTC beats the old number of 30 metrics
   and 14 columns; main went from 158 to 130 of 182 (24/49, 106/133) with no price changed. KTC feeds targets only.
+- **Targets excused from KTC (Oliver, 2026-12-31).** "Excuse the unowned players ones from KTC and any others that are similarly a
+  function of KTCs limits." 24c-24g (unowned players: KTC lists only a quarter of those rows) and 20 (number of bidders) are marked
+  `"ktc": "excused"` and keep their own numbers. How the others were tested: KTC scored again with every player it does not list given
+  our price instead of last place. Only 20 then drops under its old number (.155 to .138, target .15). The $0-pickup, cut and drop
+  shares (23, 24, 24b, 29, 29b) do not depend on the missing players: KTC still beats their numbers, so they stay on "beat KTC". The
+  4- and 5-year value changes (c45, c46, c125, c126) stay too: on the rows where KTC lists the player at both ends it still does better.
 - **The 134 column targets.** Each is one test of a build FAAB Value column (47/48). Where FAAB led the study, the
   target is the baseline +10% in the good direction. Where KTC led, it is KTC's value +5%. c47 (rookie draft order
   vs draft-day value) is skipped while circular, like #31: a rookie's draft-day value is his slot price.

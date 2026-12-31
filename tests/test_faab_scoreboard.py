@@ -56,6 +56,7 @@ def test_ktc_target():
     assert S.ktc_target(ab, 0.07, -0.05) == (0.05, True) and S.ktc_target(ab, 0.07, -0.09) == (0.07, False)
     assert S.ktc_target(ge, 0.25, float("nan")) == (0.25, False) and S.ktc_target(ge, 0.25, None) == (0.25, False)
     assert S.ktc_target(dict(dir="le", ktc="follow"), 10, 12) == (12, True)
+    assert S.ktc_target(dict(dir="le", ktc="excused"), 0.05, 0.02) == (0.05, False)   # KTC's list stops short: the number holds
     # beat = strictly better, except that a count of zero cannot be beaten
     assert not S.met(0.27, 0.27, "ge", beat=True) and S.met(0.28, 0.27, "ge", beat=True)
     assert not S.met(5, 5, "le", beat=True) and S.met(0, 0, "le", beat=True)
