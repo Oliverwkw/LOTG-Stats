@@ -2309,9 +2309,9 @@ call passes.
   Tyler Lockett, DJ Moore, Michael Pittman Jr., Chase Claypool, Jerry Jeudy. It helps 9a, 44, c43, c45, c46, c83 and c84 and loses nothing.
 - Both were found from the rows behind c84 where KTC ranks a player far better than we do (`cmis.py`), then by listing every fall of 35% in a week between March and August with a steady base (`hunt.py`). The falls after a change of team
   stay: Oliver called Tony Pollard's price in September 2024 defensible.
-- **The class of 2020 (`_startup_priced`, `faab_formula.py`)**: a rookie's base starts from his league rookie draft price. The class of 2020 only had the startup, one board with every veteran, and those prices were used as if they were rookie
-  prices: Justin Jefferson and CeeDee Lamb $238, Tee Higgins $49, Joe Burrow $120, against $471 for DeVonta Smith and $1,355 for Trevor Lawrence a year later. First-round receivers had a median base of $186 in September 2020 and $366 to $864 in
-  every later year. Anyone last drafted in the startup now takes the price his NFL draft slot predicts (`expected_dprice`, as a floor), which every class already uses before its rookie draft. It matters in a player's first three seasons, so the classes of 2018 and 2019 change too (T.J. Hockenson, the 8th pick of 2019, was $13 in September 2020). Oliver had called Higgins too low in October 2020 and February 2021.
+- **Tried and left out: startup prices as rookie prices.** Young players' bases in 2020 start from the 2020 startup draft, one board with every veteran, not from a rookie draft, so first-round receivers had a median base of $186 in September 2020
+  against $366 to $864 in later years (Justin Jefferson and CeeDee Lamb went for $238, Tee Higgins for $49). Two versions took the price their NFL draft slot predicts instead. For everyone (branch rebuild): 4, 32, c73 and c76 lost, 144 of 182.
+  Only where it is higher (scored on the rebuilt bases): the same four lost. Neither helped the startup columns it was meant for (c74 .662 to .661 and .657): it also raised Henry Ruggs, Jalen Reagor and Cam Akers. The league's own order in the startup says more.
 
 Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
 (.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.

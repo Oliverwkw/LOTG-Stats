@@ -495,14 +495,6 @@ def test_team_on_no_late_signing_hindsight():
     assert list(t) == ["SEA", None, "SEA", "KC"], list(t)
 
 
-def test_the_startup_draft_is_not_a_rookie_price():
-    """Justin Jefferson, CeeDee Lamb and Tee Higgins (2020) take the price of their NFL draft slot, not of their place on a board with every veteran"""
-    from lotg_support import faab_formula as FM
-    f = object.__new__(FM.Formula); D = pd.Timestamp
-    f.DR = pd.DataFrame([("1", D("2020-09-09"), "2020"), ("2", D("2020-09-09"), "2020"), ("2", D("2021-08-29"), "2021"), ("3", D("2021-08-29"), "2021")], columns=["sid", "d", "Season"])
-    assert f._startup_priced(D("2020-10-01")) == {"1", "2"} and f._startup_priced(D("2021-09-01")) == {"1"} and f._startup_priced(D("2020-01-01")) == set()
-
-
 if __name__ == "__main__":
     for fn in [v for k, v in list(globals().items()) if k.startswith("test_") and callable(v)]:
         print(f"{fn.__name__}:")
