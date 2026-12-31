@@ -492,6 +492,7 @@ def fa_open(y):
 # (db_fpecr, December 2019 on), list each player's team that day, or FA for a free agent: they date every departure and every signing. nflverse's list of trades
 # gives a trade its own day.
 TEAM_LOG = DATA / "team_log.csv"
+RELEASES = DATA / "releases.csv"      # the day men with a real role were let go, from the news: the archive behind team_log is weekly at best and misses weeks (Dalvin Cook, June 8, 2023: a free agent on June 16 there)
 TEAM_DATES = True          # False = the week-1 team from March on, as before
 RT = None
 LOG_FIX = {"GBP": "GB", "JAC": "JAX", "KCC": "KC", "LAR": "LA", "LVR": "LV", "OAK": "LV", "NEP": "NE", "NOS": "NO", "SFO": "SF", "TBB": "TB"}
@@ -576,7 +577,9 @@ def free_days(gsis, season, dates):
 
 def team_dates(cache=None):
     """(team log, trades) for offseason_teams: the committed log, nflverse's trades from the cache"""
-    log = pd.read_csv(TEAM_LOG, dtype=str) if TEAM_LOG.exists() else None; f = Path(cache or D.CACHE) / "trades.parquet"
+    log = pd.read_csv(TEAM_LOG, dtype=str) if TEAM_LOG.exists() else None
+    if log is not None and RELEASES.exists(): log = pd.concat([log, pd.read_csv(RELEASES, dtype=str).rename(columns=dict(gsis_id="gsis")).assign(team="FA")[["gsis", "date", "team"]]], ignore_index=True)
+    f = Path(cache or D.CACHE) / "trades.parquet"
     if not f.exists(): return log, None
     t = pd.read_parquet(f, columns=["trade_date", "received", "pfr_id"]).dropna(); ids = pd.read_csv(ROOT / "exports" / "snapshot" / "dynastyprocess_playerids.csv", low_memory=False, usecols=["pfr_id", "gsis_id"]).dropna()
     t["gsis"] = t.pfr_id.map(dict(zip(ids.pfr_id, ids.gsis_id.astype(str))))
