@@ -1,20 +1,20 @@
 ```
-FAAB readiness: 39/49 metric targets met, 105/133 column targets met; all calls pass: yes; ready: no
+FAAB readiness: 41/49 metric targets met, 107/133 column targets met; all calls pass: yes; ready: no
 
 [trades]
-  ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.213  target <=0.225
-  ok     2 Trades: median |log ratio| / random median: 0.196  target <=0.2044 (KTC's score)
+  ok     1 Trades: mean |log ratio| / random pairings (normalized error): 0.212  target <=0.225
+  ok     2 Trades: median |log ratio| / random median: 0.194  target <=0.2044 (KTC's score)
   ok     3 Trades: Spearman of the two sides: 0.935  target >=0.929
-  --     4 Trades: share one side over 2x the other (+$25 pad): 0.104  target <=0.1
+  ok     4 Trades: share one side over 2x the other (+$25 pad): 0.097  target <=0.1
   ok     5 Trades: share within 50%: 0.680  target >=0.6667
-  ok     6 Picks-only trades (held out of the fit): normalized error: 0.172  target <=0.1818 (KTC's score)
-  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.433  target <=0.5128 (KTC's score)
-  ok    9a Summer (May-Jul) trades: normalized error: 0.184  target <=0.1859 (KTC's score)
-  ok    9b August trades: normalized error: 0.195  target <=0.2032 (KTC's score)
+  ok     6 Picks-only trades (held out of the fit): normalized error: 0.173  target <=0.1818 (KTC's score)
+  ok     7 Multi-team trades (held out): mean |log ratio| per team: 0.432  target <=0.5128 (KTC's score)
+  ok    9a Summer (May-Jul) trades: normalized error: 0.185  target <=0.1859 (KTC's score)
+  ok    9b August trades: normalized error: 0.202  target <=0.2032 (KTC's score)
   ok    10 Players-for-picks trades: normalized error: 0.195  target <=0.2202 (KTC's score)
-  ok    13 Depth bias: side with more pieces (+ = rated too high): 0.065  target |x|<=0.07003 (KTC's score)
-  ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.119  target |x|<=0.125
-  ok    15 Youth bias: side with a 0-1 year player: 0.007  target |x|<=0.05
+  ok    13 Depth bias: side with more pieces (+ = rated too high): 0.069  target |x|<=0.07003 (KTC's score)
+  ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.113  target |x|<=0.125
+  ok    15 Youth bias: side with a 0-1 year player: 0.009  target |x|<=0.05
   ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.243  target >=0.19
   ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.201  target >=0.17
 
@@ -37,14 +37,14 @@ FAAB readiness: 39/49 metric targets met, 105/133 column targets met; all calls 
   ok    26 Add-for-drop swaps: added worth more than dropped: 0.602  target >=0.6
 
 [cuts]
-  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.729  target >=0.7804 (KTC's score)
-  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.133  target <=0.1
+  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.728  target >=0.7804 (KTC's score)
+  --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.134  target <=0.1
   --    29 Cuts valued over $100 the day before (2022+, FAAB seasons): 0.003  target <=0.001297 (KTC's score)
   --   29b Drops valued over $200 on the drop day (count, 2020+, every drop): 21.000  target <=18 (KTC's score)
 
 [drafts]
   ok    30 Rookie drafts: Spearman of league order with value the day before (mean of years): 0.959  target >=0.9344 (KTC's score)
-  --    32 2020 startup draft: Spearman of order with draft-day value: 0.802  target >=0.8381 (KTC's score)
+  ok    32 2020 startup draft: Spearman of order with draft-day value: 0.839  target >=0.8381 (KTC's score)
   ok    33 2021 vet draft: Spearman of order with value the day before: 0.637  target >=0.6184 (KTC's score)
 
 [votes]
@@ -73,8 +73,8 @@ FAAB readiness: 39/49 metric targets met, 105/133 column targets met; all calls 
   ok    45 Week-to-week rank stability (Spearman): 0.996  target >=0.9959 (KTC's score)
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.012  target <=0.01268 (KTC's score)
 
-[columns] 105/133 met; misses: c30 0.433 (target >=0.541); c45 0.053 (target >=0.073, KTC); c46 -0.188 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.927 (target >=0.946); c62 0.874 (target >=0.900); c73 0.438 (target >=0.486); c74 0.661 (target >=0.728); c75 0.625 (target >=0.740); c76 0.303 (target <=0.261); c79 0.760 (target >=0.826); c80 0.736 (target >=0.827); c83 0.779 (target >=0.825); c84 0.758 (target >=0.790); c87 0.811 (target >=0.863); c88 0.671 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.041 (target >=0.087, KTC); c126 -0.230 (target >=-0.212, KTC)
+[columns] 107/133 met; misses: c30 0.470 (target >=0.541); c45 0.055 (target >=0.073, KTC); c46 -0.185 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.927 (target >=0.946); c62 0.874 (target >=0.900); c74 0.661 (target >=0.728); c75 0.647 (target >=0.740); c79 0.762 (target >=0.826); c80 0.755 (target >=0.827); c83 0.774 (target >=0.825); c84 0.758 (target >=0.790); c87 0.811 (target >=0.863); c88 0.676 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.034 (target >=0.087, KTC); c126 -0.235 (target >=-0.212, KTC)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #6
 
-(21s)
+(31s)
 ```
