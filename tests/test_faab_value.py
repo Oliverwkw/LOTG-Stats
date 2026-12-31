@@ -2113,11 +2113,14 @@ def test_a_playoff_injury_is_not_back_yet():
     m = (R.injury.fillna("") == "") & (R.e_x_gp_cur.fillna(0) == 0) & (R.e_x_susp_last.fillna(0) == 0); a = f(R.assign(e_x_post_ir=0.0)); b = f(R.assign(e_x_post_ir=1.0)); qb = (R.pos == "QB").values
     clean = m.values & np.isclose(a, 0)
     assert clean.any() and np.allclose(b[clean & ~qb], F.NOT_BACK) and np.allclose(b[clean & qb], F.NOT_BACK * F.POST_IR_QB)
-    played = (R.e_x_gp_cur.fillna(0) > 0).values; assert np.allclose(b[played], a[played])
+    # his games stay on the books until February, and the cut must not wait for that (2026-12-31: he stood at $428 four days after a torn ACL). A game-week tag still prices its own injury
+    played = ((R.e_x_gp_cur.fillna(0) > 0) & (R.injury.fillna("") == "") & (R.e_x_susp_last.fillna(0) == 0)).values; tag = R.injury.isin(F.NOT_BACK_SKIP).values
+    assert played.any() and np.allclose(b[played & ~qb], F.NOT_BACK) and np.allclose(b[tag], a[tag])
+    assert F.CALM_NEWS["e_x_post_ir"] == 0.0        # and it is news, so the limit on moves without news lets it through
 
 
 def test_post_ir_reads_the_playoff_rosters(tmp_path=None):
-    """on reserve in a playoff week, from the Monday after that round to the next kickoff; not if he already ended the season there"""
+    """on reserve in a playoff week, so hurt a round earlier: from the Monday after that round to the next kickoff; not if he already ended the season there"""
     import tempfile
     from pathlib import Path
     from lotg_support import faab_features as X
@@ -2125,7 +2128,7 @@ def test_post_ir_reads_the_playoff_rosters(tmp_path=None):
     for g, reg, post in (("A", "ACT", "RES"), ("B", "RES", "RES"), ("C", "ACT", "ACT")):
         r += [dict(gsis_id=g, season=2025, week=18, team="SEA", game_type="REG", status=reg), dict(gsis_id=g, season=2025, week=21, team="SEA", game_type="CON", status=post)]
     pd.DataFrame(r).to_parquet(d / "roster_weekly_2025.parquet")
-    q = pd.DataFrame([(g, t) for g in "ABC" for t in ("2026-01-20", "2026-01-26", "2026-08-01", "2026-09-10", "2025-08-01")], columns=["gsis", "date"])
+    q = pd.DataFrame([(g, t) for g in "ABC" for t in ("2026-01-18", "2026-01-19", "2026-08-01", "2026-09-10", "2025-08-01")], columns=["gsis", "date"])
     assert X.post_ir(q, d).reshape(3, 5).tolist() == [[0, 1, 1, 0, 0], [0] * 5, [0] * 5] and X.post_ir(q, d / "none").sum() == 0
 
 

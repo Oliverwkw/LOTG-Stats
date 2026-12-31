@@ -2119,7 +2119,7 @@ Found by the review's check of round 46.
 `lib/lotg_support/faab_traits.py` runs after every other stage of `post_rules`. It holds a list of small raises and cuts on broad football traits (a long contract, a first-round pick, scoring that rose or fell last season, a
 tight end his team pays), each in one part of the year, optionally at one position, one stage of a career and one price range, and each with its football reason beside it.
 
-- **What it may do**: all rules together move a price by at most `MOST` (.25 on the log scale: +28%, -22%). Raises fade out from $1,800 to $3,500, so the top of the board stays where Oliver put it. Every trait, price range and part
+- **What it may do**: all rules together move a price by at most `MOST` (.35 on the log scale: +42%, -30%; .25 until the fourth batch). Raises fade out from $1,800 to $3,500, so the top of the board stays where Oliver put it. Every trait, price range and part
   of the year is a ramp. A dearer player never ends below a cheaper one with the same traits (tests).
 - **Winter**: last season's numbers, contracts, rivals and experience roll over between late January and early March. Rules on any of them are at zero then and fade in over 60 days from March 1. The calendar date is used, not days to
   kickoff: in years with an early kickoff that was a step of 2% to 5% on March 1.
@@ -2261,3 +2261,18 @@ Tuned from scratch on round 50's prices and on the "beat KTC" targets. Same stag
 
 - `CALM_AWAY`: the in-season limit on moves without news asks for his team's games this season, and a banned man has none. Calvin Ridley, out for all of 2022, went $1,000, $1,365, $1,021 and $1,434 between October 3 and 11; now $1,010 throughout, until his trade on November 1.
 - `CALM_JOBLESS_DAYS`: the kickoff-week limit let go of an unsigned man in one night (Antonio Brown, September 16, 2020, $442 to $12). It now runs out over 35 days, the five weeks after which an unsigned man is worth very little.
+
+### Injuries in the NFL playoffs, eight more retirements, and the fourth batch of trait rules (2026-12-31)
+
+- **Playoff injuries (`POST_IR`, `faab_features.post_ir`)**: found by asking which chat prices hold 44 back. Zach Charbonnet tore his ACL in the January 2026 playoffs; on January 21 the league put him near $90 and we had him at $428. Three
+  things were wrong. The flag began a round late for everyone (a man is on reserve for the first game he misses, so he was hurt the round before). The cut asked for "no games this season", which only comes true when the numbers roll over in
+  February. And the limit on moves without news did not count the injury as news. All three now start the Monday after the game: $479 to $270, and no second fall later. 17 players since 2021. This alone met 44 (.8520 to .8554 of .8552).
+- **Retirements**: Ben Roethlisberger, Julian Edelman, Ryan Fitzpatrick, Chris Carson, James White, Emmanuel Sanders, Matt Ryan and Amari Cooper join the dated list `GONE_V` reads. The trait stage leaves a retired player alone.
+  Tried: a ceiling of $2 instead of $4 loses 26, c26 and c91, because retired men then tie below the deep bench.
+- **`MOST` .25 to .35**: all trait rules together may now move a price by +42% / -30%. At .25 the search had flattened at 92% of c43.
+- **Reviewed prices**: the third batch had lifted Antonio Gibson (December 8, 2020, $1,080, Oliver about $900), Austin Ekeler (October 5, 2020, $2,025, Oliver $1,750) and Jameson Williams (January 14, 2023, $438, Oliver agreed with $390). The
+  search now holds them at $1,000, $1,950 and $430 at most.
+- **Tried and left out**: a linear solver from two starting points (no better, and it loses 4).
+- **Out of reach with Oliver's prices kept**: 23 (pickups over $100) counts Jakobi Meyers twice, at $118 and $126 in September 2022. Oliver has him at two 3rds, and the late August rise is our own rookie draft being held.
+Result: 114 rules, 145 of 182 on the full scoreboard (39 of 49 metrics, 106 of 133 columns), up from 143. New: 44 and
+c43, both with very little room (.85525 against .85521, and .10851 against .1084). Nothing lost, every call passes.

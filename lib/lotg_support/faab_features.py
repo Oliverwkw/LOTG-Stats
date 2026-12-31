@@ -2066,7 +2066,7 @@ def on_team(rows, roster, team="NYG"):
 
 
 def post_ir(rows, cache=None):
-    """per row: 1 if his team put him on reserve during the playoffs, from that playoff game until the next season's
+    """per row: 1 if his team put him on reserve during the playoffs, from the game he was hurt in until the next season's
     kickoff (not when he was already on reserve at the last regular-season game: ended_ir has him). Zach Charbonnet tore
     an ACL in January 2026 and read as healthy all spring; also George Kittle and Bo Nix 2026. rows: gsis, date.
     0 without data."""
@@ -2080,9 +2080,10 @@ def post_ir(rows, cache=None):
         y = int(r.season.iloc[0]); last = reg[reg.week == reg.groupby("team").week.transform("max")]
         had = set(last[last.status.isin(["RES", "PUP"])].gsis_id.astype(str))
         ko = pd.Timestamp(str(KO_ALL.get(y, f"{y}-09-08")))
-        for g, w, t in post[post.status.isin(["RES", "PUP"])].sort_values("week")[["gsis_id", "week", "game_type"]].itertuples(index=False):
-            # the Monday after that round: wild card, divisional and conference week on week, the Super Bowl a week later
-            if str(g) not in had: S.setdefault((str(g), y), ko + pd.Timedelta(days=7 * (int(w) - 1) + 4 + (7 if t == "SB" else 0)))
+        for g, w in post[post.status.isin(["RES", "PUP"])].sort_values("week")[["gsis_id", "week"]].itertuples(index=False):
+            # he is on reserve for the first game he misses, so he was hurt a round earlier: the Monday after that one (2026-12-31; it
+            # used to be the Monday after the missed game: George Kittle, hurt in the wild card round of 2026, read as healthy a week longer)
+            if str(g) not in had: S.setdefault((str(g), y), ko + pd.Timedelta(days=7 * (int(w) - 2) + 4))
     if not S: return a
     d = pd.to_datetime(rows.date); g = rows.gsis.astype(str).values
     for i, (x, t) in enumerate(zip(g, d)):
