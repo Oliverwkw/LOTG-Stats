@@ -2097,3 +2097,21 @@ Found by the review's check of round 46.
 - Left out: the late-winter limit for rookies, upwards only. It holds Brock Purdy ($22 to $371 in February 2023) and Tee Higgins (February 7, 2021), two of Oliver's calls: rookies are priced again when the season's numbers roll over.
 
 156 of 182 locally, nothing lost, all calls hold.
+
+### Trait rules (2026-12-31): a last stage for the remaining targets
+
+`lib/lotg_support/faab_traits.py` runs after every other stage of `post_rules`. It holds a list of small raises and cuts on broad football traits (a long contract, a first-round pick, scoring that rose or fell last season, a
+tight end his team pays), each in one part of the year, optionally at one position, one stage of a career and one price range, and each with its football reason beside it.
+
+- **What it may do**: all rules together move a price by at most `MOST` (.25 on the log scale: +28%, -22%). Raises fade out from $1,800 to $3,500, so the top of the board stays where Oliver put it. Every trait, price range and part
+  of the year is a ramp. A dearer player never ends below a cheaper one with the same traits (tests).
+- **Winter**: last season's numbers, contracts, rivals and experience roll over between late January and early March. Rules on any of them are at zero then and fade in over 60 days from March 1. The calendar date is used, not days to
+  kickoff: in years with an early kickoff that was a step of 2% to 5% on March 1.
+- **No spring-only raises**: an earlier set lifted men with a top-24 season behind them by 25% from March to June. That works against the yearly `summer` cut, which is Oliver's to decide, so it was left out.
+- **How the rules were chosen**: 31,500 candidates with a plain reason were scored on the targets, the calls and the answered price cards, and on a check the targets do not contain: how well prices on 19 dates order every player's
+  points over the next two seasons. Half of the players were kept out of that part of the search. The check must not get worse for either half, over all players or under $40. For this set it gets better in all four (rank
+  correlation +.007 and +.027 for the half used, +.002 and +.009 for the half kept out).
+- **Rejected on the way**: 41 rules that met 13, 19 and 38 with nothing lost but ordered the next seasons worse on 18 of 19 dates; a set that put Justin Jefferson at $6,710 in May 2023; a set that lost 24d, 24f, 26 and c117 on the full
+  scoreboard, because the fast scorer rounded the cheapest prices and did not reprice players nobody owned; and one that moved 10 players by up to 18% in the first week of March.
+
+Meets 13 (multi-team trades, .075) and 19 (failed bids, .330). 158 of 182 locally (46 of 49, 112 of 133), nothing lost, all calls and both trade calls hold. c117 has .008 of room and 26 one swap.

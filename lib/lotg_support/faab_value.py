@@ -2660,6 +2660,8 @@ def post_rules(V, R, p, mate, lag, X=None):
     if QB_KEPT_JOB: out = qb_kept_job(out, R)
     if PLAYOFF_GAMES: out = playoff_games(out, R)
     if PLAYOFF_POOR: out = poor_playoffs(out, R)
+    from . import faab_traits
+    if faab_traits.ON: out = faab_traits.trait_rules(out, R)          # broad football traits, small moves
     return out
 
 
