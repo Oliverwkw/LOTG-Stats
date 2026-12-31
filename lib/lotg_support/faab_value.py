@@ -701,6 +701,8 @@ TEAM_NOW_ROOKIE = False
 COACH_EASE = 0.0                  # share of the negative team-quality docks lifted in the offseason when his team has a new head coach
 TEAM_NOW = True                   # team quality (last season) from the team he is on at the date (load_inputs)
 QB_BENCH = -1.0                   # depth chart: a QB who was his team's starter on the charts 3-8 weeks ago and is not now (log, lower only)
+BENCH_FULL = (0.94, 1.0)          # (fifty-fifth round) from January to March this cut does not count for one who started every game of the season (the share of them it goes from and is gone at): he was not benched, he was hurt in
+                                  # the playoffs or the chart was cleared (Bo Nix, January 19, 2026, broken ankle, third on the chart: $1,532 to $852)
 DC2_RB, DC2_BAND = 0.0, (-2.0, -1.0, 150.0, 300.0)   # depth chart: an RB listed second on his team's chart (the handcuff), base band
 DC1_UP, DC1_POS, DC1_BAND = 0.0, ("WR", "RB", "TE"), (-2.0, -1.0, 60.0, 150.0)   # depth chart: listed first at his position
 OUT_ROOKIE = 1.0
@@ -1729,7 +1731,8 @@ def apply_rules(R, p, X=None, explain=False):
     dcr_ = col(R, "e_x_dc_rank"); dcp_ = col(R, "e_x_dc_prev"); hl_ = R.injury.fillna("").values == ""
     T_["paid_up"] = PAID_UP * (pos != "QB") * np.interp(np.nan_to_num(col(R, "e_x_vet_deal_cap")), PAID_CAP, [0, 1]) \
         * (1 - np.clip(np.nan_to_num(col(R, "e_x_gp_cur")) / 4.0, 0, 1)) * np.interp(raw, PAID_BAND, [0, 1, 1, 0])
-    T_["qb_bench"] = QB_BENCH * (pos == "QB") * (dcr_ >= 2) * (dcp_ == 1) * hl_ * (1 - STARTED2 * np.nan_to_num(col(R, "x_started2")))
+    hl_q = hl_ * (1 - started_all(R))
+    T_["qb_bench"] = QB_BENCH * (pos == "QB") * (dcr_ >= 2) * (dcp_ == 1) * hl_q * (1 - STARTED2 * np.nan_to_num(col(R, "x_started2")))
     T_["dc2_rb"] = DC2_RB * (pos == "RB") * (dcr_ == 2) * np.interp(raw, DC2_BAND, [0, 1, 1, 0])
     T_["dc1_up"] = DC1_UP * np.isin(pos, DC1_POS) * (dcr_ == 1) * hl_ * np.interp(raw, DC1_BAND, [0, 1, 1, 0])
     if COACH_EASE:   # (Likely 2026, Harbaugh to the Giants) a new head coach: last season's bad-team docks say less before he plays
@@ -2222,6 +2225,14 @@ STARTED2 = 1.0
 def banned(R):
     """1 while he is suspended (BANNED_SIGNED)"""
     return BANNED_SIGNED * (np.nan_to_num(np.asarray(col(R, "e_x_suspended"), dtype=float)) > 0) * 1.0
+
+
+def started_all(R):
+    """January to March: 1 for one who played every game of the season just over, 0 at BENCH_FULL[0] of them; 0 for the rest of the year"""
+    if not BENCH_FULL or "date" not in R or "e_x_l0_games" not in R or "e_x_team_games_cur" not in R: return np.zeros(len(R))
+    d = pd.to_datetime(R.date).dt; z = lambda c: np.nan_to_num(np.asarray(col(R, c), float)); tg = z("e_x_team_games_cur")
+    full = np.where(tg >= 16, z("e_x_gp_cur") / np.maximum(tg, 1), np.where(tg < 1, z("e_x_l0_games") / np.where(d.year.values <= 2021, 16.0, 17.0), 0.0))      # the season's own numbers until they roll over in late January
+    return (d.month.values <= 3) * np.clip((full - BENCH_FULL[0]) / (BENCH_FULL[1] - BENCH_FULL[0]), 0, 1)
 
 
 def started_second(R):
@@ -5095,7 +5106,8 @@ def te_slid(R):
 UNSIGNED_OFF = ((105, 115, 152), (0.0, .25, .5))
 # FREE_BUILD (Oliver 2026-12-26, Dalvin Cook "$225-350" on July 11, 2023: the cut "should depend on how long he has been free, not the date alone"): and it builds over this many days
 # without a team. A player let go in June has had no time to sign: Dalvin Cook fell from $787 to $255 within days of his release, DeAndre Hopkins from $274 to $80.
-FREE_BUILD = 30.0
+# (fifty-sixth round, 2026-12-31) 30 -> 45: his release now counts from June 8 (faab_features.RELEASES), eight days earlier, and at 30 he read $200 on July 11
+FREE_BUILD = 45.0
 
 
 def unsigned_now(R):

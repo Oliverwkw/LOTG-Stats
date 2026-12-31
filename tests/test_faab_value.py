@@ -769,6 +769,13 @@ def _rows(n, **k):
     return pd.DataFrame({**b, **k})
 
 
+def test_a_passer_who_started_every_game_was_not_benched_in_january():
+    """BENCH_FULL (Bo Nix, January 19, 2026, broken ankle in the playoffs, third on the chart: $1,532 to $852); Russell Wilson, sat down for the last two games of 2023, still was"""
+    f = lambda day, gp, tg, l0: F.started_all(_rows(1, date=[pd.Timestamp(day)], e_x_gp_cur=gp, e_x_team_games_cur=tg, e_x_l0_games=l0))[0]
+    assert f("2026-01-19", 17.0, 17.0, 17.0) == 1 and f("2026-02-05", 0.0, np.nan, 17.0) == 1 and f("2021-02-05", 0.0, np.nan, 16.0) == 1
+    assert f("2024-01-20", 15.0, 17.0, 15.0) == 0 and 0 < f("2026-02-05", 0.0, np.nan, 16.5) < 1 and f("2026-10-05", 4.0, 4.0, 17.0) == 0
+
+
 def test_a_banned_player_has_a_team():
     """BANNED_SIGNED (Calvin Ridley, autumn 2022): a suspension is not being unsigned; a free agent still is"""
     f = lambda ban: F.season_over(_rows(2, e_x_unsigned=1.0, e_x_suspended=ban)).e_x_unsigned.tolist()
@@ -1087,7 +1094,7 @@ def test_eighth_round_known_absences():
     live = lambda d: float(F.still_wrs(np.array([20.0]), pd.DataFrame([dict(q, e_x_last_opp_days=d)]))[0])
     assert live(3.0) == live(14.0) > 50 and live(21.0) == 20.0                                                   # Daniel Jones, benched and released: a stale depth chart
     f = lambda d, **k: float(F.unsigned_now(pd.DataFrame([dict(dict(date=pd.Timestamp("2023-07-11"), e_x_unsigned=1.0, e_x_free_agent=1.0, e_x_free_days=d, e_x_offfield=0.0), **k)]))[0])
-    assert .4 < f(15.0) < .6 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # Dalvin Cook; free since March; retired
+    assert .4 < f(F.FREE_BUILD / 2) < .6 and .65 < f(33.0) < .8 and f(90.0) == f(np.nan) == f(3.0, e_x_offfield=1.0) == 1.0                         # half of the way; Dalvin Cook, 33 days; free since March; retired
 
 
 def test_ninth_round_bench_quarterbacks():
