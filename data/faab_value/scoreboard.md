@@ -37,7 +37,7 @@ FAAB readiness: 37/49 metric targets met, 106/133 column targets met; all calls 
   ok    26 Add-for-drop swaps: added worth more than dropped: 0.600  target >=0.6
 
 [cuts]
-  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.717  target >=0.7804 (KTC's score)
+  --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.718  target >=0.7804 (KTC's score)
   --    28 Cuts: mean percentile within the roster (NFL-injured mates count half): 0.136  target <=0.1
   --    29 Cuts valued over $100 the day before (2022+, FAAB seasons): 0.009  target <=0.001297 (KTC's score)
   --   29b Drops valued over $200 on the drop day (count, 2020+, every drop): 21.000  target <=18 (KTC's score)
@@ -76,5 +76,5 @@ FAAB readiness: 37/49 metric targets met, 106/133 column targets met; all calls 
 [columns] 106/133 met; misses: c30 0.474 (target >=0.541); c43 0.106 (target >=0.108); c45 0.043 (target >=0.073, KTC); c46 -0.199 (target >=-0.163, KTC); c53 0.827 (target >=0.852); c61 0.927 (target >=0.946); c62 0.873 (target >=0.900); c74 0.661 (target >=0.728); c75 0.645 (target >=0.740); c79 0.762 (target >=0.826); c80 0.754 (target >=0.827); c83 0.778 (target >=0.825); c84 0.756 (target >=0.790); c87 0.833 (target >=0.863); c88 0.684 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.032 (target >=0.087, KTC); c126 -0.237 (target >=-0.212, KTC)
 O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #6
 
-(42s)
+(23s)
 ```
