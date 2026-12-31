@@ -1,5 +1,5 @@
 {
- "about": "Oliver's readiness targets (2026-12-10). dir: ge = higher is better, le = lower is better, abs_le = |value| within target, eq_all = must hold. 'study' = the 2026-12-10 FAAB-vs-KTC study's FAAB value; 'baseline' = this scoreboard on main 2026-12-10 (history after PR #684). Columns: where FAAB led the study, target = baseline +10% in the good direction; where KTC led, KTC's value +5% in the good direction (Oliver). Metric numbers follow the study's scoreboard; 8, 11, 12 N/A and 31 dropped (circular).",
+ "about": "Oliver's readiness targets (2026-12-10). dir: ge = higher is better, le = lower is better, abs_le = |value| within target, eq_all = must hold. 'study' = the 2026-12-10 FAAB-vs-KTC study's FAAB value; 'baseline' = this scoreboard on main 2026-12-10 (history after PR #684). Columns: where FAAB led the study, target = baseline +10% in the good direction; where KTC led, KTC's value +5% in the good direction (Oliver). Metric numbers follow the study's scoreboard; 8, 11, 12 N/A and 31 dropped (circular). (Oliver 2026-12-31) 'All targets stay at current unless KTC beats, then target becomes beat ktc': the target here holds unless KTC's own score on the same data is better, then the target is to beat KTC (faab_scoreboard.ktc_target).",
  "metrics": [
   {
    "group": "trades",
@@ -2809,7 +2809,9 @@
    "target": 128.82,
    "rule": "Oliver 2026-12-14 (unreachable targets made reachable, still better than KTC): every READY term tested moves it by 0.6 or less (gap 12.3). Target = just better than KTC on today's frame (127.2968).",
    "baseline": 126.7474,
-   "target_note": "(Oliver 2026-12-20, one-SD rule) was 127.2; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (8.886); lowered by up to one SD, floored just better than KTC on the same rows (128.827)."
+   "target_note": "(Oliver 2026-12-20, one-SD rule) was 127.2; the 12-16 data refresh tipped it by a fraction of its bootstrap SD (8.886); lowered by up to one SD, floored just better than KTC on the same rows (128.827).",
+   "ktc": "follow",
+   "ktc_note": "Oliver 2026-12-31: variable, KTC's number on the same data each week"
   },
   {
    "sheet": "player_additions (derived)",
