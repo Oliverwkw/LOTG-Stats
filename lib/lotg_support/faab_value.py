@@ -775,6 +775,8 @@ NOT_BACK, NOT_BACK_G = -0.3, 14
 NOT_BACK_IR = 1.0     # (Oliver 2026-12-10, T.J. Hockenson summer 2024 "insane") a player whose team had him on IR / PUP at its last
                       # regular-season game (or on PUP at cutdown) is not back either, however many games he played before it
 POST_IR = 1.0         # ... nor is a player hurt in the playoffs (e_x_post_ir): Zach Charbonnet's torn ACL and Bo Nix's broken ankle in January 2026 read as healthy
+                      # (2026-12-31, all-targets thread) the cut waited for "no games this season", which only comes true when the numbers roll over in February, and the limit on
+                      # moves without news then let it in at 1.1% a day: Zach Charbonnet stood at $428 four days after the injury. It now counts, and is news, from the Monday after the game
 POST_IR_QB = 0.5      # half for a passer
 NOT_BACK_NOUP = 1.0   # ... and a clean-record raise (avail_up) does not apply while he is not back
 NOT_BACK_PUP = -0.3   # on PUP at cutdown (2 weeks before kickoff to week 1): he misses at least the first four games
@@ -1443,7 +1445,7 @@ def apply_rules(R, p, X=None, explain=False):
     if NOT_BACK:   # (#20 Godwin 2022 "off injury") in the offseason, not yet back from the injury that ended last season
         nb = np.maximum(POST_IR * np.where(pos == "QB", POST_IR_QB, 1.0) * np.nan_to_num(col(R, "e_x_post_ir")), (np.nan_to_num(col(R, "e_x_gp_since_inj"), nan=9) == 0) * np.maximum(lec(np.nan_to_num(col(R, "e_x_l0_games"), nan=17), NOT_BACK_G, 2) * gec(np.nan_to_num(col(R, "e_x_l0_games"), nan=0), 4, 2),
                                                                              NOT_BACK_IR * np.nan_to_num(col(R, "e_x_ended_ir")))) \
-            * (np.nan_to_num(col(R, "e_x_gp_cur")) == 0) * (np.nan_to_num(col(R, "e_x_susp_last")) == 0) \
+            * ((np.nan_to_num(col(R, "e_x_gp_cur")) == 0) | (np.nan_to_num(col(R, "e_x_post_ir")) > 0)) * (np.nan_to_num(col(R, "e_x_susp_last")) == 0) \
             * ~np.isin(R.injury.fillna("").values, NOT_BACK_SKIP)    # a game-week tag (Out) is this season's injury, priced by inj_out
         T_["not_back"] = NOT_BACK * nb * np.isin(pos, ["RB", "WR", "TE", "QB"])
         if NOT_BACK_PUP:
@@ -4116,7 +4118,7 @@ CALM_START = "2020-09-09"      # the first priced day (the 2020 startup draft, t
                         # Until his first game (or other news) a price stays within CALM_TOTAL of that day's, at any price
 CALM_KICK = 0.13       # the same between kickoff night and his own team's first game
 CALM_NEWS = dict(e_x_dc_rank=0.0, e_x_dc_team=0.0, e_x_contract_left=0.0, e_x_unsigned=0.0, e_x_new_team=0.0, e_x_moved_off=0.0, e_x_moved_cur=0.0, e_x_suspended=0.0, e_x_draft_comp=0.0,
-                 e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_vacated=0.02)     # change that counts
+                 e_x_rookie_qb_pick=0.0, e_x_year_out=0.0, e_x_career_over=0.0, e_x_camp_ir=0.0, e_x_case=0.0, e_x_offfield=0.0, e_x_lead_out=0.0, e_x_qb_ahead=0.0, e_x_post_ir=0.0, e_x_vacated=0.02)     # change that counts
 
 
 def calm(V, R):
