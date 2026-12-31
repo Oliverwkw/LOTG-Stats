@@ -2316,3 +2316,8 @@ call passes.
 
 Result: 126 rules, 148 of 182 on the full scoreboard (41 of 49 metrics, 107 of 133 columns), up from 146. New: 23 (0 pickups over $100, KTC 1) and 24 (20 over $25, KTC 20: a tie). 24b now beats KTC (6 against 7), and c43
 (.10909 of .1084) and 44 (.85553 of .85521) have more room. Nothing lost, every call passes.
+
+### The price review, fifty-seventh round (2026-12-31): the COVID list is no injury
+
+- `covid_status`: a week on the reserve list for COVID-19 (2020 and 2021) has the same roster status as injured reserve, so it raised a man's injury rate for two years, counted as a stay on injured reserve and restarted his record since the last injury (Keenan Allen, week 14 of 2021; Austin Ekeler, week 16). It is now its own status. In the middle of a stay
+  on injured reserve it is still that stay. The input feeds the frozen base, so a few hundred prices from fall 2020 to 2023 move a little.
