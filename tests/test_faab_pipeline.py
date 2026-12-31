@@ -101,6 +101,14 @@ def test_unsigned_only_off_the_week1_roster_offseason_for_everyone():
     assert list(un2) == [1, 0], un2
 
 
+def test_a_week_on_the_covid_list_is_no_injury():
+    """covid_status: COV for a man who was not on reserve before it; the middle of a stay on injured reserve stays one stay"""
+    from lotg_support import faab_features as X
+    r = pd.DataFrame(dict(gsis_id=["a"] * 3 + ["b"] * 3 + ["c"], season=2021, week=[1, 2, 3, 1, 2, 3, 1], status=["ACT", "RES", "ACT", "RES", "RES", "RES", "RES"], status_description_abbr=["A01", "R59", "A01", "R01", "R59", "R01", "R01"]))
+    assert X.covid_status(r).tolist() == ["ACT", "COV", "ACT", "RES", "RES", "RES", "RES"] and X.covid_status(r.iloc[::-1]).tolist()[::-1] == X.covid_status(r).tolist()
+    assert X.covid_status(r.drop(columns="status_description_abbr")).tolist() == r.status.tolist()
+
+
 def test_a_release_counts_from_the_day_of_the_news():
     """RELEASES (Dalvin Cook, June 8, 2023; the archive has him as a free agent on June 16)"""
     from lotg_support import faab_features as X

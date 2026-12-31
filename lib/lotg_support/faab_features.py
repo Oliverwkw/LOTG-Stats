@@ -127,6 +127,7 @@ def build_week(X, FC, OUT, years):
         r = rd(f"roster_weekly_{y}")
         if r is not None:
             r = r[r.game_type == "REG"] if "game_type" in r else r
+            r = r.assign(status=covid_status(r))
             ro.append(r[["gsis_id", "season", "week", "status", "team"]].rename(columns={"gsis_id": "gsis", "team": "r_team"}).drop_duplicates(["gsis", "season", "week"]))
         i = rd(f"injuries_{y}")
         if i is not None:
@@ -2066,6 +2067,15 @@ def on_team(rows, roster, team="NYG"):
     """per row: 1 if his NFL team on the date (team_on) is `team`, 0 if another, NaN without one. rows: gsis, date"""
     t = team_on(rows.gsis.astype(str).values, rows.date.values, roster)
     return np.array([np.nan if (x is None or pd.isna(x)) else float(TEAM_FIX.get(x, x) == team) for x in t])
+
+
+def covid_status(r):
+    """the roster status with a week on the COVID-19 reserve list (RES, code R59) as COV: he was not hurt (Keenan Allen, week 14, and Austin Ekeler, week 16 of 2021; about 200 skill players in the two seasons).
+    In the middle of a stay on injured reserve it is still that stay, and no second one (as faab_formula has it)"""
+    if "status_description_abbr" not in r: return r.status
+    o = r.sort_values(["gsis_id", "season", "week"], kind="stable"); c = o.status_description_abbr == "R59"
+    before = o.status.where(~c).groupby([o.gsis_id, o.season]).ffill()
+    return o.status.where(~c | before.isin(["RES", "PUP"]), "COV").reindex(r.index)
 
 
 def no_covid(r):

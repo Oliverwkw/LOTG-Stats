@@ -1189,10 +1189,10 @@
   - spike x1.50, contract_old x0.78, availability x1.21, replacement line x0.85
 - 2026-11-09: **Makai Lemon** board $956, votes: about right 1; too high 1 (2 answers) — DISAGREES
   - rookie_capital x1.34, usage x0.84, share_talent x0.85, efficiency x0.86
-- 2026-10-24: **DJ Moore** board $216, votes: about right 3 (3 answers) — DISAGREES
-  - vet_move x0.72, availability x1.28, team_q x1.26, replacement line x0.83
 - 2026-10-28: **Matthew Golden** board $942, votes: about right 1 (1 answers) — DISAGREES
   - ceiling_lo x0.78, efficiency x0.86, wr_band x0.91, usage x1.09
+- 2026-10-24: **DJ Moore** board $216, votes: about right 3 (3 answers) — DISAGREES
+  - vet_move x0.72, availability x1.28, team_q x1.26, replacement line x0.83
 - 2026-10-27: **Tetairoa McMillan** board $1,755, votes: about right 2 (2 answers) — DISAGREES
   - availability x1.45, wr_band x0.78, share_talent x1.27, efficiency x0.86
 - 2026-11-11: **Chris Olave** board $1,646, votes: about right 1 (1 answers) — DISAGREES
@@ -1735,11 +1735,11 @@
 - 2026-10-24: **Luther Burden III** board $964, votes: about right 2; too high 1 (3 answers)
 - 2026-10-24: **Jaxson Dart** $1,486 vs **DJ Moore** $216: votes say Jaxson Dart (s +1.00, 3 answers)
 - 2026-10-24: **Chuba Hubbard** board $442, votes: too high 3 (3 answers)
-- 2026-10-24: **Breece Hall** board $951, votes: about right 2; too high 1 (3 answers)
+- 2026-10-24: **Breece Hall** board $952, votes: about right 2; too high 1 (3 answers)
 - 2026-10-24: **Michael Pittman Jr.** $85 vs **Isaac TeSlaa** $28: votes say Michael Pittman Jr. (s +1.00, 3 answers)
 - 2026-10-24: **Jayden Daniels** $1,552 vs **Luther Burden III** $964: votes say Jayden Daniels (s +1.00, 2 answers)
 - 2026-10-24: **Jaylin Noel** $227 vs **Keon Coleman** $268: votes say Keon Coleman (s -0.10, 2 answers)
-- 2026-10-24: **Chuba Hubbard** $442 vs **Breece Hall** $951: votes say Breece Hall (s -1.00, 2 answers)
+- 2026-10-24: **Chuba Hubbard** $442 vs **Breece Hall** $952: votes say Breece Hall (s -1.00, 2 answers)
 - 2026-10-24: **Jonah Coleman** $229 vs **Eli Stowers** $143: votes say Jonah Coleman (s +1.00, 2 answers)
 - 2026-10-24: **Baker Mayfield** $569 vs **Omar Cooper Jr.** $678: votes say even (s -0.45, 2 answers)
 - 2026-10-24: **Jayden Daniels** $1,552 vs **Justin Herbert** $608: votes say Jayden Daniels (s +1.00, 2 answers)
@@ -1755,7 +1755,7 @@
 - 2026-10-24: **Germie Bernard** $358 vs **Keon Coleman** $268: votes say Germie Bernard (s +1.00, 1 answers)
 - 2026-10-24: **Germie Bernard** board $358, votes: too low 1 (1 answers)
 - 2026-10-24: **DeVonta Smith** board $696, votes: about right 1 (1 answers)
-- 2026-10-24: **Breece Hall** board $951, votes: about right 1 (1 answers)
+- 2026-10-24: **Breece Hall** board $952, votes: about right 1 (1 answers)
 - 2026-10-24: **Dak Prescott** board $1,097, votes: too low 1 (1 answers)
 - 2026-10-24: **Jaxson Dart** board $1,486, votes: too low 1 (1 answers)
 - 2026-10-24: **Cam Skattebo** board $417, votes: about right 1 (1 answers)

@@ -14,7 +14,7 @@ FAAB readiness: 41/49 metric targets met, 107/133 column targets met; all calls 
   ok    10 Players-for-picks trades: normalized error: 0.195  target <=0.2202 (KTC's score)
   ok    13 Depth bias: side with more pieces (+ = rated too high): 0.069  target |x|<=0.07003 (KTC's score)
   ok    14 Star bias: side with KTC's best asset (+ = rated too high): 0.113  target |x|<=0.125
-  ok    15 Youth bias: side with a 0-1 year player: 0.009  target |x|<=0.05
+  ok    15 Youth bias: side with a 0-1 year player: 0.010  target |x|<=0.05
   ok   16a Hindsight: value diff 1 year later vs Net points (Spearman): 0.243  target >=0.19
   ok   16b Hindsight: value diff 2 years later vs Net points (Spearman): 0.201  target >=0.17
 
@@ -24,17 +24,17 @@ FAAB readiness: 41/49 metric targets met, 107/133 column targets met; all calls 
   ok    19 Highest failed bid vs value (Spearman, within season-phase): 0.334  target >=0.33  [pooled/unweighted 0.413]
   ok    20 Number of bidders vs value (Spearman, within season-phase): 0.199  target >=0.15  [pooled/unweighted 0.211]
   ok    21 Top bid incl. failed vs value (Spearman, within season-phase): 0.249  target >=0.225  [pooled/unweighted 0.286]
-  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.662  target >=0.625  [pooled/unweighted 0.494]
+  ok    22 AUC: paid waiver add worth more than a $0 pickup (same season-phase): 0.662  target >=0.625  [pooled/unweighted 0.493]
   ok    23 $0 pickups valued over $100 (2022+, FAAB seasons): 0.000  target <=0.003205 (KTC's score)
   ok    24 $0 pickups valued over $25 (2022+, FAAB seasons): 0.064  target <=0.0641 (KTC's score)
   ok   24b $0 pickups valued over $50 (2022+, FAAB seasons): 0.019  target <=0.02244 (KTC's score)
   ok   24c Unowned players valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.019  target <=0.025  [pooled/unweighted 0.010]
   ok   24d Unowned players valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.047  target <=0.05  [pooled/unweighted 0.043]
-  ok   24e Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.022  target <=0.05  [pooled/unweighted 0.015]
+  ok   24e Unowned quarterbacks valued over $25: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.024  target <=0.05  [pooled/unweighted 0.015]
   ok   24f Unowned quarterbacks valued over $10: worst season since 2022, adjusted for roster size (NFL active roster or reserve, weeks 1-17): 0.073  target <=0.08  [pooled/unweighted 0.055]
   ok   24g Players over $50 and unowned for two weeks in season (three Tuesdays in a row): worst season since 2022, adjusted for roster size: 2.000  target <=2
   --    25 Level error |log value/bid|, bids > $0, each season-phase's typical ratio removed: 0.810  target <=0.7448 (KTC's score)  [pooled/unweighted 0.961]
-  ok    26 Add-for-drop swaps: added worth more than dropped: 0.602  target >=0.6
+  ok    26 Add-for-drop swaps: added worth more than dropped: 0.600  target >=0.6
 
 [cuts]
   --    27 Cuts within the roster's bottom 4 (to 2022) / 6 (2023-24) / 7 (2025+); NFL-injured mates count half: 0.728  target >=0.7804 (KTC's score)
@@ -73,8 +73,8 @@ FAAB readiness: 41/49 metric targets met, 107/133 column targets met; all calls 
   ok    45 Week-to-week rank stability (Spearman): 0.996  target >=0.9959 (KTC's score)
   ok    46 Share of player-weeks moving 10+ rank-percentile points: 0.012  target <=0.01268 (KTC's score)
 
-[columns] 107/133 met; misses: c30 0.470 (target >=0.541); c45 0.055 (target >=0.073, KTC); c46 -0.185 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.927 (target >=0.946); c62 0.874 (target >=0.900); c74 0.661 (target >=0.728); c75 0.647 (target >=0.740); c79 0.762 (target >=0.826); c80 0.755 (target >=0.827); c83 0.774 (target >=0.825); c84 0.758 (target >=0.790); c87 0.811 (target >=0.863); c88 0.676 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.034 (target >=0.087, KTC); c126 -0.235 (target >=-0.212, KTC)
-O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #6
+[columns] 107/133 met; misses: c30 0.470 (target >=0.541); c45 0.055 (target >=0.073, KTC); c46 -0.186 (target >=-0.163, KTC); c53 0.826 (target >=0.852); c61 0.927 (target >=0.946); c62 0.874 (target >=0.900); c74 0.661 (target >=0.728); c75 0.647 (target >=0.740); c79 0.762 (target >=0.826); c80 0.754 (target >=0.827); c83 0.775 (target >=0.825); c84 0.759 (target >=0.790); c87 0.811 (target >=0.863); c88 0.676 (target >=0.718); c101 0.595 (target >=0.601); c103 0.312 (target >=0.323, KTC); c104 0.317 (target >=0.323, KTC); c105 0.325 (target >=0.336, KTC); c106 0.332 (target >=0.336, KTC); c107 0.524 (target >=0.547); c108 0.660 (target >=0.726); c113 0.810 (target >=0.884); c114 0.671 (target >=0.719); c116 0.581 (target >=0.641); c125 0.034 (target >=0.087, KTC); c126 -0.235 (target >=-0.212, KTC)
+O-Score must (X = 6): Sam's (shmuel256) Justin Jefferson trade, 2020-09-15 KTC #2 FAAB #2; Steve's (stevenb123) Trey McBride trade, 2023-03-14 KTC #1 FAAB #1; Luke's (LWebs53) Tyreek Hill trade, 2022-07-15 KTC #3 FAAB #2; Matthew's (AceMatthew) Dalvin Cook trade (sold Cook for picks), 2020-11-29 KTC #4 FAAB #7
 
-(30s)
+(23s)
 ```
